@@ -1635,8 +1635,8 @@ void SetupCameraView(void) {
         *(vu32 *) 0x040004c8 = 0x20000000;
         func_0203d0f0(&gMapState.mCamera.mPos, (VecFx32 *) &gMapState.mCamera.mUpX, &gMapState.mCamera.mLookAt, 1,
                       &gMapState.mViewMtx);
-        func_0203b8bc((MtxFx33 *) &gMapState.mViewMtx, (MtxFx33 *) &gMapState.mViewDerivedMtx);
-        func_0203b9b0((VecFx32 *) &gMapState.mViewMtx._[9], (MtxFx33 *) &gMapState.mViewDerivedMtx,
+        MTX_Transpose33_((MtxFx33 *) &gMapState.mViewMtx, (MtxFx33 *) &gMapState.mViewDerivedMtx);
+        MTX_MultVec33((VecFx32 *) &gMapState.mViewMtx._[9], (MtxFx33 *) &gMapState.mViewDerivedMtx,
                       (VecFx32 *) &gMapState.mViewDerivedMtx._[9]);
         gMapState.mViewDerivedMtx._[9] = -gMapState.mViewDerivedMtx._[9];
         gMapState.mViewDerivedMtx._[10] = -gMapState.mViewDerivedMtx._[10];

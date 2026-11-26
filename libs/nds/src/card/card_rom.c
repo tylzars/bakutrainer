@@ -10,11 +10,11 @@
 // 32 bytes whose first word is the offset added to every ROM read address; the request follows them.
 u8 data_020ccea0[0x20];
 // Bytes of the ROM read request, 32-byte aligned (the ROM read code keeps its address in a register across calls).
-u8 data_020ccec0[sizeof(CardRomReq)] __attribute__((aligned(32)));
+u8 data_020ccec0[sizeof(CARDRomStat)] __attribute__((aligned(32)));
 CardHeader *data_020644c8 = (CardHeader *) 0x27ffe00;
 
-int func_0204574c(CardRomReq *r) {
-    CardCommon *c = (CardCommon *) data_020cc880;
+int CARDi_ReadFromCache(CARDRomStat *r) {
+    CARDiCommon *c = (CARDiCommon *) data_020cc880;
     u32 page = *(vu32 *) &c->src & ~0x1ff;
     if (page == r->page) {
         u32 off = c->src - page;
@@ -30,7 +30,7 @@ int func_0204574c(CardRomReq *r) {
     return c->len != 0;
 }
 
-void func_020457d8(u32 a, u32 b) {
+void CARDi_SetRomOp(u32 a, u32 b) {
     volatile u8 *p;
     while (*(vu32 *) 0x40001a4 & CARD_ROMCNT_BUSY) {
     }
@@ -46,20 +46,20 @@ void func_020457d8(u32 a, u32 b) {
     p[14] = b;
 }
 
-void func_02045838(void) {
-    CardCommon *c = (CardCommon *) data_020cc880;
-    CardRomReq *r = (CardRomReq *) data_020ccec0;
+void CARDi_SetCardDma(void) {
+    CARDiCommon *c = (CARDiCommon *) data_020cc880;
+    CARDRomStat *r = (CARDRomStat *) data_020ccec0;
     MIi_CardDmaCopy32(c->dma, (const void *) CARD_ROMDATA_ADDR, (void *) c->dst, 0x200);
-    func_020457d8((c->src >> 8) | 0xb7000000, c->src << 24);
+    CARDi_SetRomOp((c->src >> 8) | 0xb7000000, c->src << 24);
     *(vu32 *) 0x40001a4 = r->ctrl;
 }
 
-void func_0204588c(void) {
-    CardCommon *c;
-    CardCommon *p;
+void CARDi_OnReadCard(void) {
+    CARDiCommon *c;
+    CARDiCommon *p;
     u32 more;
-    MI_StopDma(((CardCommon *) data_020cc880)->dma);
-    p = (CardCommon *) data_020cc880;
+    MI_StopDma(((CARDiCommon *) data_020cc880)->dma);
+    p = (CARDiCommon *) data_020cc880;
     p->src += 0x200;
     p->dst += 0x200;
     p->len -= 0x200;
@@ -70,8 +70,8 @@ void func_0204588c(void) {
         u32 e;
         OS_DisableIrqMask(CARD_IRQ_MASK);
         OS_ResetRequestIrqMask(CARD_IRQ_MASK);
-        c = (CardCommon *) data_020cc880;
-        func_02046134(func_02045bd8());
+        c = (CARDiCommon *) data_020cc880;
+        CARDi_CheckPulledOutCore(CARDi_ReadRomIDCore());
         c->arg->result = 0;
         fn = c->callback;
         arg = c->cbArg;
@@ -86,12 +86,12 @@ void func_0204588c(void) {
             fn(arg);
         }
     } else {
-        func_02045838();
+        CARDi_SetCardDma();
     }
 }
 
-int func_0204595c(CardRomReq *r) {
-    CardCommon *c = (CardCommon *) data_020cc880;
+int CARDi_TryReadCardDma(CARDRomStat *r) {
+    CARDiCommon *c = (CARDiCommon *) data_020cc880;
     u32 len = c->len;
     int ok = 0;
     int pageAligned = 0;
@@ -128,12 +128,12 @@ int func_0204595c(CardRomReq *r) {
     if (ok) {
         u32 e;
         e = OS_DisableInterrupts();
-        if (len < c->mUnk_118) {
+        if (len < c->flush_threshold_ic) {
             IC_InvalidateRange((void *) dst, len);
         } else {
             IC_InvalidateAll();
         }
-        if (len < c->mUnk_11c) {
+        if (len < c->flush_threshold_dc) {
             if (mis != 0) {
                 dst -= mis;
                 DC_StoreRange((void *) dst, 0x20);
@@ -145,17 +145,17 @@ int func_0204595c(CardRomReq *r) {
         } else {
             DC_FlushAll();
         }
-        OS_SetIrqFunction(CARD_IRQ_MASK, func_0204588c);
+        OS_SetIrqFunction(CARD_IRQ_MASK, CARDi_OnReadCard);
         OS_ResetRequestIrqMask(CARD_IRQ_MASK);
         OS_EnableIrqMask(CARD_IRQ_MASK);
         OS_RestoreInterrupts(e);
-        func_02045838();
+        CARDi_SetCardDma();
     }
     return ok;
 }
 
-void func_02045ae8(CardRomReq *r) {
-    CardCommon *c = (CardCommon *) data_020cc880;
+void CARDi_ReadCard(CARDRomStat *r) {
+    CARDiCommon *c = (CARDiCommon *) data_020cc880;
     u32 t;
     for (;;) {
         u32 page = c->src & ~0x1ff;
@@ -167,7 +167,7 @@ void func_02045ae8(CardRomReq *r) {
             r->page = page;
             dst = (u32 *) r->cache;
         }
-        func_020457d8((page >> 8) | 0xb7000000, page << 24);
+        CARDi_SetRomOp((page >> 8) | 0xb7000000, page << 24);
         i = 0;
         *(vu32 *) 0x40001a4 = r->ctrl;
         n = 0;
@@ -183,26 +183,26 @@ void func_02045ae8(CardRomReq *r) {
             }
         } while (st & CARD_ROMCNT_BUSY);
         if ((u32) dst == c->dst) {
-            t = ((CardCommon *) data_020cc880)->src + 0x200;
-            ((CardCommon *) data_020cc880)->src = t;
-            t = ((CardCommon *) data_020cc880)->dst + 0x200;
-            ((CardCommon *) data_020cc880)->dst = t;
-            t = ((CardCommon *) data_020cc880)->len - 0x200;
-            ((CardCommon *) data_020cc880)->len = t;
+            t = ((CARDiCommon *) data_020cc880)->src + 0x200;
+            ((CARDiCommon *) data_020cc880)->src = t;
+            t = ((CARDiCommon *) data_020cc880)->dst + 0x200;
+            ((CARDiCommon *) data_020cc880)->dst = t;
+            t = ((CARDiCommon *) data_020cc880)->len - 0x200;
+            ((CARDiCommon *) data_020cc880)->len = t;
             if (t == 0) {
                 break;
             }
         } else {
-            if (!func_0204574c(r)) {
+            if (!CARDi_ReadFromCache(r)) {
                 return;
             }
         }
     }
 }
 
-u32 func_02045bd8(void) {
+u32 CARDi_ReadRomIDCore(void) {
     u32 ctrl;
-    func_020457d8(0xb8000000, 0);
+    CARDi_SetRomOp(0xb8000000, 0);
     ctrl = (data_020644c8->romctrl & ~0x7000000) | 0xa7000000;
     *(vu32 *) 0x40001a4 = ctrl & ~0x1fff;
     while (!(*(vu32 *) 0x40001a4 & CARD_ROMCNT_DATA_READY)) {
@@ -210,17 +210,17 @@ u32 func_02045bd8(void) {
     return *(vu32 *) CARD_ROMDATA_ADDR;
 }
 
-void func_02045c34(CardCommon *unused) {
-    CardCommon *c;
-    CardRomReq *r = (CardRomReq *) data_020ccec0;
+void CARDi_ReadRomSyncCore(CARDiCommon *unused) {
+    CARDiCommon *c;
+    CARDRomStat *r = (CARDRomStat *) data_020ccec0;
     void (*fn)(void *);
     void *arg;
     u32 e;
-    if (func_0204574c(r)) {
+    if (CARDi_ReadFromCache(r)) {
         r->func(r);
     }
-    c = (CardCommon *) data_020cc880;
-    func_02046134(func_02045bd8());
+    c = (CARDiCommon *) data_020cc880;
+    CARDi_CheckPulledOutCore(CARDi_ReadRomIDCore());
     c->arg->result = 0;
     fn = c->callback;
     arg = c->cbArg;
@@ -237,11 +237,11 @@ void func_02045c34(CardCommon *unused) {
 }
 
 #pragma optimize_for_size on
-void func_02045ccc(u32 dma, u32 src, void *dst, u32 len, void (*cb)(void *), void *cbarg, int async) {
-    CardRomReq *r = (CardRomReq *) data_020ccec0;
-    CardCommon *c = (CardCommon *) data_020cc880;
+void CARDi_ReadRom(u32 dma, u32 src, void *dst, u32 len, void (*cb)(void *), void *cbarg, int async) {
+    CARDRomStat *r = (CARDRomStat *) data_020ccec0;
+    CARDiCommon *c = (CARDiCommon *) data_020cc880;
     u32 e;
-    func_02044e8c();
+    CARD_CheckEnabled();
     e = OS_DisableInterrupts();
     while (c->flags & CF_BUSY) {
         OS_SleepThread(&c->queue);
@@ -257,25 +257,25 @@ void func_02045ccc(u32 dma, u32 src, void *dst, u32 len, void (*cb)(void *), voi
     if (dma <= 3) {
         MI_StopDma(dma);
     }
-    if (func_0204595c(r)) {
+    if (CARDi_TryReadCardDma(r)) {
         if (async) {
             return;
         }
-        func_02045e28();
+        CARD_WaitRomAsync();
         return;
     }
     if (async) {
-        func_02044c20(func_02045c34);
+        CARDi_SetTask(CARDi_ReadRomSyncCore);
         return;
     }
     c->curThread = data_020ca730.current;
-    func_02045c34(c);
+    CARDi_ReadRomSyncCore(c);
 }
 
 #pragma optimize_for_size reset
 
-void func_02045dc4(void) {
-    CardCommon *c = (CardCommon *) data_020cc880;
+void CARD_Init(void) {
+    CARDiCommon *c = (CARDiCommon *) data_020cc880;
     if (c->flags != 0) {
         return;
     }
@@ -287,15 +287,15 @@ void func_02045dc4(void) {
     c->callback = NULL;
     c->cbArg = NULL;
     *(u32 *) data_020ccea0 = 0;
-    func_02044d6c();
-    ((CardRomReq *) (data_020ccea0 + sizeof data_020ccea0))->func = func_02045e34();
-    func_02046018();
+    CARDi_InitCommon();
+    ((CARDRomStat *) (data_020ccea0 + sizeof data_020ccea0))->func = CARDi_GetRomAccessor();
+    CARD_InitPulledOutCallback();
 }
 
-int func_02045e28(void) {
-    return func_02044eb4();
+int CARD_WaitRomAsync(void) {
+    return CARDi_WaitAsync();
 }
 
-void (*func_02045e34(void))(CardRomReq *) {
-    return func_02045ae8;
+void (*CARDi_GetRomAccessor(void))(CARDRomStat *) {
+    return CARDi_ReadCard;
 }

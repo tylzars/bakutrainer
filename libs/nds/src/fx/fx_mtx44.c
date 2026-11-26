@@ -9,7 +9,7 @@ static inline fx32 FX_Mul32x64c(fx32 a, fx64 b) {
 }
 
 // Perspective projection from the sine and cosine of the field of view; scale is the w scale (0x1000 = 1.0).
-void func_0203c1c8(fx32 sinFov, fx32 cosFov, fx32 aspect, fx32 n, fx32 f, fx32 scale, MtxFx44 *mtx) {
+void MTX_PerspectiveW(fx32 sinFov, fx32 cosFov, fx32 aspect, fx32 n, fx32 f, fx32 scale, MtxFx44 *mtx) {
     fx32 cot;
     fx64 val;
     fx32 tmp;
@@ -45,7 +45,7 @@ void func_0203c1c8(fx32 sinFov, fx32 cosFov, fx32 aspect, fx32 n, fx32 f, fx32 s
 }
 
 // Orthographic projection from the six clip planes; scale is the w scale (0x1000 = 1.0).
-void func_0203c314(fx32 t, fx32 b, fx32 l, fx32 r, fx32 n, fx32 f, fx32 scale, MtxFx44 *mtx) {
+void MTX_OrthoW(fx32 t, fx32 b, fx32 l, fx32 r, fx32 n, fx32 f, fx32 scale, MtxFx44 *mtx) {
     fx64 widthInv;
     fx64 heightInv;
     fx64 depthInv;

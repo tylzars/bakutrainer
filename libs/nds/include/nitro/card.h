@@ -12,9 +12,9 @@ typedef struct {
     /* 00 */ u32 result;
     /* 04 */ u32 id;
     /* 08 */ u32 mUnk_08;
-    /* 0c */ u32 mUnk_0c;
-    /* 10 */ u32 mUnk_10;
-    /* 14 */ u32 mUnk_14;
+    /* 0c */ u32 src;
+    /* 10 */ u32 dst;
+    /* 14 */ u32 len;
     /* 18 */ u32 mUnk_18;
     /* 1c */ u32 mUnk_1c;
     /* 20 */ u32 mUnk_20;
@@ -34,7 +34,7 @@ typedef struct {
     /* 55 */ u8 mUnk_55[3];
     /* 58 */ u32 mUnk_58;
     /* 5c */ u32 mUnk_5c;
-} CardArg; /* 60 */
+} CARDiCommandArg; /* 60 */
 
 // State flags of a request.
 #define CF_READY 0x1
@@ -56,9 +56,9 @@ typedef struct {
 // Lock owner value while nobody holds the card.
 #define CARD_OWNER_NONE (-3)
 
-typedef struct CardCommon {
-    /* 000 */ CardArg *arg;
-    /* 004 */ u32 mUnk_04;
+typedef struct CARDiCommon {
+    /* 000 */ CARDiCommandArg *arg;
+    /* 004 */ u32 command;
     /* 008 */ vu32 owner;
     /* 00c */ vu32 lockCount;
     /* 010 */ OSThreadQueue lockQueue;
@@ -72,25 +72,25 @@ typedef struct CardCommon {
     /* 034 */ u32 mode;
     /* 038 */ void (*callback)(void *);
     /* 03c */ void *cbArg;
-    /* 040 */ void (*task)(struct CardCommon *);
+    /* 040 */ void (*task)(struct CARDiCommon *);
     /* 044 */ OSThread thread;
     /* 104 */ OSThread *curThread;
     /* 108 */ u32 priority;
     /* 10c */ OSThreadQueue queue;
     /* 114 */ vu32 flags;
-    /* 118 */ u32 mUnk_118;
-    /* 11c */ u32 mUnk_11c;
+    /* 118 */ u32 flush_threshold_ic;
+    /* 11c */ u32 flush_threshold_dc;
     /* 120 */ u8 buf[0x100];
-} CardCommon; /* 220 */
+} CARDiCommon; /* 220 */
 
 // Request for the page-wise ROM read.
-typedef struct CardRomReq {
-    /* 00 */ void (*func)(struct CardRomReq *);
+typedef struct CARDRomStat {
+    /* 00 */ void (*func)(struct CARDRomStat *);
     /* 04 */ u32 ctrl;
     /* 08 */ u32 page;
-    /* 0c */ u8 mUnk_0c[0x14];
+    /* 0c */ u8 dummy[0x14];
     /* 20 */ u8 cache[0x200];
-} CardRomReq; /* 220 */
+} CARDRomStat; /* 220 */
 
 // Header copy in RAM; only the ROM control word is used.
 typedef struct {
@@ -104,57 +104,57 @@ typedef struct {
 } CardPullout;
 
 // card_common.c
-// Bytes of the CardCommon state (read and written as a CardCommon).
+// Bytes of the CARDiCommon state (read and written as a CARDiCommon).
 extern u8 data_020cc880[];
 
-void func_02044c20(void (*task)(CardCommon *));
-void func_02044c5c(u32 id, u32 type);
-void func_02044ce0(u32 id, u32 type);
-void func_02044d6c(void);
-u32 func_02044e7c(void);
-void func_02044e8c(void);
-void func_02044ea4(u32 v);
-int func_02044eb4(void);
-int func_02044f00(void);
-void func_02044f1c(u16 id);
-void func_02044f38(u16 id);
-void func_02044f54(u32 id);
-void func_02044f64(u32 id);
-void func_02044f8c(s32 id);
-void func_02045310(CardCommon *c);
-int func_02045500(u32 src, void *dst, u32 len, void (*cb)(void *), void *cbarg, int async, u32 cmd, u32 retry,
-                  u32 mode);
-u32 func_020455e8(void);
-int func_020455fc(u32 id);
-int func_02045734(void);
-int func_02045740(void);
+void CARDi_SetTask(void (*task)(CARDiCommon *));
+void CARDi_LockResource(u32 id, u32 type);
+void CARDi_UnlockResource(u32 id, u32 type);
+void CARDi_InitCommon(void);
+u32 CARD_IsEnabled(void);
+void CARD_CheckEnabled(void);
+void CARD_Enable(u32 v);
+int CARDi_WaitAsync(void);
+int CARDi_TryWaitAsync(void);
+void CARD_LockRom(u16 id);
+void CARD_UnlockRom(u16 id);
+void CARD_LockBackup(u32 id);
+void CARD_UnlockBackup(u32 id);
+void CARDi_IdentifyBackupCore(s32 id);
+void CARDi_RequestStreamCommandCore(CARDiCommon *c);
+int CARDi_RequestStreamCommand(u32 src, void *dst, u32 len, void (*cb)(void *), void *cbarg, int async, u32 cmd,
+                               u32 retry, u32 mode);
+u32 CARD_GetBackupSectorSize(void);
+int CARD_IdentifyBackup(u32 id);
+int CARD_WaitBackupAsync(void);
+int CARD_TryWaitBackupAsync(void);
 
 // card_rom.c
-int func_0204574c(CardRomReq *r);
-void func_020457d8(u32 a, u32 b);
-void func_02045838(void);
-void func_0204588c(void);
-int func_0204595c(CardRomReq *r);
-void func_02045ae8(CardRomReq *r);
-u32 func_02045bd8(void);
-void func_02045c34(CardCommon *c);
-void func_02045ccc(u32 dma, u32 src, void *dst, u32 len, void (*cb)(void *), void *cbarg, int async);
-void func_02045dc4(void);
-int func_02045e28(void);
-void (*func_02045e34(void))(CardRomReq *);
+int CARDi_ReadFromCache(CARDRomStat *r);
+void CARDi_SetRomOp(u32 a, u32 b);
+void CARDi_SetCardDma(void);
+void CARDi_OnReadCard(void);
+int CARDi_TryReadCardDma(CARDRomStat *r);
+void CARDi_ReadCard(CARDRomStat *r);
+u32 CARDi_ReadRomIDCore(void);
+void CARDi_ReadRomSyncCore(CARDiCommon *c);
+void CARDi_ReadRom(u32 dma, u32 src, void *dst, u32 len, void (*cb)(void *), void *cbarg, int async);
+void CARD_Init(void);
+int CARD_WaitRomAsync(void);
+void (*CARDi_GetRomAccessor(void))(CARDRomStat *);
 
 // card_request.c
-void func_02045e40(int tag, u32 data, BOOL err);
-void func_02045e74(void *arg);
-int func_02045ec4(CardCommon *c, u32 cmd, int tries);
+void CARDi_OnFifoRecv(int tag, u32 data, BOOL err);
+void CARDi_TaskThread(void *arg);
+int CARDi_Request(CARDiCommon *c, u32 cmd, int tries);
 
 // card_pullout.c
-void func_02046018(void);
-void func_02046044(int tag, u32 data, BOOL err);
-BOOL func_02046098(void);
-void func_020460a8(void);
-void func_02046134(u32 id);
-void func_02046194(u32 a, u32 b);
+void CARD_InitPulledOutCallback(void);
+void CARDi_PulledOutCallback(int tag, u32 data, BOOL err);
+BOOL CARD_IsPulledOut(void);
+void CARD_TerminateForPulledOut(void);
+void CARDi_CheckPulledOutCore(u32 id);
+void CARDi_SendtoPxi(u32 a, u32 b);
 
 #ifdef __cplusplus
 }

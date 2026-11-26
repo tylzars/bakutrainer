@@ -4,8 +4,8 @@
 #define MUL33(a, b) ((fx32) (((fx64) (a) * (b)) >> FX32_SHIFT))
 
 // Scales the three rows of the 3x3 part by x, y and z and copies the translation.
-void func_0203ba2c(const MtxFx43 *src, MtxFx43 *dst, fx32 x, fx32 y, fx32 z) {
-    func_0203b8d8((const MtxFx33 *) src, (MtxFx33 *) dst, x, y, z);
+void MTX_ScaleApply43(const MtxFx43 *src, MtxFx43 *dst, fx32 x, fx32 y, fx32 z) {
+    MTX_ScaleApply33((const MtxFx33 *) src, (MtxFx33 *) dst, x, y, z);
     dst->_[9] = src->_[9];
     dst->_[10] = src->_[10];
     dst->_[11] = src->_[11];
@@ -20,7 +20,7 @@ void func_0203ba2c(const MtxFx43 *src, MtxFx43 *dst, fx32 x, fx32 y, fx32 z) {
 // minus the old translation times the new 3x3 part. Elements are numbered row by row (0-8 the 3x3 part, 9-11 the
 // translation). Returns -1 and leaves dst alone when the determinant is zero, 0 otherwise. src may equal dst; the
 // result then goes through a stack copy.
-int func_0203ba60(const MtxFx43 *src, MtxFx43 *dst) {
+int MTX_Inverse43(const MtxFx43 *src, MtxFx43 *dst) {
     MtxFx43 tmp;
     MtxFx43 *out;
     fx32 det;                  // the determinant, later its reciprocal
@@ -82,7 +82,7 @@ int func_0203ba60(const MtxFx43 *src, MtxFx43 *dst) {
 #undef ROUND12
 
 // Concatenation of two 4x3 matrices; ab may be b.
-void func_0203bdec(const MtxFx43 *a, const MtxFx43 *b, MtxFx43 *ab) {
+void MTX_Concat43(const MtxFx43 *a, const MtxFx43 *b, MtxFx43 *ab) {
     MtxFx43 tmp;
     MtxFx43 *p;
     fx32 x, y, z;
@@ -136,7 +136,7 @@ void func_0203bdec(const MtxFx43 *a, const MtxFx43 *b, MtxFx43 *ab) {
 }
 
 // View matrix from the camera position, the up vector and the target.
-void func_0203c0c0(const VecFx32 *pos, const VecFx32 *up, const VecFx32 *target, MtxFx43 *mtx) {
+void MTX_LookAt(const VecFx32 *pos, const VecFx32 *up, const VecFx32 *target, MtxFx43 *mtx) {
     VecFx32 vz, vx, vy;
     vz.x = pos->x - target->x;
     vz.y = pos->y - target->y;

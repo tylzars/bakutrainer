@@ -25,29 +25,29 @@ CartHeader data_020cdc20 __attribute__((aligned(32)));
 // Work of the cartridge thread: the thread, the pending request and the request buffer.
 u32 data_020cdce0[0x3a];
 
-void func_02048254(void) {
+void CTRDG_Init(void) {
     if (data_020cdc00.init != 0) {
         return;
     }
     data_020cdc00.init = 1;
-    func_02047f3c();
+    CTRDGi_InitCommon();
     data_020cdc00.mUnk_0c = 0;
     PXI_Init();
     while (!PXI_IsCallbackReady(0xd, 1)) {
     }
-    PXI_SetFifoRecvCallback(0xd, func_020484fc);
-    func_02048308();
+    PXI_SetFifoRecvCallback(0xd, CTRDGi_CallbackForInitModuleInfo);
+    CTRDGi_InitModuleInfo();
     PXI_SetFifoRecvCallback(0xd, 0);
-    PXI_SetFifoRecvCallback(0xd, func_02048528);
+    PXI_SetFifoRecvCallback(0xd, CTRDGi_PulledOutCallback);
     data_020cdc00.cb = 0;
-    func_020485ac(data_020cdce0);
-    PXI_SetFifoRecvCallback(0x11, func_02048598);
-    func_0204820c(0);
+    CTRDGi_InitTaskThread(data_020cdce0);
+    PXI_SetFifoRecvCallback(0x11, CTRDGi_CallbackForSetPhi);
+    CTRDG_Enable(0);
 }
 
-void func_02048308(void) {
-    CTRDGLock lock;
-    CTRDGTiming timing;
+void CTRDGi_InitModuleInfo(void) {
+    CTRDGLockByProc lock;
+    CTRDGRomCycle timing;
     u32 irq;
     u16 ime;
     s32 cart;
@@ -64,34 +64,34 @@ void func_02048308(void) {
     irq = OS_SetIrqMask(0x40000);
     ime = *(vu16 *) 0x04000208;
     *(vu16 *) 0x04000208 = 1;
-    func_0204813c(data_020cdbe8.id, &lock);
+    CTRDGi_LockByProcessor(data_020cdbe8.id, &lock);
     cart = (REG_EXMEMCNT & 0x8000) >> 15;
-    func_020480c0(&timing);
+    CTRDGi_ChangeLatestAccessCycle(&timing);
     REG_EXMEMCNT &= ~0x8000;
     DC_InvalidateRange((u8 *) &data_020cdc20 + 0x80, 0x40);
     MI_DmaCopy16(1, (void *) 0x8000080, (u8 *) &data_020cdc20 + 0x80, 0x40);
     REG_EXMEMCNT = (REG_EXMEMCNT & ~0x8000) | (cart << 15);
-    func_02048108(&timing);
-    func_02048198(data_020cdbe8.id, &lock);
+    CTRDGi_RestoreAccessCycle(&timing);
+    CTRDGi_UnlockByProcessor(data_020cdbe8.id, &lock);
     if (*(u8 *) 0x027fff9b == 0 && *(u8 *) 0x027fff9a != 0) {
     } else {
         int i;
         CartHeader *hdr = &data_020cdc20;
-        CartInfo *dst = (CartInfo *) 0x027ffc30;
-        dst->mUnk_00 = hdr->mUnk_be;
+        CTRDGModuleInfo *dst = (CTRDGModuleInfo *) 0x027ffc30;
+        dst->moduleID = hdr->mUnk_be;
         i = 0;
         while (i < 3) {
-            dst->mUnk_02[i] = hdr->mUnk_b5[i];
+            dst->exLsiID[i] = hdr->mUnk_b5[i];
             i++;
         }
-        dst->mUnk_06 = hdr->mUnk_b0;
-        dst->mUnk_08 = hdr->mUnk_ac;
-        *(u8 *) 0x027fff9b = func_02047fb4() != 0;
+        dst->makerCode = hdr->mUnk_b0;
+        dst->gameCode = hdr->mUnk_ac;
+        *(u8 *) 0x027fff9b = CTRDG_IsExisting() != 0;
         *(u8 *) 0x027fff9a = 1;
     }
     MIi_CpuCopy32((void *) 0xffff0020, data_020cdc20.mUnk_04, 0x9c);
     DC_FlushAll();
-    func_020481bc((((u32) &data_020cdc20 - 0x02000000) >> 5 << 6) | 1);
+    CTRDGi_SendtoPxi((((u32) &data_020cdc20 - 0x02000000) >> 5 << 6) | 1);
     while (data_020cdbe8.flag != 1) {
         WaitByLoop(1);
     }
@@ -100,7 +100,7 @@ void func_02048308(void) {
     OS_SetIrqMask(irq);
 }
 
-void func_020484fc(int tag, u32 data, BOOL err) {
+void CTRDGi_CallbackForInitModuleInfo(int tag, u32 data, BOOL err) {
     if ((data & 0x3f) == 1) {
         data_020cdbe8.flag = 1;
         return;
@@ -108,7 +108,7 @@ void func_020484fc(int tag, u32 data, BOOL err) {
     OS_Terminate();
 }
 
-void func_02048528(int tag, u32 data, BOOL err) {
+void CTRDGi_PulledOutCallback(int tag, u32 data, BOOL err) {
     if ((data & 0x3f) == 0x11) {
         u32 r;
         if (data_020cdc00.mUnk_0c != 0) {
@@ -119,7 +119,7 @@ void func_02048528(int tag, u32 data, BOOL err) {
             r = data_020cdc00.cb();
         }
         if (r) {
-            func_02048584();
+            CTRDG_TerminateForPulledOut();
         }
         data_020cdc00.mUnk_0c = 1;
         return;
@@ -127,11 +127,11 @@ void func_02048528(int tag, u32 data, BOOL err) {
     OS_Terminate();
 }
 
-void func_02048584(void) {
-    func_020481bc(2);
+void CTRDG_TerminateForPulledOut(void) {
+    CTRDGi_SendtoPxi(2);
     OS_Terminate();
 }
 
-void func_02048598(int tag, u32 data, BOOL err) {
+void CTRDGi_CallbackForSetPhi(int tag, u32 data, BOOL err) {
     data_020cdc00.mUnk_04 = 0;
 }

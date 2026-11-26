@@ -10,13 +10,13 @@ CardPullout data_020cd0e0;
 // No code in the ROM uses it; the link keeps it (force_active.txt).
 u8 data_020cd0e8[0x18];
 
-void func_02046018(void) {
+void CARD_InitPulledOutCallback(void) {
     PXI_Init();
-    PXI_SetFifoRecvCallback(CARD_PULLOUT_PXI_TAG, func_02046044);
+    PXI_SetFifoRecvCallback(CARD_PULLOUT_PXI_TAG, CARDi_PulledOutCallback);
     data_020cd0e0.callback = NULL;
 }
 
-void func_02046044(int tag, u32 data, BOOL err) {
+void CARDi_PulledOutCallback(int tag, u32 data, BOOL err) {
     if ((data & 0x3f) == CARD_PULLOUT_MESSAGE) {
         BOOL r;
         if (data_020cd0e0.pulledOut != 0) {
@@ -30,17 +30,17 @@ void func_02046044(int tag, u32 data, BOOL err) {
         if (r == 0) {
             return;
         }
-        func_020460a8();
+        CARD_TerminateForPulledOut();
     } else {
         OS_Terminate();
     }
 }
 
-BOOL func_02046098(void) {
+BOOL CARD_IsPulledOut(void) {
     return data_020cd0e0.pulledOut;
 }
 
-void func_020460a8(void) {
+void CARD_TerminateForPulledOut(void) {
     int doit = 1;
     MI_StopDma(0);
     MI_StopDma(1);
@@ -59,12 +59,12 @@ void func_020460a8(void) {
         }
     }
     if (doit) {
-        func_02046194(1, 1);
+        CARDi_SendtoPxi(1, 1);
     }
     OS_Terminate();
 }
 
-void func_02046134(u32 id) {
+void CARDi_CheckPulledOutCore(u32 id) {
     vu32 cur;
     u32 e;
     u32 *p;
@@ -78,11 +78,11 @@ void func_02046134(u32 id) {
         return;
     }
     e = OS_DisableInterrupts();
-    func_02046044(CARD_PULLOUT_PXI_TAG, CARD_PULLOUT_MESSAGE, 0);
+    CARDi_PulledOutCallback(CARD_PULLOUT_PXI_TAG, CARD_PULLOUT_MESSAGE, 0);
     OS_RestoreInterrupts(e);
 }
 
-void func_02046194(u32 a, u32 b) {
+void CARDi_SendtoPxi(u32 a, u32 b) {
     if (PXI_SendWordByFifo(CARD_PULLOUT_PXI_TAG, a, 0) == 0) {
         return;
     }

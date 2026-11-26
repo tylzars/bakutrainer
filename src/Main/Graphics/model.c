@@ -312,7 +312,7 @@ void ComputePoseMatrices(int from, int node) {
     m._[9] = pos[0];
     m._[10] = pos[1];
     m._[11] = pos[2];
-    func_0203bdec(&m, &gCurrentMtx, &gCurrentMtx);
+    MTX_Concat43(&m, &gCurrentMtx, &gCurrentMtx);
     if (n->mUnk_f & 3) {
         step = (n->mUnk_f & 2) ? 2 : 1;
         v = (VecFx32 *) &gCurrentMtx;
@@ -350,11 +350,11 @@ sibling:
     }
 }
 
-// The translation of node `node`'s matrix combined with gMapState.mViewDerivedMtx (func_0203bdec).
+// The translation of node `node`'s matrix combined with gMapState.mViewDerivedMtx (MTX_Concat43).
 void GetPoseNodePos(VecFx32 *out, int node) {
     MtxFx43 m;
 
-    func_0203bdec(&gPoseNodeMatrices[node], &gMapState.mViewDerivedMtx, &m);
+    MTX_Concat43(&gPoseNodeMatrices[node], &gMapState.mViewDerivedMtx, &m);
     out->x = m._[9];
     out->y = m._[10];
     out->z = m._[11];
@@ -400,7 +400,7 @@ void SetupOrthoModelView(void) {
         VecFx32 up = {0, 0x1000, 0};
 
         func_0203d0f0(&pos, &up, &target, TRUE, &gMapState.mViewMtx);
-        func_0203ba60(&gMapState.mViewMtx, &gMapState.mViewDerivedMtx);
+        MTX_Inverse43(&gMapState.mViewMtx, &gMapState.mViewDerivedMtx);
         func_0203d08c(0, 0x3000, 0, 0x4000, 0x4000, -0x4000, 0x1000, TRUE, &gMapState.mProjectionMtx);
         reg_G3X_MTX_MODE = 3;
         reg_G3X_MTX_IDENTITY = 0;
@@ -529,7 +529,7 @@ void DrawSpritePolygons(int id, fx32 x, fx32 y, fx32 z, u16 angle, fx32 sx, fx32
     hdr += 1 + a + b * 2 + c / 2;
     pal = (u16 *) (hdr - c / 2);
     idx = (u16) -angle >> 4;
-    func_0203b998(&rot, FX_SinCosTable_[idx * 2], FX_SinCosTable_[idx * 2 + 1]);
+    MTX_RotZ33_(&rot, FX_SinCosTable_[idx * 2], FX_SinCosTable_[idx * 2 + 1]);
     if (id & 0x10000) {
         sx = -sx;
     }
@@ -837,14 +837,14 @@ void DrawModelFileEx(u32 id, void *params, void *obj, u32 flags) {
                     m._[9] = p->mPos.x;
                     m._[10] = p->mPos.y;
                     m._[11] = p->mPos.z;
-                    func_0203bdec(&m, &gMapState.mViewMtx, &gCurrentMtx);
+                    MTX_Concat43(&m, &gMapState.mViewMtx, &gCurrentMtx);
                     break;
                 case 2:
                     m._[9] = p->mPos.x;
                     m._[10] = p->mPos.y;
                     m._[11] = p->mPos.z;
-                    func_0203bdec(&m, &gMapState.mViewMtx, &gCurrentMtx);
-                    func_0203ba2c(&gCurrentMtx, &gCurrentMtx, p->mUnk_28, p->mUnk_28, p->mUnk_28);
+                    MTX_Concat43(&m, &gMapState.mViewMtx, &gCurrentMtx);
+                    MTX_ScaleApply43(&gCurrentMtx, &gCurrentMtx, p->mUnk_28, p->mUnk_28, p->mUnk_28);
                     if (p->mUnk_42 != -1 && p->mUnk_28 != 0x1000) {
                         gGxState.mInverseScaleNodeIndex = p->mUnk_42;
                         gGxState.mInverseScale = 0x100000 / p->mUnk_28;
@@ -856,13 +856,13 @@ void DrawModelFileEx(u32 id, void *params, void *obj, u32 flags) {
                     m._[10] = p->mPos.y << 6;
                     m._[11] = p->mPos.z;
                     sc = (p->mUnk_28 << 2) / 32;
-                    func_0203ba2c(&m, &gCurrentMtx, sc, sc, sc);
+                    MTX_ScaleApply43(&m, &gCurrentMtx, sc, sc, sc);
                     lightOfs = p->mUnk_41;
                     break;
             }
         } else {
             sc = GetRelativeScale(res, p);
-            func_0203ba2c(&gPoseNodeMatrices[p->mUnk_38], &gCurrentMtx, sc, sc, sc);
+            MTX_ScaleApply43(&gPoseNodeMatrices[p->mUnk_38], &gCurrentMtx, sc, sc, sc);
         }
         if (model != NULL) {
             gGxState.mUnk_45 = model->mUnk_172_0 | model->mUnk_172_7;
@@ -881,9 +881,9 @@ void DrawModelFileEx(u32 id, void *params, void *obj, u32 flags) {
                 m._[9] = p->mPos.x;
                 m._[10] = p->mPos.y;
                 m._[11] = p->mPos.z;
-                func_0203bdec(&m, &gMapState.mViewMtx, &gCurrentMtx);
+                MTX_Concat43(&m, &gMapState.mViewMtx, &gCurrentMtx);
                 if (gMapState.mCamera.mView.mViewKind == VIEW_KIND_ORTHO_MODEL) {
-                    func_0203ba2c(&gCurrentMtx, &gCurrentMtx, 0x80, 0x80, 0x80);
+                    MTX_ScaleApply43(&gCurrentMtx, &gCurrentMtx, 0x80, 0x80, 0x80);
                 }
                 model->mUnk_172_0 = 0;
                 model->mUnk_172_7 = 1;

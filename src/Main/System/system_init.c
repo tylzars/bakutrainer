@@ -3554,11 +3554,11 @@ void InitBackup(u32 a) {
     int ok;
     if (!(gSystemState.mFlags & SYSTEM_BACKUP_READY)) {
         gSystemState.mBackupTimer = 0xb4;
-        func_02045dc4();
+        CARD_Init();
         gSystemState.mBackupLockId = OS_GetLockID();
-        func_02044f54(gSystemState.mBackupLockId);
-        ok = func_020455fc(a);
-        func_02044f64(gSystemState.mBackupLockId);
+        CARD_LockBackup(gSystemState.mBackupLockId);
+        ok = CARD_IdentifyBackup(a);
+        CARD_UnlockBackup(gSystemState.mBackupLockId);
         if (ok != 0) {
             gSystemState.mFlags |= SYSTEM_BACKUP_READY;
         }
@@ -3572,9 +3572,9 @@ int WriteBackup(const void *buf, u32 address, u32 size) {
         return 0;
     }
     gSystemState.mBackupTimer = 0xf0;
-    func_02044f54(gSystemState.mBackupLockId);
-    result = func_02045500((u32) buf, (void *) address, size, 0, 0, 0, 8, 10, 2);
-    func_02044f64(gSystemState.mBackupLockId);
+    CARD_LockBackup(gSystemState.mBackupLockId);
+    result = CARDi_RequestStreamCommand((u32) buf, (void *) address, size, 0, 0, 0, 8, 10, 2);
+    CARD_UnlockBackup(gSystemState.mBackupLockId);
     return result;
 }
 
@@ -3583,9 +3583,9 @@ int ReadBackup(void *buf, u32 address, u32 size) {
     if ((gSystemState.mFlags & SYSTEM_BACKUP_READY) == 0) {
         return 0;
     }
-    func_02044f54(gSystemState.mBackupLockId);
-    result = func_02045500(address, buf, size, 0, 0, 0, 6, 1, 0);
-    func_02044f64(gSystemState.mBackupLockId);
+    CARD_LockBackup(gSystemState.mBackupLockId);
+    result = CARDi_RequestStreamCommand(address, buf, size, 0, 0, 0, 6, 1, 0);
+    CARD_UnlockBackup(gSystemState.mBackupLockId);
     return result;
 }
 

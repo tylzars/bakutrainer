@@ -38,8 +38,8 @@ void OS_Init(void) {
     OSi_InitVramExclusive();
     OS_InitThread();
     OS_InitReset();
-    func_02048254();
-    func_02045dc4();
+    CTRDG_Init();
+    CARD_Init();
     PM_Init();
     OSi_WaitVCount0();
 }

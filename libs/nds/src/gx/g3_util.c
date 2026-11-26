@@ -10,7 +10,7 @@ void func_0203d030(fx32 fovySin, fx32 fovyCos, fx32 aspect, fx32 n, fx32 f, fx32
     if (mtx == 0) {
         mtx = &tmp;
     }
-    func_0203c1c8(fovySin, fovyCos, aspect, n, f, scale, mtx);
+    MTX_PerspectiveW(fovySin, fovyCos, aspect, n, f, scale, mtx);
     if (load) {
         reg_G3X_MTX_MODE = G3X_MTXMODE_PROJECTION;
         func_0203ca80(mtx);
@@ -23,7 +23,7 @@ void func_0203d08c(fx32 t, fx32 b, fx32 l, fx32 r, fx32 n, fx32 f, fx32 scale, B
     if (mtx == 0) {
         mtx = &tmp;
     }
-    func_0203c314(t, b, l, r, n, f, scale, mtx);
+    MTX_OrthoW(t, b, l, r, n, f, scale, mtx);
     if (load) {
         reg_G3X_MTX_MODE = G3X_MTXMODE_PROJECTION;
         func_0203ca80(mtx);
@@ -36,7 +36,7 @@ void func_0203d0f0(const VecFx32 *pos, const VecFx32 *up, const VecFx32 *target,
     if (mtx == 0) {
         mtx = &tmp;
     }
-    func_0203c0c0(pos, up, target, mtx);
+    MTX_LookAt(pos, up, target, mtx);
     if (load) {
         reg_G3X_MTX_MODE = G3X_MTXMODE_POSITION_VECTOR;
         G3_LoadMtx43(mtx);

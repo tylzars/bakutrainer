@@ -8,16 +8,16 @@ extern "C" {
 #endif
 
 // ROM access timing fields saved from and restored to the memory control register.
-typedef struct CTRDGTiming {
+typedef struct CTRDGRomCycle {
     /* 00 */ s32 rom1st;
     /* 04 */ s32 rom2nd;
-} CTRDGTiming;
+} CTRDGRomCycle;
 
 // Cartridge slot lock: whether the slot was already owned, and the interrupt state to restore.
-typedef struct CTRDGLock {
+typedef struct CTRDGLockByProc {
     /* 00 */ s32 locked;
     /* 04 */ u32 irq;
-} CTRDGLock;
+} CTRDGLockByProc;
 
 // A request handed to the cartridge thread.
 typedef struct CTRDGTask {
@@ -47,15 +47,15 @@ extern CTRDGState data_020cdbe8;
 
 // Cartridge information block in main memory, filled from the cartridge header.
 typedef struct {
-    /* 00 */ u16 mUnk_00;
-    /* 02 */ u8 mUnk_02[3];
+    /* 00 */ u16 moduleID;
+    /* 02 */ u8 exLsiID[3];
     /* 05 */ struct {
         u8 f0 : 1;
         u8 f1 : 1;
     } b;
-    /* 06 */ u16 mUnk_06;
-    /* 08 */ u32 mUnk_08;
-} CartInfo;
+    /* 06 */ u16 makerCode;
+    /* 08 */ u32 gameCode;
+} CTRDGModuleInfo;
 
 typedef struct CTRDGGlobal {
     /* 00 */ void *work;
@@ -63,25 +63,25 @@ typedef struct CTRDGGlobal {
     /* 26 */ u8 mUnk_26;
 } CTRDGGlobal;
 
-void func_02047f3c(void);
-int func_02047f74(void);
-int func_02047f9c(void);
-int func_02047fb4(void);
-void func_020480c0(CTRDGTiming *timing);
-void func_02048108(CTRDGTiming *timing);
-void func_0204813c(u16 id, CTRDGLock *lock);
-void func_02048198(u16 id, CTRDGLock *lock);
-void func_020481bc(u32 data);
-void func_0204820c(u32 value);
-void func_02048254(void);
-void func_02048308(void);
-void func_020484fc(int tag, u32 data, BOOL err);
-void func_02048528(int tag, u32 data, BOOL err);
-void func_02048584(void);
-void func_02048598(int tag, u32 data, BOOL err);
-void func_020485ac(u32 *work);
-void func_02048638(void *p);
-void func_0204864c(u32 *work);
+void CTRDGi_InitCommon(void);
+int CTRDG_IsOptionCartridge(void);
+int CTRDGi_IsAgbCartridgeAtInit(void);
+int CTRDG_IsExisting(void);
+void CTRDGi_ChangeLatestAccessCycle(CTRDGRomCycle *timing);
+void CTRDGi_RestoreAccessCycle(CTRDGRomCycle *timing);
+void CTRDGi_LockByProcessor(u16 id, CTRDGLockByProc *lock);
+void CTRDGi_UnlockByProcessor(u16 id, CTRDGLockByProc *lock);
+void CTRDGi_SendtoPxi(u32 data);
+void CTRDG_Enable(u32 value);
+void CTRDG_Init(void);
+void CTRDGi_InitModuleInfo(void);
+void CTRDGi_CallbackForInitModuleInfo(int tag, u32 data, BOOL err);
+void CTRDGi_PulledOutCallback(int tag, u32 data, BOOL err);
+void CTRDG_TerminateForPulledOut(void);
+void CTRDGi_CallbackForSetPhi(int tag, u32 data, BOOL err);
+void CTRDGi_InitTaskThread(u32 *work);
+void CTRDGi_InitTaskInfo(void *p);
+void CTRDGi_TaskThread(u32 *work);
 
 #ifdef __cplusplus
 }

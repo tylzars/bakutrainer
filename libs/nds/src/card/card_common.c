@@ -5,14 +5,14 @@
 #include <nitro/init.h>
 
 u32 data_020cc800 __attribute__((aligned(32)));
-CardArg data_020cc820 __attribute__((aligned(32)));
-// Bytes of the CardCommon state.
-u8 data_020cc880[sizeof(CardCommon)];
+CARDiCommandArg data_020cc820 __attribute__((aligned(32)));
+// Bytes of the CARDiCommon state.
+u8 data_020cc880[sizeof(CARDiCommon)];
 // Stack of the card thread.
 static u8 data_020ccaa0[0x400];
 
-void func_02044c20(void (*task)(CardCommon *)) {
-    CardCommon *c = (CardCommon *) data_020cc880;
+void CARDi_SetTask(void (*task)(CARDiCommon *)) {
+    CARDiCommon *c = (CARDiCommon *) data_020cc880;
     OS_SetThreadPriority(&c->thread, c->priority);
     c->curThread = &c->thread;
     c->task = task;
@@ -22,8 +22,8 @@ void func_02044c20(void (*task)(CardCommon *)) {
 
 #pragma optimize_for_size on
 #pragma dont_inline on
-void func_02044c5c(u32 id, u32 type) {
-    CardCommon *c = (CardCommon *) data_020cc880;
+void CARDi_LockResource(u32 id, u32 type) {
+    CARDiCommon *c = (CARDiCommon *) data_020cc880;
     u32 e = OS_DisableInterrupts();
     if (c->owner == id) {
         if (c->lockTarget != type) {
@@ -43,8 +43,8 @@ void func_02044c5c(u32 id, u32 type) {
 #pragma dont_inline reset
 #pragma optimize_for_size reset
 
-void func_02044ce0(u32 id, u32 type) {
-    CardCommon *c = (CardCommon *) data_020cc880;
+void CARDi_UnlockResource(u32 id, u32 type) {
+    CARDiCommon *c = (CARDiCommon *) data_020cc880;
     u32 e = OS_DisableInterrupts();
     u32 n;
     if (c->owner != id || c->lockCount == 0) {
@@ -69,16 +69,16 @@ static inline BOOL IsBootType2(void) {
     return *(vu16 *) 0x27ffc40 == 2;
 }
 
-void func_02044d6c(void) {
-    CardCommon *c = (CardCommon *) data_020cc880;
+void CARDi_InitCommon(void) {
+    CARDiCommon *c = (CARDiCommon *) data_020cc880;
     c->owner = CARD_OWNER_NONE;
     c->lockCount = 0;
     c->lockTarget = 0;
     c->arg = &data_020cc820;
     MI_CpuClearFast(&data_020cc820, 0x60);
     DC_FlushRange(&data_020cc820, 0x60);
-    c->mUnk_118 = -1;
-    c->mUnk_11c = -1;
+    c->flush_threshold_ic = -1;
+    c->flush_threshold_dc = -1;
     if (!IsBootType2()) {
         MI_CpuCopy8((void *) 0x27ffe00, (void *) 0x27ffa80, 0x160);
     }
@@ -87,33 +87,33 @@ void func_02044d6c(void) {
     c->lockQueue.head = 0;
     c->queue.tail = 0;
     c->queue.head = 0;
-    OS_CreateThread(&c->thread, func_02045e74, 0, &data_020ccaa0[0x400], 0x400, c->priority);
+    OS_CreateThread(&c->thread, CARDi_TaskThread, 0, &data_020ccaa0[0x400], 0x400, c->priority);
     OS_WakeupThreadDirect(&c->thread);
-    PXI_SetFifoRecvCallback(CARD_PXI_TAG, func_02045e40);
+    PXI_SetFifoRecvCallback(CARD_PXI_TAG, CARDi_OnFifoRecv);
     if (IsBootType2()) {
         return;
     }
-    func_02044ea4(1);
+    CARD_Enable(1);
 }
 
-u32 func_02044e7c(void) {
+u32 CARD_IsEnabled(void) {
     return data_020cc800;
 }
 
-void func_02044e8c(void) {
-    if (func_02044e7c() == 0) {
+void CARD_CheckEnabled(void) {
+    if (CARD_IsEnabled() == 0) {
         OS_Terminate();
     }
 }
 
-void func_02044ea4(u32 v) {
+void CARD_Enable(u32 v) {
     data_020cc800 = v;
 }
 
 #pragma optimize_for_size on
 #pragma dont_inline on
-int func_02044eb4(void) {
-    CardCommon *c = (CardCommon *) data_020cc880;
+int CARDi_WaitAsync(void) {
+    CARDiCommon *c = (CARDiCommon *) data_020cc880;
     u32 e = OS_DisableInterrupts();
     while (c->flags & CF_BUSY) {
         OS_SleepThread(&c->queue);
@@ -124,33 +124,33 @@ int func_02044eb4(void) {
 #pragma dont_inline reset
 #pragma optimize_for_size reset
 
-int func_02044f00(void) {
-    return (((CardCommon *) data_020cc880)->flags & CF_BUSY) == 0;
+int CARDi_TryWaitAsync(void) {
+    return (((CARDiCommon *) data_020cc880)->flags & CF_BUSY) == 0;
 }
 
-void func_02044f1c(u16 id) {
-    func_02044c5c(id, 1);
+void CARD_LockRom(u16 id) {
+    CARDi_LockResource(id, 1);
     OS_LockCard(id);
 }
 
-void func_02044f38(u16 id) {
+void CARD_UnlockRom(u16 id) {
     OS_UnlockCard(id);
-    func_02044ce0(id, 1);
+    CARDi_UnlockResource(id, 1);
 }
 
-void func_02044f54(u32 id) {
-    func_02044c5c(id, 2);
+void CARD_LockBackup(u32 id) {
+    CARDi_LockResource(id, 2);
 }
 
-void func_02044f64(u32 id) {
-    if (!func_02045740()) {
-        func_02045734();
+void CARD_UnlockBackup(u32 id) {
+    if (!CARD_TryWaitBackupAsync()) {
+        CARD_WaitBackupAsync();
     }
-    func_02044ce0(id, 2);
+    CARDi_UnlockResource(id, 2);
 }
 
-void func_02044f8c(s32 id) {
-    CardArg *a = ((CardCommon *) data_020cc880)->arg;
+void CARDi_IdentifyBackupCore(s32 id) {
+    CARDiCommandArg *a = ((CARDiCommon *) data_020cc880)->arg;
     u32 size;
     u32 type;
     u32 variant;
@@ -273,10 +273,10 @@ void func_02044f8c(s32 id) {
     }
 fail:
     a->mUnk_18 = a->id = 0;
-    ((CardCommon *) data_020cc880)->arg->result = 3;
+    ((CARDiCommon *) data_020cc880)->arg->result = 3;
 }
 
-void func_02045310(CardCommon *c) {
+void CARDi_RequestStreamCommandCore(CARDiCommon *c) {
     u32 mode;
     u32 chunk;
     u32 buf;
@@ -292,9 +292,9 @@ void func_02045310(CardCommon *c) {
     chunk = 0x100;
     func_02000b9c(data_02000bec);
     if (cmd == 0xb) {
-        chunk = func_020455e8();
+        chunk = CARD_GetBackupSectorSize();
     } else if (cmd == 0xf) {
-        chunk = ((CardCommon *) data_020cc880)->arg->mUnk_20;
+        chunk = ((CARDiCommon *) data_020cc880)->arg->mUnk_20;
     }
     buf = (u32) c->buf;
     do {
@@ -302,7 +302,7 @@ void func_02045310(CardCommon *c) {
         if (chunk < len) {
             len = chunk;
         }
-        c->arg->mUnk_14 = len;
+        c->arg->len = len;
         if (c->flags & CF_CANCEL) {
             c->flags &= ~CF_CANCEL;
             c->arg->result = 7;
@@ -311,27 +311,27 @@ void func_02045310(CardCommon *c) {
         switch (mode) {
             case 0:
                 DC_InvalidateRange((void *) buf, len);
-                c->arg->mUnk_0c = c->src;
-                c->arg->mUnk_10 = buf;
+                c->arg->src = c->src;
+                c->arg->dst = buf;
                 break;
             case 1:
             case 2:
                 MI_CpuCopy8((void *) c->src, (void *) buf, len);
                 DC_FlushRange((void *) buf, len);
                 DC_WaitWriteBufferEmpty();
-                c->arg->mUnk_0c = buf;
-                c->arg->mUnk_10 = c->dst;
+                c->arg->src = buf;
+                c->arg->dst = c->dst;
                 break;
             case 3:
-                c->arg->mUnk_0c = c->src;
-                c->arg->mUnk_10 = c->dst;
+                c->arg->src = c->src;
+                c->arg->dst = c->dst;
                 break;
         }
-        if (!func_02045ec4(c, cmd, retry)) {
+        if (!CARDi_Request(c, cmd, retry)) {
             break;
         }
         if (mode == 2) {
-            if (!func_02045ec4(c, 9, 1)) {
+            if (!CARDi_Request(c, 9, 1)) {
                 break;
             }
         } else if (mode == 0) {
@@ -355,9 +355,9 @@ void func_02045310(CardCommon *c) {
     }
 }
 
-int func_02045500(u32 src, void *dst, u32 len, void (*cb)(void *), void *cbarg, int async, u32 cmd, u32 retry,
-                  u32 mode) {
-    CardCommon *c = (CardCommon *) data_020cc880;
+int CARDi_RequestStreamCommand(u32 src, void *dst, u32 len, void (*cb)(void *), void *cbarg, int async, u32 cmd,
+                               u32 retry, u32 mode) {
+    CARDiCommon *c = (CARDiCommon *) data_020cc880;
     u32 e;
     func_02000b9c(data_02000bec);
     e = OS_DisableInterrupts();
@@ -375,20 +375,20 @@ int func_02045500(u32 src, void *dst, u32 len, void (*cb)(void *), void *cbarg, 
     c->retry = retry;
     c->mode = mode;
     if (async) {
-        func_02044c20(func_02045310);
+        CARDi_SetTask(CARDi_RequestStreamCommandCore);
         return 1;
     }
-    ((CardCommon *) data_020cc880)->curThread = data_020ca730.current;
-    func_02045310(c);
+    ((CARDiCommon *) data_020cc880)->curThread = data_020ca730.current;
+    CARDi_RequestStreamCommandCore(c);
     return c->arg->result == 0;
 }
 
-u32 func_020455e8(void) {
-    return ((CardCommon *) data_020cc880)->arg->mUnk_1c;
+u32 CARD_GetBackupSectorSize(void) {
+    return ((CARDiCommon *) data_020cc880)->arg->mUnk_1c;
 }
 
-int func_020455fc(u32 id) {
-    CardCommon *c = (CardCommon *) data_020cc880;
+int CARD_IdentifyBackup(u32 id) {
+    CARDiCommon *c = (CARDiCommon *) data_020cc880;
     u32 e;
     u32 e2;
     void *arg;
@@ -397,7 +397,7 @@ int func_020455fc(u32 id) {
     if (id == 0) {
         OS_Terminate();
     }
-    func_02044e8c();
+    CARD_CheckEnabled();
     e = OS_DisableInterrupts();
     while (c->flags & CF_BUSY) {
         OS_SleepThread(&c->queue);
@@ -406,13 +406,13 @@ int func_020455fc(u32 id) {
     c->callback = NULL;
     c->cbArg = NULL;
     OS_RestoreInterrupts(e);
-    func_02044f8c(id);
-    ((CardCommon *) data_020cc880)->curThread = data_020ca730.current;
-    func_02045ec4(c, 2, 1);
-    c->arg->mUnk_0c = 0;
-    c->arg->mUnk_10 = (u32) c->buf;
-    c->arg->mUnk_14 = 1;
-    func_02045ec4(c, 6, 1);
+    CARDi_IdentifyBackupCore(id);
+    ((CARDiCommon *) data_020cc880)->curThread = data_020ca730.current;
+    CARDi_Request(c, 2, 1);
+    c->arg->src = 0;
+    c->arg->dst = (u32) c->buf;
+    c->arg->len = 1;
+    CARDi_Request(c, 6, 1);
     fn = c->callback;
     arg = c->cbArg;
     e2 = OS_DisableInterrupts();
@@ -428,10 +428,10 @@ int func_020455fc(u32 id) {
     return c->arg->result == 0;
 }
 
-int func_02045734(void) {
-    return func_02044eb4();
+int CARD_WaitBackupAsync(void) {
+    return CARDi_WaitAsync();
 }
 
-int func_02045740(void) {
-    return func_02044f00();
+int CARD_TryWaitBackupAsync(void) {
+    return CARDi_TryWaitAsync();
 }

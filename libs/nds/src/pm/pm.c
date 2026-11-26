@@ -401,7 +401,7 @@ void PM_GoSleepMode(u32 flags, u32 a, u32 b) {
         }
     }
     if (flags & 0x10) {
-        if (func_02047fb4() == 0) {
+        if (CTRDG_IsExisting() == 0) {
             flags &= ~0x10;
         }
     }

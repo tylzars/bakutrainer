@@ -33,12 +33,12 @@ static char data_020644c0[] = "rom";
 
 // Completion of a card read: ends the pending command with the card's result.
 void func_02042660(void *arc) {
-    func_0204214c(arc, func_02046098() ? FS_RESULT_ERROR : FS_RESULT_OK);
+    func_0204214c(arc, CARD_IsPulledOut() ? FS_RESULT_ERROR : FS_RESULT_OK);
 }
 
 // Read function of the card ROM archive: starts a DMA transfer from the card and completes later.
 int func_02042684(FSArchive *arc, void *dst, u32 pos, u32 len) {
-    func_02045ccc(data_020cc6bc.dma, pos, dst, len, func_02042660, arc, 1);
+    CARDi_ReadRom(data_020cc6bc.dma, pos, dst, len, func_02042660, arc, 1);
     return FS_RESULT_ASYNC;
 }
 
@@ -51,10 +51,10 @@ int func_020426cc(FSArchive *arc, void *dst, u32 pos, u32 len) {
 int func_020426d4(void *file, int event) {
     switch (event) {
         case FS_EVENT_START:
-            func_02044f1c((u16) data_020cc6bc.lock_id);
+            CARD_LockRom((u16) data_020cc6bc.lock_id);
             return 0;
         case FS_EVENT_END:
-            func_02044f38((u16) data_020cc6bc.lock_id);
+            CARD_UnlockRom((u16) data_020cc6bc.lock_id);
             return 0;
         case FS_COMMAND_WRITE:
             return FS_RESULT_UNSUPPORTED;
@@ -84,7 +84,7 @@ void FS_Init(u32 dma) {
     data_020cc6bc.mUnk_0c = 0;
     data_020cc6bc.mUnk_10 = 0;
     data_020cc6bc.mUnk_14 = 0;
-    func_02045dc4();
+    CARD_Init();
     func_02041f9c(&data_020cc6d4);
     func_02042008(&data_020cc6d4, data_020644c0, 3);
     addr = FS_MODE_ADDR;
