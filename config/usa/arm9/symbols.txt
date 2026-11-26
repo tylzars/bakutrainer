@@ -416,43 +416,43 @@ ClearPanelState kind:function(thumb,size=0xc) addr:0x02015d4c
 SetStageCameraFar kind:function(thumb,size=0xb0) addr:0x02015d58
 SetStageCameraNear kind:function(thumb,size=0x8c) addr:0x02015e08
 UpdateStageCamera kind:function(thumb,size=0xa0) addr:0x02015e94
-func_02015f34 kind:function(thumb,size=0xd4) addr:0x02015f34
-func_02016008 kind:function(thumb,size=0x4d8) addr:0x02016008
-func_020164e0 kind:function(thumb,size=0x144) addr:0x020164e0
+DrawCountedMapObjects kind:function(thumb,size=0xd4) addr:0x02015f34
+ApplyAndDrawContactMapObjects kind:function(thumb,size=0x4d8) addr:0x02016008
+DrawMapObjectsAndAddTimeOrScore kind:function(thumb,size=0x144) addr:0x020164e0
 SetupMapObjects kind:function(thumb,size=0x4c4) addr:0x02016624
 UpdateFollowers kind:function(thumb,size=0x2cc) addr:0x02016ae8
 UpdateFollower kind:function(thumb,size=0x4e4) addr:0x02016db4
 MoveFollowers kind:function(thumb,size=0x274) addr:0x02017298
 SelectStageOnTap kind:function(arm,size=0xdc) addr:0x0201750c
 UpdateStageMotion kind:function(arm,size=0xcd0) addr:0x020175e8
-func_020182b8 kind:function(thumb,size=0x14) addr:0x020182b8
-func_020182cc kind:function(thumb,size=0x28c) addr:0x020182cc
-func_02018558 kind:function(thumb,size=0x174) addr:0x02018558
-func_020186cc kind:function(thumb,size=0x24) addr:0x020186cc
-func_020186f0 kind:function(thumb,size=0xc) addr:0x020186f0
-func_020186fc kind:function(thumb,size=0x74) addr:0x020186fc
+GetMapObjectModeTableValue kind:function(thumb,size=0x14) addr:0x020182b8
+SetupMapObjectMode kind:function(thumb,size=0x28c) addr:0x020182cc
+UpdateMapObjectMode kind:function(thumb,size=0x174) addr:0x02018558
+LeaveMapObjectMode kind:function(thumb,size=0x24) addr:0x020186cc
+GetMapObjectModeScoreThreshold kind:function(thumb,size=0xc) addr:0x020186f0
+UpdateMapObjectModeTimer kind:function(thumb,size=0x74) addr:0x020186fc
 AddStageAmountObjSlots kind:function(thumb,size=0xd0) addr:0x02018770
 AddMapObjectTimeOrScore kind:function(thumb,size=0x12c) addr:0x02018840
-func_0201896c kind:function(thumb,size=0x360) addr:0x0201896c
+SetupStageMap kind:function(thumb,size=0x360) addr:0x0201896c
 CompareKeysDescending kind:function(thumb,size=0x8) addr:0x02018ccc
-func_02018cd4 kind:function(thumb,size=0x600) addr:0x02018cd4
+UpdateStageMap kind:function(thumb,size=0x600) addr:0x02018cd4
 UpdateStageInput kind:function(thumb,size=0x164) addr:0x020192d4
-func_02019438 kind:function(thumb,size=0x14) addr:0x02019438
+LeaveStageMap kind:function(thumb,size=0x14) addr:0x02019438
 StoreStageOffsets kind:function(thumb,size=0x60) addr:0x0201944c
 FindStagePolygonGroup kind:function(thumb,size=0x58) addr:0x020194ac
 UpdateRandomStage kind:function(thumb,size=0x1b0) addr:0x02019504
-func_020196b4 kind:function(thumb,size=0x2c) addr:0x020196b4
-func_020196e0 kind:function(thumb,size=0x70) addr:0x020196e0
-func_02019750 kind:function(thumb,size=0x38) addr:0x02019750
-func_02019788 kind:function(thumb,size=0x78) addr:0x02019788
-func_02019800 kind:function(thumb,size=0x74) addr:0x02019800
-func_02019874 kind:function(thumb,size=0x7c) addr:0x02019874
-func_020198f0 kind:function(thumb,size=0x84) addr:0x020198f0
+ClearPercentObjects kind:function(thumb,size=0x2c) addr:0x020196b4
+AddPercentObject kind:function(thumb,size=0x70) addr:0x020196e0
+RemovePercentObject kind:function(thumb,size=0x38) addr:0x02019750
+DrawPercentObjects kind:function(thumb,size=0x78) addr:0x02019788
+StartPercentObjectMove kind:function(thumb,size=0x74) addr:0x02019800
+FindPercentObjectNear kind:function(thumb,size=0x7c) addr:0x02019874
+AddRandomPercentObject kind:function(thumb,size=0x84) addr:0x020198f0
 DrawStageSprite kind:function(thumb,size=0xc4) addr:0x02019974
 StartStageMoveObj kind:function(thumb,size=0xa0) addr:0x02019a38
 StopStageMoveObjAndClearObjSlots kind:function(thumb,size=0x14) addr:0x02019ad8
 UpdateStageMoveObj kind:function(thumb,size=0x4c) addr:0x02019aec
-func_02019b38 kind:function(thumb,size=0x2) addr:0x02019b38
+MapMenuCameraActionNop kind:function(thumb,size=0x2) addr:0x02019b38
 UpdateMapCursorAndCamera kind:function(thumb,size=0x2bc) addr:0x02019b3c
 SetupMapMenu kind:function(thumb,size=0x1a8) addr:0x02019df8
 UpdateMapMenu kind:function(thumb,size=0x434) addr:0x02019fa0
@@ -1869,7 +1869,7 @@ gShapeCellOffsets kind:data(byte[9]) addr:0x020500d8
 gBoardTemplate kind:data(byte[20]) addr:0x020500e4
 gShapeMasks kind:data(byte[108]) addr:0x020500f8
 sMapIndices kind:data(byte[48]) addr:0x02050164 local
-data_02050194 kind:data(byte[48]) addr:0x02050194 local
+sMapMarkerFileIds kind:data(byte[48]) addr:0x02050194 local
 sMapFileIds kind:data(byte[48]) addr:0x020501c4 local
 @3365 kind:data(any) addr:0x020501f4 local
 gLayerWidths kind:data(byte[8]) addr:0x02050200

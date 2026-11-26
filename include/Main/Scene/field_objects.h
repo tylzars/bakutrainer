@@ -106,17 +106,17 @@ typedef struct FieldObjects {
 
 extern FieldObjects gFieldObjects;
 
-s32 GetFieldTableValue(int a, int b);
-s32 GetFieldPatternValue(int a, int b);
-s32 GetFieldPatternListValue(int a, int b);
+s32 GetFieldTableValue(int row, int column);
+s32 GetFieldPatternValue(int row, int column);
+s32 GetFieldPatternListValue(int row, int column);
 void GetGridCell(s32 x, s32 z, s32 *outGroup, s32 *outSub, s32 *outRow);
 void DrawFieldObjects(void);
 void EmptyGridGroup(u8 group);
 void FillGridGroup(u8 group, u8 pattern);
 void MoveListObjects(void);
 void ShiftGridGroups(void);
-int IsXInputEnabled(void);
-int IsYInputEnabled(void);
+BOOL IsXInputEnabled(void);
+BOOL IsYInputEnabled(void);
 void StartDriveMinusX(s32 value, u32 time);
 void StartDrivePlusX(s32 value, u32 time);
 void ApplyFieldObject(FieldObject *obj);

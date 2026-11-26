@@ -51,7 +51,7 @@ void SelectMode(int mode) {
             gModeSelectState.mScoreThreshold = GetFallingBlocksScoreThreshold(tableRow);
             break;
         case 4:
-            gModeSelectState.mScoreThreshold = func_020186f0(tableRow);
+            gModeSelectState.mScoreThreshold = GetMapObjectModeScoreThreshold(tableRow);
             break;
         default:
             gModeSelectState.mScoreThreshold = 0;

@@ -144,14 +144,15 @@ typedef struct MoveObj {
     void *mStageRec;
 } MoveObj;
 
-void SetupMoveObj(MoveObj *o, int sprite, int model, const Vec2i *pos, int e, int f, int g);
-void StartMoveObj(MoveObj *o, int speed, const Vec2i *target, int limit);
-void SetMoveObjTrail(MoveObj *o, u16 lo, u16 hi);
-void StopMoveObj(MoveObj *o);
-int UpdateMoveObj(MoveObj *o, const Vec2i *pos);
-void GetMoveObjDrawPos(MoveObj *o, int *outX, int *outY, int *layer);
-void DrawMoveObj(MoveObj *o);
-void ResetAndSetupGraphics(int lcdSwap, int layer1Image, int layer2Image, int d, int e, int f, int g);
+void SetupMoveObj(MoveObj *moveObj, int sprite, int model, const Vec2i *pos, int drawOrder, int layer, int repeat);
+void StartMoveObj(MoveObj *moveObj, int speed, const Vec2i *target, int limit);
+void SetMoveObjTrail(MoveObj *moveObj, u16 trailStart, u16 trailEnd);
+void StopMoveObj(MoveObj *moveObj);
+BOOL UpdateMoveObj(MoveObj *moveObj, const Vec2i *pos);
+void GetMoveObjDrawPos(MoveObj *moveObj, int *outX, int *outY, int *layer);
+void DrawMoveObj(MoveObj *moveObj);
+void ResetAndSetupGraphics(int lcdSwap, int layer1Image, int layer2Image, int texVramSizeKb, int plttVramSizeKb,
+                           int layer1Mode, int layer2Mode);
 
 #ifdef __cplusplus
 }

@@ -66,14 +66,15 @@ typedef struct Unk_020b1084 {
 } Unk_020b1084;
 extern Unk_020b1084 data_020b1084;
 
-// An entry of data_020b6ee0.mUnk_9024; mUnk_a149 counts the used ones. Used only by func_020196b4..func_020198f0 in
-// stage_camera.c. func_02019800 removes the kind-1 entry that the selected stage comes within range of.
-typedef struct Unk_020bff04 {
+// An entry of data_020b6ee0.mUnk_9024; mUnk_a149 counts the used ones. Used only by
+// ClearPercentObjects..AddRandomPercentObject in stage_camera.c. StartPercentObjectMove removes the kind-1 entry that
+// the selected stage comes within range of.
+typedef struct PercentObject {
     Model mModel;
     VecFx32 mPos;
     // 0 = free. Kind 1 gets a model and is drawn; only kind 1 is ever added in this build.
     s32 mKind;
-} Unk_020bff04;
+} PercentObject;
 
 typedef struct Unk_020c1454 {
     VecFx32 mUnk_00;
@@ -95,8 +96,8 @@ typedef struct Unk_020c1454 {
 typedef struct Unk_020bfd40 {
     Model mModel;
     DrawParams mDraw;
-    // Frames left: func_020186fc counts it down in state 4 and calls StartModeSlide(0, ...) at 0. Also the time
-    // DrawModeScoreAndTime draws; AddMapObjectTimeOrScore adds its signed time amounts to it.
+    // Frames left: UpdateMapObjectModeTimer counts it down in state 4 and calls StartModeSlide(0, ...) at 0. Also the
+    // time DrawModeScoreAndTime draws; AddMapObjectTimeOrScore adds its signed time amounts to it.
     s32 mEndTimer;
     u32 mScore;
 } Unk_020bfd40;
@@ -144,7 +145,7 @@ typedef struct Unk_020b6ee0 {
     u16 mUnk_0002;
     u8 mUnk_0004;
     u8 mUnk_0005[3];
-    Unk_020b6ee8 mUnk_0008[8];
+    CountedMapObject mUnk_0008[8];
     u8 mUnk_0c48;
     u8 mUnk_0c49[3];
     u16 *mUnk_0c4c;
@@ -205,10 +206,10 @@ typedef struct Unk_020b6ee0 {
     s32 mUnk_1000[3];
     s16 mUnk_100c;
     s16 mUnk_100e[3];
-    Unk_020b7ef4 mUnk_1014[48];
+    ContactMapObject mUnk_1014[48];
     u8 mUnk_5a54;
     u8 mUnk_5a55[3];
-    Unk_020bc938 mUnk_5a58[32];
+    TimeOrScoreMapObject mUnk_5a58[32];
     u8 mUnk_8ad8;
     u8 mUnk_8ad9;
     u8 mUnk_8ada[2];
@@ -216,7 +217,7 @@ typedef struct Unk_020b6ee0 {
     u8 mFollowerEntryCount;
     u8 mUnk_8e5d[3];
     Unk_020bfd40 mUnk_8e60;
-    Unk_020bff04 mUnk_9024[8];
+    PercentObject mUnk_9024[8];
     Model mUnk_9c64;
     s32 mUnk_9ddc[3];
     MoveObj mMoveObj;
@@ -270,7 +271,7 @@ typedef struct Unk_020b6ee0 {
     u8 mUnk_a56d;
     u8 mUnk_a56e;
     u8 mUnk_a56f;
-    // Set to 1 by func_02019800 when it removes a kind-1 mUnk_9024 entry and cleared only by ResetProgress;
+    // Set to 1 by StartPercentObjectMove when it removes a kind-1 mUnk_9024 entry and cleared only by ResetProgress;
     // mProgressState 3 waits for it in state 10.
     u8 mUnk_a570;
     u8 mUnk_a571[3];

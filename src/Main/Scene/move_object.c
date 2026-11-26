@@ -18,145 +18,146 @@
 #include <nitro/gx.h>
 #include <nitro/os.h>
 
-void SetupMoveObj(MoveObj *o, int sprite, int model, const Vec2i *pos, int e, int f, int g) {
-    o->mPresent = 1;
-    o->mX = pos->x << 8;
-    o->mY = pos->y << 8;
-    o->mRepeat = g;
-    o->mDrawOrder = e;
-    o->mLayer = f;
-    o->mSpeed = 0;
-    o->mFlags = 0;
-    o->mArrived = 0;
-    o->mTrailStart = 0;
-    o->mTrailEnd = 0;
+void SetupMoveObj(MoveObj *moveObj, int sprite, int model, const Vec2i *pos, int drawOrder, int layer, int repeat) {
+    moveObj->mPresent = TRUE;
+    moveObj->mX = pos->x << 8;
+    moveObj->mY = pos->y << 8;
+    moveObj->mRepeat = repeat;
+    moveObj->mDrawOrder = drawOrder;
+    moveObj->mLayer = layer;
+    moveObj->mSpeed = 0;
+    moveObj->mFlags = 0;
+    moveObj->mArrived = FALSE;
+    moveObj->mTrailStart = 0;
+    moveObj->mTrailEnd = 0;
     if (sprite < 0 && model < 0) {
         OS_Terminate();
     }
     if (sprite >= 0) {
-        o->mFlags |= 1;
-        StartSprite(o, gSpriteScripts[sprite]);
+        moveObj->mFlags |= 1;
+        StartSprite(moveObj, gSpriteScripts[sprite]);
     }
     if (model >= 0) {
-        o->mFlags |= 2;
-        o->mScale = 0x1000;
+        moveObj->mFlags |= 2;
+        moveObj->mScale = 0x1000;
     }
-    UpdateMoveObj(o, 0);
+    UpdateMoveObj(moveObj, NULL);
     ClearAnimTracks();
 }
 
-void StartMoveObj(MoveObj *o, int speed, const Vec2i *target, int limit) {
-    o->mSpeed = speed;
-    o->mTargetX = target->x << 8;
-    o->mTargetY = target->y << 8;
-    o->mStartX = o->mX;
-    o->mStartY = o->mY;
-    o->mProgress = 0;
-    o->mUnk_2b4 = limit;
-    o->mArrived = 0;
+void StartMoveObj(MoveObj *moveObj, int speed, const Vec2i *target, int limit) {
+    moveObj->mSpeed = speed;
+    moveObj->mTargetX = target->x << 8;
+    moveObj->mTargetY = target->y << 8;
+    moveObj->mStartX = moveObj->mX;
+    moveObj->mStartY = moveObj->mY;
+    moveObj->mProgress = 0;
+    moveObj->mUnk_2b4 = limit;
+    moveObj->mArrived = FALSE;
 }
 
-void SetMoveObjTrail(MoveObj *o, u16 lo, u16 hi) {
+void SetMoveObjTrail(MoveObj *moveObj, u16 trailStart, u16 trailEnd) {
     u16 i;
-    int count = hi - lo;
+    int count = trailEnd - trailStart;
     if (count >= TRAIL_LEN) {
         count = TRAIL_LEN;
     }
     if ((u16) count != 0) {
-        o->mTrailStart = lo;
-        o->mTrailEnd = hi;
+        moveObj->mTrailStart = trailStart;
+        moveObj->mTrailEnd = trailEnd;
         for (i = 0; i < TRAIL_LEN; i++) {
-            o->mTrail[i].x = -25600;
-            o->mTrail[i].y = -25600;
+            moveObj->mTrail[i].x = -25600;
+            moveObj->mTrail[i].y = -25600;
         }
     }
 }
 
-void StopMoveObj(MoveObj *o) {
-    o->mPresent = 0;
-    o->mSpeed = 0;
+void StopMoveObj(MoveObj *moveObj) {
+    moveObj->mPresent = FALSE;
+    moveObj->mSpeed = 0;
 }
 
-int UpdateMoveObj(MoveObj *o, const Vec2i *pos) {
+BOOL UpdateMoveObj(MoveObj *moveObj, const Vec2i *pos) {
     int result = 0;
-    if (o->mPresent != 0) {
-        int keep = 1;
-        if (o->mFlags & 1) {
-            UpdateSprite(o);
-            if (o->mSprite.mUnk_de == 0) {
-                keep = 0;
+    if (moveObj->mPresent != 0) {
+        int keep = TRUE;
+        if (moveObj->mFlags & 1) {
+            UpdateSprite(moveObj);
+            if (moveObj->mSprite.mUnk_de == 0) {
+                keep = FALSE;
             }
         }
-        if (o->mFlags & 2) {
-            UpdateModelScript(&o->mModel);
-            if (o->mModel.mUnk_172_9 == 0) {
-                keep = 0;
+        if (moveObj->mFlags & 2) {
+            UpdateModelScript(&moveObj->mModel);
+            if (moveObj->mModel.mUnk_172_9 == 0) {
+                keep = FALSE;
             }
-            PlayObjectSe(&o->mModel);
+            PlayObjectSe(&moveObj->mModel);
         }
-        if (pos != 0) {
-            o->mX = pos->x << 8;
-            o->mY = pos->y << 8;
-        } else if (o->mSpeed != 0) {
+        if (pos != NULL) {
+            moveObj->mX = pos->x << 8;
+            moveObj->mY = pos->y << 8;
+        } else if (moveObj->mSpeed != 0) {
             int dx, dy;
             int oldX, oldY;
             int dist;
-            int tx, ty;
-            oldX = o->mX;
-            oldY = o->mY;
-            dx = (o->mTargetX - o->mStartX) >> 8;
-            dy = (o->mTargetY - o->mStartY) >> 8;
+            int targetX, targetY;
+            oldX = moveObj->mX;
+            oldY = moveObj->mY;
+            dx = (moveObj->mTargetX - moveObj->mStartX) >> 8;
+            dy = (moveObj->mTargetY - moveObj->mStartY) >> 8;
             dist = Length2d(dx, dy);
-            o->mX = o->mStartX + (o->mProgress * dx) / (dist + 1);
-            o->mY = o->mStartY + (o->mProgress * dy) / (dist + 1);
-            o->mProgress += o->mSpeed;
-            tx = o->mTargetX;
-            if (((oldX - tx) != 0 ? (((oldX - tx) >> 31) | 1) : 0) !=
-                ((o->mX - tx) != 0 ? (((o->mX - tx) >> 31) | 1) : 0)) {
-                o->mX = tx;
+            moveObj->mX = moveObj->mStartX + (moveObj->mProgress * dx) / (dist + 1);
+            moveObj->mY = moveObj->mStartY + (moveObj->mProgress * dy) / (dist + 1);
+            moveObj->mProgress += moveObj->mSpeed;
+            targetX = moveObj->mTargetX;
+            if (((oldX - targetX) != 0 ? (((oldX - targetX) >> 31) | 1) : 0) !=
+                ((moveObj->mX - targetX) != 0 ? (((moveObj->mX - targetX) >> 31) | 1) : 0)) {
+                moveObj->mX = targetX;
             }
-            ty = o->mTargetY;
-            if (((oldY - ty) != 0 ? (((oldY - ty) >> 31) | 1) : 0) !=
-                ((o->mY - ty) != 0 ? (((o->mY - ty) >> 31) | 1) : 0)) {
-                o->mY = ty;
+            targetY = moveObj->mTargetY;
+            if (((oldY - targetY) != 0 ? (((oldY - targetY) >> 31) | 1) : 0) !=
+                ((moveObj->mY - targetY) != 0 ? (((moveObj->mY - targetY) >> 31) | 1) : 0)) {
+                moveObj->mY = targetY;
             }
-            if (o->mX == o->mTargetX && o->mY == o->mTargetY) {
-                if (o->mUnk_2b4 == 0) {
-                    int same = 1;
+            if (moveObj->mX == moveObj->mTargetX && moveObj->mY == moveObj->mTargetY) {
+                if (moveObj->mUnk_2b4 == 0) {
+                    int same = TRUE;
                     int i;
-                    dx = o->mTrailEnd - o->mTrailStart;
+                    dx = moveObj->mTrailEnd - moveObj->mTrailStart;
                     if (dx > 0) {
                         for (i = 0; i < dx; i++) {
-                            if (o->mTargetX != o->mTrail[i].x || o->mTargetY != o->mTrail[i].y) {
-                                same = 0;
+                            if (moveObj->mTargetX != moveObj->mTrail[i].x ||
+                                moveObj->mTargetY != moveObj->mTrail[i].y) {
+                                same = FALSE;
                                 break;
                             }
                         }
                     }
                     if (same) {
-                        keep = 1;
-                        o->mRepeat = 0;
+                        keep = TRUE;
+                        moveObj->mRepeat = 0;
                     }
                 }
-                if (o->mArrived == 0) {
+                if (moveObj->mArrived == FALSE) {
                     result = 1;
-                    o->mArrived = 1;
+                    moveObj->mArrived = TRUE;
                 }
             }
         }
         {
-            int n = o->mTrailEnd - o->mTrailStart;
+            int n = moveObj->mTrailEnd - moveObj->mTrailStart;
             if (n > 0) {
                 int i = n - 1;
                 for (; i > 0; i--) {
-                    o->mTrail[i] = o->mTrail[i - 1];
+                    moveObj->mTrail[i] = moveObj->mTrail[i - 1];
                 }
-                o->mTrail[0].x = o->mX;
-                o->mTrail[0].y = o->mY;
+                moveObj->mTrail[0].x = moveObj->mX;
+                moveObj->mTrail[0].y = moveObj->mY;
             }
         }
-        if (keep && o->mRepeat == 0) {
-            o->mPresent = 0;
+        if (keep && moveObj->mRepeat == 0) {
+            moveObj->mPresent = FALSE;
         }
     }
     return result;
@@ -165,56 +166,58 @@ int UpdateMoveObj(MoveObj *o, const Vec2i *pos) {
 // The screen position of the object. When y has passed the edge of *layer's screen toward the other screen
 // (y < -0x1e00 or y > 0xde00, depending on which screen is on top), switches *layer to the other layer and moves the
 // y position by 252.
-void GetMoveObjDrawPos(MoveObj *o, int *outX, int *outY, int *layer) {
-    int flag = IsLcdSwapped();
-    *outX = o->mX >> 8;
-    *outY = o->mY >> 8;
+void GetMoveObjDrawPos(MoveObj *moveObj, int *outX, int *outY, int *layer) {
+    int lcdSwapped = IsLcdSwapped();
+    *outX = moveObj->mX >> 8;
+    *outY = moveObj->mY >> 8;
     if (*layer == 1) {
-        if ((flag && o->mY > 0xde00) || (!flag && o->mY < -0x1e00)) {
+        if ((lcdSwapped && moveObj->mY > 0xde00) || (!lcdSwapped && moveObj->mY < -0x1e00)) {
             *layer = 2;
-            *outY = flag ? *outY - 252 : *outY + 252;
+            *outY = lcdSwapped ? *outY - 252 : *outY + 252;
             return;
         }
     }
     if (*layer == 2) {
-        if ((flag && o->mY < -0x1e00) || (!flag && o->mY > 0xde00)) {
+        if ((lcdSwapped && moveObj->mY < -0x1e00) || (!lcdSwapped && moveObj->mY > 0xde00)) {
             *layer = 1;
-            *outY = flag ? *outY + 252 : *outY - 252;
+            *outY = lcdSwapped ? *outY + 252 : *outY - 252;
         }
     }
 }
 
-void DrawMoveObj(MoveObj *o) {
-    MoveObj tmp;
+void DrawMoveObj(MoveObj *moveObj) {
+    MoveObj trailCopy;
     DrawParams params;
-    int sx;
-    int sy;
+    int screenX;
+    int screenY;
     int layer;
     int i;
-    if (o->mPresent != 0) {
-        if (o->mFlags & 1) {
-            layer = o->mLayer;
-            if (o->mSpeed == 0 || o->mUnk_2b4 != 0 || o->mX != o->mTargetX || o->mY != o->mTargetY) {
-                GetMoveObjDrawPos(o, &sx, &sy, &layer);
-                DrawSpriteReturnOne(o->mSprite.mUnk_04, o->mX >> 8, sy, o->mDrawOrder, -1, layer);
+    if (moveObj->mPresent != 0) {
+        if (moveObj->mFlags & 1) {
+            layer = moveObj->mLayer;
+            if (moveObj->mSpeed == 0 || moveObj->mUnk_2b4 != 0 || moveObj->mX != moveObj->mTargetX ||
+                moveObj->mY != moveObj->mTargetY) {
+                GetMoveObjDrawPos(moveObj, &screenX, &screenY, &layer);
+                DrawSpriteReturnOne(moveObj->mSprite.mUnk_04, moveObj->mX >> 8, screenY, moveObj->mDrawOrder, -1,
+                                    layer);
             }
-            if (o->mTrailEnd - o->mTrailStart > 0) {
-                for (i = 0; i < o->mTrailEnd - o->mTrailStart; i++) {
-                    tmp = *o;
-                    tmp.mTrailStart = tmp.mTrailEnd = 0;
-                    tmp.mSprite.mUnk_04 = o->mSprite.mUnk_04 + o->mTrailStart + i;
-                    tmp.mX = o->mTrail[i].x;
-                    tmp.mY = o->mTrail[i].y;
-                    tmp.mDrawOrder = o->mDrawOrder + 1 >= 255 ? 255 : o->mDrawOrder + 1;
-                    DrawMoveObj(&tmp);
+            if (moveObj->mTrailEnd - moveObj->mTrailStart > 0) {
+                for (i = 0; i < moveObj->mTrailEnd - moveObj->mTrailStart; i++) {
+                    trailCopy = *moveObj;
+                    trailCopy.mTrailStart = trailCopy.mTrailEnd = 0;
+                    trailCopy.mSprite.mUnk_04 = moveObj->mSprite.mUnk_04 + moveObj->mTrailStart + i;
+                    trailCopy.mX = moveObj->mTrail[i].x;
+                    trailCopy.mY = moveObj->mTrail[i].y;
+                    trailCopy.mDrawOrder = moveObj->mDrawOrder + 1 >= 255 ? 255 : moveObj->mDrawOrder + 1;
+                    DrawMoveObj(&trailCopy);
                 }
             }
         }
-        if (o->mFlags & 2) {
-            SetOrthoDrawParams(&params, o->mX >> 8, o->mY >> 8, -0x3000, o->mScale, 0x8000, -1, 0);
+        if (moveObj->mFlags & 2) {
+            SetOrthoDrawParams(&params, moveObj->mX >> 8, moveObj->mY >> 8, -0x3000, moveObj->mScale, 0x8000, -1, 0);
             params.mUnk_2c = -1;
             params.mUnk_34 = -1;
-            DrawModelFileEx(o->mModel.mId, &params, &o->mModel, 0);
+            DrawModelFileEx(moveObj->mModel.mId, &params, &moveObj->mModel, 0);
             SetupCameraViewEx(0);
         }
     } else {
@@ -224,9 +227,10 @@ void DrawMoveObj(MoveObj *o) {
 
 // The screen set-up of many states: one system frame (UpdateSystemAndWait), SetFaded(3), ResetKeys, the release of
 // the texture layers and the gx pool, ResetVramBanks, ResetTouchButtons(0, 0), the LCD swap, texture layers 1 and 2
-// (with f and g), the gx pool (with d and e), the images layer1Image on layer 1 and layer2Image on layer 2 when not 0,
-// and the 3D display registers (SetupGxDisplay).
-void ResetAndSetupGraphics(int lcdSwap, int layer1Image, int layer2Image, int d, int e, int f, int g) {
+// (with layer1Mode and layer2Mode), the gx pool (with texVramSizeKb and plttVramSizeKb), the images layer1Image on
+// layer 1 and layer2Image on layer 2 when not 0, and the 3D display registers (SetupGxDisplay).
+void ResetAndSetupGraphics(int lcdSwap, int layer1Image, int layer2Image, int texVramSizeKb, int plttVramSizeKb,
+                           int layer1Mode, int layer2Mode) {
     UpdateSystemAndWait();
     SetFaded(3);
     ResetKeys();
@@ -235,9 +239,9 @@ void ResetAndSetupGraphics(int lcdSwap, int layer1Image, int layer2Image, int d,
     ResetVramBanks();
     ResetTouchButtons(0, 0);
     SetLcdSwap(lcdSwap);
-    SetupTextureLayer(0x10cb, 0x10ca, 0x10cc, f, 1);
-    SetupTextureLayer(0x10cb, 0x10ca, 0x10cc, g, 2);
-    InitGxPool(0x1c7, 0x1c6, d, e);
+    SetupTextureLayer(0x10cb, 0x10ca, 0x10cc, layer1Mode, 1);
+    SetupTextureLayer(0x10cb, 0x10ca, 0x10cc, layer2Mode, 2);
+    InitGxPool(0x1c7, 0x1c6, texVramSizeKb, plttVramSizeKb);
     if (layer1Image != 0) {
         LoadImage(layer1Image, 1);
     }

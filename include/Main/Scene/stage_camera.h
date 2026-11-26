@@ -7,9 +7,9 @@
 extern "C" {
 #endif
 
-// Scene objects: each starts with a model (the ones in the first array are 0x188 bytes) or, in the third kind, has
-// the position first and the model after it.
-typedef struct Unk_020b6ee8 {
+// The map objects SetupMapObjects fills: CountedMapObject, ContactMapObject and TimeOrScoreMapObject. The last has
+// its position before its model; the others start with the model.
+typedef struct CountedMapObject {
     Model mModel;
     // Map position divided by 512.
     s32 mPosX;
@@ -20,9 +20,9 @@ typedef struct Unk_020b6ee8 {
     u8 mUnk_185;
     s8 mUnk_186;
     u8 mUnk_187;
-} Unk_020b6ee8;
+} CountedMapObject;
 
-typedef struct Unk_020b7ef4 {
+typedef struct ContactMapObject {
     Model mModel;
     // Map position divided by 512.
     s32 mPosX;
@@ -43,9 +43,9 @@ typedef struct Unk_020b7ef4 {
     // (mUnk_187 + 1) * 6 and when the stage is farther.
     u8 mNearFrames;
     u8 mUnk_189[3];
-} Unk_020b7ef4;
+} ContactMapObject;
 
-typedef struct Unk_020bc938 {
+typedef struct TimeOrScoreMapObject {
     // Map position divided by 512.
     s32 mPosX;
     s32 mPosZ;
@@ -54,7 +54,7 @@ typedef struct Unk_020bc938 {
     u8 mKind;
     u8 mUnk_181[2];
     u8 mPresent;
-} Unk_020bc938;
+} TimeOrScoreMapObject;
 
 // Float position used by the followers.
 typedef struct Vec3Float {
@@ -129,48 +129,52 @@ void ClearPanelState(void);
 void SetStageCameraFar(int stage);
 void SetStageCameraNear(int stage);
 void UpdateStageCamera(int stage);
-void func_02015f34(void);
-void func_02016008(int stage);
-void func_020164e0(int stage);
+void DrawCountedMapObjects(void);
+void ApplyAndDrawContactMapObjects(int stage);
+void DrawMapObjectsAndAddTimeOrScore(int stage);
 
 void SetupMapObjects(void);
 void UpdateFollowers(int stage);
 void UpdateFollower(FollowerGroup *followers, int index, u16 angle);
 void MoveFollowers(FollowerGroup *followers);
-int SelectStageOnTap(int stage, int *out);
-void UpdateStageMotion(int index, int *sel, int flags);
-int func_020182b8(int row, int column);
-void func_020182cc(void);
-void func_02018558(void);
-void func_020186cc(void);
-int func_020186f0(u8 tableRow);
-void func_020186fc(int stage);
+BOOL SelectStageOnTap(int stage, int *outStage);
+// UpdateStageMotion flag: skips the collisions with the other stages.
+#define STAGE_MOTION_SKIP_STAGE_HITS 2
+// UpdateStageMotion flag: skips the touch spin, throw and brake of the stage and the tap on another stage.
+#define STAGE_MOTION_SKIP_TOUCH_MOVES 1
+void UpdateStageMotion(int index, int *selectedStage, int flags);
+int GetMapObjectModeTableValue(int row, int column);
+void SetupMapObjectMode(void);
+void UpdateMapObjectMode(void);
+void LeaveMapObjectMode(void);
+int GetMapObjectModeScoreThreshold(u8 tableRow);
+void UpdateMapObjectModeTimer(int stage);
 void AddStageAmountObjSlots(StageRec *rec, int kind, int amount);
 void AddMapObjectTimeOrScore(StageRec *rec, int kind, int index);
-void func_0201896c(void);
-int CompareKeysDescending(const u16 *a, const u16 *b);
-void func_02018cd4(void);
+void SetupStageMap(void);
+int CompareKeysDescending(const u16 *left, const u16 *right);
+void UpdateStageMap(void);
 void UpdateStageInput(void);
-void func_02019438(void);
+void LeaveStageMap(void);
 void StoreStageOffsets(void);
 void FindStagePolygonGroup(int stage);
 void UpdateRandomStage(void);
-void func_020196b4(void);
-int func_020196e0(int value);
-void func_02019750(u32 index);
-void func_02019788(void);
+void ClearPercentObjects(void);
+int AddPercentObject(int kind);
+void RemovePercentObject(u32 index);
+void DrawPercentObjects(void);
 // The points the map menu's camera eases toward (map entry ids 1 and 0 at set-up), moved with the cursor. The look-at
 // eases toward gMapMenuLookAt; the position toward gMapMenuCameraPos blended toward gMapMenuLookAt by mBlend
 // (0x200 = gMapMenuCameraPos itself). Neither is the camera's own position or look-at.
 extern VecFx32 gMapMenuCameraPos;
 extern VecFx32 gMapMenuLookAt;
-int func_02019874(VecFx32 *pos);
+int FindPercentObjectNear(VecFx32 *pos);
 void StartStageMoveObj(StageRec *rec, int x, int y, int c, int d, int mode);
-void func_02019b38(void);
+void MapMenuCameraActionNop(void);
 void UpdateMapCursorAndCamera(VecFx32 *lookAt, VecFx32 *cameraPos);
 void SetupMapMenu(void);
-void func_02019800(StageRec *rec);
-void func_020198f0(void);
+void StartPercentObjectMove(StageRec *rec);
+void AddRandomPercentObject(void);
 void DrawStageSprite(StageRec *rec, int index, int sprite, int mulX, int mulY, int prio);
 void StopStageMoveObjAndClearObjSlots(void);
 void UpdateStageMoveObj(void);

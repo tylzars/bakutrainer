@@ -87,8 +87,8 @@ typedef struct StageRec {
     s32 mScreenX;
     s32 mScreenY;
     StageOffset mSpriteOffsets[3];
-    // mPos at the last func_02016008 call that met no map object (type-0x14 objects do not count). Meeting a type-0xf
-    // object puts the stage back there.
+    // mPos at the last ApplyAndDrawContactMapObjects call that met no map object (type-0x14 objects do not count).
+    // Meeting a type-0xf object puts the stage back there.
     VecFx32 mPrevPos;
     // Vertical speed, used with both signs. The panel's bounce (UpdatePanel) adds it to mPos.y and lowers it by 2000 a
     // frame. UpdateStageMotion subtracts it while the stage is above the ground and raises it by 5120 a frame, up to

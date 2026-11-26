@@ -35,14 +35,14 @@ void SetupPageViewer(void) {
 
 // The state 0 branch (button 0x600 at 0x80, 0x60) never runs (see StartPageViewerState).
 void DrawPageViewerButtons(void) {
-    PageViewState *p = &gPageViewState;
+    PageViewState *pageViewState = &gPageViewState;
     switch (gPageViewState.mState) {
         case 0:
             DrawButton(0x80, 0x60, 0x600, 0xf8e, 0, 0, 0, 1);
             break;
         case 1:
             DrawButton(0, 0xa1, 0x600, 14, 0, 0, 90, 1);
-            if (p->mNextPageTimer == 0) {
+            if (pageViewState->mNextPageTimer == 0) {
                 DrawButton(0xff, 0xa1, 0x601, 21, 0, 0, 0x17d, 1);
             }
             break;
@@ -52,12 +52,12 @@ void DrawPageViewerButtons(void) {
 // Button 0x600 leaves for game state 10 when data_020b6ee0.mUnk_a91b is set (clearing it), else for the title screen
 // (state 1). 0x601 shows the next page.
 void UpdatePageViewer(void) {
-    PageViewState *p = &gPageViewState;
+    PageViewState *pageViewState = &gPageViewState;
     DrawPageViewerButtons();
     switch (gPageViewState.mState) {
         case 0:
             if (TestButton(0x20000000, 0x600) != 0) {
-                p->mPageIndex = 0;
+                pageViewState->mPageIndex = 0;
                 StartPageViewerState(1);
             }
             break;
@@ -72,16 +72,16 @@ void UpdatePageViewer(void) {
                     PopState();
                 }
             }
-            if (p->mNextPageTimer == 0) {
+            if (pageViewState->mNextPageTimer == 0) {
                 if (TestButton(0x20000000, 0x601) != 0) {
-                    p->mPageIndex++;
-                    if (p->mPageIndex == PAGE_VIEWER_PAGE_COUNT) {
-                        p->mPageIndex = 0;
+                    pageViewState->mPageIndex++;
+                    if (pageViewState->mPageIndex == PAGE_VIEWER_PAGE_COUNT) {
+                        pageViewState->mPageIndex = 0;
                     }
                     StartPageViewerState(1);
                 }
             } else {
-                p->mNextPageTimer--;
+                pageViewState->mNextPageTimer--;
             }
             break;
     }
@@ -90,17 +90,17 @@ void UpdatePageViewer(void) {
 // Every call passes 1 (load the page's image and start the next-page countdown), so state 0 is never entered in this
 // build.
 void StartPageViewerState(int state) {
-    PageViewState *p = &gPageViewState;
+    PageViewState *pageViewState = &gPageViewState;
     SetFaded(3);
     switch (state) {
         case 0:
             break;
         case 1:
-            LoadImageEx(p->mPageIndex + 0x1e9, 3, 0, 2);
-            p->mNextPageTimer = 120;
+            LoadImageEx(pageViewState->mPageIndex + 0x1e9, 3, 0, 2);
+            pageViewState->mNextPageTimer = 120;
             break;
     }
-    p->mState = state;
+    pageViewState->mState = state;
 }
 
 void LeavePageViewer(void) {
