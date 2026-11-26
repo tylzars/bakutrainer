@@ -97,7 +97,7 @@ void SetupPrompt(void) {
         gScriptWork.mUnk_280.mUnk_40 = 0;
     }
     LoadImage(0x237, 2);
-    func_02024208();
+    SetupGxDisplay();
     RequestTrack(5, 0x66);
     *p = -1;
     SetupScript(0xfbc, LookupLanguageFileId(data_020b1084.mLanguage), 0x244, 0x246, 2, 0, 0, 0, 0);
@@ -205,7 +205,7 @@ void SetupLangMenu(void) {
     char buf[0x20];
     func_02010294(0x100, 1, 0);
     LoadImage(0xdaa, 3);
-    func_02024208();
+    SetupGxDisplay();
     RequestTrack(0, 0x80);
     i = 2;
     gLangMenu.mCount = 0;

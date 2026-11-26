@@ -1220,7 +1220,7 @@ void UpdateScript(int (*callback)(void)) {
                 gScriptWork.mUnk_280.mPendingImageLayers[i] = 0;
             }
             if (flag == 1 && (gSystemState.mFlags & 0x80)) {
-                func_02024208();
+                SetupGxDisplay();
             }
         }
 

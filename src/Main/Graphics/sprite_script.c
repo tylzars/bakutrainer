@@ -21,171 +21,172 @@
 #define SPRITE_CMD_JUMP_IF_NOT_EQUAL 0xfff2
 
 int UpdateSprite(void *obj) {
-    Sprite *o = obj;
-    u32 dur;
-    u32 pend;
-    u32 m;
+    Sprite *sprite = obj;
+    u32 duration;
+    u32 requestedStates;
+    u32 mask;
     int best;
     int i;
-    u32 bestval;
+    u32 bestKey;
     u32 cur;
-    u32 v;
-    const u16 *p;
-    u32 op;
+    u32 key;
+    const u16 *command;
+    u32 scriptWord;
 
-    dur = o->mUnk_da;
-    pend = o->mUnk_14;
+    duration = sprite->mUnk_da;
+    requestedStates = sprite->mUnk_14;
     for (;;) {
-        m = o->mUnk_14 & o->mUnk_10;
-        if (m != 0) {
+        mask = sprite->mUnk_14 & sprite->mUnk_10;
+        if (mask != 0) {
             best = -1;
             i = 0;
-            if (m != 0) {
-                cur = o->mUnk_d8;
-                for (; m != 0; i++, m >>= 1) {
-                    v = o->mUnk_98[i];
-                    if ((m & 1) && v != cur && (v >> 8) >= (cur >> 8)) {
-                        if (best == -1 || (v >> 8) >= (bestval >> 8)) {
-                            bestval = v;
+            if (mask != 0) {
+                cur = sprite->mUnk_d8;
+                for (; mask != 0; i++, mask >>= 1) {
+                    key = sprite->mUnk_98[i];
+                    if ((mask & 1) && key != cur && (key >> 8) >= (cur >> 8)) {
+                        if (best == -1 || (key >> 8) >= (bestKey >> 8)) {
+                            bestKey = key;
                             best = i;
                         }
                     }
                 }
             }
             if (best != -1) {
-                o->mUnk_00 = o->mUnk_18[best];
-                o->mUnk_d8 = o->mUnk_98[best];
-                o->mUnk_dc = 1;
-                o->mUnk_da = 1;
-                o->mUnk_0c = 0;
+                sprite->mUnk_00 = sprite->mUnk_18[best];
+                sprite->mUnk_d8 = sprite->mUnk_98[best];
+                sprite->mUnk_dc = 1;
+                sprite->mUnk_da = 1;
+                sprite->mUnk_0c = 0;
             }
         }
-        if (o->mUnk_0c != (o->mUnk_14 & o->mUnk_0c)) {
-            o->mUnk_0c = 0;
-            o->mUnk_00 = o->mUnk_08;
-            o->mUnk_dc = o->mUnk_da;
-        } else if (o->mUnk_da <= 31) {
-            o->mUnk_dc += 1;
+        if (sprite->mUnk_0c != (sprite->mUnk_14 & sprite->mUnk_0c)) {
+            sprite->mUnk_0c = 0;
+            sprite->mUnk_00 = sprite->mUnk_08;
+            sprite->mUnk_dc = sprite->mUnk_da;
+        } else if (sprite->mUnk_da <= 31) {
+            sprite->mUnk_dc += 1;
         } else {
             int step = 167;
             if (gSystemState.mFlags & 0x40) {
-                s8 sp = gSystemState.mUnk_48c;
-                if (sp > 0) {
-                    step += sp * step;
+                s8 extraSteps = gSystemState.mUnk_48c;
+                if (extraSteps > 0) {
+                    step += extraSteps * step;
                 }
             }
-            o->mUnk_dc += step;
+            sprite->mUnk_dc += step;
         }
-        o->mUnk_14 = 0;
-        while (o->mUnk_dc >= o->mUnk_da) {
-            p = o->mUnk_00;
-            op = *p;
-            if (op > 0xfff0) {
-                switch (op) {
+        sprite->mUnk_14 = 0;
+        while (sprite->mUnk_dc >= sprite->mUnk_da) {
+            command = sprite->mUnk_00;
+            scriptWord = *command;
+            if (scriptWord > 0xfff0) {
+                switch (scriptWord) {
                     case SPRITE_CMD_SET_SPEED:
-                        o->mUnk_00++;
-                        dur = *o->mUnk_00++;
-                        o->mUnk_dc = 1;
-                        o->mUnk_da = 1;
+                        sprite->mUnk_00++;
+                        duration = *sprite->mUnk_00++;
+                        sprite->mUnk_dc = 1;
+                        sprite->mUnk_da = 1;
                         break;
                     case SPRITE_CMD_SET_STATE:
-                        o->mUnk_00++;
-                        op = *o->mUnk_00++;
-                        if (op != 0xffff) {
-                            o->mUnk_d8 = op;
+                        sprite->mUnk_00++;
+                        scriptWord = *sprite->mUnk_00++;
+                        if (scriptWord != 0xffff) {
+                            sprite->mUnk_d8 = scriptWord;
                         }
-                        o->mUnk_0c = 0;
-                        o->mUnk_df = 0;
+                        sprite->mUnk_0c = 0;
+                        sprite->mUnk_df = 0;
                         break;
                     case SPRITE_CMD_END:
-                        o->mUnk_de = 1;
-                        return o->mUnk_04;
+                        sprite->mUnk_de = 1;
+                        return sprite->mUnk_04;
                     case SPRITE_CMD_RESET:
-                        o->mUnk_00 = p + 1;
-                        o->mUnk_10 = 0;
-                        o->mUnk_0c = 0;
-                        o->mUnk_df = 0;
-                        o->mUnk_e0 = 0;
+                        sprite->mUnk_00 = command + 1;
+                        sprite->mUnk_10 = 0;
+                        sprite->mUnk_0c = 0;
+                        sprite->mUnk_df = 0;
+                        sprite->mUnk_e0 = 0;
                         break;
                     case SPRITE_CMD_ADD_STATE:
-                        o->mUnk_10 |= 1 << p[1];
-                        o->mUnk_18[o->mUnk_00[1]] = (const u16 *) ((u8 *) o->mUnk_00 + (s16) o->mUnk_00[2] + 4);
-                        o->mUnk_98[o->mUnk_00[1]] = o->mUnk_00[3];
-                        o->mUnk_00 += 4;
+                        sprite->mUnk_10 |= 1 << command[1];
+                        sprite->mUnk_18[sprite->mUnk_00[1]] =
+                            (const u16 *) ((u8 *) sprite->mUnk_00 + (s16) sprite->mUnk_00[2] + 4);
+                        sprite->mUnk_98[sprite->mUnk_00[1]] = sprite->mUnk_00[3];
+                        sprite->mUnk_00 += 4;
                         break;
                     case SPRITE_CMD_JUMP:
-                        o->mUnk_00 = (const u16 *) ((u8 *) p + (s16) p[1] + 2);
+                        sprite->mUnk_00 = (const u16 *) ((u8 *) command + (s16) command[1] + 2);
                         break;
                     case SPRITE_CMD_SET_REG:
-                        o->mUnk_e2[p[1]] = p[2];
-                        o->mUnk_00 += 3;
+                        sprite->mUnk_e2[command[1]] = command[2];
+                        sprite->mUnk_00 += 3;
                         break;
                     case SPRITE_CMD_COPY_REG:
-                        o->mUnk_e2[p[1] >> 8] = o->mUnk_e2[p[1] & 0x7f];
-                        o->mUnk_00 += 2;
+                        sprite->mUnk_e2[command[1] >> 8] = sprite->mUnk_e2[command[1] & 0x7f];
+                        sprite->mUnk_00 += 2;
                         break;
                     case SPRITE_CMD_REQUEST_STATE:
-                        o->mUnk_00++;
-                        op = *o->mUnk_00++;
-                        if (op != 0xffff) {
-                            pend |= 1 << op;
+                        sprite->mUnk_00++;
+                        scriptWord = *sprite->mUnk_00++;
+                        if (scriptWord != 0xffff) {
+                            requestedStates |= 1 << scriptWord;
                         }
-                        o->mUnk_14 = pend;
-                        o->mUnk_d8 = 0;
+                        sprite->mUnk_14 = requestedStates;
+                        sprite->mUnk_d8 = 0;
                         goto next;
                     case SPRITE_CMD_SET_RETURN:
-                        o->mUnk_0c |= 1 << p[1];
-                        o->mUnk_08 = (const u16 *) ((u8 *) o->mUnk_00 + (s16) o->mUnk_00[2] + 4);
-                        o->mUnk_00 += 3;
+                        sprite->mUnk_0c |= 1 << command[1];
+                        sprite->mUnk_08 = (const u16 *) ((u8 *) sprite->mUnk_00 + (s16) sprite->mUnk_00[2] + 4);
+                        sprite->mUnk_00 += 3;
                         break;
                     case SPRITE_CMD_SET_FRAME_HIGH:
-                        o->mUnk_df = p[1];
-                        o->mUnk_00 += 2;
+                        sprite->mUnk_df = command[1];
+                        sprite->mUnk_00 += 2;
                         break;
                     case SPRITE_CMD_COMPARE_REG:
-                        o->mUnk_e0 &= ~1;
-                        if (o->mUnk_00[2] == o->mUnk_e2[o->mUnk_00[1]]) {
-                            o->mUnk_e0 |= 1;
+                        sprite->mUnk_e0 &= ~1;
+                        if (sprite->mUnk_00[2] == sprite->mUnk_e2[sprite->mUnk_00[1]]) {
+                            sprite->mUnk_e0 |= 1;
                         }
-                        o->mUnk_00 += 3;
+                        sprite->mUnk_00 += 3;
                         break;
                     case SPRITE_CMD_JUMP_IF_EQUAL:
-                        if (o->mUnk_e0 & 1) {
-                            o->mUnk_00 = (const u16 *) ((u8 *) p + (s16) p[1] + 2);
+                        if (sprite->mUnk_e0 & 1) {
+                            sprite->mUnk_00 = (const u16 *) ((u8 *) command + (s16) command[1] + 2);
                         } else {
-                            o->mUnk_00 = p + 2;
+                            sprite->mUnk_00 = command + 2;
                         }
                         break;
                     case SPRITE_CMD_JUMP_IF_NOT_EQUAL:
-                        if (!(o->mUnk_e0 & 1)) {
-                            o->mUnk_00 = (const u16 *) ((u8 *) p + (s16) p[1] + 2);
+                        if (!(sprite->mUnk_e0 & 1)) {
+                            sprite->mUnk_00 = (const u16 *) ((u8 *) command + (s16) command[1] + 2);
                         } else {
-                            o->mUnk_00 = p + 2;
+                            sprite->mUnk_00 = command + 2;
                         }
                         break;
                 }
             } else {
-                o->mUnk_dc -= o->mUnk_da;
-                o->mUnk_04 = *o->mUnk_00++ | (o->mUnk_df << 16);
+                sprite->mUnk_dc -= sprite->mUnk_da;
+                sprite->mUnk_04 = *sprite->mUnk_00++ | (sprite->mUnk_df << 16);
             }
         }
-        o->mUnk_da = dur;
-        return o->mUnk_04;
+        sprite->mUnk_da = duration;
+        return sprite->mUnk_04;
     next:;
     }
 }
 
-void StartSprite(void *obj, void *p) {
-    Sprite *o = obj;
+void StartSprite(void *obj, void *script) {
+    Sprite *sprite = obj;
 
-    MI_CpuFill8(o, 0, sizeof(Sprite));
-    o->mUnk_00 = p;
-    o->mUnk_da = 1;
-    o->mUnk_dc = 1;
+    MI_CpuFill8(sprite, 0, sizeof(Sprite));
+    sprite->mUnk_00 = script;
+    sprite->mUnk_da = 1;
+    sprite->mUnk_dc = 1;
 }
 
-// Queues the frame `a` of a sprite at (x, y) with priority `prio`; `e` is not used.
-int func_0202de80(int a, int x, int y, int prio, int e, int layer) {
-    DrawSprite(a, x, y, prio, layer);
+// Queues the frame `spriteId` of a sprite at (x, y) with priority `prio`; `unused` is not used.
+int DrawSpriteReturnOne(int spriteId, int x, int y, int prio, int unused, int layer) {
+    DrawSprite(spriteId, x, y, prio, layer);
     return 1;
 }

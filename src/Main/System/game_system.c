@@ -706,7 +706,7 @@ void func_02010294(int a, int b, int c) {
     SetupTextureLayer(0x10cb, 0x10ca, 0x10cc, 2, 2);
     if (a != 0) {
         InitGxPool(0x1c7, 0x1c6, a, 16);
-        func_02024208();
+        SetupGxDisplay();
     }
 }
 
@@ -1402,7 +1402,7 @@ void LeaveStateMenu(void) {
 
 void SetupSphereModel(void) {
     ResetAndSetupGraphics(0, 0xdaa, 0xdaa, 0x100, 0x10, 0x82, 2);
-    func_02024208();
+    SetupGxDisplay();
     gSphereModel.mSphereIndex = 0;
     gSphereModel.mAngle = 0x8000;
     gSphereModel.mUnk_180 = 0;

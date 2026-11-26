@@ -769,7 +769,7 @@ CopyFileString kind:function(thumb,size=0x78) addr:0x02021e94
 CountFileStringChars kind:function(thumb,size=0x9a) addr:0x02021f0c
 func_02021fa8 kind:function(thumb,size=0x6) addr:0x02021fa8
 InitGxPool kind:function(thumb,size=0x118) addr:0x02021fb0
-func_020220c8 kind:function(thumb,size=0x58) addr:0x020220c8
+CopyFileChunkToFixedAddress kind:function(thumb,size=0x58) addr:0x020220c8
 ResetTexCache kind:function(thumb,size=0x12c) addr:0x02022120
 ResetPlttCache kind:function(thumb,size=0x124) addr:0x0202224c
 ReleaseGxPool kind:function(thumb,size=0x78) addr:0x02022370
@@ -791,10 +791,10 @@ GetPoseNodePos kind:function(arm,size=0x4c) addr:0x02023f0c
 SetDrawParams kind:function(arm,size=0x98) addr:0x02023f58
 SetupOrthoModelView kind:function(arm,size=0xfc) addr:0x02023ff0
 SetupOrthoSpriteView kind:function(arm,size=0x11c) addr:0x020240ec
-func_02024208 kind:function(arm,size=0xa0) addr:0x02024208
+SetupGxDisplay kind:function(arm,size=0xa0) addr:0x02024208
 SetOrthoDrawParams kind:function(arm,size=0x40) addr:0x020242a8
 DrawModelFileOrtho kind:function(arm,size=0x50) addr:0x020242e8
-func_02024338 kind:function(arm,size=0x30) addr:0x02024338
+UpdateAndDrawModelAlways kind:function(arm,size=0x30) addr:0x02024338
 UpdateAndDrawModelOrtho kind:function(arm,size=0x58) addr:0x02024368
 DrawSpritePolygons kind:function(arm,size=0x528) addr:0x020243c0
 DrawModelFile kind:function(arm,size=0x14) addr:0x020248e8
@@ -813,22 +813,22 @@ GetTrackFrameCount kind:function(thumb,size=0x14) addr:0x02025fe0
 SetModelFrameIndex kind:function(thumb,size=0xe) addr:0x02025ff4
 GetModelFrameIndex kind:function(thumb,size=0x18) addr:0x02026004
 SplitAnimFrameAndAdvance kind:function(thumb,size=0x62) addr:0x0202601c
-func_02026080 kind:function(thumb,size=0x74) addr:0x02026080
-func_020260f4 kind:function(thumb,size=0x174) addr:0x020260f4
-func_02026268 kind:function(thumb,size=0x38) addr:0x02026268
+WrapOrHoldModelTexAnim kind:function(thumb,size=0x74) addr:0x02026080
+FillAnimTrack kind:function(thumb,size=0x174) addr:0x020260f4
+FillAnimTrackWithExtraStep kind:function(thumb,size=0x38) addr:0x02026268
 UpdateModelScript kind:function(thumb,size=0xbc) addr:0x020262a0
-func_0202635c kind:function(thumb,size=0x26) addr:0x0202635c
+CopyAnimToTrack1AndClearAnimIndex kind:function(thumb,size=0x26) addr:0x0202635c
 StartModelAnim kind:function(thumb,size=0x150) addr:0x02026384
 GetModelScriptReg kind:function(thumb,size=0xc4) addr:0x020264d4
 SetModelScriptReg kind:function(thumb,size=0x110) addr:0x02026598
-func_020266a8 kind:function(thumb,size=0x70) addr:0x020266a8
+StepModelAnims kind:function(thumb,size=0x70) addr:0x020266a8
 ExecModelScript kind:function(thumb,size=0xab0) addr:0x02026718
 .L_020267aa kind:label(thumb) addr:0x020267aa
 .L_020271ac kind:label(thumb) addr:0x020271ac local
 .L_020271b0 kind:label(thumb) addr:0x020271b0 local
 .L_020271ba kind:label(thumb) addr:0x020271ba local
 ClearAnimTracks kind:function(thumb,size=0x18) addr:0x020271c8
-func_020271e0 kind:function(thumb,size=0xa) addr:0x020271e0
+ClearFirstAnimId kind:function(thumb,size=0xa) addr:0x020271e0
 InitModel kind:function(thumb,size=0x14) addr:0x020271ec
 InitModelEx kind:function(thumb,size=0x2e) addr:0x02027200
 StartModel kind:function(thumb,size=0x14) addr:0x02027230
@@ -966,7 +966,7 @@ GetSpriteRect kind:function(arm,size=0xe0) addr:0x0202d828
 WriteOam kind:function(arm,size=0x214) addr:0x0202d908
 UpdateSprite kind:function(thumb,size=0x344) addr:0x0202db1c
 StartSprite kind:function(thumb,size=0x20) addr:0x0202de60
-func_0202de80 kind:function(thumb,size=0x12) addr:0x0202de80
+DrawSpriteReturnOne kind:function(thumb,size=0x12) addr:0x0202de80
 InitFileCache kind:function(arm,size=0x30) addr:0x0202de94
 RemoveCachedFile kind:function(arm,size=0x14) addr:0x0202dec4
 FindOrLoadCachedFile kind:function(arm,size=0x3c) addr:0x0202ded8
@@ -1885,7 +1885,7 @@ data_020502b8 kind:data(byte[64]) addr:0x020502b8
 data_020502f8 kind:data(byte[128]) addr:0x020502f8
 gHashSteps kind:data(short[128]) addr:0x02050378
 gVramBankRecords kind:data(any) addr:0x02050478
-data_02050898 kind:data(byte[8]) addr:0x02050898 local
+sTexSizeCodes kind:data(byte[8]) addr:0x02050898 local
 @2070 kind:data(any) addr:0x020508a0 local
 @2013 kind:data(short[1]) addr:0x020508d8 local
 sTextAligns kind:data(byte[4]) addr:0x020508dc local

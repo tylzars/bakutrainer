@@ -168,7 +168,7 @@ void SetupBattleScreen(void) {
         OS_Terminate();
     }
     LoadImage(sel + 0xf5f, 2);
-    func_02024208();
+    SetupGxDisplay();
     RequestTrack(1, 0x4c);
     data_020b6ee0.mBattleState = BATTLE_STATE_KIND_VALUES;
     data_020b6ee0.mUnk_fe2 = 0;
@@ -198,7 +198,7 @@ void SetupBattleScreen(void) {
     for (i = 0; i < 39; i++) {
         data_020b6ee0.mBattleSlotFlags[i] = BATTLE_SLOT_NOT_PICKED;
     }
-    func_020220c8(0x10d0);
+    CopyFileChunkToFixedAddress(0x10d0);
     SetupMap(a[sel], 0, b[sel], 0, 0, 0);
     gMapState.mCamera.mActionCallback = func_020071a8;
     gMapState.mCamera.mView.mDrawLimit = 25 << 6;

@@ -4,60 +4,62 @@
 
 #pragma thumb off
 
-void BlendAngles(u32 t, u32 shift, u16 *cur, const u16 *target) {
-    int d[3];
-    int e[3];
+void BlendAngles(u32 weight, u32 shift, u16 *cur, const u16 *target) {
+    int delta[3];
+    int altDelta[3];
     u16 alt[3];
     u32 i;
-    int a;
-    int b;
-    int c;
+    int firstDelta;
+    int secondDelta;
+    int thirdDelta;
 
-    d[0] = AngleDelta(cur[0], target[0]);
-    d[1] = AngleDelta(cur[1], target[1]);
-    d[2] = AngleDelta(cur[2], target[2]);
-    b = d[1];
-    a = d[0];
-    c = d[2];
-    if (((a | b | c) & 0x7fff) == 0) {
+    delta[0] = AngleDelta(cur[0], target[0]);
+    delta[1] = AngleDelta(cur[1], target[1]);
+    delta[2] = AngleDelta(cur[2], target[2]);
+    secondDelta = delta[1];
+    firstDelta = delta[0];
+    thirdDelta = delta[2];
+    if (((firstDelta | secondDelta | thirdDelta) & 0x7fff) == 0) {
         return;
     }
-    if (a < 0) {
-        a = -a;
+    if (firstDelta < 0) {
+        firstDelta = -firstDelta;
     }
-    if (b < 0) {
-        b = -b;
+    if (secondDelta < 0) {
+        secondDelta = -secondDelta;
     }
-    if (c < 0) {
-        c = -c;
+    if (thirdDelta < 0) {
+        thirdDelta = -thirdDelta;
     }
-    if (a > 0x2800 || b > 0x2800 || c > 0x2800) {
+    if (firstDelta > 0x2800 || secondDelta > 0x2800 || thirdDelta > 0x2800) {
         alt[0] = cur[0] + 0x8000;
         alt[1] = 0x8000 - cur[1];
         alt[2] = cur[2] + 0x8000;
-        e[0] = AngleDelta(alt[0], target[0]);
-        e[1] = AngleDelta(alt[1], target[1]);
-        e[2] = AngleDelta(alt[2], target[2]);
-        if ((e[0] < 0 ? -e[0] : e[0]) + (e[1] < 0 ? -e[1] : e[1]) + (e[2] < 0 ? -e[2] : e[2]) < a + b + c) {
+        altDelta[0] = AngleDelta(alt[0], target[0]);
+        altDelta[1] = AngleDelta(alt[1], target[1]);
+        altDelta[2] = AngleDelta(alt[2], target[2]);
+        if ((altDelta[0] < 0 ? -altDelta[0] : altDelta[0]) + (altDelta[1] < 0 ? -altDelta[1] : altDelta[1]) +
+                (altDelta[2] < 0 ? -altDelta[2] : altDelta[2]) <
+            firstDelta + secondDelta + thirdDelta) {
             for (i = 0; i < 3; i++) {
-                s16 q;
-                q = (t * e[i]) >> shift;
-                cur[i] = alt[i] + q;
+                s16 altStep;
+                altStep = (weight * altDelta[i]) >> shift;
+                cur[i] = alt[i] + altStep;
             }
             return;
         }
     }
     for (i = 0; i < 3; i++) {
-        s16 q;
-        q = (t * d[i]) >> shift;
-        cur[i] = cur[i] + q;
+        s16 directStep;
+        directStep = (weight * delta[i]) >> shift;
+        cur[i] = cur[i] + directStep;
     }
 }
 
-void BlendVec3(int t, int shift, s32 *dst, const s32 *target) {
-    dst[0] = dst[0] + ((t * (target[0] - dst[0])) >> shift);
-    dst[1] = dst[1] + ((t * (target[1] - dst[1])) >> shift);
-    dst[2] = dst[2] + ((t * (target[2] - dst[2])) >> shift);
+void BlendVec3(int weight, int shift, s32 *dst, const s32 *target) {
+    dst[0] = dst[0] + ((weight * (target[0] - dst[0])) >> shift);
+    dst[1] = dst[1] + ((weight * (target[1] - dst[1])) >> shift);
+    dst[2] = dst[2] + ((weight * (target[2] - dst[2])) >> shift);
 }
 
 #pragma thumb on

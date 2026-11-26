@@ -416,7 +416,7 @@ void SetupField(void) {
         OS_Terminate();
     }
     ResetAndSetupGraphics(0, 0, 0xdb3 + gFieldObjects.mStage.mStageId, 0x100, 16, 1, 0x82);
-    func_02024208();
+    SetupGxDisplay();
     RequestTrack(2, 0x4c);
     GetSetupMapArgs(sFieldMapIds[gFieldObjects.mStage.mKind], &v[4], &v[3], &v[2], &v[1], &v[0], NULL);
     SetupMap(v[4], v[2], v[3], 0, v[1], v[0]);

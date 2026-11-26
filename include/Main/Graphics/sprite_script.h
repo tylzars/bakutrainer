@@ -10,11 +10,11 @@ extern "C" {
 // script's commands and returns the frame to show.
 int UpdateSprite(void *obj);
 
-// Clears the sprite object `obj` and starts it on the script `p`.
-void StartSprite(void *obj, void *p);
+// Clears the sprite object `obj` and starts it on the script `script`.
+void StartSprite(void *obj, void *script);
 
-// Queues the frame `a` of a sprite at (x, y) with priority `prio`; `e` is not used.
-int func_0202de80(int a, int x, int y, int prio, int e, int layer);
+// Queues the frame `spriteId` of a sprite at (x, y) with priority `prio`; `unused` is not used.
+int DrawSpriteReturnOne(int spriteId, int x, int y, int prio, int unused, int layer);
 
 #ifdef __cplusplus
 }

@@ -196,7 +196,7 @@ void DrawMoveObj(MoveObj *o) {
             layer = o->mLayer;
             if (o->mSpeed == 0 || o->mUnk_2b4 != 0 || o->mX != o->mTargetX || o->mY != o->mTargetY) {
                 GetMoveObjDrawPos(o, &sx, &sy, &layer);
-                func_0202de80(o->mSprite.mUnk_04, o->mX >> 8, sy, o->mDrawOrder, -1, layer);
+                DrawSpriteReturnOne(o->mSprite.mUnk_04, o->mX >> 8, sy, o->mDrawOrder, -1, layer);
             }
             if (o->mTrailEnd - o->mTrailStart > 0) {
                 for (i = 0; i < o->mTrailEnd - o->mTrailStart; i++) {
@@ -225,7 +225,7 @@ void DrawMoveObj(MoveObj *o) {
 // The screen set-up of many states: one system frame (UpdateSystemAndWait), SetFaded(3), ResetKeys, the release of
 // the texture layers and the gx pool, ResetVramBanks, ResetTouchButtons(0, 0), the LCD swap, texture layers 1 and 2
 // (with f and g), the gx pool (with d and e), the images layer1Image on layer 1 and layer2Image on layer 2 when not 0,
-// and the 3D display registers (func_02024208).
+// and the 3D display registers (SetupGxDisplay).
 void ResetAndSetupGraphics(int lcdSwap, int layer1Image, int layer2Image, int d, int e, int f, int g) {
     UpdateSystemAndWait();
     SetFaded(3);
@@ -244,5 +244,5 @@ void ResetAndSetupGraphics(int lcdSwap, int layer1Image, int layer2Image, int d,
     if (layer2Image != 0) {
         LoadImage(layer2Image, 2);
     }
-    func_02024208();
+    SetupGxDisplay();
 }

@@ -52,7 +52,7 @@ void SetupResultScreen(void) {
         stageIndex = 0;
     }
     ResetAndSetupGraphics(0, imageId, gStages[stageIndex].mInfo.mStageId + 0xdb3, 256, 16, 1, 2);
-    func_02024208();
+    SetupGxDisplay();
     gResultState.mState = RESULT_STATE_MODEL;
     gResultState.mPendingState = -1;
     gResultState.mStateFrames = 0;

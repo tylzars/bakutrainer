@@ -114,7 +114,7 @@ the same way on every build and flag set (register choice, which follows the sou
   defined in the probe's file, sp2p2 and every earlier build add a second pool word; sp2p3 and sp2p4 give
   `StopVideo` exactly (the 64-byte section rule above). With the object `extern`, every build matches.
   So sp2p3 holds if `gVideoState` is defined in the file of those functions. Two Thumb probes with their global
-  defined in the file (`func_02026268`, `WaitForLinkStep`) split the same way and rest on the same kind of
+  defined in the file (`FillAnimTrackWithExtraStep`, `WaitForLinkStep`) split the same way and rest on the same kind of
   assumption. No probe matches on sp2p2 and misses on sp2p3.
 - sp2p3 and sp2p4 gave the same code on every probe: not separated, sp2p3 kept.
 

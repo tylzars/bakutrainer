@@ -12,7 +12,7 @@ extern "C" {
 // Animation state of a model (two copies at 0x14c and 0x152).
 typedef struct ModelAnim {
     u16 mId;
-    // Counted up by each step of animation 0 (func_020260f4), which can run twice in one frame; the frame shown is
+    // Counted up by each step of animation 0 (FillAnimTrack), which can run twice in one frame; the frame shown is
     // mPlayFrames / mFramesPerAnimFrame.
     u16 mPlayFrames;
     u8 mFramesPerAnimFrame;

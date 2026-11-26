@@ -111,7 +111,7 @@ void DrawPiece(Piece *p, int x, int y, int layer, int flag) {
                 prio--;
             }
         }
-        func_0202de80(frame, x, y, prio, -1, layer);
+        DrawSpriteReturnOne(frame, x, y, prio, -1, layer);
     }
 }
 
@@ -391,7 +391,7 @@ void DrawPair(Pair *pr, int a, int b) {
             DrawPiece(&pr->mPiece[1], pos.x >> 8, pos.y >> 8, 1, 1);
             if (b != 0) {
                 UpdateSprite(&gBoard.mPairMarker);
-                func_0202de80(gBoard.mPairMarker.mUnk_04, pr->mPos.x >> 8, pr->mPos.y >> 8, 0xfa, -1, 1);
+                DrawSpriteReturnOne(gBoard.mPairMarker.mUnk_04, pr->mPos.x >> 8, pr->mPos.y >> 8, 0xfa, -1, 1);
             }
         }
     }
@@ -764,7 +764,7 @@ void SetupFallingBlocks(void) {
         OS_Terminate();
     }
     ResetAndSetupGraphics(0, gBoard.mStage.mKind + 0x1cb, gBoard.mStage.mStageId + 0xdb3, 64, 16, 2, 130);
-    func_02024208();
+    SetupGxDisplay();
     RequestTrack(3, 76);
     func_0200bdcc(2, 16);
     for (i = 0; i < BOARD_COLS; i++) {

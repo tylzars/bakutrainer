@@ -149,7 +149,7 @@ void SetupScene(void) {
         OS_Terminate();
     }
     ResetAndSetupGraphics(0, 0, gScene->mStage.mStageId + 0xdb3, 0x180, 16, 0, 2);
-    func_02024208();
+    SetupGxDisplay();
     RequestTrack(4, 0x4c);
     GetSetupMapArgs(gSceneMapIds[gScene->mStage.mKind], &area[4], &area[3], &area[2], &area[1], &area[0], 0);
     SetupMap(area[4], area[2], area[3], 0, area[1], area[0]);
@@ -244,9 +244,9 @@ void DrawScene(void) {
 void DrawKind3Touches(void) {
     int n = 3 - gScene->mKind3TouchesRemaining;
     int i;
-    func_0202de80(0xe3a, 8, 84, 100, -1, 2);
+    DrawSpriteReturnOne(0xe3a, 8, 84, 100, -1, 2);
     for (i = 0; i < n; i++) {
-        func_0202de80(0xe39, gKind3TouchPositions[i][0], gKind3TouchPositions[i][1], 100, -1, 2);
+        DrawSpriteReturnOne(0xe39, gKind3TouchPositions[i][0], gKind3TouchPositions[i][1], 100, -1, 2);
     }
 }
 
@@ -370,8 +370,8 @@ void UpdatePopups(void) {
                 break;
             case POPUP_STATE_APPEAR:
                 e->mAppearTimer--;
-                func_0202de80(MapRangeClamped(e->mAppearTimer, e->mAppearFrameCount, 0, 0, 6) + 0xe85, x, y, 0xbe, -1,
-                              1);
+                DrawSpriteReturnOne(MapRangeClamped(e->mAppearTimer, e->mAppearFrameCount, 0, 0, 6) + 0xe85, x, y, 0xbe,
+                                    -1, 1);
                 if (e->mAppearTimer <= 2) {
                     redraw = 1;
                 }
@@ -388,8 +388,8 @@ void UpdatePopups(void) {
                 break;
             case POPUP_STATE_DISAPPEAR:
                 e->mDisappearTimer--;
-                func_0202de80(MapRangeClamped(e->mDisappearTimer, e->mDisappearFrameCount, 0, 6, 0) + 0xe85, x, y, 0xbe,
-                              -1, 1);
+                DrawSpriteReturnOne(MapRangeClamped(e->mDisappearTimer, e->mDisappearFrameCount, 0, 6, 0) + 0xe85, x, y,
+                                    0xbe, -1, 1);
                 if (e->mDisappearTimer <= 0) {
                     e->mState = POPUP_STATE_FREE;
                 }

@@ -31,7 +31,7 @@ ParticleGame gParticleGame;
 void func_0200a384(void) {
     Unk_02099774 *sel = &data_02099770.mIn;
     ResetAndSetupGraphics(1, 0, 0x1c8, 0x100, 16, 0, 130);
-    func_02024208();
+    SetupGxDisplay();
     func_0200a5cc(0);
     data_02099770.mIn.mUnk_14 = 0;
     data_02099770.mIn.mUnk_00 = IsStageInfosOutClear();
@@ -614,7 +614,7 @@ void SetupParticleGame(void) {
         }
     }
     ResetAndSetupGraphics(0, 0, gParticleGame.mInfo.mStageId + 0xdb3, 0x100, 16, 1, 130);
-    func_02024208();
+    SetupGxDisplay();
     RequestTrack(2, 0x4c);
     gParticleGame.mAngle = 0;
     gParticleGame.mX = 0x8000;

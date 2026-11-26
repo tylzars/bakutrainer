@@ -416,7 +416,7 @@ void ResetTitleReturnState(void) {
 
 void SetupTitleImageAndModel(void) {
     ResetAndSetupGraphics(0, 0, 0x25e, 0x100, 0x10, 1, 2);
-    func_02024208();
+    SetupGxDisplay();
     StartModel(&gTitleScreen.mModel, 0x25d, 0x25c, 2, 0);
 }
 

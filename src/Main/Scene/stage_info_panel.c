@@ -1112,7 +1112,7 @@ void SetupSlotScreen(void) {
     SetLcdSwap(1);
     SetupTextureLayer(0x10cb, 0x10ca, 0x10cc, 0x82, 1);
     SetupTextureLayer(0x10cb, 0x10ca, 0x10cc, 0x82, 2);
-    func_02024208();
+    SetupGxDisplay();
     data_020b13b0.mSlotChanged = 0;
     data_020b13b0.mUnslottedStageIndex = data_020b6ee0.mSelectedStageIndex;
     memcpy(gSavedSlotStages, data_020b6ee0.mSlotStages, 0xc);
@@ -1454,7 +1454,7 @@ void SetupSharedModelViewer(void) {
     SetupTextureLayer(0x10cb, 0x10ca, 0x10cc, 0, 1);
     InitGxPool(0x1c7, 0x1c6, 0x100, 0x10);
     SetLcdSwap(1);
-    func_02024208();
+    SetupGxDisplay();
     data_020b13b0.mSharedModelIndex = 0;
     SetupSharedModel(0, 1);
 }
@@ -1493,7 +1493,7 @@ void SetupBattleModelViewer(void) {
     SetupTextureLayer(0x10cb, 0x10ca, 0x10cc, 0, 1);
     InitGxPool(0x1c7, 0x1c6, 0x100, 0x10);
     SetLcdSwap(1);
-    func_020220c8(0x10d0);
+    CopyFileChunkToFixedAddress(0x10d0);
     SetupMap(0xf87, 0, 0xf88, 0, 0, 0);
     gMapState.mCamera.mActionCallback = func_0201418c;
     gMapState.mCamera.mView.mDrawLimit = 0x640;

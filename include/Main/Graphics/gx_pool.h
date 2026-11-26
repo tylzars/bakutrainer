@@ -6,8 +6,8 @@
 extern "C" {
 #endif
 
-void InitGxPool(int texFile, int plttFile, int c, int d);
-void func_020220c8(int a);
+void InitGxPool(int texFile, int plttFile, int texVramSizeKb, int plttVramSizeKb);
+void CopyFileChunkToFixedAddress(int fileId);
 void ResetTexCache(void);
 void ResetPlttCache(void);
 void ReleaseGxPool(void);

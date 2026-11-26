@@ -12,22 +12,22 @@
 #define POOL_FLAG 0x80
 #define TEX_MAGIC 0x32584554
 
-typedef struct Unk_TexHeader {
+typedef struct GxFileHeader {
     u32 mMagic;
-    u32 mUnk_4;
-} Unk_TexHeader;
+    u32 mKeysOffset;
+} GxFileHeader;
 
-void InitGxPool(int texFile, int plttFile, int c, int d) {
+void InitGxPool(int texFile, int plttFile, int texVramSizeKb, int plttVramSizeKb) {
     int v;
-    Unk_TexHeader hdr;
+    GxFileHeader hdr;
     if (gSystemState.mFlags & POOL_FLAG) {
         return;
     }
     *(vu16 *) 0x04000304 |= 0xc;
     G3X_Init();
     G3X_InitMtxStack();
-    ReallocVramBanks(10, c, -1);
-    ReallocVramBanks(11, d, -1);
+    ReallocVramBanks(10, texVramSizeKb, -1);
+    ReallocVramBanks(11, plttVramSizeKb, -1);
     gGxState.mTexBlockCount = (gSystemState.mTexVramGroup.mSize16Kb << 14) / 512;
     gGxState.mPlttBlockCount = (gSystemState.mPlttVramGroup.mSize16Kb << 14) / 32;
     *(vu32 *) 0x04000060 |= 9;
@@ -38,19 +38,19 @@ void InitGxPool(int texFile, int plttFile, int c, int d) {
         SeekBank(-v);
         ReadBank(&hdr, 8);
     } else {
-        hdr.mMagic = ((Unk_TexHeader *) v)->mMagic;
-        hdr.mUnk_4 = ((Unk_TexHeader *) v)->mUnk_4;
+        hdr.mMagic = ((GxFileHeader *) v)->mMagic;
+        hdr.mKeysOffset = ((GxFileHeader *) v)->mKeysOffset;
     }
     if (hdr.mMagic != TEX_MAGIC) {
         OS_Terminate();
     }
-    gGxState.mTexFileKeyCount = (GetStoredFileSize(texFile) - hdr.mUnk_4) >> 2;
+    gGxState.mTexFileKeyCount = (GetStoredFileSize(texFile) - hdr.mKeysOffset) >> 2;
     v = FindCachedFile(plttFile);
     if (v < 0) {
         SeekBank(4 - v);
         ReadBank(&v, 4);
     } else {
-        v = ((Unk_TexHeader *) v)->mUnk_4;
+        v = ((GxFileHeader *) v)->mKeysOffset;
     }
     gGxState.mPlttFileKeyCount = (GetStoredFileSize(plttFile) - v) >> 2;
     gGxState.mStopNodeIndex = 0xff;
@@ -59,24 +59,25 @@ void InitGxPool(int texFile, int plttFile, int c, int d) {
     gSystemState.mFlags |= POOL_FLAG;
 }
 
-void func_020220c8(int a) {
-    u16 *p = FindOrLoadCachedFile(a);
-    if (p[0] != 0x5645) {
+// Loads a file and copies the 0x40 bytes of its chunk tagged 0x4400 to 0x04000380; stops at a chunk not tagged 0x44xx.
+void CopyFileChunkToFixedAddress(int fileId) {
+    u16 *cursor = FindOrLoadCachedFile(fileId);
+    if (cursor[0] != 0x5645) {
         OS_Terminate();
     }
-    if (p[1] != 0x3030) {
+    if (cursor[1] != 0x3030) {
         OS_Terminate();
     }
-    p += 8;
-    if (*p != 0x4400) {
+    cursor += 8;
+    if (*cursor != 0x4400) {
         do {
-            if ((*p >> 8) != 0x44) {
+            if ((*cursor >> 8) != 0x44) {
                 return;
             }
-            p = (u16 *) ((u8 *) p + p[1] * 16);
-        } while (*p != 0x4400);
+            cursor = (u16 *) ((u8 *) cursor + cursor[1] * 16);
+        } while (*cursor != 0x4400);
     }
-    MIi_CpuCopy16(p + 2, (void *) 0x04000380, 0x40);
+    MIi_CpuCopy16(cursor + 2, (void *) 0x04000380, 0x40);
 }
 
 // Frees (once the pool is set up) and reallocates the texture cache's slots, nodes and block heap, and empties them:

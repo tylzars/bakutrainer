@@ -173,7 +173,7 @@ void DrawButtonEx(int a, int b, int c, int d, int e, int f, int g, const char *h
         g2 = g + (gTouchInput.mTrail.mTouchState.mButtonState == f + 0x40000000);
     }
     if (n == 0 && (p != 1 || gTouchInput.mTrail.mTouchState.mButtonState == f + 0x40000000)) {
-        func_0202de80(g2, a, b, e, -1, layer);
+        DrawSpriteReturnOne(g2, a, b, e, -1, layer);
     }
     if (h != 0) {
         const void *font = i;

@@ -58,31 +58,31 @@
 
 // This file's .bss, in ascending size order as one file's.
 // Matching: objects without an initialiser join the compiler's size order of this file's data after the others, in
-// reverse definition order. This order, with data_02050898 defined below before its users, puts the vector
+// reverse definition order. This order, with sTexSizeCodes defined below before its users, puts the vector
 // initialisers of SetupOrthoModelView and SetupOrthoSpriteView in the game's .rodata order.
 MtxFx43 gCurrentMtx;
 GxState gGxState;
 MapState gMapState;
 MtxFx43 gPoseNodeMatrices[64];
 
-typedef struct Unk_PoseChannel {
+typedef struct PoseChannel {
     u16 mUnk_0;
-    u16 mUnk_2;
-} Unk_PoseChannel;
+    u16 mByteOffset;
+} PoseChannel;
 
-// The channels of one node in a pose animation (ReadAnimTrackNode): three for the third vector, three angles and three
+// The channels of one node in a pose animation (ReadAnimTrackNode): three for the scale, three angles and three
 // position values. Each is a mode (above 1: one value per frame) and a byte offset into the file.
-typedef struct Unk_PoseFrame {
-    Unk_PoseChannel mUnk_00[3];
-    Unk_PoseChannel mUnk_0c[3];
-    Unk_PoseChannel mUnk_18[3];
-} Unk_PoseFrame;
+typedef struct PoseNodeChannels {
+    PoseChannel mScaleChannels[3];
+    PoseChannel mRotChannels[3];
+    PoseChannel mPosChannels[3];
+} PoseNodeChannels;
 
-typedef struct Unk_PoseAnim {
-    s16 mUnk_0;
+typedef struct PoseAnim {
+    s16 mFlags;
     u8 mUnk_2[6];
-    Unk_PoseFrame mUnk_8[1];
-} Unk_PoseAnim;
+    PoseNodeChannels mNodeChannels[1];
+} PoseAnim;
 
 static inline void PutTrans(fx32 x, fx32 y, fx32 z) {
     reg_G3X_MTX_TRANS = x;
@@ -105,8 +105,8 @@ static inline void PutMaterial(u32 difAmb, u32 speEmi) {
     reg_G3X_SPE_EMI = speEmi;
 }
 
-static inline void PutTexCoord(s16 s, s16 t) {
-    reg_G3X_TEXCOORD = (u16) s | ((u16) t << 16);
+static inline void PutTexCoord(s16 texX, s16 texY) {
+    reg_G3X_TEXCOORD = (u16) texX | ((u16) texY << 16);
 }
 
 static inline void PutVtx16(s16 x, s16 y, s16 z) {
@@ -136,75 +136,105 @@ static inline int MatKeyByte(const MatKey *key, const ModelKeyTrack *track, int 
 
 #pragma thumb off
 
-void ReadAnimTrackNode(u16 *rot, s32 *pos, s32 *vec, u32 node, u32 track) {
-    u8 t;
-    u32 next;
-    u32 cur;
-    Unk_PoseFrame *f;
-    Unk_PoseAnim *hdr;
+void ReadAnimTrackNode(u16 *rot, s32 *pos, s32 *scale, u32 node, u32 track) {
+    u8 weight;
+    u32 nextFrameIndex;
+    u32 frameIndex;
+    PoseNodeChannels *channels;
+    PoseAnim *hdr;
     u16 tmpRot[3];
     s32 tmpPos[3];
-    s32 tmpVec[3];
+    s32 tmpScale[3];
 
     hdr = gGxState.mAnimTracks[track].mData;
-    f = &hdr->mUnk_8[node];
-    t = gGxState.mAnimTracks[track].mNextWeight;
-    next = gGxState.mAnimTracks[track].mNextFrameIndex;
-    cur = gGxState.mAnimTracks[track].mFrameIndex;
+    channels = &hdr->mNodeChannels[node];
+    weight = gGxState.mAnimTracks[track].mNextWeight;
+    nextFrameIndex = gGxState.mAnimTracks[track].mNextFrameIndex;
+    frameIndex = gGxState.mAnimTracks[track].mFrameIndex;
 
-    if (!(hdr->mUnk_0 & 1)) {
+    if (!(hdr->mFlags & 1)) {
         OS_Terminate();
     }
-    if (!(hdr->mUnk_0 & 4)) {
+    if (!(hdr->mFlags & 4)) {
         OS_Terminate();
     }
     if (rot != NULL) {
-        rot[0] = ((s16 *) hdr)[(f->mUnk_0c[0].mUnk_0 > 1 ? cur : 0) + (f->mUnk_0c[0].mUnk_2 >> 1)];
-        rot[1] = ((s16 *) hdr)[(f->mUnk_0c[1].mUnk_0 > 1 ? cur : 0) + (f->mUnk_0c[1].mUnk_2 >> 1)];
-        rot[2] = ((s16 *) hdr)[(f->mUnk_0c[2].mUnk_0 > 1 ? cur : 0) + (f->mUnk_0c[2].mUnk_2 >> 1)];
+        rot[0] = ((s16 *) hdr)[(channels->mRotChannels[0].mUnk_0 > 1 ? frameIndex : 0) +
+                               (channels->mRotChannels[0].mByteOffset >> 1)];
+        rot[1] = ((s16 *) hdr)[(channels->mRotChannels[1].mUnk_0 > 1 ? frameIndex : 0) +
+                               (channels->mRotChannels[1].mByteOffset >> 1)];
+        rot[2] = ((s16 *) hdr)[(channels->mRotChannels[2].mUnk_0 > 1 ? frameIndex : 0) +
+                               (channels->mRotChannels[2].mByteOffset >> 1)];
     }
     if (pos != NULL) {
-        if (!(hdr->mUnk_0 & 2)) {
-            pos[0] = ((s16 *) hdr)[(f->mUnk_18[0].mUnk_0 > 1 ? cur : 0) + (f->mUnk_18[0].mUnk_2 >> 1)] << 5;
-            pos[1] = ((s16 *) hdr)[(f->mUnk_18[1].mUnk_0 > 1 ? cur : 0) + (f->mUnk_18[1].mUnk_2 >> 1)] << 5;
-            pos[2] = ((s16 *) hdr)[(f->mUnk_18[2].mUnk_0 > 1 ? cur : 0) + (f->mUnk_18[2].mUnk_2 >> 1)] << 5;
+        if (!(hdr->mFlags & 2)) {
+            pos[0] = ((s16 *) hdr)[(channels->mPosChannels[0].mUnk_0 > 1 ? frameIndex : 0) +
+                                   (channels->mPosChannels[0].mByteOffset >> 1)]
+                     << 5;
+            pos[1] = ((s16 *) hdr)[(channels->mPosChannels[1].mUnk_0 > 1 ? frameIndex : 0) +
+                                   (channels->mPosChannels[1].mByteOffset >> 1)]
+                     << 5;
+            pos[2] = ((s16 *) hdr)[(channels->mPosChannels[2].mUnk_0 > 1 ? frameIndex : 0) +
+                                   (channels->mPosChannels[2].mByteOffset >> 1)]
+                     << 5;
         } else {
-            pos[0] = ((s32 *) hdr)[(f->mUnk_18[0].mUnk_0 > 1 ? cur : 0) + (f->mUnk_18[0].mUnk_2 >> 2)];
-            pos[1] = ((s32 *) hdr)[(f->mUnk_18[1].mUnk_0 > 1 ? cur : 0) + (f->mUnk_18[1].mUnk_2 >> 2)];
-            pos[2] = ((s32 *) hdr)[(f->mUnk_18[2].mUnk_0 > 1 ? cur : 0) + (f->mUnk_18[2].mUnk_2 >> 2)];
+            pos[0] = ((s32 *) hdr)[(channels->mPosChannels[0].mUnk_0 > 1 ? frameIndex : 0) +
+                                   (channels->mPosChannels[0].mByteOffset >> 2)];
+            pos[1] = ((s32 *) hdr)[(channels->mPosChannels[1].mUnk_0 > 1 ? frameIndex : 0) +
+                                   (channels->mPosChannels[1].mByteOffset >> 2)];
+            pos[2] = ((s32 *) hdr)[(channels->mPosChannels[2].mUnk_0 > 1 ? frameIndex : 0) +
+                                   (channels->mPosChannels[2].mByteOffset >> 2)];
         }
     }
-    if (vec != NULL) {
-        vec[0] = ((s16 *) hdr)[(f->mUnk_00[0].mUnk_0 > 1 ? cur : 0) + (f->mUnk_00[0].mUnk_2 >> 1)];
-        vec[1] = ((s16 *) hdr)[(f->mUnk_00[1].mUnk_0 > 1 ? cur : 0) + (f->mUnk_00[1].mUnk_2 >> 1)];
-        vec[2] = ((s16 *) hdr)[(f->mUnk_00[2].mUnk_0 > 1 ? cur : 0) + (f->mUnk_00[2].mUnk_2 >> 1)];
+    if (scale != NULL) {
+        scale[0] = ((s16 *) hdr)[(channels->mScaleChannels[0].mUnk_0 > 1 ? frameIndex : 0) +
+                                 (channels->mScaleChannels[0].mByteOffset >> 1)];
+        scale[1] = ((s16 *) hdr)[(channels->mScaleChannels[1].mUnk_0 > 1 ? frameIndex : 0) +
+                                 (channels->mScaleChannels[1].mByteOffset >> 1)];
+        scale[2] = ((s16 *) hdr)[(channels->mScaleChannels[2].mUnk_0 > 1 ? frameIndex : 0) +
+                                 (channels->mScaleChannels[2].mByteOffset >> 1)];
     }
-    if (t == 0 || cur == next) {
+    if (weight == 0 || frameIndex == nextFrameIndex) {
         return;
     }
     if (rot != NULL) {
-        tmpRot[0] = ((s16 *) hdr)[(f->mUnk_0c[0].mUnk_0 > 1 ? next : 0) + (f->mUnk_0c[0].mUnk_2 >> 1)];
-        tmpRot[1] = ((s16 *) hdr)[(f->mUnk_0c[1].mUnk_0 > 1 ? next : 0) + (f->mUnk_0c[1].mUnk_2 >> 1)];
-        tmpRot[2] = ((s16 *) hdr)[(f->mUnk_0c[2].mUnk_0 > 1 ? next : 0) + (f->mUnk_0c[2].mUnk_2 >> 1)];
-        BlendAngles(t, 8, rot, tmpRot);
+        tmpRot[0] = ((s16 *) hdr)[(channels->mRotChannels[0].mUnk_0 > 1 ? nextFrameIndex : 0) +
+                                  (channels->mRotChannels[0].mByteOffset >> 1)];
+        tmpRot[1] = ((s16 *) hdr)[(channels->mRotChannels[1].mUnk_0 > 1 ? nextFrameIndex : 0) +
+                                  (channels->mRotChannels[1].mByteOffset >> 1)];
+        tmpRot[2] = ((s16 *) hdr)[(channels->mRotChannels[2].mUnk_0 > 1 ? nextFrameIndex : 0) +
+                                  (channels->mRotChannels[2].mByteOffset >> 1)];
+        BlendAngles(weight, 8, rot, tmpRot);
     }
     if (pos != NULL) {
-        if (!(hdr->mUnk_0 & 2)) {
-            tmpPos[0] = ((s16 *) hdr)[(f->mUnk_18[0].mUnk_0 > 1 ? next : 0) + (f->mUnk_18[0].mUnk_2 >> 1)] << 5;
-            tmpPos[1] = ((s16 *) hdr)[(f->mUnk_18[1].mUnk_0 > 1 ? next : 0) + (f->mUnk_18[1].mUnk_2 >> 1)] << 5;
-            tmpPos[2] = ((s16 *) hdr)[(f->mUnk_18[2].mUnk_0 > 1 ? next : 0) + (f->mUnk_18[2].mUnk_2 >> 1)] << 5;
+        if (!(hdr->mFlags & 2)) {
+            tmpPos[0] = ((s16 *) hdr)[(channels->mPosChannels[0].mUnk_0 > 1 ? nextFrameIndex : 0) +
+                                      (channels->mPosChannels[0].mByteOffset >> 1)]
+                        << 5;
+            tmpPos[1] = ((s16 *) hdr)[(channels->mPosChannels[1].mUnk_0 > 1 ? nextFrameIndex : 0) +
+                                      (channels->mPosChannels[1].mByteOffset >> 1)]
+                        << 5;
+            tmpPos[2] = ((s16 *) hdr)[(channels->mPosChannels[2].mUnk_0 > 1 ? nextFrameIndex : 0) +
+                                      (channels->mPosChannels[2].mByteOffset >> 1)]
+                        << 5;
         } else {
-            tmpPos[0] = ((s32 *) hdr)[(f->mUnk_18[0].mUnk_0 > 1 ? next : 0) + (f->mUnk_18[0].mUnk_2 >> 2)];
-            tmpPos[1] = ((s32 *) hdr)[(f->mUnk_18[1].mUnk_0 > 1 ? next : 0) + (f->mUnk_18[1].mUnk_2 >> 2)];
-            tmpPos[2] = ((s32 *) hdr)[(f->mUnk_18[2].mUnk_0 > 1 ? next : 0) + (f->mUnk_18[2].mUnk_2 >> 2)];
+            tmpPos[0] = ((s32 *) hdr)[(channels->mPosChannels[0].mUnk_0 > 1 ? nextFrameIndex : 0) +
+                                      (channels->mPosChannels[0].mByteOffset >> 2)];
+            tmpPos[1] = ((s32 *) hdr)[(channels->mPosChannels[1].mUnk_0 > 1 ? nextFrameIndex : 0) +
+                                      (channels->mPosChannels[1].mByteOffset >> 2)];
+            tmpPos[2] = ((s32 *) hdr)[(channels->mPosChannels[2].mUnk_0 > 1 ? nextFrameIndex : 0) +
+                                      (channels->mPosChannels[2].mByteOffset >> 2)];
         }
-        BlendVec3(t, 8, pos, tmpPos);
+        BlendVec3(weight, 8, pos, tmpPos);
     }
-    if (vec != NULL) {
-        tmpVec[0] = ((s16 *) hdr)[(f->mUnk_00[0].mUnk_0 > 1 ? next : 0) + (f->mUnk_00[0].mUnk_2 >> 1)];
-        tmpVec[1] = ((s16 *) hdr)[(f->mUnk_00[1].mUnk_0 > 1 ? next : 0) + (f->mUnk_00[1].mUnk_2 >> 1)];
-        tmpVec[2] = ((s16 *) hdr)[(f->mUnk_00[2].mUnk_0 > 1 ? next : 0) + (f->mUnk_00[2].mUnk_2 >> 1)];
-        BlendVec3(t, 8, vec, tmpVec);
+    if (scale != NULL) {
+        tmpScale[0] = ((s16 *) hdr)[(channels->mScaleChannels[0].mUnk_0 > 1 ? nextFrameIndex : 0) +
+                                    (channels->mScaleChannels[0].mByteOffset >> 1)];
+        tmpScale[1] = ((s16 *) hdr)[(channels->mScaleChannels[1].mUnk_0 > 1 ? nextFrameIndex : 0) +
+                                    (channels->mScaleChannels[1].mByteOffset >> 1)];
+        tmpScale[2] = ((s16 *) hdr)[(channels->mScaleChannels[2].mUnk_0 > 1 ? nextFrameIndex : 0) +
+                                    (channels->mScaleChannels[2].mByteOffset >> 1)];
+        BlendVec3(weight, 8, scale, tmpScale);
     }
 }
 
@@ -215,8 +245,8 @@ void ReadAnimTrackNode(u16 *rot, s32 *pos, s32 *vec, u32 node, u32 track) {
 // reached. Bits 0-1 of mUnk_f reduce rows of the matrix to their length on the diagonal: all three rows, or with bit 1
 // rows 0 and 2.
 void ComputePoseMatrices(int from, int node) {
-    PoseNode *n;
-    MtxFx43 m;
+    PoseNode *poseNode;
+    MtxFx43 nodeMtx;
     s32 pos[3];
     s32 scale[3];
     s32 tmpPos[3];
@@ -224,41 +254,41 @@ void ComputePoseMatrices(int from, int node) {
     u16 rot[3];
     int done;
     u16 tmpRot[3];
-    s32 sx, cx, sy, cy, sz, cz;
-    s32 a, b;
+    s32 sinX, cosX, sinY, cosY, sinZ, cosZ;
+    s32 sinXSinY, cosXSinY;
     s32 r00, r01, r02, r10, r11, r12, r20, r21, r22;
     u32 i;
     int ix, iy, iz;
-    u16 ax, ay, az;
+    u16 angleX, angleY, angleZ;
     u32 step;
-    VecFx32 *v;
+    VecFx32 *row;
 
-    n = &gGxState.mPoseNodes[node];
+    poseNode = &gGxState.mPoseNodes[node];
     if (from != -1) {
         MI_Copy48B(&gPoseNodeMatrices[from], &gCurrentMtx);
     }
-    if (n->mNextSibling != 0xff) {
-        MI_Copy48B(&gCurrentMtx, &gPoseNodeMatrices[n->mNextSibling]);
+    if (poseNode->mNextSibling != 0xff) {
+        MI_Copy48B(&gCurrentMtx, &gPoseNodeMatrices[poseNode->mNextSibling]);
     }
-    if (n->mFirstChild == 0xff && n->mMtxStoreIndex == -1 && gGxState.mUnk_47 != 0) {
+    if (poseNode->mFirstChild == 0xff && poseNode->mMtxStoreIndex == -1 && gGxState.mUnk_47 != 0) {
         goto sibling;
     }
     if (gGxState.mTrackFillCount == 0) {
-        rot[0] = n->mAngleX << 8;
-        rot[1] = n->mAngleY << 8;
-        rot[2] = n->mAngleZ << 8;
-        pos[0] = n->mPosX << 5;
-        pos[1] = n->mPosY << 5;
-        pos[2] = n->mPosZ << 5;
-        scale[0] = n->mScaleX << 4;
-        scale[1] = n->mScaleY << 4;
-        scale[2] = n->mScaleZ << 4;
+        rot[0] = poseNode->mAngleX << 8;
+        rot[1] = poseNode->mAngleY << 8;
+        rot[2] = poseNode->mAngleZ << 8;
+        pos[0] = poseNode->mPosX << 5;
+        pos[1] = poseNode->mPosY << 5;
+        pos[2] = poseNode->mPosZ << 5;
+        scale[0] = poseNode->mScaleX << 4;
+        scale[1] = poseNode->mScaleY << 4;
+        scale[2] = poseNode->mScaleZ << 4;
     } else {
         done = 0;
-        ApplyAnimTrack(0, rot, pos, scale, node, &done, n);
+        ApplyAnimTrack(0, rot, pos, scale, node, &done, poseNode);
         if (gGxState.mTrack1Blend != 0) {
             done = 0;
-            ApplyAnimTrack(1, tmpRot, tmpPos, tmpScale, node, &done, n);
+            ApplyAnimTrack(1, tmpRot, tmpPos, tmpScale, node, &done, poseNode);
             BlendAngles(gGxState.mTrack1Blend, 4, rot, tmpRot);
             BlendVec3(gGxState.mTrack1Blend, 4, scale, tmpScale);
             if (gGxState.mUnk_45 == 0 || node > gGxState.mStopNodeIndex) {
@@ -269,61 +299,61 @@ void ComputePoseMatrices(int from, int node) {
         pos[1] = pos[1] >> gGxState.mModelShift;
         pos[2] = pos[2] >> gGxState.mModelShift;
     }
-    ax = -rot[0];
-    az = -rot[2];
-    ay = rot[1];
-    ix = (ax >> 4) * 2;
-    cx = FX_SinCosTable_[ix + 1];
-    sx = FX_SinCosTable_[ix];
-    iy = (ay >> 4) * 2;
-    cy = FX_SinCosTable_[iy + 1];
-    sy = FX_SinCosTable_[iy];
-    iz = (az >> 4) * 2;
-    cz = FX_SinCosTable_[iz + 1];
-    sz = FX_SinCosTable_[iz];
-    b = (cx * sy) >> 12;
-    a = (sx * sy) >> 12;
-    r00 = (cy * cz) >> 12;
-    r01 = (-cy * sz) >> 12;
-    r02 = -sy;
-    r10 = ((-a) * cz + cx * sz) >> 12;
-    r11 = (a * sz + cx * cz) >> 12;
-    r12 = (-sx * cy) >> 12;
-    r20 = (b * cz + sx * sz) >> 12;
-    r21 = ((-b) * sz + sx * cz) >> 12;
-    r22 = (cx * cy) >> 12;
-    ix = n->mScaleX * scale[0];
-    iy = n->mScaleY * scale[1];
-    iz = n->mScaleZ * scale[2];
-    m._[0] = (ix * r00) / 4096;
-    m._[1] = (iy * r01) / 4096;
-    m._[2] = (r02 * iz) / 4096;
-    m._[3] = (ix * r10) / 4096;
-    m._[4] = (iy * r11) / 4096;
-    m._[5] = (iz * r12) / 4096;
-    m._[6] = (ix * r20) / 4096;
-    m._[7] = (iy * r21) / 4096;
-    m._[8] = (iz * r22) / 4096;
+    angleX = -rot[0];
+    angleZ = -rot[2];
+    angleY = rot[1];
+    ix = (angleX >> 4) * 2;
+    cosX = FX_SinCosTable_[ix + 1];
+    sinX = FX_SinCosTable_[ix];
+    iy = (angleY >> 4) * 2;
+    cosY = FX_SinCosTable_[iy + 1];
+    sinY = FX_SinCosTable_[iy];
+    iz = (angleZ >> 4) * 2;
+    cosZ = FX_SinCosTable_[iz + 1];
+    sinZ = FX_SinCosTable_[iz];
+    cosXSinY = (cosX * sinY) >> 12;
+    sinXSinY = (sinX * sinY) >> 12;
+    r00 = (cosY * cosZ) >> 12;
+    r01 = (-cosY * sinZ) >> 12;
+    r02 = -sinY;
+    r10 = ((-sinXSinY) * cosZ + cosX * sinZ) >> 12;
+    r11 = (sinXSinY * sinZ + cosX * cosZ) >> 12;
+    r12 = (-sinX * cosY) >> 12;
+    r20 = (cosXSinY * cosZ + sinX * sinZ) >> 12;
+    r21 = ((-cosXSinY) * sinZ + sinX * cosZ) >> 12;
+    r22 = (cosX * cosY) >> 12;
+    ix = poseNode->mScaleX * scale[0];
+    iy = poseNode->mScaleY * scale[1];
+    iz = poseNode->mScaleZ * scale[2];
+    nodeMtx._[0] = (ix * r00) / 4096;
+    nodeMtx._[1] = (iy * r01) / 4096;
+    nodeMtx._[2] = (r02 * iz) / 4096;
+    nodeMtx._[3] = (ix * r10) / 4096;
+    nodeMtx._[4] = (iy * r11) / 4096;
+    nodeMtx._[5] = (iz * r12) / 4096;
+    nodeMtx._[6] = (ix * r20) / 4096;
+    nodeMtx._[7] = (iy * r21) / 4096;
+    nodeMtx._[8] = (iz * r22) / 4096;
     if (node == gGxState.mInverseScaleNodeIndex) {
         pos[0] = pos[0] * gGxState.mInverseScale / 256;
         pos[1] = pos[1] * gGxState.mInverseScale / 256;
         pos[2] = pos[2] * gGxState.mInverseScale / 256;
     }
-    m._[9] = pos[0];
-    m._[10] = pos[1];
-    m._[11] = pos[2];
-    MTX_Concat43(&m, &gCurrentMtx, &gCurrentMtx);
-    if (n->mUnk_f & 3) {
-        step = (n->mUnk_f & 2) ? 2 : 1;
-        v = (VecFx32 *) &gCurrentMtx;
+    nodeMtx._[9] = pos[0];
+    nodeMtx._[10] = pos[1];
+    nodeMtx._[11] = pos[2];
+    MTX_Concat43(&nodeMtx, &gCurrentMtx, &gCurrentMtx);
+    if (poseNode->mUnk_f & 3) {
+        step = (poseNode->mUnk_f & 2) ? 2 : 1;
+        row = (VecFx32 *) &gCurrentMtx;
         for (i = 0; i < 3; i += step) {
-            s32 x = v->x, y = v->y, z = v->z;
+            s32 x = row->x, y = row->y, z = row->z;
             u32 len = SqrtU64((s64) x * x + (s64) y * y + (s64) z * z);
-            v->z = 0;
-            v->y = 0;
-            v->x = 0;
-            ((s32 *) v)[i] = len;
-            v += step;
+            row->z = 0;
+            row->y = 0;
+            row->x = 0;
+            ((s32 *) row)[i] = len;
+            row += step;
         }
     }
     MI_Copy48B(&gCurrentMtx, &gPoseNodeMatrices[node]);
@@ -334,57 +364,58 @@ void ComputePoseMatrices(int from, int node) {
         gGxState.mStopNodeIndex = 0xff;
         return;
     }
-    if (n->mMtxStoreIndex != -1) {
-        if (n->mMtxStoreIndex >= 0x1f) {
+    if (poseNode->mMtxStoreIndex != -1) {
+        if (poseNode->mMtxStoreIndex >= 0x1f) {
             OS_Terminate();
         }
         G3_LoadMtx43(&gCurrentMtx);
-        reg_G3X_MTX_STORE = n->mMtxStoreIndex;
+        reg_G3X_MTX_STORE = poseNode->mMtxStoreIndex;
     }
-    if (n->mFirstChild != 0xff) {
-        ComputePoseMatrices(-1, n->mFirstChild);
+    if (poseNode->mFirstChild != 0xff) {
+        ComputePoseMatrices(-1, poseNode->mFirstChild);
     }
 sibling:
-    if (n->mNextSibling != 0xff) {
-        ComputePoseMatrices(n->mNextSibling, n->mNextSibling);
+    if (poseNode->mNextSibling != 0xff) {
+        ComputePoseMatrices(poseNode->mNextSibling, poseNode->mNextSibling);
     }
 }
 
 // The translation of node `node`'s matrix combined with gMapState.mViewDerivedMtx (MTX_Concat43).
 void GetPoseNodePos(VecFx32 *out, int node) {
-    MtxFx43 m;
+    MtxFx43 combinedMtx;
 
-    MTX_Concat43(&gPoseNodeMatrices[node], &gMapState.mViewDerivedMtx, &m);
-    out->x = m._[9];
-    out->y = m._[10];
-    out->z = m._[11];
+    MTX_Concat43(&gPoseNodeMatrices[node], &gMapState.mViewDerivedMtx, &combinedMtx);
+    out->x = combinedMtx._[9];
+    out->y = combinedMtx._[10];
+    out->z = combinedMtx._[11];
 }
 
-// Stores the position, a in mUnk_28, b in mUnk_38, the draw mode c in mUnk_43 and d in mUnk_3e, and clears mUnk_41,
-// mUnk_3a, mUnk_3c and the two flip bits. The three animation masks get all bits with flags bit 8, else none.
+// Stores the position, scale in mUnk_28, angle in mUnk_38, draw mode in mUnk_43 and frame in mUnk_3e, and clears
+// mUnk_41, mUnk_3a, mUnk_3c and the two flip bits. The three animation masks get all bits with flags bit 8, else none.
 // mUnk_0c, mUnk_1c, mUnk_24, mUnk_3f, mUnk_40, mUnk_42 and mUnk_43_5 keep their values.
-void SetDrawParams(DrawParams *p, int x, int y, int z, int a, u16 b, u8 c, u8 d, int flags) {
-    p->mUnk_41 = 0;
-    p->mUnk_28 = a;
-    p->mUnk_43_4 = 0;
-    p->mUnk_43_3 = p->mUnk_43_4;
-    p->mUnk_38 = b;
-    p->mUnk_3a = 0;
-    p->mUnk_3c = 0;
-    p->mUnk_43 = c;
-    p->mPos.x = x;
-    p->mPos.y = y;
-    p->mPos.z = z;
+void SetDrawParams(DrawParams *drawParams, int x, int y, int z, int scale, u16 angle, u8 drawMode, u8 frame,
+                   int flags) {
+    drawParams->mUnk_41 = 0;
+    drawParams->mUnk_28 = scale;
+    drawParams->mUnk_43_4 = 0;
+    drawParams->mUnk_43_3 = drawParams->mUnk_43_4;
+    drawParams->mUnk_38 = angle;
+    drawParams->mUnk_3a = 0;
+    drawParams->mUnk_3c = 0;
+    drawParams->mUnk_43 = drawMode;
+    drawParams->mPos.x = x;
+    drawParams->mPos.y = y;
+    drawParams->mPos.z = z;
     if (flags & 0x100) {
-        p->mUnk_2c = -1;
-        p->mUnk_34 = -1;
-        p->mUnk_30 = -1;
+        drawParams->mUnk_2c = -1;
+        drawParams->mUnk_34 = -1;
+        drawParams->mUnk_30 = -1;
     } else {
-        p->mUnk_2c = 0;
-        p->mUnk_34 = 0;
-        p->mUnk_30 = 0;
+        drawParams->mUnk_2c = 0;
+        drawParams->mUnk_34 = 0;
+        drawParams->mUnk_30 = 0;
     }
-    p->mUnk_3e = d;
+    drawParams->mUnk_3e = frame;
 }
 
 // Unless mViewKind is already VIEW_KIND_ORTHO_MODEL: loads a view matrix looking from (0, 0, 0x1000) at the origin
@@ -438,7 +469,8 @@ void SetupOrthoSpriteView(void) {
     }
 }
 
-void func_02024208(void) {
+// Sets the 3D clear colour, viewport, display and BG control bits and light 0.
+void SetupGxDisplay(void) {
     u32 planes;
 
     G3X_SetClearColor(0, 0, 0x7fff, 0, 0);
@@ -463,9 +495,10 @@ void DrawModelFileOrtho(u16 id, int x, int y, int z, int scale, u16 angle, u8 fr
     DrawModelFileEx(id, &params, NULL, flags);
 }
 
-void func_02024338(void *a, void *b, int c) {
-    UpdateModelScript(a);
-    DrawModelFileEx(((Model *) a)->mId, b, a, c);
+// UpdateAndDrawModel without its id and flag test and without storing the node position.
+void UpdateAndDrawModelAlways(void *obj, void *params, int flags) {
+    UpdateModelScript(obj);
+    DrawModelFileEx(((Model *) obj)->mId, params, obj, flags);
 }
 
 // Runs obj's model script and draws it in mode 4 at (x, y) with frame 0xff (the elapsed frame count). Unlike
@@ -478,7 +511,7 @@ void UpdateAndDrawModelOrtho(Model *obj, int x, int y, int scale, u16 angle, int
 }
 
 // Texture size code of a power-of-two size, indexed by log2(size) - 3.
-static const u8 data_02050898[8] = {0, 1, 2, 3, 4, 5, 6, 7};
+static const u8 sTexSizeCodes[8] = {0, 1, 2, 3, 4, 5, 6, 7};
 
 void DrawSpritePolygons(int id, fx32 x, fx32 y, fx32 z, u16 angle, fx32 sx, fx32 sy, u32 alpha) {
     MtxFx33 rot;
@@ -491,15 +524,15 @@ void DrawSpritePolygons(int id, fx32 x, fx32 y, fx32 z, u16 angle, fx32 sx, fx32
     u16 key;
     int idx;
     int size;
-    int s, t;
+    int sizeS, sizeT;
     int fmt;
     int opaque;
     u32 tex;
     u32 pltt;
-    u32 w;
+    u32 headerWord;
     u32 *hdr;
     int slot;
-    int a, b, c, n;
+    int pointCount, rectCount, paletteListCount, recordCount;
     int col;
 
     if (!(gSystemState.mFlags & 0x80)) {
@@ -521,13 +554,13 @@ void DrawSpritePolygons(int id, fx32 x, fx32 y, fx32 z, u16 angle, fx32 sx, fx32
         gMapState.mCamera.mView.mPolygonAlpha = alpha;
     }
     hdr = GetBlockHeader(id);
-    w = hdr[0];
-    a = w & 0xff;
-    b = (w >> 8) & 0xff;
-    c = (w >> 16) & 0xff;
-    n = (w >> 24) & 0xff;
-    hdr += 1 + a + b * 2 + c / 2;
-    pal = (u16 *) (hdr - c / 2);
+    headerWord = hdr[0];
+    pointCount = headerWord & 0xff;
+    rectCount = (headerWord >> 8) & 0xff;
+    paletteListCount = (headerWord >> 16) & 0xff;
+    recordCount = (headerWord >> 24) & 0xff;
+    hdr += 1 + pointCount + rectCount * 2 + paletteListCount / 2;
+    pal = (u16 *) (hdr - paletteListCount / 2);
     idx = (u16) -angle >> 4;
     MTX_RotZ33_(&rot, FX_SinCosTable_[idx * 2], FX_SinCosTable_[idx * 2 + 1]);
     if (id & 0x10000) {
@@ -542,14 +575,14 @@ void DrawSpritePolygons(int id, fx32 x, fx32 y, fx32 z, u16 angle, fx32 sx, fx32
     G3_MultMtx33(&rot);
     PutScale(sx, sy, 0x1000);
     reg_G3X_BEGIN_VTXS = 1;
-    for (i = 0; i < n; i++) {
+    for (i = 0; i < recordCount; i++) {
         GetTexInfo(id, &info, i);
         GetSpriteRect(id, 0, clip);
         base = GetTexFileKeyCount();
         slot = id << 6;
         slot += i;
         col = pal[info.mPaletteListIndex] & 0x7fff;
-        key = GetPlttFileKeyCount() + (c ^ (col << 2));
+        key = GetPlttFileKeyCount() + (paletteListCount ^ (col << 2));
         opaque = pal[info.mPaletteListIndex] >> 15;
         size = info.mWidth * info.mHeight;
         switch (info.mUnk_12) {
@@ -583,9 +616,10 @@ void DrawSpritePolygons(int id, fx32 x, fx32 y, fx32 z, u16 angle, fx32 sx, fx32
         }
         tex = FindOrLoadTex(1, slot + base, size, 0);
         pltt = FindOrLoadPltt(col, key, info.mPaletteCount << 5);
-        s = data_02050898[0x1c - LeadingZeroCount(info.mWidth)];
-        t = data_02050898[0x1c - LeadingZeroCount(info.mHeight)];
-        reg_G3X_TEXIMAGE_PARAM = (tex >> 3) | (fmt << 26) | 0x40000000 | (s << 20) | (t << 23) | ((opaque == 0) << 29);
+        sizeS = sTexSizeCodes[0x1c - LeadingZeroCount(info.mWidth)];
+        sizeT = sTexSizeCodes[0x1c - LeadingZeroCount(info.mHeight)];
+        reg_G3X_TEXIMAGE_PARAM =
+            (tex >> 3) | (fmt << 26) | 0x40000000 | (sizeS << 20) | (sizeT << 23) | ((opaque == 0) << 29);
         reg_G3X_PLTT_BASE = pltt >> (4 - (fmt == 2));
         if (opaque != 0) {
             if (info.mX + info.mWidth > clip[2]) {
@@ -610,93 +644,93 @@ void DrawSpritePolygons(int id, fx32 x, fx32 y, fx32 z, u16 angle, fx32 sx, fx32
     reg_G3X_MTX_POP = 1;
 }
 
-void DrawModelFile(u32 id, void *p, int flags) {
-    DrawModelFileEx(id, p, NULL, flags);
+void DrawModelFile(u32 id, void *params, int flags) {
+    DrawModelFileEx(id, params, NULL, flags);
 }
 
 void ClearTrackCount(void) {
     gGxState.mTrackFillCount = 0;
 }
 
-ModelPart *GetFirstModelPart(int id, int a) {
+ModelPart *GetFirstModelPart(int id, int unused) {
     u32 *data = FindOrLoadCachedFile(id);
-    u8 *p = (u8 *) (data + ((u16) data[0] * 4 + 1));
-    p += p[0] * 4 + 2;
-    p += p[0] * 2 + 2;
-    p += p[0] * 2 + 2;
-    return AlignPtrUp4(p + 1);
+    u8 *cursor = (u8 *) (data + ((u16) data[0] * 4 + 1));
+    cursor += cursor[0] * 4 + 2;
+    cursor += cursor[0] * 2 + 2;
+    cursor += cursor[0] * 2 + 2;
+    return AlignPtrUp4(cursor + 1);
 }
 
-u16 GetAnimKeyAngle(const AnimKey *key, const u8 *table, int t) {
-    u16 v;
-    int r;
+u16 GetAnimKeyAngle(const AnimKey *key, const u8 *table, int frame) {
+    u16 angle;
+    int remainder;
     int off = key->mOffset;
     switch (key->mMode) {
         case 0:
-            v = (table + off)[4] << 8;
+            angle = (table + off)[4] << 8;
             break;
         case 1:
-            v = (table + (t + off))[4] << 8;
+            angle = (table + (frame + off))[4] << 8;
             break;
         case 2:
-            table += (t >> 1) + off;
-            v = table[4] << 8;
-            if ((r = t & 1) != 0) {
-                int d = AngleDelta(v, (u16) (table[5] << 8));
-                v += d * r / 2;
+            table += (frame >> 1) + off;
+            angle = table[4] << 8;
+            if ((remainder = frame & 1) != 0) {
+                int delta = AngleDelta(angle, (u16) (table[5] << 8));
+                angle += delta * remainder / 2;
             }
             break;
         case 3:
-            table += (t >> 2) + off;
-            v = table[4] << 8;
-            if ((r = t & 3) != 0) {
-                int d = AngleDelta(v, (u16) (table[5] << 8));
-                v += d * r / 4;
+            table += (frame >> 2) + off;
+            angle = table[4] << 8;
+            if ((remainder = frame & 3) != 0) {
+                int delta = AngleDelta(angle, (u16) (table[5] << 8));
+                angle += delta * remainder / 4;
             }
             break;
     }
-    return v;
+    return angle;
 }
 
-int GetAnimKeyValue(const AnimKey16 *key, const u8 *table, int t) {
-    const s16 *s;
-    int v;
-    int r;
+int GetAnimKeyValue(const AnimKey16 *key, const u8 *table, int frame) {
+    const s16 *values;
+    int value;
+    int remainder;
     switch (key->mMode) {
         case 0:
             return ((const s16 *) (table + 4))[key->mIndex];
         case 1:
-            return ((const s16 *) (table + 4))[t + key->mIndex];
+            return ((const s16 *) (table + 4))[frame + key->mIndex];
         case 2:
-            s = (const s16 *) table + ((t >> 1) + key->mIndex);
-            v = s[2];
-            if (t & 1) {
-                return (v + s[3]) >> 1;
+            values = (const s16 *) table + ((frame >> 1) + key->mIndex);
+            value = values[2];
+            if (frame & 1) {
+                return (value + values[3]) >> 1;
             }
-            return v;
+            return value;
         case 3:
-            s = (const s16 *) table + ((t >> 2) + key->mIndex);
-            v = s[2];
-            if ((r = t & 3) != 0) {
-                v = (v * (4 - r) + s[3] * r) >> 2;
+            values = (const s16 *) table + ((frame >> 2) + key->mIndex);
+            value = values[2];
+            if ((remainder = frame & 3) != 0) {
+                value = (value * (4 - remainder) + values[3] * remainder) >> 2;
             }
-            return v;
+            return value;
     }
 }
 
-u32 GetDrawFrame(const DrawParams *p) {
-    if (p->mUnk_3e == 0xff) {
+u32 GetDrawFrame(const DrawParams *drawParams) {
+    if (drawParams->mUnk_3e == 0xff) {
         return gSystemState.mElapsedFrames;
     }
-    return p->mUnk_3e;
+    return drawParams->mUnk_3e;
 }
 
-s32 GetRelativeScale(const u32 *data, const DrawParams *p) {
-    int s = ((*data & 0xff0000) >> 16) - gGxState.mModelShift;
-    if (s >= 0) {
-        return p->mUnk_28 << s;
+s32 GetRelativeScale(const u32 *data, const DrawParams *drawParams) {
+    int shiftDifference = ((*data & 0xff0000) >> 16) - gGxState.mModelShift;
+    if (shiftDifference >= 0) {
+        return drawParams->mUnk_28 << shiftDifference;
     }
-    return p->mUnk_28 >> -s;
+    return drawParams->mUnk_28 >> -shiftDifference;
 }
 
 // Draws model file `id` with the draw parameters `params`. In modes other than 3 and 5, with a model `obj`:
@@ -712,25 +746,25 @@ s32 GetRelativeScale(const u32 *data, const DrawParams *p) {
 //   - `y` holding height << 16 gives the texture scale block.
 //   - `cur += 0x38` right before each DC_StoreRange keeps the argument copy into r0 behind the material and polygon
 //     stores.
-//   - The sh0 statement after the six table loads, with the sy/sz copies before the if, gives the shift block. The
-//     `16 << sh0` shift is then scheduled after the two products and the .bss address load, so the 16 lands in r8.
+//   - The sh0 statement after the six table loads, with the scaleY/scaleZ copies before the if, gives the shift block.
+//     The `16 << sh0` shift is then scheduled after the two products and the .bss address load, so the 16 lands in r8.
 //   - The material colours dif and amb held in the dead locals y and x give the material block's registers.
 //   - The texture key index held in the dead local sc, declared long, gives the stack slots (an int index takes the
 //     other slot).
 void DrawModelFileEx(u32 id, void *params, void *obj, u32 flags) {
-    DrawParams *p = params;
+    DrawParams *drawParams = params;
     Model *model = obj;
-    MtxFx43 m;
+    MtxFx43 localMtx;
     VecFx32 pos;
     VecFx32 ofs;
     const u16 *keys[5];
     const u16 *mkeys[5];
-    u32 *res;
+    u32 *file;
     ModelTexAnims *texAnim;
     ModelTracks *srtAnim;
     ModelTracks *matAnim;
-    int q;
-    u8 *p4;
+    int keyIndex;
+    u8 *partCountPtr;
     int count;
     u32 lightOfs;
     int angOfs;
@@ -740,17 +774,17 @@ void DrawModelFileEx(u32 id, void *params, void *obj, u32 flags) {
     int mode;
     u16 ang;
     s32 x, y;
-    int sh0, sh1;
+    int sh0, outerShift;
     int part;
     s32 cos2, sin2, cos0, sin0, cos1, sin1;
     const ModelKeyTrack *track;
     int cull;
-    s32 sx, sy, sz;
-    int a0, a1, a2;
-    s32 tx, ty;
-    s32 c2s0, s2s0;
+    s32 scaleX, scaleY, scaleZ;
+    int angleIndex0, angleIndex1, angleIndex2;
+    s32 texTransX, texTransY;
+    s32 cos2Sin0, sin2Sin0;
     int e;
-    u32 w0;
+    u32 partWord;
     u32 polyFlags;
     int polyId;
     int alpha;
@@ -761,13 +795,13 @@ void DrawModelFileEx(u32 id, void *params, void *obj, u32 flags) {
     u32 texMask, srtMask;
     int k;
     int frame;
-    s32 tsx, tsy;
-    const u16 *kp;
+    s32 texScaleX, texScaleY;
+    const u16 *keyCursor;
     const ModelFrameAnim *anim;
     const u16 *anim0;
     int pltt0;
-    int rot;
-    s32 hw, hh;
+    int texAngle;
+    s32 halfWidth, halfHeight;
     long idx;
     u16 spe, emi;
     u32 se;
@@ -778,11 +812,11 @@ void DrawModelFileEx(u32 id, void *params, void *obj, u32 flags) {
     if (!(gSystemState.mFlags & 0x80)) {
         OS_Terminate();
     }
-    res = FindOrLoadCachedFile(id);
-    gGxState.mPoseNodes = (PoseNode *) (res + 1);
+    file = FindOrLoadCachedFile(id);
+    gGxState.mPoseNodes = (PoseNode *) (file + 1);
     gGxState.mInverseScaleNodeIndex = 0xff;
     gGxState.mHighestNodeIndex = 0;
-    if (p->mUnk_43 >= 4) {
+    if (drawParams->mUnk_43 >= 4) {
         if (gMapState.mCamera.mView.mViewKind != VIEW_KIND_ORTHO_MODEL) {
             SetupOrthoModelView();
         }
@@ -790,79 +824,80 @@ void DrawModelFileEx(u32 id, void *params, void *obj, u32 flags) {
     } else if (gMapState.mCamera.mView.mViewKind != VIEW_KIND_CAMERA) {
         SetupCameraViewEx(0);
     }
-    mode = p->mUnk_43;
+    mode = drawParams->mUnk_43;
     if (mode != 3 && mode != 5) {
-        ang = ((*res & 0xff000000) >> 16) - p->mUnk_38;
+        ang = ((*file & 0xff000000) >> 16) - drawParams->mUnk_38;
         if (mode != 1) {
-            a0 = ang >> 4;
-            a1 = (u16) (angOfs + p->mUnk_3a) >> 4;
-            a2 = p->mUnk_3c >> 4;
-            cos2 = FX_SinCosTable_[a2 * 2 + 1];
-            sin2 = FX_SinCosTable_[a2 * 2];
-            cos0 = FX_SinCosTable_[a0 * 2 + 1];
-            sin0 = FX_SinCosTable_[a0 * 2];
-            cos1 = FX_SinCosTable_[a1 * 2 + 1];
-            sin1 = FX_SinCosTable_[a1 * 2];
-            sh0 = (*res & 0xff0000) >> 16;
-            c2s0 = (cos2 * sin0) >> 12;
-            s2s0 = (sin2 * sin0) >> 12;
+            angleIndex0 = ang >> 4;
+            angleIndex1 = (u16) (angOfs + drawParams->mUnk_3a) >> 4;
+            angleIndex2 = drawParams->mUnk_3c >> 4;
+            cos2 = FX_SinCosTable_[angleIndex2 * 2 + 1];
+            sin2 = FX_SinCosTable_[angleIndex2 * 2];
+            cos0 = FX_SinCosTable_[angleIndex0 * 2 + 1];
+            sin0 = FX_SinCosTable_[angleIndex0 * 2];
+            cos1 = FX_SinCosTable_[angleIndex1 * 2 + 1];
+            sin1 = FX_SinCosTable_[angleIndex1 * 2];
+            sh0 = (*file & 0xff0000) >> 16;
+            cos2Sin0 = (cos2 * sin0) >> 12;
+            sin2Sin0 = (sin2 * sin0) >> 12;
             gGxState.mModelShift = sh0;
-            sx = 16 << sh0;
-            sy = sx;
-            sz = sx;
+            scaleX = 16 << sh0;
+            scaleY = scaleX;
+            scaleZ = scaleX;
             if (sh0 != 0) {
                 sh0 = sh0 - 1;
-                sh1 = 19 - sh0;
+                outerShift = 19 - sh0;
             } else {
                 sh0 = 0;
-                sh1 = 19;
+                outerShift = 19;
             }
-            if (p->mUnk_43_3) {
-                sx = -sx;
+            if (drawParams->mUnk_43_3) {
+                scaleX = -scaleX;
             }
-            if (p->mUnk_43_4) {
-                sz = -sy;
+            if (drawParams->mUnk_43_4) {
+                scaleZ = -scaleY;
             }
-            m._[2] = (sz * -sin0) >> 7;
-            m._[0] = (sx * ((cos0 * cos1) >> sh0)) >> sh1;
-            m._[1] = (sy * ((-cos0 * sin1) >> sh0)) >> sh1;
-            m._[3] = (sx * ((-s2s0 * cos1 + cos2 * sin1) >> sh0)) >> sh1;
-            m._[4] = (sy * ((s2s0 * sin1 + cos2 * cos1) >> sh0)) >> sh1;
-            m._[8] = (sz * ((cos2 * cos0) >> sh0)) >> sh1;
-            m._[5] = (sz * ((-sin2 * cos0) >> sh0)) >> sh1;
-            m._[6] = (sx * ((c2s0 * cos1 + sin2 * sin1) >> sh0)) >> sh1;
-            m._[7] = (sy * ((-c2s0 * sin1 + sin2 * cos1) >> sh0)) >> sh1;
-            switch (p->mUnk_43) {
+            localMtx._[2] = (scaleZ * -sin0) >> 7;
+            localMtx._[0] = (scaleX * ((cos0 * cos1) >> sh0)) >> outerShift;
+            localMtx._[1] = (scaleY * ((-cos0 * sin1) >> sh0)) >> outerShift;
+            localMtx._[3] = (scaleX * ((-sin2Sin0 * cos1 + cos2 * sin1) >> sh0)) >> outerShift;
+            localMtx._[4] = (scaleY * ((sin2Sin0 * sin1 + cos2 * cos1) >> sh0)) >> outerShift;
+            localMtx._[8] = (scaleZ * ((cos2 * cos0) >> sh0)) >> outerShift;
+            localMtx._[5] = (scaleZ * ((-sin2 * cos0) >> sh0)) >> outerShift;
+            localMtx._[6] = (scaleX * ((cos2Sin0 * cos1 + sin2 * sin1) >> sh0)) >> outerShift;
+            localMtx._[7] = (scaleY * ((-cos2Sin0 * sin1 + sin2 * cos1) >> sh0)) >> outerShift;
+            switch (drawParams->mUnk_43) {
                 case 0:
-                    m._[9] = p->mPos.x;
-                    m._[10] = p->mPos.y;
-                    m._[11] = p->mPos.z;
-                    MTX_Concat43(&m, &gMapState.mViewMtx, &gCurrentMtx);
+                    localMtx._[9] = drawParams->mPos.x;
+                    localMtx._[10] = drawParams->mPos.y;
+                    localMtx._[11] = drawParams->mPos.z;
+                    MTX_Concat43(&localMtx, &gMapState.mViewMtx, &gCurrentMtx);
                     break;
                 case 2:
-                    m._[9] = p->mPos.x;
-                    m._[10] = p->mPos.y;
-                    m._[11] = p->mPos.z;
-                    MTX_Concat43(&m, &gMapState.mViewMtx, &gCurrentMtx);
-                    MTX_ScaleApply43(&gCurrentMtx, &gCurrentMtx, p->mUnk_28, p->mUnk_28, p->mUnk_28);
-                    if (p->mUnk_42 != -1 && p->mUnk_28 != 0x1000) {
-                        gGxState.mInverseScaleNodeIndex = p->mUnk_42;
-                        gGxState.mInverseScale = 0x100000 / p->mUnk_28;
+                    localMtx._[9] = drawParams->mPos.x;
+                    localMtx._[10] = drawParams->mPos.y;
+                    localMtx._[11] = drawParams->mPos.z;
+                    MTX_Concat43(&localMtx, &gMapState.mViewMtx, &gCurrentMtx);
+                    MTX_ScaleApply43(&gCurrentMtx, &gCurrentMtx, drawParams->mUnk_28, drawParams->mUnk_28,
+                                     drawParams->mUnk_28);
+                    if (drawParams->mUnk_42 != -1 && drawParams->mUnk_28 != 0x1000) {
+                        gGxState.mInverseScaleNodeIndex = drawParams->mUnk_42;
+                        gGxState.mInverseScale = 0x100000 / drawParams->mUnk_28;
                     }
-                    lightOfs = p->mUnk_41;
+                    lightOfs = drawParams->mUnk_41;
                     break;
                 case 4:
-                    m._[9] = p->mPos.x << 6;
-                    m._[10] = p->mPos.y << 6;
-                    m._[11] = p->mPos.z;
-                    sc = (p->mUnk_28 << 2) / 32;
-                    MTX_ScaleApply43(&m, &gCurrentMtx, sc, sc, sc);
-                    lightOfs = p->mUnk_41;
+                    localMtx._[9] = drawParams->mPos.x << 6;
+                    localMtx._[10] = drawParams->mPos.y << 6;
+                    localMtx._[11] = drawParams->mPos.z;
+                    sc = (drawParams->mUnk_28 << 2) / 32;
+                    MTX_ScaleApply43(&localMtx, &gCurrentMtx, sc, sc, sc);
+                    lightOfs = drawParams->mUnk_41;
                     break;
             }
         } else {
-            sc = GetRelativeScale(res, p);
-            MTX_ScaleApply43(&gPoseNodeMatrices[p->mUnk_38], &gCurrentMtx, sc, sc, sc);
+            sc = GetRelativeScale(file, drawParams);
+            MTX_ScaleApply43(&gPoseNodeMatrices[drawParams->mUnk_38], &gCurrentMtx, sc, sc, sc);
         }
         if (model != NULL) {
             gGxState.mUnk_45 = model->mUnk_172_0 | model->mUnk_172_7;
@@ -872,16 +907,16 @@ void DrawModelFileEx(u32 id, void *params, void *obj, u32 flags) {
                     gGxState.mStopNodeIndex = model->mNodeIndex;
                     ComputePoseMatrices(-1, 0);
                     GetPoseNodePos(&pos, model->mNodeIndex);
-                    p->mPos.x -= pos.x - model->mNodePos.x;
-                    p->mPos.y -= pos.y - model->mNodePos.y;
-                    p->mPos.z -= pos.z - model->mNodePos.z;
+                    drawParams->mPos.x -= pos.x - model->mNodePos.x;
+                    drawParams->mPos.y -= pos.y - model->mNodePos.y;
+                    drawParams->mPos.z -= pos.z - model->mNodePos.z;
                 } else {
-                    GetMapEntryPosById(gGxState.mPlaceEntryId, &p->mPos);
+                    GetMapEntryPosById(gGxState.mPlaceEntryId, &drawParams->mPos);
                 }
-                m._[9] = p->mPos.x;
-                m._[10] = p->mPos.y;
-                m._[11] = p->mPos.z;
-                MTX_Concat43(&m, &gMapState.mViewMtx, &gCurrentMtx);
+                localMtx._[9] = drawParams->mPos.x;
+                localMtx._[10] = drawParams->mPos.y;
+                localMtx._[11] = drawParams->mPos.z;
+                MTX_Concat43(&localMtx, &gMapState.mViewMtx, &gCurrentMtx);
                 if (gMapState.mCamera.mView.mViewKind == VIEW_KIND_ORTHO_MODEL) {
                     MTX_ScaleApply43(&gCurrentMtx, &gCurrentMtx, 0x80, 0x80, 0x80);
                 }
@@ -889,9 +924,9 @@ void DrawModelFileEx(u32 id, void *params, void *obj, u32 flags) {
                 model->mUnk_172_7 = 1;
             }
             if (model->mUnk_172_2 == 1) {
-                p->mPos.x += model->mPosPerFrame.x;
-                p->mPos.y += model->mPosPerFrame.y;
-                p->mPos.z += model->mPosPerFrame.z;
+                drawParams->mPos.x += model->mPosPerFrame.x;
+                drawParams->mPos.y += model->mPosPerFrame.y;
+                drawParams->mPos.z += model->mPosPerFrame.z;
             }
         } else {
             gGxState.mUnk_45 = 0;
@@ -908,34 +943,34 @@ void DrawModelFileEx(u32 id, void *params, void *obj, u32 flags) {
             model->mNodePos.z = ofs.z;
         }
     } else {
-        sc = GetRelativeScale(res, p);
-        G3_LoadMtx43(&gPoseNodeMatrices[p->mUnk_38]);
+        sc = GetRelativeScale(file, drawParams);
+        G3_LoadMtx43(&gPoseNodeMatrices[drawParams->mUnk_38]);
         PutScale(sc, sc, sc);
         reg_G3X_MTX_STORE = 0;
     }
-    texAnim = (ModelTexAnims *) (res + ((u16) res[0] * 4 + 1));
+    texAnim = (ModelTexAnims *) (file + ((u16) file[0] * 4 + 1));
     srtAnim = (ModelTracks *) ((u8 *) texAnim + (texAnim->mCount * 4 + 2));
     matAnim = (ModelTracks *) ((u8 *) srtAnim + (srtAnim->mCount * 2 + 2));
-    p4 = (u8 *) matAnim + (matAnim->mCount * 2 + 2);
-    count = p4[0];
-    cur = AlignPtrUp4(p4 + 1);
+    partCountPtr = (u8 *) matAnim + (matAnim->mCount * 2 + 2);
+    count = partCountPtr[0];
+    cur = AlignPtrUp4(partCountPtr + 1);
     if (model != NULL && model->mUnk_172_4 == 1) {
         count = 0;
     }
     part = 0;
     while (count-- != 0) {
         mesh = (ModelPart *) cur;
-        if ((p->mUnk_24 & (1 << part)) && (gSystemState.mFlags & 0x8000)) {
-            src = GetFirstModelPart(p->mUnk_0c[p->mUnk_1c[part]], 0);
+        if ((drawParams->mUnk_24 & (1 << part)) && (gSystemState.mFlags & 0x8000)) {
+            src = GetFirstModelPart(drawParams->mUnk_0c[drawParams->mUnk_1c[part]], 0);
         } else {
             src = mesh;
         }
-        visMask = p->mUnk_34 & mesh->mMatAnimMask;
+        visMask = drawParams->mUnk_34 & mesh->mMatAnimMask;
         polyFlags = 0;
-        w0 = mesh->mUnk_00;
-        pltt0 = (w0 & 0x10) ? 1 : 0;
-        alpha = (w0 >> 23) & 0x1f;
-        polyId = (lightOfs + (w0 >> 16)) & 0x3f;
+        partWord = mesh->mUnk_00;
+        pltt0 = (partWord & 0x10) ? 1 : 0;
+        alpha = (partWord >> 23) & 0x1f;
+        polyId = (lightOfs + (partWord >> 16)) & 0x3f;
         if (!(flags & 1)) {
             polyFlags = 0x8000;
         }
@@ -954,20 +989,20 @@ void DrawModelFileEx(u32 id, void *params, void *obj, u32 flags) {
             sizeT = mesh->mUnk_2a >> 4;
             width = 8 << sizeS;
             height = 8 << sizeT;
-            texMask = p->mUnk_2c & mesh->mTexAnimMask;
-            srtMask = p->mUnk_30 & mesh->mUnk_08;
+            texMask = drawParams->mUnk_2c & mesh->mTexAnimMask;
+            srtMask = drawParams->mUnk_30 & mesh->mUnk_08;
             if (texMask != 0 && (model == NULL || model->mUnk_172_12 == 0)) {
                 sc = 31 - LeadingZeroCount(texMask);
                 anim = (const ModelFrameAnim *) ((u32) texAnim + 2 + texAnim->mEntries[sc].mOffset * 2);
                 if (flags & 0x20) {
                     frame = flags >> 26;
                 } else {
-                    if ((flags & 0x200) && p->mUnk_3f != 0xff) {
-                        frame = p->mUnk_3f;
+                    if ((flags & 0x200) && drawParams->mUnk_3f != 0xff) {
+                        frame = drawParams->mUnk_3f;
                     } else if (model != NULL && (model->mUnk_14c.mId != 0 || model->mUnk_172_11 == 1)) {
                         frame = model->mUnk_14c.mPlayFrames / model->mUnk_14c.mFramesPerAnimFrame;
                     } else {
-                        frame = GetDrawFrame(p);
+                        frame = GetDrawFrame(drawParams);
                     }
                     frame = ((u32) (frame << 8) / texAnim->mEntries[sc].mDiv) % anim->mCount;
                 }
@@ -995,11 +1030,11 @@ void DrawModelFileEx(u32 id, void *params, void *obj, u32 flags) {
             if (srtMask != 0 && (model == NULL || model->mUnk_172_12 == 0)) {
                 k = 31 - LeadingZeroCount(srtMask);
                 track = (const ModelKeyTrack *) ((u32) srtAnim + 2 + srtAnim->mOffsets[k] * 2);
-                kp = (const u16 *) ((const u8 *) track + track->mKeyOffset + 4);
+                keyCursor = (const u16 *) ((const u8 *) track + track->mKeyOffset + 4);
                 if (srtAnim->mCount <= k) {
                     OS_Terminate();
                 }
-                if ((flags & 0x200) && (frame = p->mUnk_3e) != 0xff) {
+                if ((flags & 0x200) && (frame = drawParams->mUnk_3e) != 0xff) {
                 } else if (model != NULL) {
                     frame = model->mUnk_14c.mPlayFrames - 1;
                     if (frame < 0) {
@@ -1007,32 +1042,32 @@ void DrawModelFileEx(u32 id, void *params, void *obj, u32 flags) {
                     }
                     frame = frame / model->mUnk_14c.mFramesPerAnimFrame;
                 } else {
-                    frame = GetDrawFrame(p) % track->mCount;
+                    frame = GetDrawFrame(drawParams) % track->mCount;
                 }
-                for (q = 0; q < 5; q++) {
-                    keys[q] = kp;
-                    kp++;
+                for (keyIndex = 0; keyIndex < 5; keyIndex++) {
+                    keys[keyIndex] = keyCursor;
+                    keyCursor++;
                 }
-                rot = GetAnimKeyAngle((const AnimKey *) keys[2], (const u8 *) track, frame);
-                if (rot != 0) {
-                    hw = (width << 16) / 2;
-                    hh = (height << 16) / 2;
-                    idx = (rot >> 4) * 2;
-                    PutTrans(hw, hh, 0);
+                texAngle = GetAnimKeyAngle((const AnimKey *) keys[2], (const u8 *) track, frame);
+                if (texAngle != 0) {
+                    halfWidth = (width << 16) / 2;
+                    halfHeight = (height << 16) / 2;
+                    idx = (texAngle >> 4) * 2;
+                    PutTrans(halfWidth, halfHeight, 0);
                     G3_RotZ(FX_SinCosTable_[idx], FX_SinCosTable_[idx + 1]);
-                    PutTrans(-hw, -hh, 0);
+                    PutTrans(-halfWidth, -halfHeight, 0);
                 }
-                tsx = GetAnimKeyValue((const AnimKey16 *) keys[0], (const u8 *) track, frame);
-                tsy = GetAnimKeyValue((const AnimKey16 *) keys[1], (const u8 *) track, frame);
-                if (tsx != 0x1000 || tsy != 0x1000) {
+                texScaleX = GetAnimKeyValue((const AnimKey16 *) keys[0], (const u8 *) track, frame);
+                texScaleY = GetAnimKeyValue((const AnimKey16 *) keys[1], (const u8 *) track, frame);
+                if (texScaleX != 0x1000 || texScaleY != 0x1000) {
                     y = height << 16;
                     PutTrans(0, y, 0);
-                    PutScale(tsx, tsy, 0x1000);
+                    PutScale(texScaleX, texScaleY, 0x1000);
                     PutTrans(0, -y, 0);
                 }
-                tx = GetAnimKeyValue((const AnimKey16 *) keys[3], (const u8 *) track, frame);
-                ty = GetAnimKeyValue((const AnimKey16 *) keys[4], (const u8 *) track, frame);
-                PutTrans((-tx * width) << 4, (ty * height) << 4, 0);
+                texTransX = GetAnimKeyValue((const AnimKey16 *) keys[3], (const u8 *) track, frame);
+                texTransY = GetAnimKeyValue((const AnimKey16 *) keys[4], (const u8 *) track, frame);
+                PutTrans((-texTransX * width) << 4, (texTransY * height) << 4, 0);
             } else {
                 if ((mesh->mUnk_30 | mesh->mUnk_32) != 0) {
                     x = !(mesh->mUnk_00 & 0x20) ? width * mesh->mUnk_30 / 128
@@ -1053,20 +1088,20 @@ void DrawModelFileEx(u32 id, void *params, void *obj, u32 flags) {
         if (visMask != 0 && (model == NULL || model->mUnk_172_12 == 0)) {
             k = 31 - LeadingZeroCount(visMask);
             track = (const ModelKeyTrack *) ((u32) matAnim + 2 + matAnim->mOffsets[k] * 2);
-            kp = (const u16 *) ((const u8 *) track + track->mKeyOffset + 4);
+            keyCursor = (const u16 *) ((const u8 *) track + track->mKeyOffset + 4);
             if (matAnim->mCount <= k) {
                 OS_Terminate();
             }
-            if ((flags & 0x200) && p->mUnk_40 != 0xff) {
-                frame = p->mUnk_40;
+            if ((flags & 0x200) && drawParams->mUnk_40 != 0xff) {
+                frame = drawParams->mUnk_40;
             } else if (model != NULL) {
                 frame = model->mUnk_14c.mPlayFrames / model->mUnk_14c.mFramesPerAnimFrame;
             } else {
-                frame = GetDrawFrame(p) % track->mCount;
+                frame = GetDrawFrame(drawParams) % track->mCount;
             }
-            for (q = 0; q < 5; q++) {
-                mkeys[q] = kp;
-                kp++;
+            for (keyIndex = 0; keyIndex < 5; keyIndex++) {
+                mkeys[keyIndex] = keyCursor;
+                keyCursor++;
             }
             if (!(flags & 2)) {
                 alpha = MatKeyByte((const MatKey *) mkeys[4], track, frame);
@@ -1098,7 +1133,7 @@ void DrawModelFileEx(u32 id, void *params, void *obj, u32 flags) {
             PutMaterial(y | (x << 16) | 0x8000, spe | (emi << 16));
             MI_SendGXCommand(3, cur, mesh->mCommandSize);
         } else {
-            if (!(p->mUnk_43_3 ^ p->mUnk_43_4)) {
+            if (!(drawParams->mUnk_43_3 ^ drawParams->mUnk_43_4)) {
                 cull = (mesh->mUnk_00 >> 7) & 3;
             } else {
                 cull = ((mesh->mUnk_00 & 0x80) >> 6) + ((mesh->mUnk_00 & 0x100) >> 8);
@@ -1126,8 +1161,8 @@ void ProjectToScreen(void *pos, s32 *out) {
 // Otherwise out (in 1/0x1000 pixels) moves 1/steps of the way to it, and jumps there when the distance is below
 // `steps` or 0xc000 or more. That path does not run in this build: the only caller, ProjectToScreen, passes 0.
 void ProjectToScreenEx(const VecFx32 *pos, s32 *out, int steps) {
-    VecFx32 v;
-    fx32 w;
+    VecFx32 testPos;
+    fx32 testW;
     s32 x, y, z;
     reg_G3X_MTX_MODE = 1;
     G3_LoadMtx43(&gMapState.mViewMtx);
@@ -1139,30 +1174,30 @@ void ProjectToScreenEx(const VecFx32 *pos, s32 *out, int steps) {
     reg_G3X_MTX_TRANS = z;
     reg_G3X_POS_TEST = 0;
     reg_G3X_POS_TEST = 0;
-    while (G3X_GetPositionTestResult(&v, &w) != 0) {
+    while (G3X_GetPositionTestResult(&testPos, &testW) != 0) {
     }
     if (steps == 0) {
-        s32 sy = (-v.y * 192) / (w << 1) + 96;
-        s32 sx = (v.x << 8) / (w << 1) + 128;
-        out[0] = sx;
-        out[1] = sy;
+        s32 screenY = (-testPos.y * 192) / (testW << 1) + 96;
+        s32 screenX = (testPos.x << 8) / (testW << 1) + 128;
+        out[0] = screenX;
+        out[1] = screenY;
     } else {
-        s32 dx, nx, d;
-        s32 dy, ny;
-        d = (w << 1) >> 12;
-        nx = (v.x << 8) / d + 0x80000;
-        ny = (-v.y * 192) / d + 0x60000;
-        dx = nx - out[0];
-        dy = ny - out[1];
+        s32 dx, targetX, divisor;
+        s32 dy, targetY;
+        divisor = (testW << 1) >> 12;
+        targetX = (testPos.x << 8) / divisor + 0x80000;
+        targetY = (-testPos.y * 192) / divisor + 0x60000;
+        dx = targetX - out[0];
+        dy = targetY - out[1];
         if (abs(dx) >= steps && abs(dx) < 0xc000) {
             out[0] += dx / steps;
         } else {
-            out[0] = nx;
+            out[0] = targetX;
         }
         if (abs(dy) >= steps && abs(dy) < 0xc000) {
             out[1] += dy / steps;
         } else {
-            out[1] = ny;
+            out[1] = targetY;
         }
     }
 }
@@ -1175,27 +1210,27 @@ int GetTexByteSize(int log2w, int log2h, int format) {
 #pragma thumb on
 
 int GetAnimFrameCount(u16 id) {
-    u16 *p = FindOrLoadCachedFile(id);
-    if (p[2] == 1) {
-        return p[1];
+    u16 *file = FindOrLoadCachedFile(id);
+    if (file[2] == 1) {
+        return file[1];
     }
-    if (p[2] == 2) {
-        return p[1] >> 1;
+    if (file[2] == 2) {
+        return file[1] >> 1;
     }
-    return p[1] / p[2];
+    return file[1] / file[2];
 }
 
-int GetTrackFrameCount(Model *m, int track) {
-    return GetAnimFrameCount(m->mAnim[track].mId);
+int GetTrackFrameCount(Model *model, int track) {
+    return GetAnimFrameCount(model->mAnim[track].mId);
 }
 
-// Sets the frame of animation 0 (mUnk_14c is mAnim[0]) to n; GetModelFrameIndex reads it back.
-void SetModelFrameIndex(Model *m, int n) {
-    m->mUnk_14c.mPlayFrames = n * m->mUnk_14c.mFramesPerAnimFrame;
+// Sets the frame of animation 0 (mUnk_14c is mAnim[0]) to frameIndex; GetModelFrameIndex reads it back.
+void SetModelFrameIndex(Model *model, int frameIndex) {
+    model->mUnk_14c.mPlayFrames = frameIndex * model->mUnk_14c.mFramesPerAnimFrame;
 }
 
-int GetModelFrameIndex(Model *m) {
-    return m->mUnk_14c.mPlayFrames / m->mUnk_14c.mFramesPerAnimFrame;
+int GetModelFrameIndex(Model *model) {
+    return model->mUnk_14c.mPlayFrames / model->mUnk_14c.mFramesPerAnimFrame;
 }
 
 void SplitAnimFrameAndAdvance(u16 id, u16 *frame, u32 count, int step, s32 *whole, s32 *next, s32 *rest, int loop) {
@@ -1215,105 +1250,108 @@ void SplitAnimFrameAndAdvance(u16 id, u16 *frame, u32 count, int step, s32 *whol
     }
 }
 
-int func_02026080(Model *m) {
-    u16 *q = FindOrLoadCachedFile(m->mId);
+// Wraps or holds the play frames at the end of the model file's first texture animation; returns 1 when it ended.
+int WrapOrHoldModelTexAnim(Model *model) {
+    u16 *data = FindOrLoadCachedFile(model->mId);
     u16 *r;
     int scale, limit, count;
-    q = (u16 *) ((u8 *) q + ((*(u32 *) q & 0xffff) * 4 + 1) * 4);
-    r = q + q[1];
+    data = (u16 *) ((u8 *) data + ((*(u32 *) data & 0xffff) * 4 + 1) * 4);
+    r = data + data[1];
     limit = r[1];
-    count = m->mUnk_14c.mFramesPerAnimFrame;
-    scale = q[2];
-    if ((u32) ((m->mUnk_14c.mPlayFrames << 8) / (scale * count)) >= limit) {
-        s32 d = (limit * scale * count) / 256;
-        if (m->mHoldAtEnd == 0) {
-            m->mUnk_14c.mPlayFrames -= d;
+    count = model->mUnk_14c.mFramesPerAnimFrame;
+    scale = data[2];
+    if ((u32) ((model->mUnk_14c.mPlayFrames << 8) / (scale * count)) >= limit) {
+        s32 length = (limit * scale * count) / 256;
+        if (model->mHoldAtEnd == 0) {
+            model->mUnk_14c.mPlayFrames -= length;
         } else {
-            m->mUnk_14c.mPlayFrames = d - 1;
+            model->mUnk_14c.mPlayFrames = length - 1;
         }
         return 1;
     }
     return 0;
 }
 
-int func_020260f4(Model *m, u32 track) {
-    ModelAnim *a = &m->mAnim[track];
-    AnimTrack *t = &gGxState.mAnimTracks[track];
+// Fills track `track` from the model's animation and steps it; returns 1 when the animation ended.
+int FillAnimTrack(Model *model, u32 track) {
+    ModelAnim *anim = &model->mAnim[track];
+    AnimTrack *animTrack = &gGxState.mAnimTracks[track];
     u32 pos;
     u32 rest;
-    if (a->mId != 0) {
-        t->mData = FindOrLoadCachedFile(a->mId);
-        t->mFlags = a->mFlags;
-        if (a->mFramesPerAnimFrame == 2) {
-            t->mFrameIndex = (u32) a->mPlayFrames >> 1;
-            t->mNextWeight = (a->mPlayFrames & 1) << 7;
+    if (anim->mId != 0) {
+        animTrack->mData = FindOrLoadCachedFile(anim->mId);
+        animTrack->mFlags = anim->mFlags;
+        if (anim->mFramesPerAnimFrame == 2) {
+            animTrack->mFrameIndex = (u32) anim->mPlayFrames >> 1;
+            animTrack->mNextWeight = (anim->mPlayFrames & 1) << 7;
         } else {
-            t->mFrameIndex = DivideWithRemainder(a->mPlayFrames, a->mFramesPerAnimFrame, &rest);
-            t->mNextWeight = (rest << 8) / a->mFramesPerAnimFrame;
+            animTrack->mFrameIndex = DivideWithRemainder(anim->mPlayFrames, anim->mFramesPerAnimFrame, &rest);
+            animTrack->mNextWeight = (rest << 8) / anim->mFramesPerAnimFrame;
         }
         gGxState.mTrackFillCount++;
-        pos = t->mFrameIndex;
-        if (pos == GetTrackFrameCount(m, track) - 1) {
-            t->mNextWeight = 0;
-            if (a->mFlags & 0x10) {
-                a->mId = 0;
+        pos = animTrack->mFrameIndex;
+        if (pos == GetTrackFrameCount(model, track) - 1) {
+            animTrack->mNextWeight = 0;
+            if (anim->mFlags & 0x10) {
+                anim->mId = 0;
                 return 1;
             }
-            if (a->mFlags & 8) {
+            if (anim->mFlags & 8) {
                 return 1;
             }
         } else {
-            t->mNextFrameIndex = pos + 1;
+            animTrack->mNextFrameIndex = pos + 1;
         }
         if (track < 1) {
-            if (!(a->mFlags & 0x20) && !(gSystemState.mFlags & 0x80000000) && !m->mUnk_172_12) {
-                a->mPlayFrames++;
+            if (!(anim->mFlags & 0x20) && !(gSystemState.mFlags & 0x80000000) && !model->mUnk_172_12) {
+                anim->mPlayFrames++;
             }
-            if (m->mUnk_174 == 0) {
-                m->mUnk_172_6 = 0;
-                m->mUnk_172_7 = 0;
+            if (model->mUnk_174 == 0) {
+                model->mUnk_172_6 = 0;
+                model->mUnk_172_7 = 0;
             }
-            if (a->mPlayFrames == GetTrackFrameCount(m, track) * a->mFramesPerAnimFrame - 1) {
-                if (m->mHoldAtEnd == 1) {
-                    a->mFlags |= 0x20;
-                    a->mPlayFrames--;
+            if (anim->mPlayFrames == GetTrackFrameCount(model, track) * anim->mFramesPerAnimFrame - 1) {
+                if (model->mHoldAtEnd == 1) {
+                    anim->mFlags |= 0x20;
+                    anim->mPlayFrames--;
                 }
                 return 1;
             }
-            if (a->mPlayFrames == GetTrackFrameCount(m, track) * a->mFramesPerAnimFrame) {
-                a->mPlayFrames = 0;
+            if (anim->mPlayFrames == GetTrackFrameCount(model, track) * anim->mFramesPerAnimFrame) {
+                anim->mPlayFrames = 0;
             }
         }
     } else {
-        t->mData = NULL;
-        if (m->mUnk_172_11 == 1) {
-            if (m->mUnk_172_9 == 0) {
-                m->mUnk_14c.mPlayFrames++;
+        animTrack->mData = NULL;
+        if (model->mUnk_172_11 == 1) {
+            if (model->mUnk_172_9 == 0) {
+                model->mUnk_14c.mPlayFrames++;
             }
-            return func_02026080(m);
+            return WrapOrHoldModelTexAnim(model);
         }
     }
     return 0;
 }
 
-int func_02026268(Model *m, u32 track) {
-    int r = func_020260f4(m, track);
-    if (r == 0 && gSystemState.mUnk_48c > 0 && (gSystemState.mFlags & 0x40)) {
-        r |= func_020260f4(m, track);
+// FillAnimTrack, run once more when it did not end while gSystemState.mUnk_48c is above 0 and flag 0x40 is set.
+int FillAnimTrackWithExtraStep(Model *model, u32 track) {
+    int ended = FillAnimTrack(model, track);
+    if (ended == 0 && gSystemState.mUnk_48c > 0 && (gSystemState.mFlags & 0x40)) {
+        ended |= FillAnimTrack(model, track);
     }
-    return r;
+    return ended;
 }
 
-void UpdateModelScript(Model *m) {
-    u32 mask = m->mSignals & m->mEventMask & ~m->mBlockedSignals;
+void UpdateModelScript(Model *model) {
+    u32 mask = model->mSignals & model->mEventMask & ~model->mBlockedSignals;
     if (mask != 0) {
         int best = -1;
         int i = 0;
         u32 bestKey;
         if (mask != 0) {
-            u32 cur = m->mEventKey;
+            u32 cur = model->mEventKey;
             for (; mask != 0; mask >>= 1) {
-                u32 key = m->mEvents[i].mKey;
+                u32 key = model->mEvents[i].mKey;
                 if ((mask & 1) && key != cur && (key >> 8) >= (cur >> 8)) {
                     if (best == -1 || (key >> 8) >= (bestKey >> 8)) {
                         bestKey = key;
@@ -1324,95 +1362,97 @@ void UpdateModelScript(Model *m) {
             }
         }
         if (best != -1) {
-            if (m->mFlags & 4) {
-                m->mReturnCommand = m->mEvents[best].mCommand;
-                m->mCommand = m->mEvents[32].mCommand;
+            if (model->mFlags & 4) {
+                model->mReturnCommand = model->mEvents[best].mCommand;
+                model->mCommand = model->mEvents[32].mCommand;
             } else {
-                m->mCommand = m->mEvents[best].mCommand;
+                model->mCommand = model->mEvents[best].mCommand;
             }
         }
     }
-    ExecModelScript(m);
-    m->mSignals = 0;
+    ExecModelScript(model);
+    model->mSignals = 0;
 }
 
-void func_0202635c(Model *m, s32 *slot) {
-    m->mAnim[1] = m->mAnim[0];
+// Copies animation 0 to animation 1 and sets the caller's slot counter to 0.
+void CopyAnimToTrack1AndClearAnimIndex(Model *model, s32 *slot) {
+    model->mAnim[1] = model->mAnim[0];
     *slot = 0;
 }
 
-void StartModelAnim(Model *m, s32 *slot, int id, int count, int flags, int mode) {
-    int ratio;
+void StartModelAnim(Model *model, s32 *slot, int id, int framesPerAnimFrame, int flags, int mode) {
+    int frameIndex;
     if (*slot == 0) {
-        ratio = GetModelFrameIndex(m);
+        frameIndex = GetModelFrameIndex(model);
         ClearAnimTracks();
-        func_020271e0(m);
-        if (m->mUnk_172_1 == 1) {
+        ClearFirstAnimId(model);
+        if (model->mUnk_172_1 == 1) {
             u16 *hdr = FindOrLoadCachedFile(id);
             VecFx32 target;
             GetMapEntryPosById(gGxState.mMoveEntryId, &target);
-            m->mPosPerFrame.x = (target.x - m->mNodePos.x) / (hdr[1] * count);
-            m->mPosPerFrame.y = (target.y - m->mNodePos.y) / (hdr[1] * count);
-            m->mPosPerFrame.z = (target.z - m->mNodePos.z) / (hdr[1] * count);
-            m->mUnk_172_2 = 1;
-            m->mUnk_172_1 = 0;
+            model->mPosPerFrame.x = (target.x - model->mNodePos.x) / (hdr[1] * framesPerAnimFrame);
+            model->mPosPerFrame.y = (target.y - model->mNodePos.y) / (hdr[1] * framesPerAnimFrame);
+            model->mPosPerFrame.z = (target.z - model->mNodePos.z) / (hdr[1] * framesPerAnimFrame);
+            model->mUnk_172_2 = 1;
+            model->mUnk_172_1 = 0;
         } else {
-            m->mUnk_172_2 = 0;
+            model->mUnk_172_2 = 0;
         }
-        if (id != m->mUnk_152.mId && m->mUnk_152.mId != 0) {
+        if (id != model->mUnk_152.mId && model->mUnk_152.mId != 0) {
             if (flags & 0x20) {
-                m->mUnk_174 = 1;
+                model->mUnk_174 = 1;
             } else {
-                m->mUnk_174 = 0x10;
+                model->mUnk_174 = 0x10;
             }
         }
     }
-    if (count == 0) {
+    if (framesPerAnimFrame == 0) {
         OS_Terminate();
     }
-    m->mAnim[*slot].mId = id;
-    m->mAnim[*slot].mFramesPerAnimFrame = count;
-    m->mAnim[*slot].mFlags = flags & ~0x20;
-    m->mAnim[*slot].mPlayFrames = 0;
-    m->mAnimEnded = 0;
+    model->mAnim[*slot].mId = id;
+    model->mAnim[*slot].mFramesPerAnimFrame = framesPerAnimFrame;
+    model->mAnim[*slot].mFlags = flags & ~0x20;
+    model->mAnim[*slot].mPlayFrames = 0;
+    model->mAnimEnded = 0;
     if (*slot == 0) {
         if (mode < 0) {
-            SetModelFrameIndex(m, ratio);
+            SetModelFrameIndex(model, frameIndex);
         } else {
-            SetModelFrameIndex(m, mode);
+            SetModelFrameIndex(model, mode);
         }
     }
 }
 
-int GetModelScriptReg(Model *m, u16 id) {
+int GetModelScriptReg(Model *model, u16 id) {
     id &= 0x1f;
     if (id > 0xf) {
         if (id == 0x1f) {
             return NextRandom();
         }
         if (id == 0x1e) {
-            return m->mEventKey;
+            return model->mEventKey;
         }
         if (id == 0x17) {
-            return m->mUnk_14c.mId;
+            return model->mUnk_14c.mId;
         }
         if (id == 0x1d) {
-            return m->mId;
+            return model->mId;
         }
         if (id == 0x1c) {
-            return m->mEventMask;
+            return model->mEventMask;
         }
         if (id == 0x19) {
-            return m->mSignals;
+            return model->mSignals;
         }
         if (id == 0x1b) {
-            return m->mNodeIndex;
+            return model->mNodeIndex;
         }
         if (id == 0x1a) {
-            return m->mBlockedSignals;
+            return model->mBlockedSignals;
         }
         if (id == 0x18) {
-            return (m->mUnk_172_4 << 4) + (((m->mFlags & 3) << 2) + (m->mUnk_172_5 + (m->mUnk_172_7 << 1)));
+            return (model->mUnk_172_4 << 4) +
+                   (((model->mFlags & 3) << 2) + (model->mUnk_172_5 + (model->mUnk_172_7 << 1)));
         }
         if (id == 0x16) {
             return gSystemState.mUnk_496;
@@ -1421,53 +1461,53 @@ int GetModelScriptReg(Model *m, u16 id) {
             OS_Terminate();
         }
     }
-    return m->mRegs[id];
+    return model->mRegs[id];
 }
 
-void SetModelScriptReg(Model *m, u16 id, u32 value) {
+void SetModelScriptReg(Model *model, u16 id, u32 value) {
     id &= 0x1f;
     if (id > 0xf) {
         if (id == 0x1e) {
-            if (m->mPrevEventKey != value) {
-                m->mPrevEventKey = m->mEventKey;
+            if (model->mPrevEventKey != value) {
+                model->mPrevEventKey = model->mEventKey;
             }
-            m->mEventKey = value;
-            m->mUnk_149 = m->mUnk_148;
-            m->mBlockedSignals = 0;
-            m->mUnk_148 = 0;
+            model->mEventKey = value;
+            model->mUnk_149 = model->mUnk_148;
+            model->mBlockedSignals = 0;
+            model->mUnk_148 = 0;
             return;
         }
         if (id == 0x17) {
-            m->mUnk_14c.mId = value;
+            model->mUnk_14c.mId = value;
             return;
         }
         if (id == 0x1d) {
-            if (m->mId != value) {
-                m->mUnk_172_6 = 1;
-                m->mId = value;
+            if (model->mId != value) {
+                model->mUnk_172_6 = 1;
+                model->mId = value;
             }
             return;
         }
         if (id == 0x1c) {
-            m->mEventMask = value;
+            model->mEventMask = value;
             return;
         }
         if (id == 0x1b) {
-            m->mNodeIndex = value;
+            model->mNodeIndex = value;
             return;
         }
         if (id == 0x1a) {
-            m->mBlockedSignals = value;
+            model->mBlockedSignals = value;
             return;
         }
         if (id == 0x19) {
-            m->mSignals = value;
+            model->mSignals = value;
             return;
         }
         if (id == 0x18) {
-            m->mUnk_172_5 = value & 1;
-            m->mUnk_172_7 = (value >> 1) & 1;
-            m->mUnk_172_4 = (value >> 4) & 1;
+            model->mUnk_172_5 = value & 1;
+            model->mUnk_172_7 = (value >> 1) & 1;
+            model->mUnk_172_4 = (value >> 4) & 1;
             return;
         }
         if (id == 0x16) {
@@ -1478,26 +1518,27 @@ void SetModelScriptReg(Model *m, u16 id, u32 value) {
             OS_Terminate();
         }
     }
-    m->mRegs[id] = value;
+    model->mRegs[id] = value;
 }
 
-void func_020266a8(Model *m, s32 *slot) {
-    switch (m->mUnk_14c.mId) {
+// Steps animation 0, then animation 1 while the blend count is not 0, else copies animation 0 to animation 1.
+void StepModelAnims(Model *model, s32 *slot) {
+    switch (model->mUnk_14c.mId) {
         default:
-            m->mAnimEnded |= func_02026268(m, 0);
+            model->mAnimEnded |= FillAnimTrackWithExtraStep(model, 0);
             break;
         case 0:
-            m->mAnimEnded |= func_02026268(m, 0);
+            model->mAnimEnded |= FillAnimTrackWithExtraStep(model, 0);
             break;
     }
-    if (m->mUnk_174 != 0) {
-        u8 t;
-        func_02026268(m, 1);
-        t = m->mUnk_174;
-        m->mUnk_174 = t - 1;
-        gGxState.mTrack1Blend = t;
+    if (model->mUnk_174 != 0) {
+        u8 blend;
+        FillAnimTrackWithExtraStep(model, 1);
+        blend = model->mUnk_174;
+        model->mUnk_174 = blend - 1;
+        gGxState.mTrack1Blend = blend;
     } else {
-        func_0202635c(m, slot);
+        CopyAnimToTrack1AndClearAnimIndex(model, slot);
     }
 }
 
@@ -1508,39 +1549,39 @@ void func_020266a8(Model *m, s32 *slot) {
 // from bits 5-7 of the argument and has no operand word. mFlags bit 0 is the equal flag, bit 1 the less flag.
 // The model scripts of this build (script_data.s) use only MC_ADD, MC_ANIM, MC_EVENT, MC_FLAG, MC_JUMP, MC_SET,
 // MC_STEP, MC_WAIT and MC_WAIT_OR_IDLE.
-int ExecModelScript(Model *m) {
+int ExecModelScript(Model *scriptModel) {
     s32 slot;
     BOOL cont;
-    if (m->mCommand == NULL) {
-        m->mAnimEnded = func_02026268(m, 0) | m->mAnimEnded;
+    if (scriptModel->mCommand == NULL) {
+        scriptModel->mAnimEnded = FillAnimTrackWithExtraStep(scriptModel, 0) | scriptModel->mAnimEnded;
     } else {
         cont = TRUE;
         slot = 0;
-        m->mUnk_172_9 = 0;
-        m->mHoldAtEnd = 0;
-        m->mUnk_172_0 = 0;
+        scriptModel->mUnk_172_9 = 0;
+        scriptModel->mHoldAtEnd = 0;
+        scriptModel->mUnk_172_0 = 0;
         do {
-            u16 op = m->mCommand[0];
-            s8 arg = op;
-            u16 mode = (op & 0x300) >> 8;
-            s16 val = m->mCommand[1];
+            u16 commandWord = scriptModel->mCommand[0];
+            s8 arg = commandWord;
+            u16 mode = (commandWord & 0x300) >> 8;
+            s16 val = scriptModel->mCommand[1];
             s32 step = 2;
-            s32 v;
-            switch ((u16) (op >> 10)) {
+            s32 regValue;
+            switch ((u16) (commandWord >> 10)) {
                 // Jump by the offset.
                 case MC_JUMP:
                     if (mode == MM_VALUE) {
                         val = arg;
                     }
-                    m->mCommand += val;
+                    scriptModel->mCommand += val;
                     break;
                 // MM_BITS returns to the saved position; MM_VALUE saves the next position and jumps.
                 case MC_CALL:
                     if (mode == MM_BITS) {
-                        m->mCommand = m->mReturnCommand;
+                        scriptModel->mCommand = scriptModel->mReturnCommand;
                     } else if (mode == MM_VALUE) {
-                        m->mReturnCommand = m->mCommand + 2;
-                        m->mCommand += val;
+                        scriptModel->mReturnCommand = scriptModel->mCommand + 2;
+                        scriptModel->mCommand += val;
                     }
                     break;
                 // Jump if the equal flag (bit 0) is set.
@@ -1549,10 +1590,10 @@ int ExecModelScript(Model *m) {
                         step = 1;
                         val = arg;
                     }
-                    if (m->mFlags & 1) {
-                        m->mCommand += val;
+                    if (scriptModel->mFlags & 1) {
+                        scriptModel->mCommand += val;
                     } else {
-                        m->mCommand += step;
+                        scriptModel->mCommand += step;
                     }
                     break;
                 // Jump if the less flag (bit 1) is clear.
@@ -1561,10 +1602,10 @@ int ExecModelScript(Model *m) {
                         step = 1;
                         val = arg;
                     }
-                    if (!(m->mFlags & 2)) {
-                        m->mCommand += val;
+                    if (!(scriptModel->mFlags & 2)) {
+                        scriptModel->mCommand += val;
                     } else {
-                        m->mCommand += step;
+                        scriptModel->mCommand += step;
                     }
                     break;
                 // Jump if the less flag is clear or the equal flag is set.
@@ -1573,10 +1614,10 @@ int ExecModelScript(Model *m) {
                         step = 1;
                         val = arg;
                     }
-                    if (!(m->mFlags & 2) || (m->mFlags & 1)) {
-                        m->mCommand += val;
+                    if (!(scriptModel->mFlags & 2) || (scriptModel->mFlags & 1)) {
+                        scriptModel->mCommand += val;
                     } else {
-                        m->mCommand += step;
+                        scriptModel->mCommand += step;
                     }
                     break;
                 // Jump if the less flag is set.
@@ -1585,10 +1626,10 @@ int ExecModelScript(Model *m) {
                         step = 1;
                         val = arg;
                     }
-                    if (m->mFlags & 2) {
-                        m->mCommand += val;
+                    if (scriptModel->mFlags & 2) {
+                        scriptModel->mCommand += val;
                     } else {
-                        m->mCommand += step;
+                        scriptModel->mCommand += step;
                     }
                     break;
                 // Jump if either flag is set.
@@ -1597,10 +1638,10 @@ int ExecModelScript(Model *m) {
                         step = 1;
                         val = arg;
                     }
-                    if (m->mFlags & 3) {
-                        m->mCommand += val;
+                    if (scriptModel->mFlags & 3) {
+                        scriptModel->mCommand += val;
                     } else {
-                        m->mCommand += step;
+                        scriptModel->mCommand += step;
                     }
                     break;
                 // Jump if the equal flag is clear.
@@ -1609,168 +1650,174 @@ int ExecModelScript(Model *m) {
                         step = 1;
                         val = arg;
                     }
-                    if (!(m->mFlags & 1)) {
-                        m->mCommand += val;
+                    if (!(scriptModel->mFlags & 1)) {
+                        scriptModel->mCommand += val;
                     } else {
-                        m->mCommand += step;
+                        scriptModel->mCommand += step;
                     }
                     break;
                 // Test a bit of a register: the equal flag is set when the bit is set.
                 case MC_TEST_BIT:
-                    m->mFlags &= ~3;
+                    scriptModel->mFlags &= ~3;
                     if (mode == MM_REG) {
-                        val = GetModelScriptReg(m, val);
+                        val = GetModelScriptReg(scriptModel, val);
                     } else if (mode == MM_BITS) {
                         val = (u8) arg >> 5;
                         step = 1;
                     }
-                    if (GetModelScriptReg(m, arg) & (1 << val)) {
-                        m->mFlags |= 1;
+                    if (GetModelScriptReg(scriptModel, arg) & (1 << val)) {
+                        scriptModel->mFlags |= 1;
                     }
-                    m->mCommand += step;
+                    scriptModel->mCommand += step;
                     break;
                 // Test a bit of a register, then clear it.
                 case MC_TEST_CLEAR_BIT: {
-                    m->mFlags &= ~3;
+                    scriptModel->mFlags &= ~3;
                     if (mode == MM_REG) {
-                        val = GetModelScriptReg(m, val);
+                        val = GetModelScriptReg(scriptModel, val);
                     } else if (mode == MM_BITS) {
                         val = (u8) arg >> 5;
                         step = 1;
                     }
-                    v = GetModelScriptReg(m, arg);
-                    if (v & (1 << val)) {
-                        m->mFlags |= 1;
+                    regValue = GetModelScriptReg(scriptModel, arg);
+                    if (regValue & (1 << val)) {
+                        scriptModel->mFlags |= 1;
                     }
-                    v &= ~(1 << val);
-                    SetModelScriptReg(m, arg, v);
-                    m->mCommand += step;
+                    regValue &= ~(1 << val);
+                    SetModelScriptReg(scriptModel, arg, regValue);
+                    scriptModel->mCommand += step;
                     break;
                 }
                 // Test a bit of a register, then set it.
                 case MC_TEST_SET_BIT: {
-                    m->mFlags &= ~3;
+                    scriptModel->mFlags &= ~3;
                     if (mode == MM_REG) {
-                        val = GetModelScriptReg(m, val);
+                        val = GetModelScriptReg(scriptModel, val);
                     } else if (mode == MM_BITS) {
                         val = (u8) arg >> 5;
                         step = 1;
                     }
-                    v = GetModelScriptReg(m, arg);
-                    if (v & (1 << val)) {
-                        m->mFlags |= 1;
+                    regValue = GetModelScriptReg(scriptModel, arg);
+                    if (regValue & (1 << val)) {
+                        scriptModel->mFlags |= 1;
                     }
-                    v |= 1 << val;
-                    SetModelScriptReg(m, arg, v);
-                    m->mCommand += step;
+                    regValue |= 1 << val;
+                    SetModelScriptReg(scriptModel, arg, regValue);
+                    scriptModel->mCommand += step;
                     break;
                 }
                 // Read a register (MM_REG) and drop the value.
                 case MC_READ:
                     if (mode == MM_REG) {
-                        GetModelScriptReg(m, arg);
+                        GetModelScriptReg(scriptModel, arg);
                         step = 1;
                     }
-                    m->mCommand += step;
+                    scriptModel->mCommand += step;
                     break;
                 // Register = operand.
                 case MC_SET:
                     if (mode == MM_REG) {
-                        val = GetModelScriptReg(m, val);
+                        val = GetModelScriptReg(scriptModel, val);
                     } else if (mode == MM_BITS) {
                         val = arg >> 5;
                         step = 1;
                     }
-                    SetModelScriptReg(m, arg, val);
-                    m->mCommand += step;
+                    SetModelScriptReg(scriptModel, arg, val);
+                    scriptModel->mCommand += step;
                     break;
                 // Register += operand.
                 case MC_ADD:
                     if (mode == MM_VALUE) {
-                        SetModelScriptReg(m, arg, val + GetModelScriptReg(m, arg));
+                        SetModelScriptReg(scriptModel, arg, val + GetModelScriptReg(scriptModel, arg));
                     } else if (mode == MM_REG) {
-                        SetModelScriptReg(m, arg, GetModelScriptReg(m, arg) + GetModelScriptReg(m, val));
+                        SetModelScriptReg(scriptModel, arg,
+                                          GetModelScriptReg(scriptModel, arg) + GetModelScriptReg(scriptModel, val));
                     } else if (mode == MM_BITS) {
-                        SetModelScriptReg(m, arg, (arg >> 5) + GetModelScriptReg(m, arg));
+                        SetModelScriptReg(scriptModel, arg, (arg >> 5) + GetModelScriptReg(scriptModel, arg));
                         step = 1;
                     }
-                    m->mCommand += step;
+                    scriptModel->mCommand += step;
                     break;
                 // Register -= operand.
                 case MC_SUB:
                     if (mode == MM_VALUE) {
-                        SetModelScriptReg(m, arg, GetModelScriptReg(m, arg) - val);
+                        SetModelScriptReg(scriptModel, arg, GetModelScriptReg(scriptModel, arg) - val);
                     } else if (mode == MM_REG) {
-                        SetModelScriptReg(m, arg, GetModelScriptReg(m, arg) - GetModelScriptReg(m, val));
+                        SetModelScriptReg(scriptModel, arg,
+                                          GetModelScriptReg(scriptModel, arg) - GetModelScriptReg(scriptModel, val));
                     } else if (mode == MM_BITS) {
-                        SetModelScriptReg(m, arg, GetModelScriptReg(m, arg) - (arg >> 5));
+                        SetModelScriptReg(scriptModel, arg, GetModelScriptReg(scriptModel, arg) - (arg >> 5));
                         step = 1;
                     }
-                    m->mCommand += step;
+                    scriptModel->mCommand += step;
                     break;
                 // Register *= operand.
                 case MC_MUL:
                     if (mode == MM_VALUE) {
-                        SetModelScriptReg(m, arg, GetModelScriptReg(m, arg) * val);
+                        SetModelScriptReg(scriptModel, arg, GetModelScriptReg(scriptModel, arg) * val);
                     } else if (mode == MM_REG) {
-                        SetModelScriptReg(m, arg, GetModelScriptReg(m, arg) * GetModelScriptReg(m, val));
+                        SetModelScriptReg(scriptModel, arg,
+                                          GetModelScriptReg(scriptModel, arg) * GetModelScriptReg(scriptModel, val));
                     } else if (mode == MM_BITS) {
-                        SetModelScriptReg(m, arg, GetModelScriptReg(m, arg) * (arg >> 5));
+                        SetModelScriptReg(scriptModel, arg, GetModelScriptReg(scriptModel, arg) * (arg >> 5));
                         step = 1;
                     }
-                    m->mCommand += step;
+                    scriptModel->mCommand += step;
                     break;
                 // Register &= operand.
                 case MC_AND:
                     if (mode == MM_VALUE) {
-                        SetModelScriptReg(m, arg, GetModelScriptReg(m, arg) & val);
+                        SetModelScriptReg(scriptModel, arg, GetModelScriptReg(scriptModel, arg) & val);
                     } else if (mode == MM_REG) {
-                        SetModelScriptReg(m, arg, GetModelScriptReg(m, arg) & GetModelScriptReg(m, val));
+                        SetModelScriptReg(scriptModel, arg,
+                                          GetModelScriptReg(scriptModel, arg) & GetModelScriptReg(scriptModel, val));
                     } else if (mode == MM_BITS) {
-                        SetModelScriptReg(m, arg, GetModelScriptReg(m, arg) & (arg >> 5));
+                        SetModelScriptReg(scriptModel, arg, GetModelScriptReg(scriptModel, arg) & (arg >> 5));
                         step = 1;
                     }
-                    m->mCommand += step;
+                    scriptModel->mCommand += step;
                     break;
                 // Compare a register with the operand: less flag if smaller, equal flag if equal.
                 case MC_COMPARE:
-                    m->mFlags &= ~3;
+                    scriptModel->mFlags &= ~3;
                     if (mode == MM_REG) {
-                        val = GetModelScriptReg(m, val);
+                        val = GetModelScriptReg(scriptModel, val);
                     } else if (mode == MM_BITS) {
                         val = arg >> 5;
                         step = 1;
                     }
-                    if (GetModelScriptReg(m, arg) < val) {
-                        m->mFlags |= 2;
-                    } else if (val == GetModelScriptReg(m, arg)) {
-                        m->mFlags |= 1;
+                    if (GetModelScriptReg(scriptModel, arg) < val) {
+                        scriptModel->mFlags |= 2;
+                    } else if (val == GetModelScriptReg(scriptModel, arg)) {
+                        scriptModel->mFlags |= 1;
                     }
-                    m->mCommand += step;
+                    scriptModel->mCommand += step;
                     break;
                 // Register %= operand (unsigned).
                 case MC_MOD:
                     if (mode == MM_VALUE) {
-                        SetModelScriptReg(m, arg, (u32) GetModelScriptReg(m, arg) % val);
+                        SetModelScriptReg(scriptModel, arg, (u32) GetModelScriptReg(scriptModel, arg) % val);
                     } else if (mode == MM_REG) {
-                        SetModelScriptReg(m, arg, (u32) GetModelScriptReg(m, arg) % GetModelScriptReg(m, val));
+                        SetModelScriptReg(scriptModel, arg,
+                                          (u32) GetModelScriptReg(scriptModel, arg) %
+                                              GetModelScriptReg(scriptModel, val));
                     }
-                    m->mCommand += 2;
+                    scriptModel->mCommand += 2;
                     break;
                 // Set gGxState.mPlaceEntryId and mUnk_172_0: the next DrawModelFileEx moves the model to that map
                 // entry.
                 case MC_SET_3C:
                     if (mode == MM_VALUE) {
                         gGxState.mPlaceEntryId = val;
-                        m->mCommand += 2;
+                        scriptModel->mCommand += 2;
                     } else if (mode == MM_REG) {
-                        gGxState.mPlaceEntryId = GetModelScriptReg(m, arg);
-                        m->mCommand += 1;
+                        gGxState.mPlaceEntryId = GetModelScriptReg(scriptModel, arg);
+                        scriptModel->mCommand += 1;
                     } else if (mode == MM_BITS) {
                         gGxState.mPlaceEntryId = ((arg & 0xf0) << 4) + (arg & 0xf);
-                        m->mCommand += 1;
+                        scriptModel->mCommand += 1;
                     }
-                    m->mUnk_172_0 = 1;
+                    scriptModel->mUnk_172_0 = 1;
                     break;
                 // Set gMapState.mCamera.mMotion.mUnk_1ec from entry `id` (GetMapEntry), or clear it for id -1.
                 // UpdateCamera's modes 10 and 11 add this point to both the position and the look-at point.
@@ -1779,13 +1826,13 @@ int ExecModelScript(Model *m) {
                     void *entry;
                     if (mode == MM_VALUE) {
                         id = val;
-                        m->mCommand += 2;
+                        scriptModel->mCommand += 2;
                     } else if (mode == MM_REG) {
-                        id = GetModelScriptReg(m, arg);
-                        m->mCommand += 1;
+                        id = GetModelScriptReg(scriptModel, arg);
+                        scriptModel->mCommand += 1;
                     } else if (mode == MM_BITS) {
                         id = ((arg & 0xf0) << 4) + (arg & 0xf);
-                        m->mCommand += 1;
+                        scriptModel->mCommand += 1;
                     }
                     // The test against -1 is always true: id is 16-bit.
                     if (id != -1) {
@@ -1808,98 +1855,99 @@ int ExecModelScript(Model *m) {
                 case MC_SET_3E:
                     if (mode == MM_VALUE) {
                         gGxState.mMoveEntryId = val;
-                        m->mCommand += 2;
+                        scriptModel->mCommand += 2;
                     } else if (mode == MM_REG) {
-                        gGxState.mMoveEntryId = GetModelScriptReg(m, arg);
-                        m->mCommand += 1;
+                        gGxState.mMoveEntryId = GetModelScriptReg(scriptModel, arg);
+                        scriptModel->mCommand += 1;
                     } else if (mode == MM_BITS) {
                         gGxState.mMoveEntryId = ((arg & 0xf0) << 4) + (arg & 0xf);
-                        m->mCommand += 1;
+                        scriptModel->mCommand += 1;
                     }
                     gGxState.mPlaceEntryId = 0xffff;
-                    m->mUnk_172_0 = 1;
-                    m->mUnk_172_1 = 1;
+                    scriptModel->mUnk_172_0 = 1;
+                    scriptModel->mUnk_172_1 = 1;
                     break;
                 // Set flag bit 2 from the argument.
                 case MC_FLAG:
-                    m->mFlags = (m->mFlags & ~4) | (arg << 2);
-                    m->mCommand += 1;
+                    scriptModel->mFlags = (scriptModel->mFlags & ~4) | (arg << 2);
+                    scriptModel->mCommand += 1;
                     break;
                 // Set mUnk_148, mUnk_144 and mUnk_146. Nothing reads them in this build (mUnk_148 is only copied to
                 // mUnk_149, which nothing reads).
                 case MC_TRACK:
                     if (mode == MM_VALUE) {
-                        m->mUnk_148 = arg;
+                        scriptModel->mUnk_148 = arg;
                     } else {
-                        m->mUnk_148 = GetModelScriptReg(m, arg);
+                        scriptModel->mUnk_148 = GetModelScriptReg(scriptModel, arg);
                     }
-                    m->mUnk_144 = val;
-                    m->mUnk_146 = m->mCommand[2];
-                    m->mCommand += 3;
+                    scriptModel->mUnk_144 = val;
+                    scriptModel->mUnk_146 = scriptModel->mCommand[2];
+                    scriptModel->mCommand += 3;
                     break;
                 // Set event `arg` (target and key) and its bit in mEventMask; index -1 uses entry 32 and sets flag
                 // bit 2.
                 case MC_EVENT:
                     if (arg == -1) {
-                        m->mFlags |= 4;
+                        scriptModel->mFlags |= 4;
                         arg = 32;
                     } else {
-                        m->mEventMask |= 1 << arg;
+                        scriptModel->mEventMask |= 1 << arg;
                     }
-                    m->mEvents[arg].mCommand = m->mCommand + val;
-                    m->mEvents[arg].mKey = m->mCommand[2];
-                    m->mCommand += 3;
+                    scriptModel->mEvents[arg].mCommand = scriptModel->mCommand + val;
+                    scriptModel->mEvents[arg].mKey = scriptModel->mCommand[2];
+                    scriptModel->mCommand += 3;
                     break;
                 // Set the model id and start animation 0 of it.
                 case MC_MODEL:
                     if (mode == MM_REG) {
-                        val = GetModelScriptReg(m, val);
+                        val = GetModelScriptReg(scriptModel, val);
                     }
-                    m->mId = val;
-                    StartModelAnim(m, &slot, 0, arg & 0x7f, 0, 0);
+                    scriptModel->mId = val;
+                    StartModelAnim(scriptModel, &slot, 0, arg & 0x7f, 0, 0);
                     slot++;
-                    m->mUnk_172_11 = 1;
+                    scriptModel->mUnk_172_11 = 1;
                     if (arg & 0x80) {
-                        m->mUnk_14c.mPlayFrames = (m->mUnk_152.mPlayFrames * m->mUnk_14c.mFramesPerAnimFrame) /
-                                                  m->mUnk_152.mFramesPerAnimFrame;
-                        func_02026080(m);
+                        scriptModel->mUnk_14c.mPlayFrames =
+                            (scriptModel->mUnk_152.mPlayFrames * scriptModel->mUnk_14c.mFramesPerAnimFrame) /
+                            scriptModel->mUnk_152.mFramesPerAnimFrame;
+                        WrapOrHoldModelTexAnim(scriptModel);
                     }
-                    m->mCommand += 2;
-                    m->mUnk_172_14 = 0;
+                    scriptModel->mCommand += 2;
+                    scriptModel->mUnk_172_14 = 0;
                     break;
                 // Start an animation.
                 case MC_ANIM:
                     if (mode == MM_REG) {
-                        val = GetModelScriptReg(m, val);
+                        val = GetModelScriptReg(scriptModel, val);
                     }
-                    StartModelAnim(m, &slot, val, arg & 0x7f, (arg >> 7) << 5, 0);
+                    StartModelAnim(scriptModel, &slot, val, arg & 0x7f, (arg >> 7) << 5, 0);
                     slot++;
-                    m->mCommand += 2;
-                    m->mUnk_172_14 = 0;
+                    scriptModel->mCommand += 2;
+                    scriptModel->mUnk_172_14 = 0;
                     break;
                 // Clear mEventKey, set bit `arg` of mSignals and return 0.
                 case MC_SIGNAL:
-                    m->mEventKey = 0;
-                    m->mSignals |= 1 << arg;
+                    scriptModel->mEventKey = 0;
+                    scriptModel->mSignals |= 1 << arg;
                     return 0;
                 // Advance the animation and return 1: with mUnk_172_14 set, clear it and step past, else set
                 // mUnk_172_9 and mUnk_172_7.
                 case MC_STEP:
-                    if (m->mUnk_172_14 == 1) {
-                        m->mUnk_172_14 = 0;
-                        m->mCommand += 1;
+                    if (scriptModel->mUnk_172_14 == 1) {
+                        scriptModel->mUnk_172_14 = 0;
+                        scriptModel->mCommand += 1;
                     } else {
-                        m->mUnk_172_9 = 1;
-                        m->mUnk_172_7 = 1;
+                        scriptModel->mUnk_172_9 = 1;
+                        scriptModel->mUnk_172_7 = 1;
                     }
-                    func_020266a8(m, &slot);
+                    StepModelAnims(scriptModel, &slot);
                     return 1;
                 // Set mHoldAtEnd; with mAnimEnded set, step past and copy the animation state, else go on as MC_WAIT.
                 case MC_WAIT_OR_IDLE:
-                    m->mHoldAtEnd = 1;
-                    if (m->mAnimEnded) {
-                        m->mCommand += 1;
-                        func_0202635c(m, &slot);
+                    scriptModel->mHoldAtEnd = 1;
+                    if (scriptModel->mAnimEnded) {
+                        scriptModel->mCommand += 1;
+                        CopyAnimToTrack1AndClearAnimIndex(scriptModel, &slot);
                         break;
                     }
                     // fall through
@@ -1911,15 +1959,16 @@ int ExecModelScript(Model *m) {
                     if (mode == MM_VALUE) {
                         mask = 1 << arg;
                     } else {
-                        mask = 1 << GetModelScriptReg(m, arg);
+                        mask = 1 << GetModelScriptReg(scriptModel, arg);
                     }
-                    if ((mask != (m->mSignals & mask & ~m->mBlockedSignals) || m->mUnk_172_14 == 1) &&
-                        m->mUnk_172_12 == 0) {
-                        m->mUnk_172_14 = 0;
-                        m->mCommand += 1;
-                        func_0202635c(m, &slot);
+                    if ((mask != (scriptModel->mSignals & mask & ~scriptModel->mBlockedSignals) ||
+                         scriptModel->mUnk_172_14 == 1) &&
+                        scriptModel->mUnk_172_12 == 0) {
+                        scriptModel->mUnk_172_14 = 0;
+                        scriptModel->mCommand += 1;
+                        CopyAnimToTrack1AndClearAnimIndex(scriptModel, &slot);
                     } else {
-                        func_020266a8(m, &slot);
+                        StepModelAnims(scriptModel, &slot);
                         cont = FALSE;
                     }
                     break;
@@ -1940,71 +1989,72 @@ void ClearAnimTracks(void) {
     gGxState.mAnimTracks[0].mData = NULL;
 }
 
-void func_020271e0(Model *m) {
-    m->mUnk_14c.mId = 0;
+// Sets the id of animation 0 to 0.
+void ClearFirstAnimId(Model *model) {
+    model->mUnk_14c.mId = 0;
 }
 
-void InitModel(void *obj, int id, int anim, int count, u32 script) {
-    InitModelEx(obj, id, anim, count, 0, script);
+void InitModel(void *obj, int id, int anim, int framesPerAnimFrame, u32 script) {
+    InitModelEx(obj, id, anim, framesPerAnimFrame, 0, script);
 }
 
-void InitModelEx(Model *m, int id, int anim, int count, int mode, u32 script) {
-    MI_CpuFill8(m, 0, sizeof(Model));
-    StartModelEx(m, id, anim, count, mode, script);
+void InitModelEx(Model *model, int id, int anim, int framesPerAnimFrame, int mode, u32 script) {
+    MI_CpuFill8(model, 0, sizeof(Model));
+    StartModelEx(model, id, anim, framesPerAnimFrame, mode, script);
 }
 
-void StartModel(void *obj, int id, int anim, int count, u32 script) {
-    StartModelEx(obj, id, anim, count, 0, script);
+void StartModel(void *obj, int id, int anim, int framesPerAnimFrame, u32 script) {
+    StartModelEx(obj, id, anim, framesPerAnimFrame, 0, script);
 }
 
 // Starts model `id` on `script` (or, without one, animation `anim`). A different or zero id first clears the whole
 // object, unless mode is -1.
-void StartModelEx(Model *m, int id, int anim, int count, int mode, u32 script) {
-    if (m->mId != id || id == 0) {
+void StartModelEx(Model *model, int id, int anim, int framesPerAnimFrame, int mode, u32 script) {
+    if (model->mId != id || id == 0) {
         if (mode != -1) {
-            memset(m, 0, sizeof(Model));
+            memset(model, 0, sizeof(Model));
         }
-        m->mId = id;
-        m->mUnk_172_6 = 1;
+        model->mId = id;
+        model->mUnk_172_6 = 1;
     } else {
-        m->mUnk_172_6 = 0;
+        model->mUnk_172_6 = 0;
     }
-    m->mUnk_172_12 = 0;
-    m->mCommand = (s16 *) script;
-    m->mSignals = 0;
-    m->mBlockedSignals = 0;
-    m->mUnk_148 = 0;
-    m->mUnk_172_5 = 0;
-    m->mUnk_172_0 = 0;
-    m->mNodeIndex = 0xff;
-    m->mUnk_172_8 = 1;
-    m->mUnk_172_11 = 0;
+    model->mUnk_172_12 = 0;
+    model->mCommand = (s16 *) script;
+    model->mSignals = 0;
+    model->mBlockedSignals = 0;
+    model->mUnk_148 = 0;
+    model->mUnk_172_5 = 0;
+    model->mUnk_172_0 = 0;
+    model->mNodeIndex = 0xff;
+    model->mUnk_172_8 = 1;
+    model->mUnk_172_11 = 0;
     // Clear the return position, the registers and the flags (everything before the events).
-    MIi_CpuClear16(0, m, 0x28);
+    MIi_CpuClear16(0, model, 0x28);
     if (script != 0) {
-        if (ExecModelScript(m) == 0) {
-            UpdateModelScript(m);
+        if (ExecModelScript(model) == 0) {
+            UpdateModelScript(model);
         }
     } else {
         s32 slot = 0;
-        StartModelAnim(m, &slot, anim, count, 0, mode);
+        StartModelAnim(model, &slot, anim, framesPerAnimFrame, 0, mode);
     }
-    m->mUnk_152.mId = m->mUnk_14c.mId;
-    m->mUnk_174 = 0;
+    model->mUnk_152.mId = model->mUnk_14c.mId;
+    model->mUnk_174 = 0;
     ClearAnimTracks();
 }
 
 void UpdateAndDrawModel(void *obj, void *params, int flags) {
-    Model *m = obj;
+    Model *model = obj;
     VecFx32 pos;
-    UpdateModelScript(m);
-    if (m->mId != 0 && !(flags & 0x80)) {
-        DrawModelFileEx(m->mId, params, m, flags);
-        if (m->mNodeIndex != 0xff) {
-            GetPoseNodePos(&pos, m->mNodeIndex);
-            m->mNodePos.x = pos.x;
-            m->mNodePos.y = pos.y;
-            m->mNodePos.z = pos.z;
+    UpdateModelScript(model);
+    if (model->mId != 0 && !(flags & 0x80)) {
+        DrawModelFileEx(model->mId, params, model, flags);
+        if (model->mNodeIndex != 0xff) {
+            GetPoseNodePos(&pos, model->mNodeIndex);
+            model->mNodePos.x = pos.x;
+            model->mNodePos.y = pos.y;
+            model->mNodePos.z = pos.z;
         }
     } else {
         ClearAnimTracks();

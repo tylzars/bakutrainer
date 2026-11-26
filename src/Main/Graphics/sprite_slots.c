@@ -210,9 +210,9 @@ void func_0200daec(void) {
     gSlotCounters.mUnk_04 = 0;
 }
 
-// Draws the animation slots of kind 1 (UpdateAndDrawModel) and 2 (func_02024338) and counts their lifetimes down.
-// Nothing in this build sets mKind to 1 or 2 (ClearAnimSlots and this function only write 0), so the loop body does
-// not run.
+// Draws the animation slots of kind 1 (UpdateAndDrawModel) and 2 (UpdateAndDrawModelAlways) and counts their lifetimes
+// down. Nothing in this build sets mKind to 1 or 2 (ClearAnimSlots and this function only write 0), so the loop body
+// does not run.
 void UpdateAnimSlots(void) {
     u32 i;
     AnimSlot *s = gAnimSlots;
@@ -222,7 +222,7 @@ void UpdateAnimSlots(void) {
             if (s->mKind == 1) {
                 UpdateAndDrawModel(&s->mUnk_0c, s->mUnk_18c, 1);
             } else {
-                func_02024338(&s->mUnk_0c, s->mUnk_18c, 1);
+                UpdateAndDrawModelAlways(&s->mUnk_0c, s->mUnk_18c, 1);
             }
             if (gSlotCounters.mUnk_04 == 0 && !(s->mUnk_15d & 0x20)) {
                 if (s->mUnk_188 == 0) {

@@ -62,7 +62,7 @@ void SelectMode(int mode) {
 
 void SetupModeSelect(void) {
     ResetAndSetupGraphics(0, 0x10d1, gStages[data_020b6ee0.mSelectedStageIndex].mInfo.mStageId + 0xdb3, 32, 16, 130, 2);
-    func_02024208();
+    SetupGxDisplay();
     if (gKeepSelectedMode == 0) {
         SelectMode(4);
     } else {
