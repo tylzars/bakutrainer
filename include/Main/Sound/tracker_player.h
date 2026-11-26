@@ -27,7 +27,8 @@ extern "C" {
 #define TRACKER_NOTE_OFF 97
 #define TRACKER_FX_NONE 255
 
-// Effect commands of a row cell; the volume column is translated to these.
+// Effect commands of a row cell; the volume column is translated to these, except vibrato speed and depth, which set
+// mVibratoPerTick and mVibratoDepth directly.
 #define TRACKER_FX_ARPEGGIO 0
 #define TRACKER_FX_SLIDE_UP 1
 #define TRACKER_FX_SLIDE_DOWN 2
@@ -67,7 +68,7 @@ extern "C" {
 #define TRACKER_START_DELAYED 1
 #define TRACKER_START_RETRIGGER 2
 
-// Smallest period the slides leave on a channel.
+// Smallest period the upward slides (slide up and fine slide up) leave on a channel.
 #define TRACKER_PERIOD_MIN 54
 
 // States of the global fade (TrackerPlayer.mGlobalFadeState), which lowers the global volume. A channel's fade-out
@@ -86,7 +87,7 @@ extern "C" {
 // StartTrackerTimer starts timer 2 with count 654 and adds 0x147 per interrupt, instead of 0xa3a and 0x51e (about a
 // quarter of each).
 #define TRACKER_TIMER_FINE 1
-// Each start sets TRACKER_TIMER_FINE unless the tick rate is 125.
+// Each start sets TRACKER_TIMER_FINE when the tick rate is not 125 and clears it when it is.
 #define TRACKER_TIMER_AUTO_FINE 2
 
 // A pattern: its row count and its cells (five bytes per cell, one cell per channel and row).
@@ -156,7 +157,7 @@ typedef struct TrackerChannel {
     const s16 *mTremoloWave;
     u32 mNoteOff;
     u8 mNote;
-    u8 mInstrumentHandle;
+    u8 mInstrumentNumber;
     u8 mEffect;
     u8 mVolumeColumnEffect;
     u16 mEffectParam;
@@ -282,9 +283,9 @@ void StartEnvelope(TrackerPlayer *p, TrackerChannel *c, int type);
 int AdvanceEnvelope(TrackerPlayer *p, TrackerChannel *c, int type, int keyOff);
 void SetEnvelopePosition(TrackerPlayer *p, TrackerChannel *c, int type, u16 pos);
 int AdvanceFadeOut(TrackerPlayer *p, TrackerChannel *c);
-int ComputeVolumeIndex(int vol, u16 env, int fade, u8 master, u8 chanVol);
+int ComputeVolumeIndex(int vol, u16 envLevel, int fade, u8 globalVolume, u8 volumeScale);
 u32 ComputePan(int pan, u16 level);
-void SetGlobalVolume(u8 volume, int mode);
+void SetGlobalVolume(u8 volume, int forceSend);
 u8 GetGlobalVolume(void);
 
 #ifdef __cplusplus

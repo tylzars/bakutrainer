@@ -226,21 +226,21 @@ void UpdateWaves(void) {
     u32 mask = 0;
     u32 busy = func_02040a90();
     u32 i;
-    WaveChannel *ch;
+    WaveChannel *channel;
     for (i = 0; i < gWavePlayer.mChannelCount; i++) {
-        ch = &gWavePlayer.mChannels[i];
+        channel = &gWavePlayer.mChannels[i];
         // Never runs: mFading is only ever 0.
-        if (ch->mFading && ch->mVolume != 0) {
-            u32 v = ch->mVolume;
-            ch->mVolume = v - 1;
-            SetWaveVolume(ch->mId, v);
+        if (channel->mFading && channel->mVolume != 0) {
+            u32 v = channel->mVolume;
+            channel->mVolume = v - 1;
+            SetWaveVolume(channel->mId, v);
         }
-        if (ch->mUsed == 1) {
-            if ((ch->mRepeat == 0 || gSystemState.mUseWaves == 0) && (busy & (1 << i)) == 0 &&
-                SND_IsFinishedCommandTag(ch->mCommandTag) == 1) {
+        if (channel->mUsed == 1) {
+            if ((channel->mRepeat == 0 || gSystemState.mUseWaves == 0) && (busy & (1 << i)) == 0 &&
+                SND_IsFinishedCommandTag(channel->mCommandTag) == 1) {
                 mask |= 1 << i;
-            } else if ((ch->mId & WAVE_ID_NO_FILE) == 0) {
-                if (FindOrLoadCachedFile(ch->mId) != ch->mWave) {
+            } else if ((channel->mId & WAVE_ID_NO_FILE) == 0) {
+                if (FindOrLoadCachedFile(channel->mId) != channel->mWave) {
                     mask |= 1 << i;
                 }
             }
@@ -261,8 +261,8 @@ void DrainCommandReplies(void) {
 
 // Frees a channel: clears mUsed, mKeepAlive and mWave; the other fields keep their values.
 void ClearWaveChannel(u32 index) {
-    WaveChannel *ch = &gWavePlayer.mChannels[index];
-    ch->mUsed = 0;
+    WaveChannel *channel = &gWavePlayer.mChannels[index];
+    channel->mUsed = 0;
     gWavePlayer.mChannels[index].mKeepAlive = 0;
     gWavePlayer.mChannels[index].mWave = 0;
 }
@@ -351,16 +351,16 @@ void PlayWaveKeepAlive(int id, int volume, int repeat, int pan, int mask, int lo
     if (IsWavePlaying(id) == 0) {
         PlayWave(id, volume, repeat, pan, mask, (WaveLoop *) loop);
         for (i = 0; i < gWavePlayer.mChannelCount; i++) {
-            WaveChannel *ch = &gWavePlayer.mChannels[i];
-            if (id == ch->mId && ch->mRepeat == 1) {
-                ch->mKeepAlive = 2;
+            WaveChannel *channel = &gWavePlayer.mChannels[i];
+            if (id == channel->mId && channel->mRepeat == 1) {
+                channel->mKeepAlive = 2;
             }
         }
         return;
     }
     for (i = 0; i < gWavePlayer.mChannelCount; i++) {
-        WaveChannel *ch = &gWavePlayer.mChannels[i];
-        if (id == ch->mId && ch->mRepeat == 1) {
+        WaveChannel *channel = &gWavePlayer.mChannels[i];
+        if (id == channel->mId && channel->mRepeat == 1) {
             index = i;
             gWavePlayer.mChannels[index].mKeepAlive = 2;
             bit = 1 << i;
@@ -381,11 +381,11 @@ void UpdateKeepAliveWaves(void) {
     u32 mask = 0;
     u32 i;
     for (i = 0; i < gWavePlayer.mChannelCount; i++) {
-        WaveChannel *ch = &gWavePlayer.mChannels[i];
-        if (ch->mKeepAlive == 1) {
+        WaveChannel *channel = &gWavePlayer.mChannels[i];
+        if (channel->mKeepAlive == 1) {
             mask |= 1 << i;
-        } else if (ch->mKeepAlive == 2) {
-            ch->mKeepAlive = 1;
+        } else if (channel->mKeepAlive == 2) {
+            channel->mKeepAlive = 1;
         }
     }
     StopWaveChannels(mask);
@@ -399,10 +399,10 @@ void ScaleWaveTimer(int id, int scale) {
     u32 mask = 0;
     u32 timer = 0;
     for (i = 0; i < (u32) gWavePlayer.mChannelCount; i++) {
-        WaveChannel *ch = &gWavePlayer.mChannels[i];
-        if (ch->mUsed == 1 && id == ch->mId) {
+        WaveChannel *channel = &gWavePlayer.mChannels[i];
+        if (channel->mUsed == 1 && id == channel->mId) {
             mask |= 1 << i;
-            timer = ch->mTimer;
+            timer = channel->mTimer;
         }
     }
     func_020401d8(mask, (timer * (u32) scale) >> 8);
@@ -450,8 +450,8 @@ void UpdateWaveStream(WaveStream *stream) {
                                stream->mChunk * 4, 1);
             } else {
                 s32 next = (stream->mCurrent + 1) % 4;
-                u32 cur = (((stream->mRate << 8) / 60 * stream->mPlayFrames >> 8) / stream->mChunk) & 3;
-                if (next != cur) {
+                u32 playChunk = (((stream->mRate << 8) / 60 * stream->mPlayFrames >> 8) / stream->mChunk) & 3;
+                if (next != playChunk) {
                     u32 got;
                     stream->mCurrent = next;
                     got = func_020425e4(&stream->mFile, stream->mBuffer + stream->mCurrent * stream->mChunk,

@@ -56,7 +56,8 @@ typedef struct WaveChannel {
     u8 mFading : 1;
     /* 0e */ u8 mUnk_0e[2];
     /* 10 */ u32 mTimer;
-    // Volume last sent. UpdateWaves' fade branch would count it down.
+    // Volume last set on the channel, before the conversion for the sound command. UpdateWaves' fade branch would count
+    // it down.
     /* 14 */ u32 mVolume;
 } WaveChannel; /* 18 */
 
