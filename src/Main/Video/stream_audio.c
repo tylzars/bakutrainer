@@ -190,7 +190,7 @@ void StopVideo(void) {
 // Follows the lid while a movie plays. The test reads bit 15 of the shared key state at 0x027fffa8: LID_CLOSED of
 // HW_SHARED_BUTTONS, written as literals here because those defines are local to system_init.c.
 // Lid closed and mScreensOff 0: switches the displays off (func_0203c994) and clears bit 16 of 0x04001000; sets
-// mScreensOff if func_020443ac(0) then returns 1.
+// mScreensOff if PM_SetLCDPower(0) then returns 1.
 // Lid open and mScreensOff 1: calls TurnScreensOn, then SND_SetMasterVolume(0x7f).
 void UpdateScreensForLid(void) {
     if (((s32) (*(vu16 *) 0x27fffa8 & 0x8000)) >> 15 == 1) {
@@ -201,7 +201,7 @@ void UpdateScreensForLid(void) {
         func_0203c994();
         *(vu32 *) 0x4001000 &= ~0x10000;
         OS_WaitVBlankIntr();
-        if (func_020443ac(0) != 1) {
+        if (PM_SetLCDPower(0) != 1) {
             return;
         }
         gVideoState.mScreensOff = 1;
@@ -214,13 +214,13 @@ void UpdateScreensForLid(void) {
     }
 }
 
-// Only when mScreensOff is 1 and func_020443ac(1) returns 1: switches the displays on, sets bit 16 of 0x04001000 again
+// Only when mScreensOff is 1 and PM_SetLCDPower(1) returns 1: switches the displays on, sets bit 16 of 0x04001000 again
 // and clears mScreensOff.
 void TurnScreensOn(void) {
     if (gVideoState.mScreensOff != 1) {
         return;
     }
-    if (func_020443ac(1) != 1) {
+    if (PM_SetLCDPower(1) != 1) {
         return;
     }
     OS_WaitVBlankIntr();

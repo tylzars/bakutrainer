@@ -212,11 +212,11 @@ void InitSystemEx(u32 a, int b, int c) {
     gSystemState.mUnk_340[0] = 0x100;
     gSystemState.mUnk_340[1] = 0x19;
     gSystemState.mUnk_340[3] = 0x1800;
-    func_02043828();
-    func_020443ac(1);
+    PM_Init();
+    PM_SetLCDPower(1);
     gPmCallbackInfo.func = func_0201c1d0;
     gPmCallbackInfo.arg = 0;
-    func_0204445c(&gPmCallbackInfo);
+    PM_AppendPostSleepCallback(&gPmCallbackInfo);
     SND_Init();
     *(vu16 *) 0x04000304 &= ~0xc;
     gSystemState.mCommErrorFunc = ShowCommError;
@@ -434,7 +434,7 @@ void UpdateSystem(int flags) {
                     found = 1;
                     CloseWaveStream(gWavePlayer.mStream);
                 }
-                func_02043e88(0xc, 0, 0);
+                PM_GoSleepMode(0xc, 0, 0);
                 if (found == 1) {
                     OpenWaveStream(gWavePlayer.mStream, gWavePlayer.mStream->mName, gWavePlayer.mStream->mRate);
                 }
@@ -3597,8 +3597,8 @@ void SetupMic(int size, int b) {
     gSystemState.mMicBuffer = Alloc(size + 0x1f);
     gSystemState.mMicSamples = Alloc(size);
     MIC_Init();
-    func_02043d98(1);
-    func_02043de0(b);
+    PM_SetAmp(1);
+    PM_SetAmpGain(b);
     gSystemState.mFlags |= MIC_FLAG_ACTIVE;
     ClearMicBands();
 }
@@ -3607,7 +3607,7 @@ void func_02021054(int a) {
     if ((gSystemState.mFlags & MIC_FLAG_ACTIVE) == 0) {
         OS_Terminate();
     }
-    func_02043de0(a);
+    PM_SetAmpGain(a);
 }
 
 void StartMicSampling(int rate, int type) {
@@ -3783,7 +3783,7 @@ int func_020213e8(u32 a) {
 void ReleaseMic(void) {
     if (gSystemState.mFlags & MIC_FLAG_ACTIVE) {
         StopMicSampling();
-        func_02043d98(0);
+        PM_SetAmp(0);
         Free(&gSystemState.mMicBuffer);
         Free(&gSystemState.mMicSamples);
         gSystemState.mFlags &= ~MIC_FLAG_ACTIVE;

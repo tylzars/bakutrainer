@@ -40,6 +40,6 @@ void OS_Init(void) {
     OS_InitReset();
     func_02048254();
     func_02045dc4();
-    func_02043828();
+    PM_Init();
     OSi_WaitVCount0();
 }
