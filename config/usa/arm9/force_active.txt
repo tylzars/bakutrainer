@@ -16,3 +16,6 @@ data_020cdbec
 data_020ca9c0
 # Wireless name table that nothing references.
 gWmApiIdNames
+# The fonts and the script tables: the code reaches them through the names the linker script defines inside them.
+gFonts
+gScriptTables

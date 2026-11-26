@@ -726,6 +726,12 @@ Objects that get a section of their own (and are addressed through their own sym
   kind (`.data` where the original has `.rodata`).
 - A zero-initialised table the original has in `.data`: `#pragma explicit_zero_data on` around it (`= {0}` alone
   goes to `.bss`).
+- Data the original keeps in `.text` (`src/Main/Graphics/script_data.c`, `libs/nds/src/init/build_info.c`): non-const definitions between
+  `#pragma define_section NAME ".text" ".bss" abs32 RWX` + `#pragma section NAME begin` and `#pragma section NAME end`.
+  They join the same size sort as the file's other data, each in a section of its own that starts on 4 bytes, and a
+  zero-filled object goes to `.bss`. A block whose objects sit on 2 bytes or whose sizes fall back is written as a few
+  larger objects (a struct of the scripts, with every member named) whose sizes ascend and that end on 4 bytes; the
+  names other units use for a point inside one are `alias` lines in `lcf_edits.txt`.
 - A const table read only with constant indices is folded into immediates (no relocation reaches it), yet it is still
   referenced and joins the shared section. Look for a gap's values among a function's immediates before calling it
   dead data, and read it in code to keep it referenced.
@@ -790,8 +796,8 @@ Link order and linking:
 - Most hand-written routines are commented `asm` function bodies in C files, among them the start-up code, the CPU
   copy and fill routines, the cache, protection-region, interrupt, exception and thread-context routines, the divider
   save/restore pair, some matrix and graphics FIFO routines, and the Mobiclip YUV-to-RGB conversion. The soft-float
-  and division runtime, the secure area, the game's engine routines
-  (`src/Main/System/engine_asm.s`) and its script data (`src/Main/Graphics/script_data.s`) are assembler files. The
+  and division runtime, the secure area and the game's engine routines
+  (`src/Main/System/engine_asm.s`) are assembler files. The
   comment rules are in [CONTRIBUTING.md](../CONTRIBUTING.md#rules).
 - Each compiled function gets its own 4-byte-aligned section, so Thumb BIOS thunks at halfword addresses can't come
   from C: use an assembler file (mwasmarm), which can place global labels anywhere in one section.
@@ -863,4 +869,3 @@ The causes are in [objdiff and dsd quirks](#objdiff-and-dsd-quirks); the ROM che
 | `_fdiv` (rt_soft_float_b.s) | 83.87% | its 256-byte reciprocal table sits inside the routine; the assembled object marks it as data (`$d`), the delinked original decodes it as instructions. `dsd delink -M` would emit `$d` there but lowers other units, so it is not used |
 | `data_02027398`, `data_02027410`, `gTextScreenFont` (engine_asm.s) | 20% | data objects in `.text` (`.incbin` blocks): objdiff compares assembled data in `.text` as code |
 | `data_02028270`, `data_0202829c` (engine_asm.s) | 40% | data objects in `.text`, as above |
-| 90 of the 166 objects `gFont0138`..`data_0201b7d2` (script_data.s) | 15-40% | data objects in `.text`, as above; the assembled object matches the ROM byte for byte, relocations included |

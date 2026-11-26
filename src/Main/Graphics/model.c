@@ -18,44 +18,6 @@
 #include <Main/Map/map_entries.h>
 #include <Main/System/align_util.h>
 
-// Model script commands (bits 10-15 of a command word) and operand modes (bits 8-9), the MC_ and MM_ values of
-// script_data.s.
-#define MC_JUMP 0
-#define MC_JUMP_IF_EQUAL 1
-#define MC_JUMP_IF_NOT_EQUAL 2
-#define MC_JUMP_IF_NOT_LESS 3
-#define MC_JUMP_IF_LESS 4
-// Jumps when the less flag is clear or the equal flag is set, so it also jumps on equal.
-#define MC_JUMP_IF_NOT_LESS_OR_EQUAL 5
-#define MC_JUMP_IF_EITHER 6
-#define MC_SET 7
-#define MC_ADD 8
-#define MC_SUB 9
-#define MC_MOD 10
-#define MC_CALL 11
-#define MC_COMPARE 12
-#define MC_ANIM 14
-#define MC_EVENT 15
-#define MC_TRACK 16
-#define MC_FLAG 17
-#define MC_STEP 18
-#define MC_SIGNAL 19
-#define MC_SET_3C 20
-#define MC_SET_3E 21
-#define MC_WAIT 22
-#define MC_WAIT_OR_IDLE 23
-#define MC_LOOK_AT 24
-#define MC_TEST_BIT 25
-#define MC_TEST_SET_BIT 26
-#define MC_TEST_CLEAR_BIT 27
-#define MC_MUL 29
-#define MC_AND 30
-#define MC_MODEL 32
-#define MC_READ 63
-#define MM_BITS 0
-#define MM_REG 1
-#define MM_VALUE 2
-
 // This file's .bss, in ascending size order as one file's.
 // Matching: objects without an initialiser join the compiler's size order of this file's data after the others, in
 // reverse definition order. This order, with sTexSizeCodes defined below before its users, puts the vector
@@ -1547,7 +1509,7 @@ void StepModelAnims(Model *model, s32 *slot) {
 // In the register commands the argument names the register (read with GetModelScriptReg, written with
 // SetModelScriptReg). Mode 2 takes the operand word as a value, mode 1 as a register number; mode 0 takes the value
 // from bits 5-7 of the argument and has no operand word. mFlags bit 0 is the equal flag, bit 1 the less flag.
-// The model scripts of this build (script_data.s) use only MC_ADD, MC_ANIM, MC_EVENT, MC_FLAG, MC_JUMP, MC_SET,
+// The model scripts of this build (script_data.c) use only MC_ADD, MC_ANIM, MC_EVENT, MC_FLAG, MC_JUMP, MC_SET,
 // MC_STEP, MC_WAIT and MC_WAIT_OR_IDLE.
 BOOL ExecModelScript(Model *scriptModel) {
     s32 slot;

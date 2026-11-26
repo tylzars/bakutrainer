@@ -22,3 +22,28 @@ reserve float_digits.o .data data_020647fc 0x14
 reserve float_digits.o .data OverlaySignatures 0
 # Names other units use for members of the link indicator's block (link_indicator.c defines it as one object).
 inner gLinkBuffers 0x20
+# Names the code that reads the fonts and the script tables uses for the objects inside gFonts and gScriptTables
+# (script_data.c defines each as one object).
+alias gFont0138 gFonts 0
+alias gFont0217 gFonts 0xa
+alias gFont02f6 gFonts 0x14
+alias gFont03d5 gFonts 0x1e
+alias gFont04b4 gFonts 0x28
+alias gFont0593 gFonts 0x32
+alias gFont0672 gFonts 0x3c
+alias gFont0751 gFonts 0x46
+alias gFont090f gFonts 0x5a
+alias gFont092d gFonts 0x64
+alias gNumberFont0a0c gFonts 0x6e
+alias gNumberFont0a1d gFonts 0x78
+alias gNumberFont0a2d gFonts 0x82
+alias gNumberFont0a3e gFonts 0x8c
+alias gNumberFont0a71 gFonts 0xaa
+alias gNumberFont0a82 gFonts 0xb4
+alias gFont0a91 gFonts 0xbe
+alias gFont0b70 gFonts 0xc8
+alias gModelAndSpriteScripts gScriptTables 0
+alias gStageSphereModelScripts gScriptTables 0xa4
+alias gStageCameraModelScripts gScriptTables 0x140
+alias gSceneModelScripts gScriptTables 0x15c
+alias gSpriteScripts gScriptTables 0x18c

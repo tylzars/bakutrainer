@@ -4,22 +4,6 @@
 #include <Main/Graphics/sprite_script.h>
 #include <Main/System/system_init.h>
 
-// Commands of a sprite script: a 16-bit word above 0xfff0 is a command, any other word is a frame to show.
-#define SPRITE_CMD_SET_SPEED 0xffff
-#define SPRITE_CMD_SET_STATE 0xfffe
-#define SPRITE_CMD_END 0xfffd
-#define SPRITE_CMD_RESET 0xfffc
-#define SPRITE_CMD_ADD_STATE 0xfffb
-#define SPRITE_CMD_JUMP 0xfffa
-#define SPRITE_CMD_SET_REG 0xfff9
-#define SPRITE_CMD_COPY_REG 0xfff8
-#define SPRITE_CMD_REQUEST_STATE 0xfff7
-#define SPRITE_CMD_SET_RETURN 0xfff6
-#define SPRITE_CMD_SET_FRAME_HIGH 0xfff5
-#define SPRITE_CMD_COMPARE_REG 0xfff4
-#define SPRITE_CMD_JUMP_IF_EQUAL 0xfff3
-#define SPRITE_CMD_JUMP_IF_NOT_EQUAL 0xfff2
-
 int UpdateSprite(void *obj) {
     Sprite *sprite = obj;
     u32 duration;

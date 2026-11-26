@@ -633,7 +633,7 @@ src/Main/Minigame/three_in_row.c:
     .data       start:0x02063a5c end:0x02063a90
     .bss        start:0x020b13c8 end:0x020b1524
 
-// provisional: the data block 0x0201a608-0x0201b7e0 (script_data.s) follows
+// provisional: the data block 0x0201a608-0x0201b7e0 (script_data.c) follows
 src/Main/Scene/stage_map_menu.c:
     complete
     .text       start:0x02019fa0 end:0x0201a608
@@ -790,9 +790,9 @@ src/Main/Link/link_indicator.c:
     .bss        start:0x020c9e00 end:0x020c9e20
 
 // the fonts, the model and sprite scripts and their pointer tables, between the stage map menu and the start-up
-// code, in an order that is not by size. Assembler, because the compiler can't put const data in .text or keep
-// objects of different sizes in source order
-src/Main/Graphics/script_data.s:
+// code: four objects whose sizes ascend (the sizes of the game's blocks fall back, and the compiler sorts a file's
+// objects by size), defined in .text with section pragmas
+src/Main/Graphics/script_data.c:
     complete
     .text       start:0x0201a608 end:0x0201b7e0
 

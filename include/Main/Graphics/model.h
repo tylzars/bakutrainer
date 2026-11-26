@@ -7,6 +7,47 @@
 #include <Main/System/system_init.h>
 #include <Main/Map/map_entries.h>
 
+// Model script commands (bits 10-15 of a command word) and operand modes (bits 8-9), as written in the scripts of
+// script_data.c.
+#define MC_JUMP 0
+#define MC_JUMP_IF_EQUAL 1
+#define MC_JUMP_IF_NOT_EQUAL 2
+#define MC_JUMP_IF_NOT_LESS 3
+#define MC_JUMP_IF_LESS 4
+// Jumps when the less flag is clear or the equal flag is set, so it also jumps on equal.
+#define MC_JUMP_IF_NOT_LESS_OR_EQUAL 5
+#define MC_JUMP_IF_EITHER 6
+#define MC_SET 7
+#define MC_ADD 8
+#define MC_SUB 9
+#define MC_MOD 10
+#define MC_CALL 11
+#define MC_COMPARE 12
+#define MC_ANIM 14
+#define MC_EVENT 15
+#define MC_TRACK 16
+#define MC_FLAG 17
+#define MC_STEP 18
+#define MC_SIGNAL 19
+#define MC_SET_3C 20
+#define MC_SET_3E 21
+#define MC_WAIT 22
+#define MC_WAIT_OR_IDLE 23
+#define MC_LOOK_AT 24
+#define MC_TEST_BIT 25
+#define MC_TEST_SET_BIT 26
+#define MC_TEST_CLEAR_BIT 27
+#define MC_MUL 29
+#define MC_AND 30
+#define MC_MODEL 32
+#define MC_READ 63
+#define MM_BITS 0
+#define MM_REG 1
+#define MM_VALUE 2
+
+// A command word of a model script: the command, the operand mode and a signed 8-bit argument.
+#define MODEL_OP(cmd, mode, arg) (((cmd) << 10) | ((mode) << 8) | ((arg) & 0xff))
+
 #ifdef __cplusplus
 extern "C" {
 #endif
