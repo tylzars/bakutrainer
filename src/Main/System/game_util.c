@@ -17,13 +17,13 @@
 #include <stdarg.h>
 #include <stdio.h>
 
-// DrawFormattedTextOnLayer2 and DrawFormattedTextOnLayer1 draw with font data_0201a6d0, width 240.
+// DrawFormattedTextOnLayer2 and DrawFormattedTextOnLayer1 draw with font gFont0b70, width 240.
 void DrawFormattedTextOnLayer2(int x, int y, const char *format, ...) {
     char buf[256];
     va_list args;
     va_start(args, format);
     vsprintf(buf, format, args);
-    DrawText(x, y, data_0201a6d0, buf, 0, 240, 16, 2);
+    DrawText(x, y, gFont0b70, buf, 0, 240, 16, 2);
 }
 
 void DrawFormattedTextOnLayer1(int x, int y, const char *format, ...) {
@@ -31,7 +31,7 @@ void DrawFormattedTextOnLayer1(int x, int y, const char *format, ...) {
     va_list args;
     va_start(args, format);
     vsprintf(buf, format, args);
-    DrawText(x, y, data_0201a6d0, buf, 0, 240, 16, 1);
+    DrawText(x, y, gFont0b70, buf, 0, 240, 16, 1);
 }
 
 // Debug print that does nothing in this build.
@@ -162,7 +162,7 @@ void func_0200bbd0(int a, int b, int c, int d, int e, int f, int g, const char *
 // Draws button f for this frame at (a, b), on layer 2 while the LCDs are swapped, else layer 1.
 // The sprite is g, or g + 1 while button f is held (only with o == 0, p == 0 and data_020b6ee0.mButtonsEnabled set).
 // It is drawn only when n == 0, and with p == 1 only while button f is held.
-// Text h, if given, is drawn at (a, b) with font i (or data_0201a6c6), alignment j and width 200.
+// Text h, if given, is drawn at (a, b) with font i (or gFont0a91), alignment j and width 200.
 // With m == 1 it also adds touch button f, with key mask k, and plays sound l when button f is released. The touch
 // area is the rectangle a - c..a + c, b - d..b + d when c is not 0, else the area AddTouchButton takes from sprite g.
 void DrawButtonEx(int a, int b, int c, int d, int e, int f, int g, const char *h, const void *i, int j, int k, int l,
@@ -178,7 +178,7 @@ void DrawButtonEx(int a, int b, int c, int d, int e, int f, int g, const char *h
     if (h != 0) {
         const void *font = i;
         if (font == 0) {
-            font = data_0201a6c6;
+            font = gFont0a91;
         }
         DrawText(a, b, font, h, j, 200, 16, layer);
     }

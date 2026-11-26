@@ -159,9 +159,9 @@ void SetupScene(void) {
     memset(&gScene->mDraw, 0, sizeof(DrawParams));
     GetMapEntryPosById(3, &gScene->mDraw.mPos);
     gScene->mDraw.mUnk_43 = 0;
-    InitModel(&gScene->mUnk_230, 0, 0, 0, data_0201abbc[gScene->mStage.mKind + 1]);
+    InitModel(&gScene->mUnk_230, 0, 0, 0, gSceneModelScripts[gScene->mStage.mKind + 1]);
     gScene->mBasePos = gScene->mDraw.mPos;
-    InitModel(&gScene->mUnk_3ec, 0, 0, 0, data_0201abbc[0]);
+    InitModel(&gScene->mUnk_3ec, 0, 0, 0, gSceneModelScripts[0]);
     data_020b10fc.mSceneState = SCENE_STATE_START;
     gScene->mPopupRow = data_020b10fc.mTableRow - 1;
     gScene->mScore = 0;
@@ -514,7 +514,7 @@ void DrawNumber(void) {
         if (y <= 20) {
             y = 20;
         }
-        DrawDecimal(x, y, p->mNumber, data_0201a680, 2, 1);
+        DrawDecimal(x, y, p->mNumber, gNumberFont0a1d, 2, 1);
     }
 }
 

@@ -115,13 +115,13 @@ void FillGridGroup(u8 group, u8 pattern) {
             obj->mKind = gFieldObjects.mPatterns[pattern][a][b];
             switch (obj->mKind) {
                 case 2:
-                    InitModel(obj->mModel, 0, 0, 0, data_0201abbc[9]);
+                    InitModel(obj->mModel, 0, 0, 0, gSceneModelScripts[9]);
                     obj->mUnk_38 = -1;
                     obj->mUnk_34 = -1;
                     obj->mUnk_30 = -1;
                     break;
                 case 3:
-                    InitModel(obj->mModel, 0, 0, 0, data_0201abbc[10]);
+                    InitModel(obj->mModel, 0, 0, 0, gSceneModelScripts[10]);
                     obj->mUnk_38 = -1;
                     obj->mUnk_34 = -1;
                     obj->mUnk_30 = -1;
@@ -277,7 +277,7 @@ void ApplyFieldObject(FieldObject *obj) {
             if (obj->mKind == 2) {
                 obj = &gFieldObjects.mList[obj->mListIndex];
             }
-            InitModel(obj->mModel, 0, 0, 0, data_0201abbc[11]);
+            InitModel(obj->mModel, 0, 0, 0, gSceneModelScripts[11]);
             obj->mUnk_38 = -1;
             obj->mUnk_34 = -1;
             obj->mUnk_30 = -1;
@@ -299,7 +299,7 @@ void ApplyFieldObject(FieldObject *obj) {
             obj->mType = 0;
             AddCappedAt5999(&gFieldObjects.mEndTimer, 60000 * gFieldObjects.mAddSeconds / 1000);
             sprintf(text, "+%d'", gFieldObjects.mAddSeconds);
-            AddTextObjSlot(text, 2, data_0201a61c, 30, pos[0], pos[1], 0, -128, 100, 1, 0);
+            AddTextObjSlot(text, 2, gFont02f6, 30, pos[0], pos[1], 0, -128, 100, 1, 0);
             PlayWaveKeepAlive(117, 100, 0, 64, 0xffff, 0);
             break;
     }
@@ -428,7 +428,7 @@ void SetupField(void) {
         s64 dz = (gFieldObjects.mInfo.mMapEntry2Pos.z - gFieldObjects.mScrollOrigin.z) / 512;
         gFieldObjects.mGridShiftDistance = SqrtU64(dx * dx + dz * dz);
     }
-    InitModel(&gFieldObjects.mStageModel, 0, 0, 0, data_0201ab04[gFieldObjects.mStage.mStageId]);
+    InitModel(&gFieldObjects.mStageModel, 0, 0, 0, gStageSphereModelScripts[gFieldObjects.mStage.mStageId]);
     gFieldObjects.mUnk_1e8 = 3 << 14;
     gFieldObjects.mStagePos = gMapState.mCamera.mMotion.mLookAtBlendPoint;
     gFieldObjects.mUnk_1f3 = (gFieldObjects.mUnk_1f3 & ~7) | 2;

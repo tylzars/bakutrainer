@@ -46,7 +46,7 @@ void main(void) {
     ResetTitleReturnState();
     StartSprite(&data_020b6ee0.mSelectionSprite, gSpriteScripts[2]);
     data_020b6ee0.mUnk_a91b = 0;
-    func_0200dbac();
+    RunImageSequence();
     data_020b6ee0.mUnk_a91a = 1;
     PushState(1);
     PopState();

@@ -74,7 +74,7 @@ void DrawModeSelect(void) {
     char text[32];
     StageRec *rec = &gStages[data_020b6ee0.mSelectedStageIndex];
     DrawStageInfo(data_020b6ee0.mSelectedStageIndex, 2);
-    DrawText(48, 17, data_0201a61c, GetText(26), 0, 200, 16, 1);
+    DrawText(48, 17, gFont02f6, GetText(26), 0, 200, 16, 1);
     DrawButton(255, 161, 161 + 96, 21, 0, 0, 0x17d, 1);
     DrawButton(0, 161, 161 + 97, 14, 0, 0, 90, 1);
     func_0200bb58(67, 61, 0, 0, 140, 0x303, sModeButtonIds[data_020b10fc.mMode], 0x11dc, 0, 0, 140 + 219, 1, 0, 0, 0);
@@ -94,15 +94,15 @@ void DrawModeSelect(void) {
         func_0200bb58(67, 152, 0, 0, 140, 0x304, sModeButtonIds[data_020b10fc.mMode], 0x11d6, 0, 0, 140 + 219, 1, 0, 0,
                       0);
     }
-    DrawText(99, 108, data_0201a64e, GetText(data_020b10fc.mMode + 31), 0, 200, 16, 1);
-    DrawText(106, 129, data_0201a61c, GetText(28), 0, 200, 16, 1);
+    DrawText(99, 108, gFont0751, GetText(data_020b10fc.mMode + 31), 0, 200, 16, 1);
+    DrawText(106, 129, gFont02f6, GetText(28), 0, 200, 16, 1);
     sprintf(text, "%d", gModeSelectState.mScoreThreshold);
-    DrawText(215, 129, data_0201a61c, text, 0, 200, 16, 1);
-    DrawText(106, 144, data_0201a61c, GetText(29), 0, 200, 16, 1);
+    DrawText(215, 129, gFont02f6, text, 0, 200, 16, 1);
+    DrawText(106, 144, gFont02f6, GetText(29), 0, 200, 16, 1);
     sprintf(text, "%d", gModeSelectState.mBestScore);
-    DrawText(215, 144, data_0201a61c, text, 0, 200, 16, 1);
+    DrawText(215, 144, gFont02f6, text, 0, 200, 16, 1);
     DrawButton(153, 181, 50 << 4, 0x11de, 0, 0, 0x167, 1);
-    DrawText(153, 181, data_0201a61c, GetText(30), 2, 200, 16, 1);
+    DrawText(153, 181, gFont02f6, GetText(30), 2, 200, 16, 1);
 }
 
 // Handles the screen's touch buttons, then draws it.

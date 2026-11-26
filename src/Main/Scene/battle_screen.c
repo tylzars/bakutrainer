@@ -62,7 +62,7 @@ void DrawConfirmButton(void) {
 void SetupStageModels(int a) {
     s32 v;
     StopBattleViewModel();
-    StartModel(&data_020b6ee0.mModel[0], 0, 0, 0, data_0201aa60[a]);
+    StartModel(&data_020b6ee0.mModel[0], 0, 0, 0, gModelAndSpriteScripts[a]);
     data_020b6ee0.mModel[0].mNodeIndex = 1;
     v = data_020b6ee0.mModel[0].mUnk_010;
     if (v != 0) {
@@ -657,23 +657,23 @@ void DrawBattleStageInfo(StageInfo *info) {
     char textBuf[8];
     GetValuePlusKindValue(info);
     DrawSprite(0x801082 + info->mKind, 0, 30, 150, 1);
-    DrawText(5, 19, data_0201a61c, GetText(info->mStageId + 98), 0, 250, 0, 1);
+    DrawText(5, 19, gFont02f6, GetText(info->mStageId + 98), 0, 250, 0, 1);
     DrawSprite(0x80113f, 5, 191, 150, 1);
     DrawSprite(0xf8d, 0, 121, 250, 1);
-    DrawText(37, 131, data_0201a61c, GetText(13), 2, 250, 0, 1);
+    DrawText(37, 131, gFont02f6, GetText(13), 2, 250, 0, 1);
     DrawSprite(0xf4a, 39, 163, 250, 1);
     DrawSprite(0xf4a + info->mGrade, 39, 163, 250, 1);
     DrawSprite(0xf38, 71, 139, 148, 1);
-    DrawText(133, 131, data_0201a61c, GetText(24), 2, 250, 0, 1);
+    DrawText(133, 131, gFont02f6, GetText(24), 2, 250, 0, 1);
     DrawSprite(0xf42 + info->mKind, 116, 170, 250, 1);
     *FormatDecimal(GetValuePlusKindValue(info), numBuf) = 0;
-    DrawText(116, 170, data_0201a694, numBuf, 0, 250, 10, 1);
+    DrawText(116, 170, gNumberFont0a3e, numBuf, 0, 250, 10, 1);
     if (IsValueAtMax(info)) {
         DrawSprite(0xf57 + (gSystemState.mElapsedFrames % 60 <= 3), 130, 187, 140, 1);
     }
     sprintf(textBuf, "+%d", GetPercentOfBattleTotal(info));
-    DrawText(190, 164, data_0201a68a, textBuf, 0, 250, 10, 1);
-    DrawText(232, 179, data_0201a61c, GetText(15), 1, 250, 0, 1);
+    DrawText(190, 164, gNumberFont0a2d, textBuf, 0, 250, 10, 1);
+    DrawText(232, 179, gFont02f6, GetText(15), 1, 250, 0, 1);
     DrawSprite(GetFileValue(0x10d5, info->mKind * 2 + 3) + 0xf32, 242, 175, 248, 1);
 }
 
@@ -747,7 +747,7 @@ void UpdateBattleCompare(void) {
                 }
                 cur[i] = GetBattleTotal(info);
                 *FormatDecimal(cur[i], text) = 0;
-                DrawText(x - 10, y - 40, data_0201a6bc, text, 0, 96, 0, 2);
+                DrawText(x - 10, y - 40, gNumberFont0a82, text, 0, 96, 0, 2);
                 DrawSprite(info->mKind + 0x11a1, x - 10, y - 40, 240, 2);
                 if (gBattleView.mState.mChangeFrames[i] < 18) {
                     DrawSprite(gBattleView.mState.mChangeFrames[i]++ / 3 + 0x11a7, x - 10, y - 40, 100, 2);
@@ -931,7 +931,7 @@ void UpdateBattleEntryPick(int side) {
                                    valueText) = 0;
                     DrawSprite(gBattleView.mSide[gBattleView.mState.mSubtractedSide & 0x7f].mKind + 0xf42, 106, t + 168,
                                200, 1);
-                    DrawText(106, t + 168, data_0201a694, valueText, 0, 96, 0, 1);
+                    DrawText(106, t + 168, gNumberFont0a3e, valueText, 0, 96, 0, 1);
                     if (GetSharedModelPlayFrames() >= 100) {
                         if (GetSharedModelPlayFrames() <= 250) {
                             gBattleView.mSide[gBattleView.mState.mSubtractedSide & 0x7f].mSubtracted =
@@ -1046,7 +1046,7 @@ void UpdateBattleEntryPick(int side) {
                     DrawSprite(UpdateSprite(&data_020b6ee0.mSideSprites[i]), x, y, 240, 2);
                 }
                 *FormatDecimal(GetBattleTotal(info), numText) = 0;
-                DrawText(x - 10, y - 40, data_0201a6bc, numText, 0, 96, 0, 2);
+                DrawText(x - 10, y - 40, gNumberFont0a82, numText, 0, 96, 0, 2);
                 DrawSprite(info->mKind + 0x11a1, x - 10, y - 40, 240, 2);
                 if (gBattleView.mState.mChangeFrames[i] < 18) {
                     DrawSprite(gBattleView.mState.mChangeFrames[i] / 3 + 0x11a7, x - 10, y - 40, 100, 2);
@@ -1098,9 +1098,9 @@ void UpdateBattleEntryPick(int side) {
                         textId0 = baseId + 138;
                         textId1 = baseId + 155;
                     }
-                    DrawText(95, panelY + 147, data_0201a61c, GetText(textId0), 0, 240, 16, 1);
+                    DrawText(95, panelY + 147, gFont02f6, GetText(textId0), 0, 240, 16, 1);
                     panelY += 164;
-                    DrawText(18, panelY, data_0201a612, GetText(textId1), 0, 232, 10, 1);
+                    DrawText(18, panelY, gFont0217, GetText(textId1), 0, 232, 10, 1);
                 }
             }
         }
@@ -1218,7 +1218,7 @@ void UpdateBattleEntryPick(int side) {
             }
             AddTouchButtonWithSounds(201, 128, 179, 0, 0, 0x10b2, 0, 0x167);
             DrawSprite((gTouchInput.mTrail.mTouchState.mButtonState == 0x400000c9) + 0x10b2, 128, 179, 142, 2);
-            DrawText(128, 179, data_0201a61c, GetText(61), 2, 250, 0, 2);
+            DrawText(128, 179, gFont02f6, GetText(61), 2, 250, 0, 2);
             if (gTouchInput.mTrail.mTouchState.mButtonState == 0x200000c9) {
                 info->mSkipEntry = 1;
             }
@@ -1344,7 +1344,7 @@ void UpdateBattleStagePick(void) {
                 int x = MapRangeFromZero(data_020b6ee0.mUnk_fee, 0x4000, info->mBattleX, xs[j * 3 + i]) - 10;
                 int y = MapRangeFromZero(data_020b6ee0.mUnk_fee, 0x4000, info->mBattleY, ys[j * 3 + i]) - 40;
                 *FormatDecimal(v, text) = 0;
-                DrawText(x, y, data_0201a6bc, text, 0, 96, 0, 2);
+                DrawText(x, y, gNumberFont0a82, text, 0, 96, 0, 2);
                 DrawSprite(info->mKind + 0x11a1, x, y, 240, 2);
                 if (gBattleView.mState.mChangeFrames[0] < 18 && info->mKindValue != 0) {
                     DrawSprite(gBattleView.mState.mChangeFrames[0] / 3 + 0x11a7, x, y, 100, 2);
@@ -1507,7 +1507,7 @@ void UpdateBattleKindValues(void) {
     }
     if (data_020b6ee0.mUnk_fee == 0) {
         DrawSprite(0x8011d0, 128, 36, 200, 1);
-        DrawText(128, 36, data_0201a61c, GetText(68), 2, 240, 16, 1);
+        DrawText(128, 36, gFont02f6, GetText(68), 2, 240, 16, 1);
         for (j = 0; j < 3; j++) {
             for (i = 0; i < 2; i++) {
                 k = j * 2 + i;
@@ -1515,14 +1515,14 @@ void UpdateBattleKindValues(void) {
                 DrawSprite(0x11ce, i * 110 + 67, j * 34 + 76, 210, 1);
                 DrawSprite(k + 0xebe, i * 110 + 46, j * 34 + 71, 200, 1);
                 *FormatDecimal(value, text) = 0;
-                DrawText(i * 110 + 67, j * 34 + 76, data_0201a64e, text, 0, 250, 100, 1);
+                DrawText(i * 110 + 67, j * 34 + 76, gFont0751, text, 0, 250, 100, 1);
             }
         }
         SetCameraFromMapEntries0And1();
         DrawMap(gMapState.mCamera.mPosGoal.x, gMapState.mCamera.mPosGoal.z);
         DrawSprite(0xec4, 128, 45, 100, 2);
         DrawSprite(0x11cf, 127, 153, 200, 2);
-        DrawText(127, 153, data_0201a61c, GetText(69), 2, 240, 16, 2);
+        DrawText(127, 153, gFont02f6, GetText(69), 2, 240, 16, 2);
         DrawConfirmButton();
         EaseLevel(&data_020b6ee0.mUnk_fe2, 4);
         EaseLevel(&data_020b6ee0.mUnk_fe4, 4);
@@ -1549,7 +1549,7 @@ void UpdateBattleKindValues(void) {
                     info->mBattleY = y + 40;
                     *FormatDecimal(GetValuePlusKindValue(info), text) = 0;
                     DrawSprite(info->mKind + 0x11a1, x, y, 150, 2);
-                    DrawText(x, y, data_0201a6bc, text, 0, 96, 0, 2);
+                    DrawText(x, y, gNumberFont0a82, text, 0, 96, 0, 2);
                 }
             }
         }

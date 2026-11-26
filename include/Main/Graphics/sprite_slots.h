@@ -50,8 +50,8 @@ typedef struct ObjSlot {
     s32 mVx;
     s32 mVy;
     s32 mVyPerFrame;
-    // DrawSprite's w; a text slot's glyphs get it through gSystemState.mUnk_308. The low byte is the sort key and
-    // w >> 8 would be the priority, but every caller passes a value below 0x100.
+    // DrawSprite's drawOrder; a text slot's glyphs get it through gSystemState.mUnk_308. The low byte is the sort key
+    // and drawOrder >> 8 would be the priority, but every caller passes a value below 0x100.
     s32 mDrawOrder;
     s32 mLayer;
 } ObjSlot;
@@ -83,18 +83,19 @@ extern AnimSlot gAnimSlots[ANIM_SLOT_COUNT];
 extern ObjSlot gObjSlots[OBJ_SLOT_COUNT];
 
 void ClearObjSlots(void);
-ObjSlot *AddObjSlot(int kind, int a, int x, int y, int vx, int vy, int drawOrder, int layer);
+ObjSlot *AddObjSlot(int kind, int idOffset, int x, int y, int vx, int vy, int drawOrder, int layer);
 int AddAnimObjSlot(int script, int x, int y, int drawOrder, int layer);
-int AddAnimObjSlotEx(int script, int a, int x, int y, int vx, int vy, int drawOrder, int layer);
-int AddSpriteObjSlot(int a, int b, int duration, int x, int y, int vx, int vy, int drawOrder, int layer, int i);
+int AddAnimObjSlotEx(int script, int idOffset, int x, int y, int vx, int vy, int drawOrder, int layer);
+int AddSpriteObjSlot(int spriteId, int idOffset, int duration, int x, int y, int vx, int vy, int drawOrder, int layer,
+                     int unused);
 int AddTextObjSlot(const char *text, int align, const void *font, int duration, int x, int y, int vx, int vy,
-                   int drawOrder, int layer, int g);
+                   int drawOrder, int layer, int unused);
 ObjSlot *FindObjSlot(int id);
 void UpdateObjSlots(void);
 void ClearAnimSlots(void);
-void func_0200daec(void);
+void ClearAnimSlotCounter(void);
 void UpdateAnimSlots(void);
-void func_0200dbac(void);
+void RunImageSequence(void);
 void GetSetupMapArgs(int id, u16 *outId, u16 *outVal, u16 *outOpt1, u16 *outZ1, u16 *outZ2, u16 *outOpt2);
 void RunVideo(const char *path, int layer);
 void StartTitleSlideIn(void);

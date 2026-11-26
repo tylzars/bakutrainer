@@ -27,26 +27,26 @@ void ClearObjSlots(void) {
 
 // Takes the first free slot (NULL when all 16 are in use). A negative drawOrder stops the system once a free slot is
 // found.
-ObjSlot *AddObjSlot(int kind, int a, int x, int y, int vx, int vy, int drawOrder, int layer) {
+ObjSlot *AddObjSlot(int kind, int idOffset, int x, int y, int vx, int vy, int drawOrder, int layer) {
     u32 i;
-    ObjSlot *s = gObjSlots;
-    for (i = 0; i < OBJ_SLOT_COUNT; i++, s++) {
-        if (s->mKind == OBJ_KIND_FREE) {
+    ObjSlot *slot = gObjSlots;
+    for (i = 0; i < OBJ_SLOT_COUNT; i++, slot++) {
+        if (slot->mKind == OBJ_KIND_FREE) {
             if (drawOrder < 0) {
                 OS_Terminate();
             }
-            s->mKind = kind;
-            s->mUnk_0c = a;
+            slot->mKind = kind;
+            slot->mUnk_0c = idOffset;
             gSlotCounters.mLastId++;
-            s->mId = gSlotCounters.mLastId;
-            s->mX = x << 8;
-            s->mY = y << 8;
-            s->mVx = vx;
-            s->mVy = vy;
-            s->mDrawOrder = drawOrder;
-            s->mLayer = layer;
-            s->mUsePos = 0;
-            return s;
+            slot->mId = gSlotCounters.mLastId;
+            slot->mX = x << 8;
+            slot->mY = y << 8;
+            slot->mVx = vx;
+            slot->mVy = vy;
+            slot->mDrawOrder = drawOrder;
+            slot->mLayer = layer;
+            slot->mUsePos = 0;
+            return slot;
         }
     }
     return 0;
@@ -56,62 +56,63 @@ int AddAnimObjSlot(int script, int x, int y, int drawOrder, int layer) {
     return AddAnimObjSlotEx(script, 0, x, y, 0, 0, drawOrder, layer);
 }
 
-int AddAnimObjSlotEx(int script, int a, int x, int y, int vx, int vy, int drawOrder, int layer) {
-    ObjSlot *s = AddObjSlot(OBJ_KIND_ANIM, a, x, y, vx, vy, drawOrder, layer);
-    if (s != 0) {
-        s->mUnk_08 = script;
-        StartSprite(&s->mUnk_30, gSpriteScripts[script]);
-        return s->mId;
+int AddAnimObjSlotEx(int script, int idOffset, int x, int y, int vx, int vy, int drawOrder, int layer) {
+    ObjSlot *slot = AddObjSlot(OBJ_KIND_ANIM, idOffset, x, y, vx, vy, drawOrder, layer);
+    if (slot != 0) {
+        slot->mUnk_08 = script;
+        StartSprite(&slot->mUnk_30, gSpriteScripts[script]);
+        return slot->mId;
     }
     return 0;
 }
 
-int AddSpriteObjSlot(int a, int b, int duration, int x, int y, int vx, int vy, int drawOrder, int layer, int i) {
-    ObjSlot *s;
+int AddSpriteObjSlot(int spriteId, int idOffset, int duration, int x, int y, int vx, int vy, int drawOrder, int layer,
+                     int unused) {
+    ObjSlot *slot;
     if (duration == 0) {
         OS_Terminate();
     }
     if (duration <= 0 && vy > 0) {
         OS_Terminate();
     }
-    s = AddObjSlot(OBJ_KIND_SPRITE, b, x, y, vx, vy, drawOrder, layer);
-    if (s != 0) {
-        s->mUnk_44 = a;
-        s->mUnk_08 = a;
+    slot = AddObjSlot(OBJ_KIND_SPRITE, idOffset, x, y, vx, vy, drawOrder, layer);
+    if (slot != 0) {
+        slot->mUnk_44 = spriteId;
+        slot->mUnk_08 = spriteId;
         if (duration > 0) {
-            s->mTimer = duration;
+            slot->mTimer = duration;
         } else {
-            s->mTimer = 0;
-            s->mVyPerFrame = -duration;
+            slot->mTimer = 0;
+            slot->mVyPerFrame = -duration;
         }
-        return s->mId;
+        return slot->mId;
     }
     return 0;
 }
 
 int AddTextObjSlot(const char *text, int align, const void *font, int duration, int x, int y, int vx, int vy,
-                   int drawOrder, int layer, int g) {
-    ObjSlot *s;
+                   int drawOrder, int layer, int unused) {
+    ObjSlot *slot;
     if (duration < 0) {
         OS_Terminate();
     }
-    s = AddObjSlot(OBJ_KIND_TEXT, 0, x, y, vx, vy, drawOrder, layer);
-    if (s != 0) {
-        strcpy(s->mText, text);
-        s->mUnk_44 = align;
-        s->mUnk_30 = font;
-        s->mTimer = duration;
-        return s->mId;
+    slot = AddObjSlot(OBJ_KIND_TEXT, 0, x, y, vx, vy, drawOrder, layer);
+    if (slot != 0) {
+        strcpy(slot->mText, text);
+        slot->mUnk_44 = align;
+        slot->mUnk_30 = font;
+        slot->mTimer = duration;
+        return slot->mId;
     }
     return 0;
 }
 
 ObjSlot *FindObjSlot(int id) {
     u32 i;
-    ObjSlot *s = gObjSlots;
-    for (i = 0; i < OBJ_SLOT_COUNT; i++, s++) {
-        if (s->mKind != OBJ_KIND_FREE && s->mId == id) {
-            return s;
+    ObjSlot *slot = gObjSlots;
+    for (i = 0; i < OBJ_SLOT_COUNT; i++, slot++) {
+        if (slot->mKind != OBJ_KIND_FREE && slot->mId == id) {
+            return slot;
         }
     }
     return 0;
@@ -119,80 +120,83 @@ ObjSlot *FindObjSlot(int id) {
 
 void UpdateObjSlots(void) {
     u32 i;
-    s32 sx, sy;
-    ObjSlot *s;
-    s32 obj;
+    s32 pixelX, pixelY;
+    ObjSlot *objSlot;
+    s32 spriteId;
     s32 done;
-    for (i = 0, s = gObjSlots; i < OBJ_SLOT_COUNT; s++, i++) {
+    for (i = 0, objSlot = gObjSlots; i < OBJ_SLOT_COUNT; objSlot++, i++) {
         s32 rect[4];
-        s32 pt[2];
+        s32 projected[2];
         char buf[0x20];
-        if (s->mKind == OBJ_KIND_FREE) {
+        if (objSlot->mKind == OBJ_KIND_FREE) {
             continue;
         }
-        s->mX += s->mVx;
-        s->mY += s->mVy;
-        sx = s->mX >> 8;
-        sy = s->mY >> 8;
-        if (s->mKind != OBJ_KIND_TEXT_PLUS && s->mKind != OBJ_KIND_TEXT) {
+        objSlot->mX += objSlot->mVx;
+        objSlot->mY += objSlot->mVy;
+        pixelX = objSlot->mX >> 8;
+        pixelY = objSlot->mY >> 8;
+        if (objSlot->mKind != OBJ_KIND_TEXT_PLUS && objSlot->mKind != OBJ_KIND_TEXT) {
             done = 0;
-            if (s->mKind == OBJ_KIND_ANIM) {
-                obj = UpdateSprite(&s->mUnk_30);
-                if (s->mUnk_10e == 1) {
+            if (objSlot->mKind == OBJ_KIND_ANIM) {
+                spriteId = UpdateSprite(&objSlot->mUnk_30);
+                if (objSlot->mUnk_10e == 1) {
                     done = 1;
                 }
-            } else if (s->mTimer == 0) {
-                obj = s->mUnk_44;
-                GetSpriteRect(obj, 0, rect);
-                if (sx + rect[0] > 0x100 || sx + rect[2] < 0 || sy + rect[1] > 0xc0 || sy + rect[3] < 0) {
+            } else if (objSlot->mTimer == 0) {
+                spriteId = objSlot->mUnk_44;
+                GetSpriteRect(spriteId, 0, rect);
+                if (pixelX + rect[0] > 0x100 || pixelX + rect[2] < 0 || pixelY + rect[1] > 0xc0 ||
+                    pixelY + rect[3] < 0) {
                     done = 1;
                 } else {
-                    s->mVy += s->mVyPerFrame;
+                    objSlot->mVy += objSlot->mVyPerFrame;
                 }
             } else {
-                s->mTimer--;
-                if (s->mTimer != 0) {
-                    obj = s->mUnk_44;
+                objSlot->mTimer--;
+                if (objSlot->mTimer != 0) {
+                    spriteId = objSlot->mUnk_44;
                 } else {
                     done = 1;
                 }
             }
             if (done == 0) {
-                if (s->mUsePos != 0) {
-                    ProjectToScreen(&s->mPos, pt);
-                    DrawSprite(obj + s->mUnk_0c, pt[0] + sx, pt[1] + sy, s->mDrawOrder, s->mLayer);
+                if (objSlot->mUsePos != 0) {
+                    ProjectToScreen(&objSlot->mPos, projected);
+                    DrawSprite(spriteId + objSlot->mUnk_0c, projected[0] + pixelX, projected[1] + pixelY,
+                               objSlot->mDrawOrder, objSlot->mLayer);
                 } else {
-                    DrawSprite(obj + s->mUnk_0c, sx, sy, s->mDrawOrder, s->mLayer);
+                    DrawSprite(spriteId + objSlot->mUnk_0c, pixelX, pixelY, objSlot->mDrawOrder, objSlot->mLayer);
                 }
             } else {
-                s->mKind = OBJ_KIND_FREE;
+                objSlot->mKind = OBJ_KIND_FREE;
             }
         } else {
-            s->mTimer--;
-            if (s->mTimer != 0) {
+            objSlot->mTimer--;
+            if (objSlot->mTimer != 0) {
                 u16 saved;
-                s32 align = s->mUnk_44;
+                s32 align = objSlot->mUnk_44;
                 // No slot is created with OBJ_KIND_TEXT_PLUS in this build (AddObjSlot's callers pass OBJ_KIND_ANIM,
                 // OBJ_KIND_SPRITE or OBJ_KIND_TEXT), so this branch does not run.
-                if (s->mKind == OBJ_KIND_TEXT_PLUS) {
+                if (objSlot->mKind == OBJ_KIND_TEXT_PLUS) {
                     char *end;
                     buf[0] = '+';
-                    end = FormatDecimal(s->mUnk_40, &buf[1]);
+                    end = FormatDecimal(objSlot->mUnk_40, &buf[1]);
                     *end = 0;
                 } else {
-                    strcpy(buf, s->mText);
+                    strcpy(buf, objSlot->mText);
                 }
                 saved = gSystemState.mUnk_308;
-                gSystemState.mUnk_308 = s->mDrawOrder;
-                if (s->mUsePos != 0) {
-                    ProjectToScreen(&s->mPos, pt);
-                    DrawText(pt[0] + sx, pt[1] + sy, s->mUnk_30, buf, align, 0x100, 0x18, s->mLayer);
+                gSystemState.mUnk_308 = objSlot->mDrawOrder;
+                if (objSlot->mUsePos != 0) {
+                    ProjectToScreen(&objSlot->mPos, projected);
+                    DrawText(projected[0] + pixelX, projected[1] + pixelY, objSlot->mUnk_30, buf, align, 0x100, 0x18,
+                             objSlot->mLayer);
                 } else {
-                    DrawText(sx, sy, s->mUnk_30, buf, align, 0x100, 0x18, s->mLayer);
+                    DrawText(pixelX, pixelY, objSlot->mUnk_30, buf, align, 0x100, 0x18, objSlot->mLayer);
                 }
                 gSystemState.mUnk_308 = saved;
             } else {
-                s->mKind = OBJ_KIND_FREE;
+                objSlot->mKind = OBJ_KIND_FREE;
             }
         }
     }
@@ -203,10 +207,10 @@ void ClearAnimSlots(void) {
     for (i = 0; i < ANIM_SLOT_COUNT; i++) {
         gAnimSlots[i].mKind = 0;
     }
-    func_0200daec();
+    ClearAnimSlotCounter();
 }
 
-void func_0200daec(void) {
+void ClearAnimSlotCounter(void) {
     gSlotCounters.mUnk_04 = 0;
 }
 
@@ -215,24 +219,24 @@ void func_0200daec(void) {
 // does not run.
 void UpdateAnimSlots(void) {
     u32 i;
-    AnimSlot *s = gAnimSlots;
-    for (i = 0; i < ANIM_SLOT_COUNT; i++, s++) {
-        if ((u32) (s->mKind - 1) <= 1) {
-            s->mUnk_17e = (s->mUnk_17e & ~0x1000) | (((u16) gSlotCounters.mUnk_04 & 1) << 12);
-            if (s->mKind == 1) {
-                UpdateAndDrawModel(&s->mUnk_0c, s->mUnk_18c, 1);
+    AnimSlot *slot = gAnimSlots;
+    for (i = 0; i < ANIM_SLOT_COUNT; i++, slot++) {
+        if ((u32) (slot->mKind - 1) <= 1) {
+            slot->mUnk_17e = (slot->mUnk_17e & ~0x1000) | (((u16) gSlotCounters.mUnk_04 & 1) << 12);
+            if (slot->mKind == 1) {
+                UpdateAndDrawModel(&slot->mUnk_0c, slot->mUnk_18c, 1);
             } else {
-                UpdateAndDrawModelAlways(&s->mUnk_0c, s->mUnk_18c, 1);
+                UpdateAndDrawModelAlways(&slot->mUnk_0c, slot->mUnk_18c, 1);
             }
-            if (gSlotCounters.mUnk_04 == 0 && !(s->mUnk_15d & 0x20)) {
-                if (s->mUnk_188 == 0) {
-                    if (s->mUnk_158 == 0) {
-                        s->mKind = 0;
+            if (gSlotCounters.mUnk_04 == 0 && !(slot->mUnk_15d & 0x20)) {
+                if (slot->mUnk_188 == 0) {
+                    if (slot->mUnk_158 == 0) {
+                        slot->mKind = 0;
                     }
                 } else {
-                    s->mUnk_188--;
-                    if (s->mUnk_188 == 0) {
-                        s->mKind = 0;
+                    slot->mUnk_188--;
+                    if (slot->mUnk_188 == 0) {
+                        slot->mKind = 0;
                     }
                 }
             }
@@ -240,7 +244,7 @@ void UpdateAnimSlots(void) {
     }
 }
 
-void func_0200dbac(void) {
+void RunImageSequence(void) {
     RunImage(0x24a, 0x78, 0x78, 0, 3);
     RunImage(0x247, 0x78, 0x78, 0, 3);
     RunImageWithSprite(0x10cc, 0x10cb, 0x10ca, 0x248, 0xda3);
@@ -344,20 +348,20 @@ void StartTitleSlideIn(void) {
         gTitleScreen.mSlideOffsets[i] = 0;
     }
     if (gTitleScreen.mReturnState < 0) {
-        s32 v;
+        s32 negatedDirection;
         switch (gTitleScreen.mState) {
             case 1:
-                v = -gTitleScreen.mSlideDirection;
-                gTitleScreen.mSlideOffsets[0] = v << 16;
-                gTitleScreen.mSlideOffsets[1] = (v * 0x180) << 8;
-                gTitleScreen.mSlideOffsets[2] = v << 17;
+                negatedDirection = -gTitleScreen.mSlideDirection;
+                gTitleScreen.mSlideOffsets[0] = negatedDirection << 16;
+                gTitleScreen.mSlideOffsets[1] = (negatedDirection * 0x180) << 8;
+                gTitleScreen.mSlideOffsets[2] = negatedDirection << 17;
                 break;
             case 2:
             case 5:
-                v = -gTitleScreen.mSlideDirection;
-                gTitleScreen.mSlideOffsets[0] = v << 16;
-                gTitleScreen.mSlideOffsets[1] = (v * 0x180) << 8;
-                gTitleScreen.mSlideOffsets[2] = v << 17;
+                negatedDirection = -gTitleScreen.mSlideDirection;
+                gTitleScreen.mSlideOffsets[0] = negatedDirection << 16;
+                gTitleScreen.mSlideOffsets[1] = (negatedDirection * 0x180) << 8;
+                gTitleScreen.mSlideOffsets[2] = negatedDirection << 17;
                 gTitleScreen.mSlideOffsets[3] = -0x4000;
                 gTitleScreen.mSlideOffsets[4] = 0xa000;
                 break;
@@ -371,9 +375,9 @@ void StartTitleSlideIn(void) {
                 gTitleScreen.mSlideOffsets[4] = 0x8000;
                 break;
             case 6:
-                v = -gTitleScreen.mSlideDirection;
-                gTitleScreen.mSlideOffsets[0] = v << 16;
-                gTitleScreen.mSlideOffsets[1] = (v * 0x180) << 8;
+                negatedDirection = -gTitleScreen.mSlideDirection;
+                gTitleScreen.mSlideOffsets[0] = negatedDirection << 16;
+                gTitleScreen.mSlideOffsets[1] = (negatedDirection * 0x180) << 8;
                 gTitleScreen.mSlideOffsets[3] = -0x4000;
                 gTitleScreen.mSlideOffsets[4] = 0xa000;
                 break;

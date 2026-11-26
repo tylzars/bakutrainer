@@ -13,22 +13,22 @@ u16 ReadTextChar(const u8 **text) {
     u32 value;
     u32 count;
     u32 num;
-    const u8 *p;
+    const u8 *cursor;
     u16 acc;
     count = 0;
     if (gSystemState.mUseTextEscapes == 1 && **text == '$') {
-        p = *text;
+        cursor = *text;
         num = 0;
         for (;;) {
-            p++;
-            if (*p < '0' || *p > '9') {
+            cursor++;
+            if (*cursor < '0' || *cursor > '9') {
                 break;
             }
-            num = *p + num * 10 - '0';
+            num = *cursor + num * 10 - '0';
         }
         first = gSystemState.mTextEscapeFunc(num);
         if (first == 0) {
-            *text = p;
+            *text = cursor;
         } else if ((first & 0x80) == 0) {
             return first;
         } else {
@@ -89,8 +89,8 @@ u32 NormalizeSpace(u32 code) {
 }
 
 void DrawText(int x, int y, const void *font, const char *text, int align, int width, int height, int layer) {
-    const void *f = font;
-    DrawTextEx(x, y, (const FontRange *const *) &f, 0, (const u8 *) text, 0, align, width, height, layer);
+    const void *singleFont = font;
+    DrawTextEx(x, y, (const FontRange *const *) &singleFont, 0, (const u8 *) text, 0, align, width, height, layer);
 }
 
 // Matching:
@@ -130,12 +130,12 @@ int DrawTextEx(int x, int y, const FontRange *const *fonts, u8 fontIndex, const 
     u32 maxW;
     int result;
     u32 lineW;
-    int n;
+    int charIndex;
     u32 k;
-    u16 *q;
-    const FontRange *fr;
+    u16 *charPtr;
+    const FontRange *range;
     BOOL ok;
-    u32 c;
+    u32 code;
 
     result = 0;
     i = 0;
@@ -198,21 +198,21 @@ int DrawTextEx(int x, int y, const FontRange *const *fonts, u8 fontIndex, const 
     GetSpriteRect(font->mGlyph, 0, rect);
     lineH = dirMode ? rect[3] : rect[2];
 
-    n = 0;
+    charIndex = 0;
     for (;;) {
         k = 0;
-        q = &chars[n];
-        if (*q == 0) {
+        charPtr = &chars[charIndex];
+        if (*charPtr == 0) {
             break;
         }
-        if (gSystemState.mUnk_311[0] == *q) {
-            if (q[1] >= '0' && q[1] <= '9') {
+        if (gSystemState.mUnk_311[0] == *charPtr) {
+            if (charPtr[1] >= '0' && charPtr[1] <= '9') {
                 k = 1;
             }
             if (k == 0) {
                 OS_Terminate();
             }
-            font = fonts[q[1] - '0'];
+            font = fonts[charPtr[1] - '0'];
             GetSpriteRect(font->mGlyph, 0, rect);
             if (dirMode) {
                 if (lineH < rect[3]) {
@@ -226,36 +226,36 @@ int DrawTextEx(int x, int y, const FontRange *const *fonts, u8 fontIndex, const 
             k = 2;
         }
         if (k != 0) {
-            int src = n + k;
-            int dst = n;
+            int src = charIndex + k;
+            int dst = charIndex;
             while (chars[src] != 0) {
                 chars[dst++] = chars[src++];
             }
             chars[dst] = 0;
             continue;
         }
-        fr = font;
-        if (NormalizeSpace(*q) != 0x20) {
-            c = *(const u16 *) q;
+        range = font;
+        if (NormalizeSpace(*charPtr) != 0x20) {
+            code = *(const u16 *) charPtr;
             for (;;) {
-                if (c >= fr->mFirst && c <= fr->mLast) {
-                    glyphs[n] = fr->mGlyph + (*q - fr->mFirst);
+                if (code >= range->mFirst && code <= range->mLast) {
+                    glyphs[charIndex] = range->mGlyph + (*charPtr - range->mFirst);
                     break;
                 }
-                if (fr->mLast == 0 || fr->mFirst > c) {
+                if (range->mLast == 0 || range->mFirst > code) {
                     if (gSystemState.mTextReplacementChar == 0x20) {
-                        chars[n] = 0x20;
-                        glyphs[n] = fr->mGlyph + (chars[n] - fr->mFirst);
+                        chars[charIndex] = 0x20;
+                        glyphs[charIndex] = range->mGlyph + (chars[charIndex] - range->mFirst);
                     } else {
-                        *q = gSystemState.mTextReplacementChar;
-                        n--;
+                        *charPtr = gSystemState.mTextReplacementChar;
+                        charIndex--;
                     }
                     break;
                 }
-                fr++;
+                range++;
             }
         }
-        n++;
+        charIndex++;
     }
 
     if (flags & TEXT_SINGLE_LINE) {
@@ -299,9 +299,9 @@ int DrawTextEx(int x, int y, const FontRange *const *fonts, u8 fontIndex, const 
             lineW = maxW;
             breakW = maxW;
             nl = gSystemState.mTextLineBreakChar;
-            while ((c = chars[i + maxW]) > 1 && lineW < width) {
+            while ((code = chars[i + maxW]) > 1 && lineW < width) {
                 brk = 0;
-                if (c == 0x20) {
+                if (code == 0x20) {
                     if (punct) {
                         u32 next = chars[i + maxW + 1];
                         if (next != '?' && next != '!' && next != ':' && next != ';') {
@@ -311,7 +311,7 @@ int DrawTextEx(int x, int y, const FontRange *const *fonts, u8 fontIndex, const 
                         brk = 1;
                     }
                 }
-                if (nl == c) {
+                if (nl == code) {
                     break;
                 }
                 if (brk == 1 || (maxW != 0 && chars[i + maxW - 1] == '-')) {
@@ -369,11 +369,11 @@ int DrawTextEx(int x, int y, const FontRange *const *fonts, u8 fontIndex, const 
                             if (flags & TEXT_ROTATE) {
                                 int dx = px - x;
                                 int dy = py - y;
-                                int cs = *cosp;
-                                int ns = -*sinp;
+                                int cosine = *cosp;
+                                int negSine = -*sinp;
                                 attr = gSystemState.mUnk_30a[1];
-                                px = x + ((dx * cs - dy * ns) >> 12);
-                                py = y + ((dx * ns + dy * cs) >> 12);
+                                px = x + ((dx * cosine - dy * negSine) >> 12);
+                                py = y + ((dx * negSine + dy * cosine) >> 12);
                                 if (hilite) {
                                     attr = 0x1f;
                                 }
@@ -442,7 +442,7 @@ int DrawTextEx(int x, int y, const FontRange *const *fonts, u8 fontIndex, const 
 // The 4-byte entry of value `index` (from 2) in the table of indexed file `id`, which starts at 0x10; an index of 0
 // or 1 stops the system.
 const u8 *GetFileValueEntry(u16 id, int index) {
-    const u8 *table = (const u8 *) FindOrLoadCachedFile(id);
+    const u8 *table = FindOrLoadCachedFile(id);
     if ((u32) index < 2) {
         OS_Terminate();
     }
@@ -479,7 +479,7 @@ const u8 *GetFileString(u16 id, int index) {
 
 int GetFileValue(u16 id, int index) {
     const u8 *entry = GetFileValueEntry(id, index);
-    const u8 *p;
+    const u8 *data;
     BOOL ok = 1;
     if (entry[0] != 2 && entry[0] != 3) {
         ok = 0;
@@ -487,11 +487,11 @@ int GetFileValue(u16 id, int index) {
     if (ok == 0) {
         OS_Terminate();
     }
-    p = GetFileValueData(id, entry);
+    data = GetFileValueData(id, entry);
     if (entry[0] == 2) {
-        return (s16) (p[0] + (p[1] << 8));
+        return (s16) (data[0] + (data[1] << 8));
     }
-    return p[0] + ((p[1] << 8) + ((p[3] << 24) + (p[2] << 16)));
+    return data[0] + ((data[1] << 8) + ((data[3] << 24) + (data[2] << 16)));
 }
 
 void CopyFileString(int id, int index, u8 *dst, int flags, ...) {
@@ -548,4 +548,4 @@ int CountFileStringChars(u16 id, int index, int flags) {
     return (u16) count;
 }
 
-void func_02021fa8(const char *fmt, ...) {}
+void ShutDownLinkFormatNop(const char *fmt, ...) {}

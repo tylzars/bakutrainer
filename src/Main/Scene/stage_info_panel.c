@@ -124,17 +124,17 @@ void DrawModeScoreAndTime(int stage, u32 score, int scoreThreshold, int frames, 
     DrawSprite(0xf38, 0xa3, 0x8b, 0xc8, layer);
     DrawSprite(0xf39, 0x53, 0x8b, 0xc8, layer);
     DrawSprite(0xf48, 0x15, 0x8e, 0xc8, layer);
-    DrawText(0x23, 0x95, data_0201a612, GetText(0x2f), 0, 0xc8, 0x10, layer);
+    DrawText(0x23, 0x95, gFont0217, GetText(0x2f), 0, 0xc8, 0x10, layer);
     sprintf(text, "%003d", score);
-    DrawText(0x30, 0xb1, data_0201a694, text, 2, 0x82, 0x10, layer);
-    DrawText(0x5f, 0x95, data_0201a612, GetText(0x30), 0, 0xc8, 0x10, layer);
+    DrawText(0x30, 0xb1, gNumberFont0a3e, text, 2, 0x82, 0x10, layer);
+    DrawText(0x5f, 0x95, gFont0217, GetText(0x30), 0, 0xc8, 0x10, layer);
     sprintf(text, "%003d", scoreThreshold);
-    DrawText(0x7b, 0xb0, data_0201a68a, text, 2, 0x82, 0x10, layer);
+    DrawText(0x7b, 0xb0, gNumberFont0a2d, text, 2, 0x82, 0x10, layer);
     DrawSprite(0xf49, 0xb2, 0x8e, 0xc8, layer);
-    DrawText(0xc1, 0x95, data_0201a612, GetText(0x31), 0, 0xc8, 0x10, layer);
+    DrawText(0xc1, 0x95, gFont0217, GetText(0x31), 0, 0xc8, 0x10, layer);
     if (UpdateTimeRemaining(frames) == 0) {
         FormatFrameTime(frames, time);
-        DrawText(0xd2, 0xb0, data_0201a694, time, 2, 0xc8, 0x10, layer);
+        DrawText(0xd2, 0xb0, gNumberFont0a3e, time, 2, 0xc8, 0x10, layer);
     }
 }
 
@@ -159,7 +159,7 @@ void DrawPercentGauge(int stage, int layer) {
         DrawSprite(0xf59, 8, 0x54, 0xa0, layer);
         rec = &gStages[stage];
         DrawSprite(MapRange(rec->mInfo.mPercent, 0, 100, 50, 0) + 0xf5a, 7, 0x58, 0x9f, layer);
-        DrawText(0x1c, 0x54, data_0201a612, GetText(10), 0, 0xf0, 0x10, layer);
+        DrawText(0x1c, 0x54, gFont0217, GetText(10), 0, 0xf0, 0x10, layer);
     }
 }
 
@@ -181,20 +181,20 @@ void DrawStageInfo(int level, int layer) {
         MapRange(data_020b6ee0.mPanelLevel, 0, 0x4000, 0x100, 0);
         DrawPercentGauge(level, layer);
         DrawSprite(0xf8d, 0, 0x79, 0xfa, layer);
-        DrawText(0x25, 0x83, data_0201a61c, GetText(0xd), 2, 0xfa, 0, layer);
+        DrawText(0x25, 0x83, gFont02f6, GetText(0xd), 2, 0xfa, 0, layer);
         DrawSprite(0xf4a, 0x27, 0xa3, 0xfa, layer);
         DrawSprite(0xf4a + rec->mInfo.mGrade, 0x27, 0xa3, 0xfa, layer);
         DrawSprite(0xf38, 0x47, 0x8b, 0x94, layer);
-        DrawText(0x85, 0x83, data_0201a61c, GetText(0x18), 2, 0xfa, 0, layer);
+        DrawText(0x85, 0x83, gFont02f6, GetText(0x18), 2, 0xfa, 0, layer);
         DrawSprite(0xf42 + rec->mInfo.mKind, 0x74, 0xaa, 0xfa, layer);
         *FormatDecimal(rec->mInfo.mValue, label) = 0;
-        DrawText(0x74, 0xaa, data_0201a694, label, 0, 0xfa, 10, layer);
+        DrawText(0x74, 0xaa, gNumberFont0a3e, label, 0, 0xfa, 10, layer);
         if (IsValueAtMax(&rec->mInfo)) {
             DrawSprite(0xf57 + (gSystemState.mElapsedFrames % 60 <= 3 ? 1 : 0), 0x82, 0xbb, 0x8c, layer);
         }
         sprintf(number, "+%d", rec->mInfo.mValue * total / 100);
-        DrawText(0xbe, 0xa4, data_0201a68a, number, 0, 0xfa, 10, layer);
-        DrawText(0xe8, 0xb3, data_0201a61c, GetText(0xf), 1, 0xfa, 0, layer);
+        DrawText(0xbe, 0xa4, gNumberFont0a2d, number, 0, 0xfa, 10, layer);
+        DrawText(0xe8, 0xb3, gFont02f6, GetText(0xf), 1, 0xfa, 0, layer);
         DrawSprite(GetFileValue(0x10d5, rec->mInfo.mKind * 2 + 3) + 0xf32, 0xf2, 0xaf, 0xf8, layer);
     }
     data_020b6ee0.mTextOffsetY = 0x100;
@@ -213,8 +213,8 @@ void func_02011a94(int stage, int layer) {
         DrawPercentGauge(stage, layer);
         DrawSprite(data_020b6ee0.mUnk_a110 + 0x19, 0x1f, 0x83, 0xf8, layer);
         if (data_020b6ee0.mUnk_a110 == 11) {
-            DrawText(0x1f, 0x83, data_0201a61c, GetText(0x10), 0, 0xdc, 0xd, layer);
-            DrawText(0x15, 0x97, data_0201a612, GetText(data_020b6ee0.mUnk_100c + 0x229), 0, 0xdc, 0xd, layer);
+            DrawText(0x1f, 0x83, gFont02f6, GetText(0x10), 0, 0xdc, 0xd, layer);
+            DrawText(0x15, 0x97, gFont0217, GetText(data_020b6ee0.mUnk_100c + 0x229), 0, 0xdc, 0xd, layer);
         }
     }
     data_020b6ee0.mTextOffsetY = 0x100;
@@ -226,7 +226,7 @@ void func_02011b70(int stage, int layer) {
             OS_Terminate();
         }
         DrawPercentGauge(stage, layer);
-        DrawText(0x12, 0x96, data_0201a612, GetText(data_020b6ee0.mUnk_a13d + 0x5f), 0, 0xdc, 0x10, layer);
+        DrawText(0x12, 0x96, gFont0217, GetText(data_020b6ee0.mUnk_a13d + 0x5f), 0, 0xdc, 0x10, layer);
     }
     data_020b6ee0.mTextOffsetY = 0x100;
 }
@@ -301,7 +301,7 @@ void DrawTextPanel(void) {
     u32 v;
 
     EaseToward(&data_020b6ee0.mTextOffsetY, 0, 4);
-    DrawText(0x30, 0x11, data_0201a61c, GetText(0x4b), 0, 0xf0, 0xa, 2);
+    DrawText(0x30, 0x11, gFont02f6, GetText(0x4b), 0, 0xf0, 0xa, 2);
     v = data_020b6ee0.mProgressState;
     if (v > 2 && v < 99) {
         if (v >= 11) {
@@ -311,7 +311,7 @@ void DrawTextPanel(void) {
         }
     }
     if (data_020b6ee0.mTextId != -1) {
-        DrawText(0x1b, data_020b6ee0.mTextOffsetY + 0xa0, data_0201a66c, GetText(data_020b6ee0.mTextId), 0, 200, 10, 2);
+        DrawText(0x1b, data_020b6ee0.mTextOffsetY + 0xa0, gFont092d, GetText(data_020b6ee0.mTextId), 0, 200, 10, 2);
         DrawSprite(0x40014, 0xd, data_020b6ee0.mTextOffsetY + 0xa3, 200, 2);
     }
 }
@@ -413,7 +413,7 @@ void AddAmountObjSlots(int kind, int x, int y, int delta) {
         sprintf(text, "-%d", delta >= 0 ? delta : -delta);
     }
     AddAnimObjSlotEx(kind, 0, x - 0xf, y - 5, 0, 0, 0x98, 1);
-    AddTextObjSlot(text, 2, data_0201a61c, 0x78, x, y + 6, 0, 0, 0x96, 1, 0);
+    AddTextObjSlot(text, 2, gFont02f6, 0x78, x, y + 6, 0, 0, 0x96, 1, 0);
 }
 
 void DrawGauge(int a, int b, int c, u8 d, u8 e, int x, int y, int z, u8 *state, s32 *position) {
@@ -469,7 +469,7 @@ void DrawGauge(int a, int b, int c, u8 d, u8 e, int x, int y, int z, u8 *state, 
             DrawSprite(0xb4, x - 7, y - lo2, 0xa2, z);
             DrawSprite(0xaf, x - 7, y - hi2, 0xa2, z);
         }
-        DrawText(x - 0x19, y - mid2 + 3, data_0201a612, text, 2, 200, 0x10, z);
+        DrawText(x - 0x19, y - mid2 + 3, gFont0217, text, 2, 200, 0x10, z);
     } else {
         half = data_020b6ee0.mUnk_a145 / 2;
         data_020b6ee0.mUnk_a145 = (data_020b6ee0.mUnk_a145 == 0x13) ? -1 : data_020b6ee0.mUnk_a145 + 1;
@@ -492,7 +492,7 @@ void DrawGauge(int a, int b, int c, u8 d, u8 e, int x, int y, int z, u8 *state, 
             DrawSprite(rem + 0xb4, x - 7, y - lo4, 0xa2, z);
             DrawSprite(rem + 0xaf, x - 7, y - hi4, 0xa2, z);
         }
-        DrawText(x - 0x19, y - mid4 + 3, data_0201a612, text, 2, 200, 0x10, z);
+        DrawText(x - 0x19, y - mid4 + 3, gFont0217, text, 2, 200, 0x10, z);
     }
     if (data_020b6ee0.mUnk_a13d == 0) {
         if (pos < mid) {
@@ -745,7 +745,7 @@ void UpdatePanel(int stage) {
             bottom = 0xe;
             break;
         case 2:
-            DrawButtonEx(0x39 - alpha, 0x12, 0, 0, 0x8c, 0, 0xd9, GetText(0x17), data_0201a61c, 0, 0, 0, 0, 0, 0, 0);
+            DrawButtonEx(0x39 - alpha, 0x12, 0, 0, 0x8c, 0, 0xd9, GetText(0x17), gFont02f6, 0, 0, 0, 0, 0, 0, 0);
             DrawButtonEx(alpha + 0xff, 0x23, 0, 0, 0x8c, 0xf, 0xc0, 0, 0, 0, 0, 0x167, 1, 0, 0, 0);
             DrawButtonEx(alpha + 0xff, 0x41, 0, 0, 0x8c, 0x10, 0xc2, 0, 0, 0, 0, 0x167, 1, 0, 0, 0);
             top = -1;
@@ -754,16 +754,16 @@ void UpdatePanel(int stage) {
         case 3:
             x = 0x39 - alpha;
             DrawSprite(0xda, x, 0x12, 0x8c, 1);
-            DrawText(x, 0x12, data_0201a61c, GetText(0x10), 0, 0xf0, 0x10, 1);
+            DrawText(x, 0x12, gFont02f6, GetText(0x10), 0, 0xf0, 0x10, 1);
             gMapState.mCamera.mView.mPolygonId = 1;
             DrawSprite(0x800017, 0, 0, 0x64, 1);
             for (i = 0, y = 0x54; i < 3; i++, y += 0x16) {
                 id = data_020b6ee0.mUnk_1000[i];
                 AddTouchButtonWithSounds(i + 0x19, 0x10, y, -1, -1, 0x41, 0, 0x167);
                 if (i == data_020b6ee0.mPanelRow) {
-                    font = data_0201a644;
+                    font = gFont0672;
                 } else {
-                    font = data_0201a63a;
+                    font = gFont0593;
                 }
                 DrawText(0x16, y, font, GetText(data_020b6ee0.mUnk_100e[id] + 0x229), 0, 0xf0, 0x10, 1);
             }
@@ -779,16 +779,16 @@ void UpdatePanel(int stage) {
             break;
         case 4:
             DrawSprite(0xda, 0x39, 0x12, 0x8c, 1);
-            DrawText(0x39, 0x12, data_0201a61c, GetText(0x10), 0, 0xf0, 0x10, 1);
+            DrawText(0x39, 0x12, gFont02f6, GetText(0x10), 0, 0xf0, 0x10, 1);
             DrawSprite(0x18, 0, 0, 0x8c, 1);
-            DrawText(0x12, 0x96, data_0201a63a, GetText(data_020b6ee0.mUnk_100e[0] + 0x229), 0, 0xdc, 0x10, 1);
+            DrawText(0x12, 0x96, gFont0593, GetText(data_020b6ee0.mUnk_100e[0] + 0x229), 0, 0xdc, 0x10, 1);
             top = -1;
             bottom = 0x12;
             break;
         case 5:
             x = 0x39 - alpha;
             DrawSprite(0xde, x, 0x12, 0x8c, 1);
-            DrawText(x, 0x12, data_0201a61c, GetText(0x11), 0, 0xf0, 0x10, 1);
+            DrawText(x, 0x12, gFont02f6, GetText(0x11), 0, 0xf0, 0x10, 1);
             rec->mMoveAngle += AngleDelta(rec->mMoveAngle, 0) / 8;
             if (data_020b6ee0.mUnk_a148 == 0) {
                 for (i = 0; i < 3; i++) {
@@ -802,11 +802,11 @@ void UpdatePanel(int stage) {
         case 6:
             x = 0x39 - alpha;
             DrawSprite(0xdb, x, 0x12, 0x8c, 1);
-            DrawText(x, 0x12, data_0201a61c, GetText(0x15), 0, 0xf0, 0x10, 1);
+            DrawText(x, 0x12, gFont02f6, GetText(0x15), 0, 0xf0, 0x10, 1);
             DrawGauge(data_020b6ee0.mUnk_a8e8, 0, 3000, data_020b6ee0.mUnk_a13f, data_020b6ee0.mUnk_a141, 0x2c - alpha,
                       0x96, 1, &kind, &value);
             if (gSystemState.mUnk_492) {
-                DrawText(0x80, 0x60, data_0201a61c, GetText(0xd3), 2, 0xc0, 0x10, 1);
+                DrawText(0x80, 0x60, gFont02f6, GetText(0xd3), 2, 0xc0, 0x10, 1);
             }
             if (!(gSystemState.mFlags & 0x800)) {
                 OS_Terminate();
@@ -854,7 +854,7 @@ void UpdatePanel(int stage) {
 
             x = 0x39 - alpha;
             DrawSprite(0xdc, x, 0x12, 0x8c, 1);
-            DrawText(x, 0x12, data_0201a61c, GetText(0x16), 0, 0xf0, 0x10, 1);
+            DrawText(x, 0x12, gFont02f6, GetText(0x16), 0, 0xf0, 0x10, 1);
             DrawGauge(rec->mPos.y - 0x32000, 0, 0x12c000, data_020b6ee0.mUnk_a13f, data_020b6ee0.mUnk_a141,
                       0x2c - alpha, 0x96, 1, &kind, &value);
             if (gSystemState.mTouchPressed) {
@@ -894,7 +894,7 @@ void UpdatePanel(int stage) {
         case 8:
             x = 0x39 - alpha;
             DrawSprite(0xdd, x, 0x12, 0x8c, 1);
-            DrawText(x, 0x12, data_0201a61c, GetText(0x19), 0, 0xf0, 0x10, 1);
+            DrawText(x, 0x12, gFont02f6, GetText(0x19), 0, 0xf0, 0x10, 1);
             DrawGauge(data_020b6ee0.mUnk_a108, 0, 1000, data_020b6ee0.mUnk_a13f, data_020b6ee0.mUnk_a141, 0x2c - alpha,
                       0x96, 1, &kind, &value);
             if (gSystemState.mTouchPressed) {
@@ -1175,8 +1175,8 @@ void UpdateSlotScreen(void) {
         ox = -0x2e;
         oy = 0x14;
     }
-    DrawText(0x3a, 0x11, data_0201a61c, GetText(0x27), 0, 0xf0, 0x10, 2);
-    DrawText(ox + 0xad, oy + 0x26, data_0201a61c, GetText(0x28), 2, 0xf0, 0x10, 2);
+    DrawText(0x3a, 0x11, gFont02f6, GetText(0x27), 0, 0xf0, 0x10, 2);
+    DrawText(ox + 0xad, oy + 0x26, gFont02f6, GetText(0x28), 2, 0xf0, 0x10, 2);
     i = 0;
     y = oy + 0x4e;
     x = ox + 0x80;
@@ -1229,7 +1229,7 @@ void UpdateSlotScreen(void) {
             data_020b13b0.mEntryCursor = -1;
             PlayWaveKeepAlive(0x167, 0x64, 0, 0x40, 0xffff, 0);
         }
-        DrawButtonEx(0x38, 0x77, 0, 0, 0xc8, 0x200, 0x11d2, GetText(0x29), data_0201a61c, 2, 0, 0x17d, 1, 0, 0, 0);
+        DrawButtonEx(0x38, 0x77, 0, 0, 0xc8, 0x200, 0x11d2, GetText(0x29), gFont02f6, 2, 0, 0x17d, 1, 0, 0, 0);
         ox += 0x80;
         oy += 0x4e;
         DrawSprite(0x11d1, ox + data_020b6ee0.mSelectedSlotIndex * 0x2d, oy, 0xc9, 2);
@@ -1385,17 +1385,17 @@ void DrawTableEntryInfo(StageInfo *info, s16 tableEntryId, int a, int b) {
         DrawSprite(0x80113f, 5, 0xbf, 0xfa, a);
     }
     if (kind < 0xe) {
-        DrawText(0x5f, 0x93, data_0201a61c, GetText(index + 0x8a), 0, 0xf0, 0x10, 1);
-        DrawText(0x12, 0xa4, data_0201a612, GetText(index + 0x9b), 0, 0xe8, 0xa, 1);
+        DrawText(0x5f, 0x93, gFont02f6, GetText(index + 0x8a), 0, 0xf0, 0x10, 1);
+        DrawText(0x12, 0xa4, gFont0217, GetText(index + 0x9b), 0, 0xe8, 0xa, 1);
     } else if (kind == 0xe) {
-        DrawText(0x5f, 0x93, data_0201a61c, GetText(info->mKind + 0xb8), 0, 0xf0, 0x10, 1);
-        DrawText(0x12, 0xa4, data_0201a612, GetText(info->mKind + 0xac), 0, 0xe8, 0xa, 1);
+        DrawText(0x5f, 0x93, gFont02f6, GetText(info->mKind + 0xb8), 0, 0xf0, 0x10, 1);
+        DrawText(0x12, 0xa4, gFont0217, GetText(info->mKind + 0xac), 0, 0xe8, 0xa, 1);
     } else if (kind == 0xf) {
-        DrawText(0x5f, 0x93, data_0201a61c, GetText(kindId + 0xbe), 0, 0xf0, 0x10, 1);
-        DrawText(0x12, 0xa4, data_0201a612, GetText(kindId + 0xb2), 0, 0xe8, 0xa, 1);
+        DrawText(0x5f, 0x93, gFont02f6, GetText(kindId + 0xbe), 0, 0xf0, 0x10, 1);
+        DrawText(0x12, 0xa4, gFont0217, GetText(kindId + 0xb2), 0, 0xe8, 0xa, 1);
     } else if (kind == 0x10) {
-        DrawText(0x5f, 0x93, data_0201a61c, GetText(index + 0x8a), 0, 0xf0, 0x10, 1);
-        DrawText(0x12, 0xa4, data_0201a612, GetText(index + 0x9b), 0, 0xe8, 0xa, 1);
+        DrawText(0x5f, 0x93, gFont02f6, GetText(index + 0x8a), 0, 0xf0, 0x10, 1);
+        DrawText(0x12, 0xa4, gFont0217, GetText(index + 0x9b), 0, 0xe8, 0xa, 1);
     }
 }
 
@@ -1501,7 +1501,7 @@ void SetupBattleModelViewer(void) {
     memset(&data_020b6ee0.mModelPos, 0, 0x44);
     GetMapEntryPosById(0, &data_020b6ee0.mModelPos);
     data_020b6ee0.mUnk_fdf &= ~7;
-    InitModel(&data_020b6ee0.mModel[0], 0, 0, 0, data_0201aa60[0]);
+    InitModel(&data_020b6ee0.mModel[0], 0, 0, 0, gModelAndSpriteScripts[0]);
     data_020b13b0.mStageId = 0;
     data_020b13b0.mSignalBit = 0;
 }

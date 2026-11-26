@@ -116,7 +116,7 @@ void func_02015f34(void) {
                 if (obj->mKind == 10) {
                     sprintf(text, "%d", obj->mUnk_186);
                     ProjectToScreen(&params, pos);
-                    DrawText(pos[0], pos[1], data_0201a61c, text, 2, 0x82, 0x10, 1);
+                    DrawText(pos[0], pos[1], gFont02f6, text, 2, 0x82, 0x10, 1);
                 }
             }
         }
@@ -357,13 +357,13 @@ void SetupMapObjects(void) {
             data_020b6ee0.mUnk_1014[n7].mUnk_187 = ReadBits(q + 2, 0, 1);
             data_020b6ee0.mUnk_1014[n7].mNearFrames = 0;
             data_020b6ee0.mUnk_1014[n7].mQuarterTurns = (u32) flags >> 6;
-            InitModel(&data_020b6ee0.mUnk_1014[n7].mModel, 0, 0, 0, data_0201aba0[6]);
+            InitModel(&data_020b6ee0.mUnk_1014[n7].mModel, 0, 0, 0, gStageCameraModelScripts[6]);
             n7++;
         } else if (type == 0x19) {
             data_020b6ee0.mUnk_1014[n7].mKind = type;
             data_020b6ee0.mUnk_1014[n7].mPosX = pos.x / 512;
             data_020b6ee0.mUnk_1014[n7].mPosZ = pos.z / 512;
-            InitModel(&data_020b6ee0.mUnk_1014[n7].mModel, 0, 0, 0, data_0201aba0[0]);
+            InitModel(&data_020b6ee0.mUnk_1014[n7].mModel, 0, 0, 0, gStageCameraModelScripts[0]);
             n7++;
         } else if (type == 0x1e) {
             data_020b6ee0.mUnk_5a58[n30].mKind = type;
@@ -405,11 +405,11 @@ void SetupMapObjects(void) {
             data_020b6ee0.mUnk_0008[n34].mKind = type;
             if (type == 0xa) {
                 data_020b6ee0.mUnk_0008[n34].mUnk_186 = ReadBits(q + 2, 0, 2);
-                InitModel(&data_020b6ee0.mUnk_0008[n34].mModel, 0, 0, 0, data_0201aba0[1]);
+                InitModel(&data_020b6ee0.mUnk_0008[n34].mModel, 0, 0, 0, gStageCameraModelScripts[1]);
             } else if (type == 0x2d) {
                 data_020b6ee0.mUnk_0008[n34].mUnk_187 = ReadBits(q + 2, 0, 2);
                 data_020b6ee0.mUnk_0008[n34].mUnk_186 = 0x20;
-                InitModel(&data_020b6ee0.mUnk_0008[n34].mModel, 0, 0, 0, data_0201aba0[2]);
+                InitModel(&data_020b6ee0.mUnk_0008[n34].mModel, 0, 0, 0, gStageCameraModelScripts[2]);
             }
             n34++;
         }
@@ -1082,9 +1082,9 @@ void func_020182cc(void) {
     rec->mDraw.mUnk_28 = 2 << 19;
     rec->mDistancePerFrame = 0;
     rec->mCameraAngle = 0;
-    InitModel(rec, 0, 0, 0, data_0201ab04[rec->mInfo.mStageId]);
+    InitModel(rec, 0, 0, 0, gStageSphereModelScripts[rec->mInfo.mStageId]);
     rec->mLookAtPos = rec->mPos;
-    InitModel(&data_020b6ee0.mUnk_8e60, 0, 0, 0, data_0201aba0[5]);
+    InitModel(&data_020b6ee0.mUnk_8e60, 0, 0, 0, gStageCameraModelScripts[5]);
     data_020b6ee0.mUnk_8e60.mDraw = rec->mDraw;
     data_020b6ee0.mUnk_8e60.mDraw.mUnk_2c = -1;
     data_020b6ee0.mUnk_8e60.mDraw.mUnk_30 = -1;
@@ -1188,7 +1188,7 @@ void AddStageAmountObjSlots(StageRec *rec, int kind, int amount) {
     slot = FindObjSlot(AddSpriteObjSlot(kind, 0, 30, 0, -15, 0, -256, 110, 1, 0));
     slot->mPos = rec->mPos;
     slot->mUsePos = 1;
-    slot = FindObjSlot(AddTextObjSlot(buf, 2, data_0201a61c, 30, 0, 0, 0, -256, 100, 1, 0));
+    slot = FindObjSlot(AddTextObjSlot(buf, 2, gFont02f6, 30, 0, 0, 0, -256, 100, 1, 0));
     slot->mPos = rec->mPos;
     slot->mUsePos = 1;
 }
@@ -1285,7 +1285,7 @@ void func_0201896c(void) {
     params.mUnk_28 = 2 << 19;
     for (i = 0; i < data_020b6ee0.mStageCount; i++) {
         rec = &gStages[i];
-        InitModel(rec, 0, 0, 0, data_0201ab04[rec->mInfo.mStageId]);
+        InitModel(rec, 0, 0, 0, gStageSphereModelScripts[rec->mInfo.mStageId]);
         rec->mDraw = params;
         rec->mMoveAngle = NextRandom();
         rec->mDistancePerFrame = 0;
@@ -1328,11 +1328,11 @@ void func_0201896c(void) {
     panel->mPanelButtonOffsetX = 0x28;
     data_020b6ee0.mPrevSelectedStageIndex = -1;
     data_020b6ee0.mButtonsEnabled = 1;
-    InitModel(&data_020b6ee0.mUnk_9c64, 0, 0, 2, data_0201aba0[3]);
+    InitModel(&data_020b6ee0.mUnk_9c64, 0, 0, 2, gStageCameraModelScripts[3]);
     data_020b6ee0.mUnk_a10c = -1;
     LoadStageOrTextImage(data_020b6ee0.mSelectedStageIndex, 2);
     data_020b6ee0.mUnk_a14b = 0;
-    InitModel(&data_020b6ee0.mUnk_8e60, 0, 0, 0, data_0201aba0[5]);
+    InitModel(&data_020b6ee0.mUnk_8e60, 0, 0, 0, gStageCameraModelScripts[5]);
     SetDrawParams(&data_020b6ee0.mUnk_8e60.mDraw, 0, 0, 0, 6 << 18, 0, 2, 0, 0x100);
     if (data_020b6ee0.mUnk_a14a == 1) {
         data_020b6ee0.mUnk_a14a = 0;
@@ -1707,7 +1707,7 @@ int func_020196e0(int value) {
             Unk_020bff04 *e = &data_020b6ee0.mUnk_9024[i];
             e->mKind = value;
             if (e->mKind == 1) {
-                InitModel(&e->mModel, 0, 0, 2, data_0201aba0[4]);
+                InitModel(&e->mModel, 0, 0, 2, gStageCameraModelScripts[4]);
             }
             data_020b6ee0.mUnk_a149++;
             return i;

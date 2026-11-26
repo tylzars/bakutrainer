@@ -45,7 +45,7 @@ const u8 *GetFileString(u16 id, int index);
 int GetFileValue(u16 id, int index);
 void CopyFileString(int id, int index, u8 *dst, int flags, ...);
 int CountFileStringChars(u16 id, int index, int flags);
-void func_02021fa8(const char *fmt, ...);
+void ShutDownLinkFormatNop(const char *fmt, ...);
 
 #ifdef __cplusplus
 }

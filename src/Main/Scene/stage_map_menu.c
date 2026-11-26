@@ -91,9 +91,9 @@ void UpdateMapMenu(void) {
             } else {
                 DrawSprite(a + 0xed6, 0, 7, 0xfa, 2);
                 DrawSprite(b + 0xedc, 0, 7, 0xfa, 2);
-                DrawText(0x72, 0x1c, data_0201a630, GetText(0x46), 2, 0xf0, 0x10, 2);
+                DrawText(0x72, 0x1c, gFont04b4, GetText(0x46), 2, 0xf0, 0x10, 2);
                 sprintf(buf, "%d", data_020b6ee0.mSelectedNodeIndex + 1);
-                DrawText(0x72, 0x3b, data_0201a6b2, buf, 2, 0xf0, 0x10, 2);
+                DrawText(0x72, 0x3b, gNumberFont0a71, buf, 2, 0xf0, 0x10, 2);
             }
             for (j = 0; j < 3; j++) {
                 int k = GetSelectedNodeStageId(j);
@@ -106,18 +106,18 @@ void UpdateMapMenu(void) {
                     DrawSprite(0x41088, j * 0x37 + 0x22, 0x85, 0xfc, 2);
                     DrawSprite(v1 + 0x11a1, j * 0x37 + 0x13, 0x56, 0xfa, 2);
                     sprintf(buf, "%d", v2);
-                    DrawText(j * 0x37 + 0x13, 0x56, data_0201a6bc, buf, 0, 0x60, 0, 2);
+                    DrawText(j * 0x37 + 0x13, 0x56, gNumberFont0a82, buf, 0, 0x60, 0, 2);
                 }
             }
             EaseToward(&q->mMapButtonOffsetX, 0, 4);
             DrawButton(q->mMapButtonOffsetX + 0xff, 0xa1, 0x101, 0x15, 0, 0, 0x17d, 1);
             DrawButton(-q->mMapButtonOffsetX, 0xa1, 0x102, 0xe, 0, 0, 0x5a, 1);
         } else {
-            DrawText(0x5a, 0x5a, data_0201a64e, GetText(0x47), 2, 0xc8, 0x10, 2);
+            DrawText(0x5a, 0x5a, gFont0751, GetText(0x47), 2, 0xc8, 0x10, 2);
         }
     } else {
         p->mCursorSnapped = 0;
-        DrawText(0x5a, 0x5a, data_0201a64e, GetText(0x47), 2, 0xc8, 0x10, 2);
+        DrawText(0x5a, 0x5a, gFont0751, GetText(0x47), 2, 0xc8, 0x10, 2);
     }
     if (p->mNodeInfoHidden == 1) {
         EaseToward(&q->mMapButtonOffsetX, 0, 4);
@@ -178,7 +178,7 @@ void SetupRecap(void) {
 void UpdateRecap(void) {
     int sel;
 
-    DrawText(0x7f, 0x3a, data_0201a61c, "Recap", 2, 0xf0, 0x10, 1);
+    DrawText(0x7f, 0x3a, gFont02f6, "Recap", 2, 0xf0, 0x10, 1);
     sel = GetNodeValue(data_020b6ee0.mReachedNodeIndex, 0xf);
     if (sel != -1) {
         gRecapFrameIndex += gSystemState.mElapsedFrames % 3 / 2;

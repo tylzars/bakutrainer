@@ -108,42 +108,42 @@ void DrawResultScreenAndHandleButtons(void) {
         return;
     }
     if (gResultState.mState == RESULT_STATE_SCORE) {
-        DrawText(51, 21, data_0201a61c, GetText(data_020b10fc.mMode + 31), 0, 200, 16, 1);
+        DrawText(51, 21, gFont02f6, GetText(data_020b10fc.mMode + 31), 0, 200, 16, 1);
         DrawSprite(sModeSpriteIds[data_020b10fc.mMode], 25, 22, 130, 1);
         switch (data_020b10fc.mUnk_0c) {
             case 1:
-                DrawText(89, 66, data_0201a64e, GetText(44), 2, 200, 16, 1);
+                DrawText(89, 66, gFont0751, GetText(44), 2, 200, 16, 1);
                 if (gResultState.mStateFrames >= 18) {
                     sprintf(text0, "%d", data_020b10fc.mScore);
-                    DrawText(35, 128, data_0201a64e, GetText(43), 0, 200, 16, 1);
-                    DrawText(180, 128, data_0201a64e, text0, 1, 200, 16, 1);
+                    DrawText(35, 128, gFont0751, GetText(43), 0, 200, 16, 1);
+                    DrawText(180, 128, gFont0751, text0, 1, 200, 16, 1);
                 }
                 if (gResultState.mStateFrames >= 36 && gResultState.mValueGain > 0) {
                     sprintf(text1, "+G %d", gResultState.mValueGain >> 8);
-                    DrawText(140, 143, data_0201a61c, text1, 0, 200, 16, 1);
+                    DrawText(140, 143, gFont02f6, text1, 0, 200, 16, 1);
                 }
                 if (gResultState.mStateFrames >= 72) {
                     sprintf(text2, "%d", data_020b10fc.mBestScores[data_020b10fc.mMode]);
-                    DrawText(35, 148, data_0201a64e, GetText(46), 0, 200, 16, 1);
-                    DrawText(180, 148, data_0201a64e, text2, 1, 200, 16, 1);
+                    DrawText(35, 148, gFont0751, GetText(46), 0, 200, 16, 1);
+                    DrawText(180, 148, gFont0751, text2, 1, 200, 16, 1);
                 }
                 if (gResultState.mNewBestSet != 0 && gResultState.mNewBestValueGain > 0) {
                     sprintf(text3, "+G %d", gResultState.mNewBestValueGain >> 8);
-                    DrawText(140, 163, data_0201a61c, text3, 0, 200, 16, 1);
+                    DrawText(140, 163, gFont02f6, text3, 0, 200, 16, 1);
                 }
                 break;
             case 0:
-                DrawText(89, 66, data_0201a64e, GetText(45), 2, 200, 16, 1);
+                DrawText(89, 66, gFont0751, GetText(45), 2, 200, 16, 1);
                 sprintf(text4, "%d", data_020b10fc.mScore);
-                DrawText(35, 128, data_0201a64e, GetText(43), 0, 200, 16, 1);
-                DrawText(180, 128, data_0201a64e, text4, 1, 200, 16, 1);
+                DrawText(35, 128, gFont0751, GetText(43), 0, 200, 16, 1);
+                DrawText(180, 128, gFont0751, text4, 1, 200, 16, 1);
                 sprintf(text5, "%d", data_020b10fc.mBestScores[data_020b10fc.mMode]);
-                DrawText(35, 148, data_0201a64e, GetText(46), 0, 200, 16, 1);
-                DrawText(180, 148, data_0201a64e, text5, 1, 200, 16, 1);
+                DrawText(35, 148, gFont0751, GetText(46), 0, 200, 16, 1);
+                DrawText(180, 148, gFont0751, text5, 1, 200, 16, 1);
                 if (gResultState.mStateFrames >= 18) {
                     if (gResultState.mPercentChange < 0) {
                         sprintf(text6, "%s %d", GetText(10), gResultState.mPercentChange >> 8);
-                        DrawText(70, 163, data_0201a61c, text6, 0, 200, 16, 1);
+                        DrawText(70, 163, gFont02f6, text6, 0, 200, 16, 1);
                     }
                 }
                 break;
@@ -197,7 +197,7 @@ void DrawResultScreenAndHandleButtons(void) {
         DrawButton(0, 161, 161 + 97, 14, 0, 0, 90, 1);
     }
     if (tableEntryId != -1 && gResultState.mEntryDecided == 0) {
-        DrawText(70 + (gResultState.mSlideOffsets[0] >> 8), 37, data_0201a64e, GetText(52), 0, 256, 16, 2);
+        DrawText(70 + (gResultState.mSlideOffsets[0] >> 8), 37, gFont0751, GetText(52), 0, 256, 16, 2);
         if (gResultState.mSlideOffsets[0] == 0 && gResultState.mSlideOffsets[1] == 0) {
             UpdateSprite(&gResultState.mUnk_68);
             DrawSprite(gResultState.mUnk_68.mUnk_04, 57, 103, 150, 2);
@@ -217,16 +217,16 @@ void DrawResultScreenAndHandleButtons(void) {
                 DrawSprite(0xfb4, gResultState.mReplaceEntryIndex * 26 + 116, 103, 141, 2);
             }
         }
-        DrawButtonEx((gResultState.mSlideOffsets[4] >> 8) + 181, 174, 0, 0, 140, 512, 0xfb5, GetText(41), data_0201a61c,
-                     2, 0, 359, ready, 0, 0, 0);
+        DrawButtonEx((gResultState.mSlideOffsets[4] >> 8) + 181, 174, 0, 0, 140, 512, 0xfb5, GetText(41), gFont02f6, 2,
+                     0, 359, ready, 0, 0, 0);
         if (TestButton(0x20000000, 0x200) && ready) {
             gResultRemainder.mEntryReplaced = 1;
             gResultState.mReplacedTableEntryId = rec->mInfo.mTableEntryIds[gResultState.mReplaceEntryIndex];
             rec->mInfo.mTableEntryIds[gResultState.mReplaceEntryIndex] = tableEntryId;
             gResultState.mEntryDecided = 1;
         }
-        DrawButtonEx((gResultState.mSlideOffsets[3] >> 8) + 73, 174, 0, 0, 140, 513, 0xfd7, GetText(61), data_0201a61c,
-                     2, 0, 90, ready, 0, 0, 0);
+        DrawButtonEx((gResultState.mSlideOffsets[3] >> 8) + 73, 174, 0, 0, 140, 513, 0xfd7, GetText(61), gFont02f6, 2,
+                     0, 90, ready, 0, 0, 0);
         if (TestButton(0x20000000, 0x201) && ready) {
             gResultRemainder.mEntryReplaced = 0;
             gResultState.mEntryDecided = 1;

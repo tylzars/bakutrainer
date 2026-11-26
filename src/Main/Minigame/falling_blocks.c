@@ -871,8 +871,8 @@ void UpdateFallingBlocks(void) {
             if (gBoard.mRemovedCount >= 6) {
                 AddCappedAt5999(&gBoard.mEndTimer, 300);
                 sprintf(buf, "+%d'", 5);
-                AddTextObjSlot(buf, 2, data_0201a61c, 30, gBoard.mPair.mPos.x >> 8, gBoard.mPair.mPos.y >> 8, 0, -128,
-                               100, 1, 0);
+                AddTextObjSlot(buf, 2, gFont02f6, 30, gBoard.mPair.mPos.x >> 8, gBoard.mPair.mPos.y >> 8, 0, -128, 100,
+                               1, 0);
             }
             gBoard.mRemovedCount = 0;
             TakeNextPair();

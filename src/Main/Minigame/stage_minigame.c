@@ -152,7 +152,7 @@ void func_0200a5f0(void) {
             sel->mUnk_08 = 0;
             return;
         case 1: {
-            DrawText(127, 37, data_0201a64e, GetText(51), 2, 256, 16, 2);
+            DrawText(127, 37, gFont0751, GetText(51), 2, 256, 16, 2);
             for (i = 0; i <= sel->mUnk_14 && i < 3; i++) {
                 u32 t[3];
                 u32 k;
@@ -239,11 +239,11 @@ void func_0200a5f0(void) {
                 OS_Terminate();
             }
             rec = &gStages[id];
-            DrawText(127, 37, data_0201a64e, GetText(50), 2, 256, 16, 2);
+            DrawText(127, 37, gFont0751, GetText(50), 2, 256, 16, 2);
             DrawSprite(rec->mInfo.mStageId + 0x1089, 127, MapRangeFromZero(sel->mLevels[0], 0x4000, -32, 106),
                        gSystemState.mUnk_308 - 4, 2);
             DrawSprite(0x1088, 127, 106, gSystemState.mUnk_308 - 2, 2);
-            DrawText(127, MapRangeFromZero(sel->mLevels[0], 0x4000, 208, 135), data_0201a61c,
+            DrawText(127, MapRangeFromZero(sel->mLevels[0], 0x4000, 208, 135), gFont02f6,
                      GetText(rec->mInfo.mStageId + 98), 2, 256, 16, 2);
             if (sel->mLevels[0] == 0x4000) {
                 sel->mUnk_08 = 1;
@@ -448,7 +448,7 @@ void ApplyParticleNearHit(Particle *p) {
                 gParticleGame.mEndTimer -= loss;
             }
             sprintf(buf, "-%d'", gParticleGame.mKindSeconds[p->mKind]);
-            AddTextObjSlot(buf, 2, data_0201a61c, 30, p->mPos.x >> 8, p->mPos.y >> 8, 0, -128, 100, 1, 0);
+            AddTextObjSlot(buf, 2, gFont02f6, 30, p->mPos.x >> 8, p->mPos.y >> 8, 0, -128, 100, 1, 0);
             PlayWaveKeepAlive(47, 100, 0, 64, 0xffff, 0);
             RemoveParticle(p, 1);
             break;
@@ -461,7 +461,7 @@ void ApplyParticleNearHit(Particle *p) {
         case 4:
             AddCappedAt5999(&gParticleGame.mEndTimer, 60000 * gParticleGame.mKindSeconds[p->mKind] / 1000);
             sprintf(buf, "+%d'", gParticleGame.mKindSeconds[p->mKind]);
-            AddTextObjSlot(buf, 2, data_0201a61c, 30, p->mPos.x >> 8, p->mPos.y >> 8, 0, -128, 100, 1, 0);
+            AddTextObjSlot(buf, 2, gFont02f6, 30, p->mPos.x >> 8, p->mPos.y >> 8, 0, -128, 100, 1, 0);
             RemoveParticle(p, 0);
             PlayWaveKeepAlive(224, 100, 0, 64, 0xffff, 0);
             break;
@@ -621,7 +621,7 @@ void SetupParticleGame(void) {
     gParticleGame.mY = 0x6000;
     gParticleGame.mVelX = 0;
     gParticleGame.mVelY = 0;
-    InitModel(&gParticleGame.mModel, 0, 0, 0, data_0201abbc[8]);
+    InitModel(&gParticleGame.mModel, 0, 0, 0, gSceneModelScripts[8]);
     for (i = 0; i < PARTICLE_COUNT; i++) {
         gParticleGame.mParts[i].mPresent = 0;
     }

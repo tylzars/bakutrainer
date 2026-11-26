@@ -339,10 +339,10 @@ typedef struct Unk_PoolRange {
 
 // An entry of a layer's palette slot list (mUnk_534): a palette key (0xffff = unused) and the palette index it is
 // loaded into.
-typedef struct Unk_SlotPair {
+typedef struct PaletteListEntry {
     u16 mKey;
     u16 mPaletteIndex;
-} Unk_SlotPair;
+} PaletteListEntry;
 
 // A slot of a layer's hash table (16 bytes).
 typedef struct TextureSlot {
@@ -363,7 +363,7 @@ typedef struct PaletteChainEntry {
     // The chain links; mChainPrev is written but never read in this build.
     u8 mChainPrev;
     u8 mChainNext;
-    // Links of the list func_0202c5fc searches from the front for an entry of a slot; it moves the entry it finds to
+    // Links of the list LoadChainEntry searches from the front for an entry of a slot; it moves the entry it finds to
     // the end. Entry 255 is the anchor.
     u8 mPrev;
     u8 mNext;
@@ -395,7 +395,7 @@ typedef struct TextureLayer {
     // Sort keys of the queued entries.
     u8 *mSortKeys;
     // The palette slot list.
-    Unk_SlotPair mUnk_534[0x10];
+    PaletteListEntry mUnk_534[0x10];
     // Used entries of mNodes.
     u16 mEntryCount;
     u8 mMatCount;

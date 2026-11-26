@@ -213,7 +213,7 @@ void func_02039b70(void) {
 // optimise a function that uses the 32-byte aligned gLinkBuffers, so the test stays.
 void ShutDownLink(void) {
     gSystemState.mUnk_2a3 = 60;
-    func_02021fa8("WIR Shut Down\n");
+    ShutDownLinkFormatNop("WIR Shut Down\n");
     (void) ((gSystemState.mUnk_2a4[1] >= 1) ? 0 : 0);
     if ((gSystemState.mFlags & 0x600) || gSystemState.mUnk_2a4[1] >= 1) {
         if (WM_Reset(FirstShutDownStepCallback) == 2) {

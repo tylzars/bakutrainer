@@ -280,7 +280,7 @@ void UpdateThreeInRowBoard(void) {
         }
     }
     if (s->mEmptyCount == GRID_COLS * GRID_ROWS) {
-        DrawText(10, 20, data_0201a6d0, "touche screen to continue", 0, 240, 16, 2);
+        DrawText(10, 20, gFont0b70, "touche screen to continue", 0, 240, 16, 2);
         if (gSystemState.mTouchPressed != 1) {
             return;
         }
@@ -289,10 +289,10 @@ void UpdateThreeInRowBoard(void) {
     if (s->mMoveCell & 0x40) {
         if (s->mMoveTimer == 0) {
             if (s->mTurn & 1) {
-                DrawText(10, 20, data_0201a6d0, "Ordi", 0, 240, 16, 2);
+                DrawText(10, 20, gFont0b70, "Ordi", 0, 240, 16, 2);
                 FindBestMove(s->mShapes, s->mBoards, CELL_COMPUTER, 0);
             } else {
-                DrawText(10, 20, data_0201a6d0, "Humain", 0, 240, 16, 2);
+                DrawText(10, 20, gFont0b70, "Humain", 0, 240, 16, 2);
                 if (gSystemState.mTouchPressed == 1) {
                     x = gSystemState.mTouchX - 0x54;
                     y = gSystemState.mTouchY - 0x20;
@@ -325,15 +325,15 @@ void UpdateThreeInRowBoard(void) {
     }
     for (i = 0; i < s->mClearCount; i++) {
         if (s->mClearPlayers[i] == CELL_HUMAN) {
-            DrawText(20, 30 + i * 12, data_0201a6d0, "H", 0, 240, 16, 2);
+            DrawText(20, 30 + i * 12, gFont0b70, "H", 0, 240, 16, 2);
         } else {
-            DrawText(20, 30 + i * 12, data_0201a6d0, "O", 0, 240, 16, 2);
+            DrawText(20, 30 + i * 12, gFont0b70, "O", 0, 240, 16, 2);
         }
     }
     if (s->mMoveCell < 0xf) {
         cell = s->mMoveCell & 0xf;
         player = (s->mTurn & 1) ? CELL_COMPUTER : CELL_HUMAN;
-        StartSprite(&s->mMarkSprite, (void *) (data_0201aa60 + 37)[player]);
+        StartSprite(&s->mMarkSprite, (void *) (gModelAndSpriteScripts + 37)[player]);
         s->mMoveCell |= 0x80;
         s->mBoards[cell] = (s->mBoards[cell] & 0xf0) | player;
     }

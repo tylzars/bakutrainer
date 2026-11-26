@@ -565,16 +565,16 @@ void UpdateTitleScreen(void) {
     switch (s->mState) {
         case 1:
             DrawButtonEx((gTitleScreen.mSlideOffsets[0] >> 8) + 0x80, 0x3e, 0, 0, 0x8c, 0x701, 0xdda, GetText(0xc4),
-                         data_0201a61c, 2, 0, 0x167, flag, 0, 0, 0);
+                         gFont02f6, 2, 0, 0x167, flag, 0, 0, 0);
             if (s->mAnySaveWritten != 0) {
                 DrawButtonEx((gTitleScreen.mSlideOffsets[1] >> 8) + 0x80, 0x66, 0, 0, 0x8c, 0x700, 0xdda, GetText(0xc5),
-                             data_0201a61c, 2, 0, 0x167, flag, 0, 0, 0);
+                             gFont02f6, 2, 0, 0x167, flag, 0, 0, 0);
             } else {
                 DrawButtonEx((gTitleScreen.mSlideOffsets[1] >> 8) + 0x80, 0x66, 0, 0, 0x8c, 0x700, 0xddc, GetText(0xc5),
-                             data_0201a626, 2, 0, 0x167, 0, 0, 0, 0);
+                             gFont03d5, 2, 0, 0x167, 0, 0, 0, 0);
             }
             DrawButtonEx((gTitleScreen.mSlideOffsets[2] >> 8) + 0x80, 0x8e, 0, 0, 0x8c, 0x706, 0xdda, GetText(0xc6),
-                         data_0201a61c, 2, 0, 0x167, flag, 0, 0, 0);
+                         gFont02f6, 2, 0, 0x167, flag, 0, 0, 0);
             if (TestButton(0x20000000, 0x700)) {
                 RequestTitleState(2, -1);
                 s->mReadSelected = 1;
@@ -591,11 +591,9 @@ void UpdateTitleScreen(void) {
         case 2:
             DrawSprite(0xe22, 0x2f, (gTitleScreen.mSlideOffsets[3] >> 8) + 0x11, 0x8c, 1);
             if (s->mReadSelected == 0) {
-                DrawText(0x2f, (gTitleScreen.mSlideOffsets[3] >> 8) + 0x11, data_0201a61c, GetText(0xc4), 0, 200, 16,
-                         1);
+                DrawText(0x2f, (gTitleScreen.mSlideOffsets[3] >> 8) + 0x11, gFont02f6, GetText(0xc4), 0, 200, 16, 1);
             } else {
-                DrawText(0x2f, (gTitleScreen.mSlideOffsets[3] >> 8) + 0x11, data_0201a61c, GetText(0xc5), 0, 200, 16,
-                         1);
+                DrawText(0x2f, (gTitleScreen.mSlideOffsets[3] >> 8) + 0x11, gFont02f6, GetText(0xc5), 0, 200, 16, 1);
             }
             for (i = 0; i < 3; i++) {
                 if (s->mSaveSlots[i].mWritten == 1) {
@@ -605,20 +603,20 @@ void UpdateTitleScreen(void) {
                     DrawButtonEx((gTitleScreen.mSlideOffsets[i] >> 8) + 0x39, i * 0x2c + 0x36, 0, 0, 0x8c, 0x704 + i,
                                  0xdf6, 0, 0, 2, 0, 0x167, flag, 0, 0, 0);
                     sprintf(text, "%s %d", GetText(0xcd), i + 1);
-                    DrawText((gTitleScreen.mSlideOffsets[i] >> 8) + 0x39, i * 0x2c + 0x36, data_0201a61c, text, 0, 0xf0,
+                    DrawText((gTitleScreen.mSlideOffsets[i] >> 8) + 0x39, i * 0x2c + 0x36, gFont02f6, text, 0, 0xf0,
                              0x10, 1);
                     if (pct != 0) {
                         u8 n = MapRange(pct, 0, 100, 0, 0x18);
                         DrawSprite(0xddd + n, (gTitleScreen.mSlideOffsets[i] >> 8) + 0xa0, i * 0x2c + 0x36, 0x82, 1);
                     }
                     sprintf(text, "%d%", pct);
-                    DrawText((gTitleScreen.mSlideOffsets[i] >> 8) + 0xa0, i * 0x2c + 0x36, data_0201a662, text, 2, 0xf0,
+                    DrawText((gTitleScreen.mSlideOffsets[i] >> 8) + 0xa0, i * 0x2c + 0x36, gFont090f, text, 2, 0xf0,
                              0x10, 1);
                 } else if (s->mReadSelected == 0) {
                     DrawButtonEx((gTitleScreen.mSlideOffsets[i] >> 8) + 0x39, i * 0x2c + 0x36, 0, 0, 0x8c, 0x704 + i,
                                  0xdf8, 0, 0, 2, 0, 0, flag, 0, 0, 0);
-                    DrawText((gTitleScreen.mSlideOffsets[i] >> 8) + 0x39, i * 0x2c + 0x36, data_0201a61c, GetText(0xcc),
-                             0, 0xf0, 0x10, 1);
+                    DrawText((gTitleScreen.mSlideOffsets[i] >> 8) + 0x39, i * 0x2c + 0x36, gFont02f6, GetText(0xcc), 0,
+                             0xf0, 0x10, 1);
                 }
             }
             DrawButton(0, (gTitleScreen.mSlideOffsets[4] >> 8) + 0xa1, 0x102, 0xe, 0, 0, 0x5a, flag);
@@ -645,7 +643,7 @@ void UpdateTitleScreen(void) {
             break;
         case 3:
             DrawSprite(0xe21, (gTitleScreen.mSlideOffsets[0] >> 8) + 0x7f, 0x50, 0x8c, 1);
-            DrawText((gTitleScreen.mSlideOffsets[0] >> 8) + 0x7f, 0x50, data_0201a61c, GetText(0xcf), 2, 0xc0, 0xc, 1);
+            DrawText((gTitleScreen.mSlideOffsets[0] >> 8) + 0x7f, 0x50, gFont02f6, GetText(0xcf), 2, 0xc0, 0xc, 1);
             DrawButton(0xff, (gTitleScreen.mSlideOffsets[4] >> 8) + 0xa1, 0x101, 0x15, 0, 0, 0x17d, flag);
             DrawButton(0, (gTitleScreen.mSlideOffsets[4] >> 8) + 0xa1, 0x102, 0xe, 0, 0, 0x5a, flag);
             if (TestButton(0x20000000, 0x101)) {
@@ -662,11 +660,11 @@ void UpdateTitleScreen(void) {
             break;
         case 5:
             DrawSprite(0xe22, 0x2f, (gTitleScreen.mSlideOffsets[3] >> 8) + 0x11, 0x8c, 1);
-            DrawText(0x2f, (gTitleScreen.mSlideOffsets[3] >> 8) + 0x11, data_0201a61c, GetText(0xc6), 0, 200, 16, 1);
+            DrawText(0x2f, (gTitleScreen.mSlideOffsets[3] >> 8) + 0x11, gFont02f6, GetText(0xc6), 0, 200, 16, 1);
             DrawButtonEx((gTitleScreen.mSlideOffsets[1] >> 8) + 0x80, 0x48, 0, 0, 0x8c, 0x703, 0xdda, GetText(0xc8),
-                         data_0201a61c, 2, 0, 0x167, flag, 0, 0, 0);
+                         gFont02f6, 2, 0, 0x167, flag, 0, 0, 0);
             DrawButtonEx((gTitleScreen.mSlideOffsets[2] >> 8) + 0x80, 0x70, 0, 0, 0x8c, 0x708, 0xdda, GetText(0xc9),
-                         data_0201a61c, 2, 0, 0x167, flag, 0, 0, 0);
+                         gFont02f6, 2, 0, 0x167, flag, 0, 0, 0);
             DrawButton(0, (gTitleScreen.mSlideOffsets[4] >> 8) + 0xa1, 0x102, 0xe, 0, 0, 0x5a, flag);
             // Never true in this build (see mSelectedLanguage).
             if (TestButton(0x20000000, 0x702)) {
@@ -689,7 +687,7 @@ void UpdateTitleScreen(void) {
             break;
         case 4:
             DrawSprite(0xe22, 0x2f, (gTitleScreen.mSlideOffsets[0] >> 8) + 0x11, 0x8c, 1);
-            DrawText(0x2f, (gTitleScreen.mSlideOffsets[0] >> 8) + 0x11, data_0201a61c, GetText(0xc7), 0, 200, 16, 1);
+            DrawText(0x2f, (gTitleScreen.mSlideOffsets[0] >> 8) + 0x11, gFont02f6, GetText(0xc7), 0, 200, 16, 1);
             pos = sLanguageButtonPos;
             id = sLanguageSpriteIds;
             for (i = 0; i < 1; i++) {
@@ -725,14 +723,14 @@ void UpdateTitleScreen(void) {
             break;
         case 6:
             DrawSprite(0xe22, 0x2f, (gTitleScreen.mSlideOffsets[3] >> 8) + 0x11, 0x8c, 1);
-            DrawText(0x2f, (gTitleScreen.mSlideOffsets[3] >> 8) + 0x11, data_0201a61c, GetText(0xc9), 0, 200, 16, 1);
+            DrawText(0x2f, (gTitleScreen.mSlideOffsets[3] >> 8) + 0x11, gFont02f6, GetText(0xc9), 0, 200, 16, 1);
             DrawSprite(0xe21, (gTitleScreen.mSlideOffsets[0] >> 8) + 0x7f, 0x28, 0x8c, 1);
             DrawSprite(0xe00, (gTitleScreen.mSlideOffsets[1] >> 8) + 0x7f, 0x8f, 0x8c, 1);
-            DrawText((gTitleScreen.mSlideOffsets[1] >> 8) + 0x7f, 0x9e, data_0201a61c, GetText(0xd2), 2, 0xc0, 0xc, 1);
+            DrawText((gTitleScreen.mSlideOffsets[1] >> 8) + 0x7f, 0x9e, gFont02f6, GetText(0xd2), 2, 0xc0, 0xc, 1);
             level = &sMicEdit.mUnk_04;
             range = &sMicRanges[1];
             sprintf(num, "%d", *level + 1);
-            DrawText((gTitleScreen.mSlideOffsets[1] >> 8) + 0x82, 0xb4, data_0201a676, num, 0, 0xf0, 1, 1);
+            DrawText((gTitleScreen.mSlideOffsets[1] >> 8) + 0x82, 0xb4, gNumberFont0a0c, num, 0, 0xf0, 1, 1);
             if (*level > range->mMin) {
                 DrawButton((gTitleScreen.mSlideOffsets[1] >> 8) + 0x50, 0x85, 0x70b, 0xdfc, 0, 0, 0x17d,
                            gSystemState.mUnk_492 == 0 ? 1 : 0);
@@ -742,8 +740,7 @@ void UpdateTitleScreen(void) {
                            gSystemState.mUnk_492 == 0 ? 1 : 0);
             }
             if (gSystemState.mUnk_492 == 0) {
-                DrawText((gTitleScreen.mSlideOffsets[0] >> 8) + 0x7f, 0x28, data_0201a61c, GetText(0xd1), 2, 0xc0, 0xc,
-                         1);
+                DrawText((gTitleScreen.mSlideOffsets[0] >> 8) + 0x7f, 0x28, gFont02f6, GetText(0xd1), 2, 0xc0, 0xc, 1);
                 if (s->mNextState < 0) {
                     if (!(gSystemState.mFlags & 0x800)) {
                         OS_Terminate();
@@ -753,8 +750,7 @@ void UpdateTitleScreen(void) {
                     v = 0;
                 }
             } else {
-                DrawText((gTitleScreen.mSlideOffsets[0] >> 8) + 0x7f, 0x28, data_0201a61c, GetText(0xd3), 2, 0xc0, 0xc,
-                         1);
+                DrawText((gTitleScreen.mSlideOffsets[0] >> 8) + 0x7f, 0x28, gFont02f6, GetText(0xd3), 2, 0xc0, 0xc, 1);
                 sMicEdit.mPeak = 0;
                 v = 0;
             }

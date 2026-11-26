@@ -69,137 +69,137 @@
 
 ; Fonts: one range of character codes {first, last, glyph} and the list terminator (first and last 0).
 
-	.global data_0201a608
-	.type data_0201a608, @object
-data_0201a608:
+	.global gFont0138
+	.type gFont0138, @object
+gFont0138:
 	.hword 0x0021, 0x00ff, 0x0138, 0x0000, 0x0000
-	.size data_0201a608, 10
+	.size gFont0138, 10
 
-	.global data_0201a612
-	.type data_0201a612, @object
-data_0201a612:
+	.global gFont0217
+	.type gFont0217, @object
+gFont0217:
 	.hword 0x0021, 0x00ff, 0x0217, 0x0000, 0x0000
-	.size data_0201a612, 10
+	.size gFont0217, 10
 
-	.global data_0201a61c
-	.type data_0201a61c, @object
-data_0201a61c:
+	.global gFont02f6
+	.type gFont02f6, @object
+gFont02f6:
 	.hword 0x0021, 0x00ff, 0x02f6, 0x0000, 0x0000
-	.size data_0201a61c, 10
+	.size gFont02f6, 10
 
-	.global data_0201a626
-	.type data_0201a626, @object
-data_0201a626:
+	.global gFont03d5
+	.type gFont03d5, @object
+gFont03d5:
 	.hword 0x0021, 0x00ff, 0x03d5, 0x0000, 0x0000
-	.size data_0201a626, 10
+	.size gFont03d5, 10
 
-	.global data_0201a630
-	.type data_0201a630, @object
-data_0201a630:
+	.global gFont04b4
+	.type gFont04b4, @object
+gFont04b4:
 	.hword 0x0021, 0x00ff, 0x04b4, 0x0000, 0x0000
-	.size data_0201a630, 10
+	.size gFont04b4, 10
 
-	.global data_0201a63a
-	.type data_0201a63a, @object
-data_0201a63a:
+	.global gFont0593
+	.type gFont0593, @object
+gFont0593:
 	.hword 0x0021, 0x00ff, 0x0593, 0x0000, 0x0000
-	.size data_0201a63a, 10
+	.size gFont0593, 10
 
-	.global data_0201a644
-	.type data_0201a644, @object
-data_0201a644:
+	.global gFont0672
+	.type gFont0672, @object
+gFont0672:
 	.hword 0x0021, 0x00ff, 0x0672, 0x0000, 0x0000
-	.size data_0201a644, 10
+	.size gFont0672, 10
 
-	.global data_0201a64e
-	.type data_0201a64e, @object
-data_0201a64e:
+	.global gFont0751
+	.type gFont0751, @object
+gFont0751:
 	.hword 0x0021, 0x00ff, 0x0751, 0x0000, 0x0000
-	.size data_0201a64e, 10
+	.size gFont0751, 10
 
-	.global data_0201a658
-	.type data_0201a658, @object
-data_0201a658:
+	.global gFont0830
+	.type gFont0830, @object
+gFont0830:
 	.hword 0x0021, 0x00ff, 0x0830, 0x0000, 0x0000
-	.size data_0201a658, 10
+	.size gFont0830, 10
 
-	.global data_0201a662
-	.type data_0201a662, @object
-data_0201a662:
+	.global gFont090f
+	.type gFont090f, @object
+gFont090f:
 	.hword 0x0021, 0x003e, 0x090f, 0x0000, 0x0000
-	.size data_0201a662, 10
+	.size gFont090f, 10
 
-	.global data_0201a66c
-	.type data_0201a66c, @object
-data_0201a66c:
+	.global gFont092d
+	.type gFont092d, @object
+gFont092d:
 	.hword 0x0021, 0x00ff, 0x092d, 0x0000, 0x0000
-	.size data_0201a66c, 10
+	.size gFont092d, 10
 
-	.global data_0201a676
-	.type data_0201a676, @object
-data_0201a676:
+	.global gNumberFont0a0c
+	.type gNumberFont0a0c, @object
+gNumberFont0a0c:
 	.hword 0x002b, 0x003b, 0x0a0c, 0x0000, 0x0000
-	.size data_0201a676, 10
+	.size gNumberFont0a0c, 10
 
-	.global data_0201a680
-	.type data_0201a680, @object
-data_0201a680:
+	.global gNumberFont0a1d
+	.type gNumberFont0a1d, @object
+gNumberFont0a1d:
 	.hword 0x002b, 0x003a, 0x0a1d, 0x0000, 0x0000
-	.size data_0201a680, 10
+	.size gNumberFont0a1d, 10
 
-	.global data_0201a68a
-	.type data_0201a68a, @object
-data_0201a68a:
+	.global gNumberFont0a2d
+	.type gNumberFont0a2d, @object
+gNumberFont0a2d:
 	.hword 0x002b, 0x003b, 0x0a2d, 0x0000, 0x0000
-	.size data_0201a68a, 10
+	.size gNumberFont0a2d, 10
 
-	.global data_0201a694
-	.type data_0201a694, @object
-data_0201a694:
+	.global gNumberFont0a3e
+	.type gNumberFont0a3e, @object
+gNumberFont0a3e:
 	.hword 0x002b, 0x003b, 0x0a3e, 0x0000, 0x0000
-	.size data_0201a694, 10
+	.size gNumberFont0a3e, 10
 
-	.global data_0201a69e
-	.type data_0201a69e, @object
-data_0201a69e:
+	.global gNumberFont0a4f
+	.type gNumberFont0a4f, @object
+gNumberFont0a4f:
 	.hword 0x002b, 0x003b, 0x0a4f, 0x0000, 0x0000
-	.size data_0201a69e, 10
+	.size gNumberFont0a4f, 10
 
-	.global data_0201a6a8
-	.type data_0201a6a8, @object
-data_0201a6a8:
+	.global gNumberFont0a60
+	.type gNumberFont0a60, @object
+gNumberFont0a60:
 	.hword 0x002b, 0x003b, 0x0a60, 0x0000, 0x0000
-	.size data_0201a6a8, 10
+	.size gNumberFont0a60, 10
 
-	.global data_0201a6b2
-	.type data_0201a6b2, @object
-data_0201a6b2:
+	.global gNumberFont0a71
+	.type gNumberFont0a71, @object
+gNumberFont0a71:
 	.hword 0x002b, 0x003b, 0x0a71, 0x0000, 0x0000
-	.size data_0201a6b2, 10
+	.size gNumberFont0a71, 10
 
-	.global data_0201a6bc
-	.type data_0201a6bc, @object
-data_0201a6bc:
+	.global gNumberFont0a82
+	.type gNumberFont0a82, @object
+gNumberFont0a82:
 	.hword 0x002b, 0x0039, 0x0a82, 0x0000, 0x0000
-	.size data_0201a6bc, 10
+	.size gNumberFont0a82, 10
 
-	.global data_0201a6c6
-	.type data_0201a6c6, @object
-data_0201a6c6:
+	.global gFont0a91
+	.type gFont0a91, @object
+gFont0a91:
 	.hword 0x0021, 0x00ff, 0x0a91, 0x0000, 0x0000
-	.size data_0201a6c6, 10
+	.size gFont0a91, 10
 
-	.global data_0201a6d0
-	.type data_0201a6d0, @object
-data_0201a6d0:
+	.global gFont0b70
+	.type gFont0b70, @object
+gFont0b70:
 	.hword 0x0021, 0x00ff, 0x0b70, 0x0000, 0x0000
-	.size data_0201a6d0, 10
+	.size gFont0b70, 10
 
-	.global data_0201a6da
-	.type data_0201a6da, @object
-data_0201a6da:
+	.global gFont0c4f
+	.type gFont0c4f, @object
+gFont0c4f:
 	.hword 0x0021, 0x00ff, 0x0c4f, 0x0000, 0x0000
-	.size data_0201a6da, 10
+	.size gFont0c4f, 10
 
 ; Zero fill up to the first script.
 	.global data_0201a6e4
@@ -751,9 +751,9 @@ data_0201aa20:
 	.size data_0201aa20, 64
 
 ; Table of scripts: 37 model scripts, then 2 model scripts, then 2 sprite scripts (indices 39 and 40)
-	.global data_0201aa60
-	.type data_0201aa60, @object
-data_0201aa60:
+	.global gModelAndSpriteScripts
+	.type gModelAndSpriteScripts, @object
+gModelAndSpriteScripts:
 	.word data_0201adec
 	.word data_0201ae08
 	.word data_0201ae26
@@ -795,12 +795,12 @@ data_0201aa60:
 	.word data_0201b270
 	.word data_0201ac88
 	.word data_0201aca2
-	.size data_0201aa60, 164
+	.size gModelAndSpriteScripts, 164
 
 ; Table of model scripts
-	.global data_0201ab04
-	.type data_0201ab04, @object
-data_0201ab04:
+	.global gStageSphereModelScripts
+	.type gStageSphereModelScripts, @object
+gStageSphereModelScripts:
 	.word data_0201b344
 	.word data_0201b350
 	.word data_0201b35c
@@ -840,12 +840,12 @@ data_0201ab04:
 	.word data_0201b4f4
 	.word data_0201b500
 	.word data_0201b50c
-	.size data_0201ab04, 156
+	.size gStageSphereModelScripts, 156
 
 ; Table of model scripts
-	.global data_0201aba0
-	.type data_0201aba0, @object
-data_0201aba0:
+	.global gStageCameraModelScripts
+	.type gStageCameraModelScripts, @object
+gStageCameraModelScripts:
 	.word data_0201b5aa
 	.word data_0201b5ce
 	.word data_0201b60c
@@ -853,12 +853,12 @@ data_0201aba0:
 	.word data_0201b67c
 	.word data_0201ada6
 	.word data_0201ad6a
-	.size data_0201aba0, 28
+	.size gStageCameraModelScripts, 28
 
 ; Table of model scripts
-	.global data_0201abbc
-	.type data_0201abbc, @object
-data_0201abbc:
+	.global gSceneModelScripts
+	.type gSceneModelScripts, @object
+gSceneModelScripts:
 	.word data_0201a700
 	.word data_0201a70e
 	.word data_0201a732
@@ -871,7 +871,7 @@ data_0201abbc:
 	.word data_0201a8d8
 	.word data_0201a8e6
 	.word data_0201a8f4
-	.size data_0201abbc, 48
+	.size gSceneModelScripts, 48
 
 ; Table of sprite scripts
 	.global gSpriteScripts

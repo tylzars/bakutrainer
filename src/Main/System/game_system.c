@@ -565,14 +565,14 @@ void DrawPromptScreen(void) {
         }
     }
     layer = IsLcdSwapped() != 0 ? 1 : 2;
-    DrawText(128, 96, data_0201a64e, GetText(36), 2, 200, 16, layer);
+    DrawText(128, 96, gFont0751, GetText(36), 2, 200, 16, layer);
     DrawSprite(0xe22, 47, (gPromptScreen.mTextY >> 8) + 17, 140, IsLcdSwapped() != 0 ? 2 : 1);
     layer = IsLcdSwapped() != 0 ? 2 : 1;
-    DrawText(47, (gPromptScreen.mTextY >> 8) + 17, data_0201a61c, GetText(36), 0, 200, 16, layer);
+    DrawText(47, (gPromptScreen.mTextY >> 8) + 17, gFont02f6, GetText(36), 0, 200, 16, layer);
     DrawButtonEx((gPromptScreen.mFirstButtonX >> 8) + 128, 82, 0, 0, 140, PROMPT_SCREEN_BUTTON_FIRST, 0xdda,
-                 GetText(37), data_0201a61c, 2, 0, 0, flag, 0, 0, 0);
+                 GetText(37), gFont02f6, 2, 0, 0, flag, 0, 0, 0);
     DrawButtonEx((gPromptScreen.mSecondButtonX >> 8) + 128, 122, 0, 0, 140, PROMPT_SCREEN_BUTTON_SECOND, 0xdda,
-                 GetText(38), data_0201a61c, 2, 0, 0, flag, 0, 0, 0);
+                 GetText(38), gFont02f6, 2, 0, 0, flag, 0, 0, 0);
 }
 
 // Runs the prompt screen: slides the buttons in, waits for a button, slides them out and restores the display. The
@@ -692,7 +692,7 @@ void DrawSaveScreen(void) {
         }
     }
     layer = IsLcdSwapped() != 0 ? 2 : 1;
-    DrawText(128, 90, data_0201a64e, (const char *) GetFileString(SAVE_BLOCK_ID, id + 6), 2, 200, 16, layer);
+    DrawText(128, 90, gFont0751, (const char *) GetFileString(SAVE_BLOCK_ID, id + 6), 2, 200, 16, layer);
 }
 
 void func_02010294(int a, int b, int c) {
@@ -954,10 +954,10 @@ void func_02010648(u32 a) {
             case 10:
                 break;
         }
-        DrawText(0x80, 0x60, data_0201a6c6, (const char *) GetFileString(SAVE_BLOCK_ID, id), 2, 0xfa, 0x10, 2);
+        DrawText(0x80, 0x60, gFont0a91, (const char *) GetFileString(SAVE_BLOCK_ID, id), 2, 0xfa, 0x10, 2);
         if (a == 2) {
-            DrawText(0x80, 0x88, data_0201a6c6, (const char *) GetFileString(SAVE_BLOCK_ID, base + lang10), 2, 0xfa,
-                     0x10, 2);
+            DrawText(0x80, 0x88, gFont0a91, (const char *) GetFileString(SAVE_BLOCK_ID, base + lang10), 2, 0xfa, 0x10,
+                     2);
         }
         UpdateSystemAndWait();
         gSystemState.mFlags |= 0x80000;
@@ -1270,7 +1270,7 @@ void UpdateStateMenu(void) {
         }
         rows = 0;
         for (i = 0; i < gStateMenu.mDepth; i++) {
-            DrawText(0x14 + i * 0x10, 0x1e + rows * 10, data_0201a6c6 + 2 * FONT_STRIDE,
+            DrawText(0x14 + i * 0x10, 0x1e + rows * 10, gFont0a91 + 2 * FONT_STRIDE,
                      (const char *) GetFileString(ENTRY_BLOCK, i * ENTRY_STRIDE + 2 + gStateMenuSelection[i]), 0, 0xf0,
                      0xa, 2);
             rows++;
@@ -1294,8 +1294,8 @@ void UpdateStateMenu(void) {
             n = gStateMenu.mDepth * ENTRY_STRIDE + 2;
             if (GetFileValueType(ENTRY_BLOCK, j + n) != 0) {
                 DrawText(0x14 + gStateMenu.mDepth * 0x10, 0x1e + rows * 10,
-                         j != gStateMenuSelection[gStateMenu.mDepth] ? data_0201a6c6 + FONT_STRIDE
-                                                                     : data_0201a6c6 + 2 * FONT_STRIDE,
+                         j != gStateMenuSelection[gStateMenu.mDepth] ? gFont0a91 + FONT_STRIDE
+                                                                     : gFont0a91 + 2 * FONT_STRIDE,
                          (const char *) GetFileString(ENTRY_BLOCK, j + n), 0, 0xf0, 0xa, 2);
                 last = j;
                 rows++;
@@ -1406,7 +1406,7 @@ void SetupSphereModel(void) {
     gSphereModel.mSphereIndex = 0;
     gSphereModel.mAngle = 0x8000;
     gSphereModel.mUnk_180 = 0;
-    InitModel(&gSphereModel.mModel, 0, 0, 0, data_0201ab04[gSphereModel.mSphereIndex]);
+    InitModel(&gSphereModel.mModel, 0, 0, 0, gStageSphereModelScripts[gSphereModel.mSphereIndex]);
 }
 
 void UpdateSphereModel(void) {
@@ -1437,7 +1437,7 @@ void UpdateSphereModel(void) {
         gSphereModel.mSphereIndex = idx;
         gSphereModel.mAngle = 0x8000;
         gSphereModel.mUnk_180 = 0;
-        InitModel(&gSphereModel.mModel, 0, 0, 0, data_0201ab04[idx]);
+        InitModel(&gSphereModel.mModel, 0, 0, 0, gStageSphereModelScripts[idx]);
     } else if (gSystemState.mKeysPressed & 0x100) {
         idx = gSphereModel.mSphereIndex + 1;
         if (idx >= 0x26) {
@@ -1446,7 +1446,7 @@ void UpdateSphereModel(void) {
         gSphereModel.mSphereIndex = idx;
         gSphereModel.mAngle = 0x8000;
         gSphereModel.mUnk_180 = 0;
-        InitModel(&gSphereModel.mModel, 0, 0, 0, data_0201ab04[idx]);
+        InitModel(&gSphereModel.mModel, 0, 0, 0, gStageSphereModelScripts[idx]);
     }
 }
 

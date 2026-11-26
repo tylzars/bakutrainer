@@ -28,8 +28,8 @@ typedef struct TexInfo {
 } TexInfo;
 
 // Width and height in pixels of each texture size code (index = size code, [0] = width, [1] = height).
-extern const u16 data_02050978[16];
-extern const u8 data_02050998[16][2];
+extern const u16 gSizeCodeBlockCounts[16];
+extern const u8 gSizeCodeDimensions[16][2];
 
 // One texture record of a block: a packed word (two signed 9-bit values, a 3-bit and a 4-bit code, a 7-bit
 // value) and a second word whose low 24 bits are an offset and whose high byte holds two 4-bit values.
@@ -42,14 +42,14 @@ typedef struct TexRec {
     u32 mUnk_04;
 } TexRec;
 
-void func_0202ad34(void);
-void func_0202ad38(void);
-void func_0202ad3c(void);
-int func_0202ad40(void);
-void func_0202ad48(int a);
-void func_0202ad4c(void);
-void func_0202ad50(void);
-void func_0202ad54(void);
+void UpdateSystemBeforeGoSleepModeNop(void);
+void UpdateSystemAfterGoSleepModeNop(void);
+void UpdateSystemAfterTrackerNop(void);
+int InitSystemExReturnZero(void);
+void InitSystemExNop(int unused);
+void UpdateSystemBeforeTransfersNop(void);
+void UpdateSystemAfterGoSleepModeFlagNop(void);
+void UpdateSystemBeforeCloseStreamNop(void);
 u16 GetPaletteFile(void);
 u16 GetBlockFile(void);
 u8 GetUnitShift(int layer);
@@ -66,23 +66,23 @@ u16 RemoveLeastRecentLayerCacheEntry(u32 index, int layer);
 u32 GetSizeCodeBytes(u32 index, int mode);
 u16 FindOrLoadLayerBlock(u32 code, u32 key, u32 sub, u32 mode, u32 count, int layer);
 void ResetTextureLayer(int layer);
-void SetupTextureLayer(int a, int b, int c, u32 d, int e);
+void SetupTextureLayer(int tableFile, int blockFile, int paletteFile, u32 mode, int layer);
 void ReleaseTextureLayers(void);
-void ReleaseTextureLayersEx(int a);
-void ArrangeTilesInRows(void *dst, const void *src, u32 w, u32 h, BOOL mode);
-void ExpandRowsToColors(Transfer *entry, const void *src, u32 w);
-void MoveChainEntryToListEnd(u32 i, TextureLayer *textureLayer);
-u32 FindChainEntry(u32 key, u32 val, TextureLayer *textureLayer);
-u32 func_0202c5fc(u32 index, u32 key, u32 val, TextureLayer *textureLayer);
-s32 func_0202c778(u16 *keys, int a, u32 n, int layer);
-s32 func_0202ca80(u16 *ids, int flag, u32 count, int layer);
-void func_0202cce0(u32 obj, u32 rec, s8 *out);
+void ReleaseTextureLayersEx(int freeBlockTable);
+void ArrangeTilesInRows(void *dst, const void *src, u32 tilesWide, u32 tilesHigh, BOOL mode);
+void ExpandRowsToColors(Transfer *entry, const void *src, u32 tilesWide);
+void MoveChainEntryToListEnd(u32 index, TextureLayer *textureLayer);
+u32 FindChainEntry(u32 key, u32 slot, TextureLayer *textureLayer);
+u32 LoadChainEntry(u32 index, u32 key, u32 slot, TextureLayer *textureLayer);
+s32 FindOrLoadChainPalettes(u16 *keys, int unused, u32 keyCount, int layer);
+s32 FindOrLoadLayerPalettes(u16 *ids, int flag, u32 count, int layer);
+void GetSpriteRecordInfo(u32 obj, u32 rec, s8 *out);
 u8 GetMatCount(int layer);
 u32 FindOrAddMat(int angle, int sx, int sy, u32 flags);
-void DrawSprite(int id, int x, int y, int w, int layer);
-void DrawSpriteEx(u32 id, int x, int y, int w, int angle, int sx, int sy, int layer);
-int GetSpritePoint(u16 flags, int index, s32 *out);
-int GetSpriteRect(int obj, int a, s32 *rect);
+void DrawSprite(int id, int x, int y, int drawOrder, int layer);
+void DrawSpriteEx(u32 id, int x, int y, int drawOrder, int angle, int sx, int sy, int layer);
+BOOL GetSpritePoint(u16 spriteId, int index, s32 *out);
+BOOL GetSpriteRect(int obj, int type, s32 *rect);
 void WriteOam(int layer);
 
 #ifdef __cplusplus

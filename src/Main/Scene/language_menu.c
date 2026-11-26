@@ -74,9 +74,9 @@ typedef struct SharedModel {
 } SharedModel;
 
 const FontRange *gScriptFonts[8] = {
-    (const FontRange *) data_0201a608, (const FontRange *) data_0201a608, (const FontRange *) data_0201a608,
-    (const FontRange *) data_0201a608, (const FontRange *) data_0201a608, (const FontRange *) data_0201a608,
-    (const FontRange *) data_0201a608, (const FontRange *) data_0201a608,
+    (const FontRange *) gFont0138, (const FontRange *) gFont0138, (const FontRange *) gFont0138,
+    (const FontRange *) gFont0138, (const FontRange *) gFont0138, (const FontRange *) gFont0138,
+    (const FontRange *) gFont0138, (const FontRange *) gFont0138,
 };
 
 // Matching: defined before gPromptSprite. With the font list above and the 2-byte tables defined in reverse, the
@@ -254,7 +254,7 @@ void UpdateLangMenu(void) {
     if ((gSystemState.mKeysPressed & 0x200) && data_020b1084.mLanguage != 0) {
         data_020b1084.mLanguage--;
     }
-    DrawText(0x80, 0x60, data_0201a6c6, menu->mEntries[menu->mSelected].mText, 2, 0xe0, 0x10, 1);
+    DrawText(0x80, 0x60, gFont0a91, menu->mEntries[menu->mSelected].mText, 2, 0xe0, 0x10, 1);
     if (gSystemState.mKeysPressed & 1) {
         SetFlowValue(0x14, menu->mEntries[menu->mSelected].mIndex);
         SetFlowValue(0x15, menu->mSelected);

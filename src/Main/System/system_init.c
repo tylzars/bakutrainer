@@ -141,7 +141,7 @@ void InitSystemEx(u32 a, int b, int c) {
     OS_InitAlarm();
     gArenaLo = OS_GetArenaLo(0);
     OS_SetArenaLo(0, OS_InitAlloc(0, gArenaLo, OS_GetArenaHi(0), 2));
-    if (func_0202ad40() == 1) {
+    if (InitSystemExReturnZero() == 1) {
         heapEnd = 0x100000;
     } else {
         heapEnd = 0x96000;
@@ -199,9 +199,9 @@ void InitSystemEx(u32 a, int b, int c) {
     gSystemState.mFlags |= 0x400000;
     ResetTouchButtons(0, 0);
     if (c != 0) {
-        func_0202ad48(c);
+        InitSystemExNop(c);
     }
-    if (func_0202ad40() == 1) {
+    if (InitSystemExReturnZero() == 1) {
         mode = 0x1080;
     } else {
         mode = 0xb00;
@@ -293,7 +293,7 @@ void UpdateSystem(int flags) {
     if (single == 0 && (gSystemState.mFlags & 0x2000)) {
         UpdateWaves();
     }
-    func_0202ad4c();
+    UpdateSystemBeforeTransfersNop();
     ProcessTransfers(1);
     ProcessTransfers(2);
     ClearTransferQueue();
@@ -428,8 +428,8 @@ void UpdateSystem(int flags) {
             if ((gSystemState.mFlags & 0x200) == 0 || gSystemState.mUnk_2a4[1] == -2) {
                 u32 save = gSystemState.mUnk_470 & 4;
                 int found = 0;
-                func_0202ad34();
-                func_0202ad54();
+                UpdateSystemBeforeGoSleepModeNop();
+                UpdateSystemBeforeCloseStreamNop();
                 if (gWavePlayer.mStreamOpen == 1 && gWavePlayer.mStreamPaused == 0) {
                     found = 1;
                     CloseWaveStream(gWavePlayer.mStream);
@@ -438,9 +438,9 @@ void UpdateSystem(int flags) {
                 if (found == 1) {
                     OpenWaveStream(gWavePlayer.mStream, gWavePlayer.mStream->mName, gWavePlayer.mStream->mRate);
                 }
-                func_0202ad38();
+                UpdateSystemAfterGoSleepModeNop();
                 if (save & 4) {
-                    func_0202ad50();
+                    UpdateSystemAfterGoSleepModeFlagNop();
                 }
             }
         }
@@ -491,7 +491,7 @@ void UpdateSystem(int flags) {
             UpdateTracker();
             func_02036194();
         }
-        func_0202ad3c();
+        UpdateSystemAfterTrackerNop();
         if (gSystemState.mUnk_492 != 0) {
             gSystemState.mUnk_492--;
             if (gSystemState.mUnk_495 == 0) {
