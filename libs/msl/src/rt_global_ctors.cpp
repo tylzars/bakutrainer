@@ -3,12 +3,11 @@
 extern "C" void (*ARM9_CTOR_START)(void);
 
 // Does nothing.
-extern "C" void func_0204ded0(void) {
-}
+extern "C" void func_0204ded0(void) {}
 
 void operator delete(void *ptr) {
     if (ptr != 0) {
-        func_02048b3c(ptr);
+        FreeIfNotNull(ptr);
     }
 }
 

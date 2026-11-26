@@ -42,23 +42,23 @@ extern const unsigned short data_020637fc[];
 extern unsigned short data_02064628[];
 
 // Double to decimal digits.
-int func_0204b500(const DecDigits *d, int n);
-void func_0204b56c(DecDigits *d, int n);
-void func_0204b5bc(DecDigits *d, int n);
-void func_0204b5fc(DecDigits *d, unsigned long long v);
-void func_0204b6c8(DecDigits *res, const DecDigits *a, const DecDigits *b);
-void func_0204b84c(DecDigits *d, const char *s, short exp);
-void func_0204b8e8(DecDigits *d, int n);
-void func_0204bc6c(DecDigits *d, double x);
-void func_0204bdec(const DecForm *form, double x, DecDigits *d);
-int func_0204be94(unsigned long long x);
+int GetRoundDirection(const DecDigits *d, int n);
+void RoundUpDigits(DecDigits *d, int n);
+void RoundDigits(DecDigits *d, int n);
+void SetDigitsFromU64(DecDigits *d, unsigned long long v);
+void MultiplyDigits(DecDigits *res, const DecDigits *a, const DecDigits *b);
+void SetDigitsFromString(DecDigits *d, const char *s, short exp);
+void SetDigitsPow2(DecDigits *d, int n);
+void DoubleToDigits(DecDigits *d, double x);
+void DoubleToAsciiDigits(const DecForm *form, double x, DecDigits *d);
+int PopCount64(unsigned long long x);
 
 // Sign bit and class (FP_* in math.h) of a double.
-int func_0204bf28(double x);
-int func_0204bf3c(double x);
+int DoubleSignBit(double x);
+int DoubleFpClassify(double x);
 
 // Frees a block unless the pointer is null (operator delete calls it).
-void func_02048b3c(void *ptr);
+void FreeIfNotNull(void *ptr);
 
 // Start-up hooks of the C runtime: an empty one and the walk over the static-initializer table.
 void func_0204ded0(void);

@@ -22,7 +22,7 @@ static const double twom54 = 5.55111512312578270212e-17;
 
 double scalbn(double x, int n) {
     int k, hx, lx;
-    if (func_0204bf3c(x) <= FP_INFINITE || x == 0.0) {
+    if (DoubleFpClassify(x) <= FP_INFINITE || x == 0.0) {
         return x;
     }
     hx = __HI(x);

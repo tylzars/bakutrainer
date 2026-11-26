@@ -1,7 +1,7 @@
 #include <string.h>
 
 /* fills n bytes with the low byte of val, a word at a time when n is large */
-extern void func_02048cdc(void *dst, int val, size_t n);
+extern void FillBytes(void *dst, int val, size_t n);
 
 void *memcpy(void *dst, const void *s, size_t n) {
     char *d = dst;
@@ -15,7 +15,7 @@ void *memcpy(void *dst, const void *s, size_t n) {
 }
 
 void *memset(void *dst, int c, size_t n) {
-    func_02048cdc(dst, c, n);
+    FillBytes(dst, c, n);
     return dst;
 }
 
@@ -44,7 +44,7 @@ int memcmp(const void *a, const void *b, size_t n) {
     return 0;
 }
 
-void func_02048cdc(void *dst, int val, size_t n) {
+void FillBytes(void *dst, int val, size_t n) {
     unsigned char *p = dst;
     unsigned v = (unsigned char) val;
     if (n >= 32) {

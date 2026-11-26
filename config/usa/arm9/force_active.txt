@@ -1,7 +1,7 @@
 # Data symbols the original link kept although nothing references them.
 BuildInfo
 # Unreferenced routine between the two soft-float files; without it everything after it moves down 8 bytes.
-func_0204cd40
+SoftFloatNan
 # Byte table after the wireless helper's .rodata: no relocation reaches it.
 data_02052458
 # C runtime function nothing calls (operator delete).

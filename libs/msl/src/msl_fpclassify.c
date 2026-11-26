@@ -4,11 +4,11 @@
 #define __HI(x) *(1 + (int *) &x)
 #define __LO(x) *(int *) &x
 
-int func_0204bf28(double x) {
+int DoubleSignBit(double x) {
     return __HI(x) & 0x80000000;
 }
 
-int func_0204bf3c(double x) {
+int DoubleFpClassify(double x) {
     int hx = __HI(x);
     int e = hx & 0x7ff00000;
     switch (e) {

@@ -19,7 +19,7 @@ typedef struct FmtSpec {
 #define ISUPPER(c) (((c) < 0 || (c) >= 128) ? 0 : (data_020637fc[c] & 0x200))
 
 /* parse one conversion spec after '%'; returns the char after it */
-const char *func_02048d8c(const char *fmt, char **ap, FmtSpec *out) {
+const char *ParseFormatSpec(const char *fmt, char **ap, FmtSpec *out) {
     FmtSpec s;
     const char *p = fmt + 1;
     int c = fmt[1];
@@ -219,7 +219,7 @@ const char *func_02048d8c(const char *fmt, char **ap, FmtSpec *out) {
 }
 
 /* integer to digits, written backwards from end; returns start (0 if too long) */
-char *func_0204931c(int val, char *end, FmtSpec spec) {
+char *FormatInt(int val, char *end, FmtSpec spec) {
     unsigned u, base;
     char *p;
     int digit, count;
@@ -308,7 +308,7 @@ char *func_0204931c(int val, char *end, FmtSpec spec) {
 }
 
 /* the same for 64-bit values */
-char *func_02049568(long long val, char *end, FmtSpec spec) {
+char *FormatLongLong(long long val, char *end, FmtSpec spec) {
     unsigned long long u, base;
     char *p;
     int digit, count;
@@ -398,7 +398,7 @@ char *func_02049568(long long val, char *end, FmtSpec spec) {
 
 /* double to "0x1.xxxp+e" (hex float), inf and nan; digits written backwards from end */
 #define XB ((unsigned char *) &x)
-char *func_02049864(double x, char *end, FmtSpec spec) {
+char *FormatHexFloat(double x, char *end, FmtSpec spec) {
     char *p = end;
     DecForm f;
     FmtSpec e;
@@ -414,7 +414,7 @@ char *func_02049864(double x, char *end, FmtSpec spec) {
     }
     f.mode = 0;
     f.ndigits = 32;
-    func_0204bdec(&f, ld, &d);
+    DoubleToAsciiDigits(&f, ld, &d);
     if (0.0 == fabs(x)) {
         p = end - 6;
         __memcpy(p, "0x0p0", 6);
@@ -474,7 +474,7 @@ char *func_02049864(double x, char *end, FmtSpec spec) {
     snum |= XB[1] << 17;
     snum = (snum >> 21) & 0x7ff;
     ex = snum - 1023;
-    p = func_0204931c(ex, p, e);
+    p = FormatInt(ex, p, e);
     if (spec.conv == 'a') {
         *--p = 'p';
     } else {
@@ -524,7 +524,7 @@ char *func_02049864(double x, char *end, FmtSpec spec) {
 }
 
 /* round a DecDigits digit string to n digits (half to even) */
-void func_02049d40(DecDigits *d, int n) {
+void RoundDigitText(DecDigits *d, int n) {
     char *t;
     int len;
     char *p;
@@ -580,7 +580,7 @@ void func_02049d40(DecDigits *d, int n) {
 }
 
 /* double to DecDigits digits for %e %f %g, written backwards from end; returns start (0 if too long) */
-char *func_02049e64(double x, char *end, FmtSpec spec) {
+char *FormatFloat(double x, char *end, FmtSpec spec) {
     int sign;
     int alt;
     int prec;
@@ -602,7 +602,7 @@ char *func_02049e64(double x, char *end, FmtSpec spec) {
     }
     f.mode = 0;
     f.ndigits = 32;
-    func_0204bdec(&f, x, &d);
+    DoubleToAsciiDigits(&f, x, &d);
     q = d.text + d.len;
     while (d.len > 1 && *--q == '0') {
         d.len--;
@@ -654,7 +654,7 @@ char *func_02049e64(double x, char *end, FmtSpec spec) {
         case 'g':
         case 'G':
             if (d.len > prec) {
-                func_02049d40(&d, prec);
+                RoundDigitText(&d, prec);
             }
             if (d.exp < -4 || d.exp >= prec) {
                 if (alt) {
@@ -683,7 +683,7 @@ char *func_02049e64(double x, char *end, FmtSpec spec) {
         case 'E':
         do_e:
             if (d.len > prec + 1) {
-                func_02049d40(&d, prec + 1);
+                RoundDigitText(&d, prec + 1);
             }
             ex = d.exp;
             esign = '+';
@@ -731,7 +731,7 @@ char *func_02049e64(double x, char *end, FmtSpec spec) {
                 frac = 0;
             }
             if (frac > prec) {
-                func_02049d40(&d, d.len - (frac - prec));
+                RoundDigitText(&d, d.len - (frac - prec));
                 frac = d.len - d.exp - 1;
                 if (frac < 0) {
                     frac = 0;
@@ -780,7 +780,7 @@ char *func_02049e64(double x, char *end, FmtSpec spec) {
 }
 
 /* format engine: hands each piece of output to cb(arg, text, length) and returns the total length, -1 on failure */
-size_t func_0204a5c8(int (*cb)(void *, const char *, size_t), void *arg, const char *fmt, char *ap) {
+size_t FormatOutput(int (*cb)(void *, const char *, size_t), void *arg, const char *fmt, char *ap) {
     int count, v, len, n;
     FmtSpec spec;
     long long ll;
@@ -811,7 +811,7 @@ size_t func_0204a5c8(int (*cb)(void *, const char *, size_t), void *arg, const c
                 return -1;
             }
         }
-        fmt = func_02048d8c(pct, &ap, &spec);
+        fmt = ParseFormatSpec(pct, &ap, &spec);
         switch (spec.conv) {
             case 'd':
             case 'i':
@@ -835,12 +835,12 @@ size_t func_0204a5c8(int (*cb)(void *, const char *, size_t), void *arg, const c
                     v = (signed char) v;
                 }
                 if (spec.len == 4 || spec.len == 6) {
-                    s = func_02049568(ll, buf + 512, spec);
+                    s = FormatLongLong(ll, buf + 512, spec);
                     if (s == 0) {
                         goto bad;
                     }
                 } else {
-                    s = func_0204931c(v, buf + 512, spec);
+                    s = FormatInt(v, buf + 512, spec);
                     if (s == 0) {
                         goto bad;
                     }
@@ -871,12 +871,12 @@ size_t func_0204a5c8(int (*cb)(void *, const char *, size_t), void *arg, const c
                     v = (unsigned char) v;
                 }
                 if (spec.len == 4 || spec.len == 6) {
-                    s = func_02049568(ll, buf + 512, spec);
+                    s = FormatLongLong(ll, buf + 512, spec);
                     if (s == 0) {
                         goto bad;
                     }
                 } else {
-                    s = func_0204931c(v, buf + 512, spec);
+                    s = FormatInt(v, buf + 512, spec);
                     if (s == 0) {
                         goto bad;
                     }
@@ -896,7 +896,7 @@ size_t func_0204a5c8(int (*cb)(void *, const char *, size_t), void *arg, const c
                     ap += 8;
                     d = *(double *) (ap - 8);
                 }
-                s = func_02049e64(d, buf + 512, spec);
+                s = FormatFloat(d, buf + 512, spec);
                 if (s == 0) {
                     goto bad;
                 }
@@ -911,7 +911,7 @@ size_t func_0204a5c8(int (*cb)(void *, const char *, size_t), void *arg, const c
                     ap += 8;
                     d = *(double *) (ap - 8);
                 }
-                s = func_02049864(d, buf + 512, spec);
+                s = FormatHexFloat(d, buf + 512, spec);
                 if (s == 0) {
                     goto bad;
                 }
@@ -1041,7 +1041,7 @@ typedef struct StrWriteCtx {
 } StrWriteCtx;
 
 /* formatter output callback: appends to a bounded buffer */
-int func_0204adec(void *arg, const char *src, size_t n) {
+int AppendToBuffer(void *arg, const char *src, size_t n) {
     StrWriteCtx *c = arg;
     size_t pos = c->pos;
     size_t size = c->size;
@@ -1059,7 +1059,7 @@ int vsnprintf(char *buf, size_t size, const char *format, char *args) {
     c.buf = buf;
     c.size = size;
     c.pos = 0;
-    n = func_0204a5c8(func_0204adec, &c, format, args);
+    n = FormatOutput(AppendToBuffer, &c, format, args);
     if (buf == 0) {
         return n;
     }

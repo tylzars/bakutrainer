@@ -8,7 +8,7 @@ ROM's code, relocations and exception index. Each line says what shows it; what 
 | Range | Section | Note |
 |---|---|---|
 | 0x02000000-0x0204df14 | `.text` | compiled code ends here; the exception index and then the game's tables follow |
-| 0x0204df14-0x0204df1c | `.exception` | printf's long exception record (for `func_0204a5c8`) |
+| 0x0204df14-0x0204df1c | `.exception` | printf's long exception record (for `FormatOutput`) |
 | 0x0204df1c-0x0204e054 | `.exceptix` | the exception index, built by the linker from the objects in link order |
 | 0x0204e054-0x020638fc | `.rodata` | the game's tables in link order, the Mobiclip decoder, then the library tables |
 | 0x020638fc | `.ctor` | empty |
