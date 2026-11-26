@@ -591,11 +591,11 @@ void StartPlayback(u8 volume, s16 startOrder) {
     if (gTrackerPlayer.mChannelCount == 0) {
         OS_Terminate();
     }
-    func_020402f0();
+    SND_Init();
     for (i = 0; i < gTrackerPlayer.mChannelCount; i++) {
         mask |= 1 << (gTrackerPlayer.mFirstChannel + i);
     }
-    func_02040198(mask, 0);
+    SND_LockChannel(mask, 0);
     gTrackerPlayer.mGlobalVolume = volume;
     for (i = 0; i < TRACKER_CHANNEL_COUNT; i++) {
         TrackerChannel *c = &gTrackerPlayer.mChannels[i];
@@ -661,7 +661,7 @@ void StopTrackerChannels(void) {
     u32 i;
 
     for (i = 0; i < gTrackerPlayer.mChannelCount; i++) {
-        func_020400f4(1 << (gTrackerPlayer.mFirstChannel + i), 0, 0, 0);
+        SND_StopTimer(1 << (gTrackerPlayer.mFirstChannel + i), 0, 0, 0);
         while (SND_RecvCommandReply(0) != 0) {
         }
         SND_FlushCommand(2);
@@ -669,7 +669,7 @@ void StopTrackerChannels(void) {
     for (i = 0; i < gTrackerPlayer.mChannelCount; i++) {
         mask |= 1 << (gTrackerPlayer.mFirstChannel + i);
     }
-    func_020401b8(mask, 0);
+    SND_UnlockChannel(mask, 0);
 }
 
 // Installs the timer interrupt handler and starts the timer at the rate the flags select. With
@@ -1343,11 +1343,11 @@ void AdvanceTracker(void) {
                                 SetEnvelopePosition(&gTrackerPlayer, c, TRACKER_ENV_PAN, cellParam);
                             }
                             c->mFadeOutVolume = 0x10000;
-                            chVol = func_02040b60(gVolumeTable[ComputeVolumeIndex(
+                            chVol = SND_CalcChannelVolume(gVolumeTable[ComputeVolumeIndex(
                                 (s8) volume, c->mVolumeEnvState.mValue, c->mFadeOutVolume, gTrackerPlayer.mGlobalVolume,
                                 c->mVolumeScale)]);
                             if (c->mStartKind != TRACKER_START_DELAYED) {
-                                func_020400f4(1 << (gTrackerPlayer.mFirstChannel + i), 0, 0, 0);
+                                SND_StopTimer(1 << (gTrackerPlayer.mFirstChannel + i), 0, 0, 0);
                             }
                             s = c->mSample;
                             // A sample without a loop plays once from the offset; a looped one plays from its start.
@@ -1373,12 +1373,12 @@ void AdvanceTracker(void) {
                                 }
                                 c->mUnk_64 = 0xffb0ff / freq;
                                 c->mSentVolume = chVol;
-                                func_02040240(gTrackerPlayer.mFirstChannel + i,
-                                              (c->mSample->mFlags & 0x10) ? TRUE : FALSE, data + sampleOffset, 2, 0,
-                                              (c->mSample->mLength - sampleOffset) >> 2, c->mSentVolume & 0xff,
-                                              c->mSentVolume >> 8, c->mUnk_64,
-                                              ComputePan(c->mPan, c->mPanEnvState.mValue) >> 1);
-                                func_020400cc(1 << (gTrackerPlayer.mFirstChannel + i), 0, 0, 0);
+                                SND_SetupChannelPcm(gTrackerPlayer.mFirstChannel + i,
+                                                    (c->mSample->mFlags & 0x10) ? TRUE : FALSE, data + sampleOffset, 2,
+                                                    0, (c->mSample->mLength - sampleOffset) >> 2, c->mSentVolume & 0xff,
+                                                    c->mSentVolume >> 8, c->mUnk_64,
+                                                    ComputePan(c->mPan, c->mPanEnvState.mValue) >> 1);
+                                SND_StartTimer(1 << (gTrackerPlayer.mFirstChannel + i), 0, 0, 0);
                             } else {
                                 data = (u32) s->mData;
                                 if (data == 0) {
@@ -1399,11 +1399,11 @@ void AdvanceTracker(void) {
                                 c->mUnk_64 = 0xffb0ff / freq;
                                 c->mSentVolume = chVol;
                                 s = c->mSample;
-                                func_02040240(gTrackerPlayer.mFirstChannel + i, (s->mFlags & 0x10) ? TRUE : FALSE, data,
-                                              1, s->mLoopStart >> 2, s->mLoopLength >> 2, c->mSentVolume & 0xff,
-                                              c->mSentVolume >> 8, c->mUnk_64,
-                                              ComputePan(c->mPan, c->mPanEnvState.mValue) >> 1);
-                                func_020400cc(1 << (gTrackerPlayer.mFirstChannel + i), 0, 0, 0);
+                                SND_SetupChannelPcm(gTrackerPlayer.mFirstChannel + i, (s->mFlags & 0x10) ? TRUE : FALSE,
+                                                    data, 1, s->mLoopStart >> 2, s->mLoopLength >> 2,
+                                                    c->mSentVolume & 0xff, c->mSentVolume >> 8, c->mUnk_64,
+                                                    ComputePan(c->mPan, c->mPanEnvState.mValue) >> 1);
+                                SND_StartTimer(1 << (gTrackerPlayer.mFirstChannel + i), 0, 0, 0);
                             }
                         } else {
                             BOOL changed;
@@ -1430,18 +1430,18 @@ void AdvanceTracker(void) {
                             if (periodUpd == TRUE) {
                                 c->mUnk_64 =
                                     0xffb0ff / GetPeriodRate(period, (gTrackerPlayer.mFlags & 1) ? TRUE : FALSE);
-                                func_020401d8(1 << (gTrackerPlayer.mFirstChannel + i), c->mUnk_64);
+                                SND_SetChannelTimer(1 << (gTrackerPlayer.mFirstChannel + i), c->mUnk_64);
                             }
                             if (volUpd == TRUE) {
-                                c->mSentVolume = func_02040b60(gVolumeTable[ComputeVolumeIndex(
+                                c->mSentVolume = SND_CalcChannelVolume(gVolumeTable[ComputeVolumeIndex(
                                     (s8) volume, c->mVolumeEnvState.mValue, c->mFadeOutVolume,
                                     gTrackerPlayer.mGlobalVolume, c->mVolumeScale)]);
-                                func_020401f8(1 << (gTrackerPlayer.mFirstChannel + i), c->mSentVolume & 0xff,
-                                              c->mSentVolume >> 8);
+                                SND_SetChannelVolume(1 << (gTrackerPlayer.mFirstChannel + i), c->mSentVolume & 0xff,
+                                                     c->mSentVolume >> 8);
                             }
                             if (panUpd == TRUE) {
-                                func_02040220(1 << (gTrackerPlayer.mFirstChannel + i),
-                                              ComputePan(c->mPan, c->mPanEnvState.mValue) >> 1);
+                                SND_SetChannelPan(1 << (gTrackerPlayer.mFirstChannel + i),
+                                                  ComputePan(c->mPan, c->mPanEnvState.mValue) >> 1);
                             }
                             if (gSystemState.mUnk_2c8 & 0x400) {
                                 // The 0x400 flag of gSystemState.mUnk_2c8 is tested here and this statement assigns
@@ -1462,15 +1462,15 @@ void AdvanceTracker(void) {
                     changed = AdvanceEnvelope(&gTrackerPlayer, c, TRACKER_ENV_VOLUME, TRUE) |
                               AdvanceFadeOut(&gTrackerPlayer, c);
                     if (changed == TRUE) {
-                        c->mSentVolume = func_02040b60(
+                        c->mSentVolume = SND_CalcChannelVolume(
                             gVolumeTable[ComputeVolumeIndex(c->mVolume, c->mVolumeEnvState.mValue, c->mFadeOutVolume,
                                                             gTrackerPlayer.mGlobalVolume, c->mVolumeScale)]);
-                        func_020401f8(1 << (gTrackerPlayer.mFirstChannel + i), c->mSentVolume & 0xff,
-                                      c->mSentVolume >> 8);
+                        SND_SetChannelVolume(1 << (gTrackerPlayer.mFirstChannel + i), c->mSentVolume & 0xff,
+                                             c->mSentVolume >> 8);
                     }
                     if (AdvanceEnvelope(&gTrackerPlayer, c, TRACKER_ENV_PAN, TRUE) == TRUE) {
-                        func_02040220(1 << (gTrackerPlayer.mFirstChannel + i),
-                                      ComputePan(c->mPan, c->mPanEnvState.mValue) >> 1);
+                        SND_SetChannelPan(1 << (gTrackerPlayer.mFirstChannel + i),
+                                          ComputePan(c->mPan, c->mPanEnvState.mValue) >> 1);
                     }
                 }
             next:
@@ -1509,16 +1509,17 @@ void AdvanceTracker(void) {
                         } else {
                             c->mStartKind = 0;
                         }
-                        func_020400f4(1 << (gTrackerPlayer.mFirstChannel + i), 0, 0, 0);
+                        SND_StopTimer(1 << (gTrackerPlayer.mFirstChannel + i), 0, 0, 0);
                         if (c->mStartLoopLength == 0) {
-                            func_02040240(gTrackerPlayer.mFirstChannel + i, c->mUnk_4f, c->mStartData, 2, 0, c->mUnk_58,
-                                          c->mStartVolume & 0xff, c->mStartVolume >> 8, c->mUnk_60, c->mStartPan);
+                            SND_SetupChannelPcm(gTrackerPlayer.mFirstChannel + i, c->mUnk_4f, c->mStartData, 2, 0,
+                                                c->mUnk_58, c->mStartVolume & 0xff, c->mStartVolume >> 8, c->mUnk_60,
+                                                c->mStartPan);
                         } else {
-                            func_02040240(gTrackerPlayer.mFirstChannel + i, c->mUnk_4f, c->mStartData, 1, c->mUnk_58,
-                                          c->mStartLoopLength, c->mStartVolume & 0xff, c->mStartVolume >> 8, c->mUnk_60,
-                                          c->mStartPan);
+                            SND_SetupChannelPcm(gTrackerPlayer.mFirstChannel + i, c->mUnk_4f, c->mStartData, 1,
+                                                c->mUnk_58, c->mStartLoopLength, c->mStartVolume & 0xff,
+                                                c->mStartVolume >> 8, c->mUnk_60, c->mStartPan);
                         }
-                        func_020400cc(1 << (gTrackerPlayer.mFirstChannel + i), 0, 0, 0);
+                        SND_StartTimer(1 << (gTrackerPlayer.mFirstChannel + i), 0, 0, 0);
                     }
                 }
                 for (tickPass = 0; tickPass < 2; tickPass++) {
@@ -1625,17 +1626,18 @@ void AdvanceTracker(void) {
                 }
                 if (tickPeriodUpd == TRUE) {
                     c->mUnk_64 = 0xffb0ff / GetPeriodRate(period, (gTrackerPlayer.mFlags & 1) ? TRUE : FALSE);
-                    func_020401d8(1 << (gTrackerPlayer.mFirstChannel + i), c->mUnk_64);
+                    SND_SetChannelTimer(1 << (gTrackerPlayer.mFirstChannel + i), c->mUnk_64);
                 }
                 if (volUpd == TRUE) {
-                    c->mSentVolume = func_02040b60(
+                    c->mSentVolume = SND_CalcChannelVolume(
                         gVolumeTable[ComputeVolumeIndex((s8) tickVolume, c->mVolumeEnvState.mValue, c->mFadeOutVolume,
                                                         gTrackerPlayer.mGlobalVolume, c->mVolumeScale)]);
-                    func_020401f8(1 << (gTrackerPlayer.mFirstChannel + i), c->mSentVolume & 0xff, c->mSentVolume >> 8);
+                    SND_SetChannelVolume(1 << (gTrackerPlayer.mFirstChannel + i), c->mSentVolume & 0xff,
+                                         c->mSentVolume >> 8);
                 }
                 if (tickPanUpd == TRUE) {
-                    func_02040220(1 << (gTrackerPlayer.mFirstChannel + i),
-                                  ComputePan(c->mPan, c->mPanEnvState.mValue) >> 1);
+                    SND_SetChannelPan(1 << (gTrackerPlayer.mFirstChannel + i),
+                                      ComputePan(c->mPan, c->mPanEnvState.mValue) >> 1);
                 }
             }
         }
@@ -2001,15 +2003,15 @@ void SetGlobalVolume(u8 volume, int forceSend) {
     if (gTrackerPlayer.mGlobalFadeState != TRACKER_GLOBAL_FADE_NONE && forceSend != 1) {
         return;
     }
-    mask = func_02040a90();
+    mask = SND_GetChannelStatus();
     for (i = 0; i < gTrackerPlayer.mChannelCount; i++) {
         if (mask & (1 << (gTrackerPlayer.mFirstChannel + i))) {
             TrackerChannel *c = &gTrackerPlayer.mChannels[i];
 
-            c->mSentVolume =
-                func_02040b60(gVolumeTable[ComputeVolumeIndex(c->mVolume, c->mVolumeEnvState.mValue, c->mFadeOutVolume,
-                                                              gTrackerPlayer.mGlobalVolume, c->mVolumeScale)]);
-            func_020401f8(1 << (gTrackerPlayer.mFirstChannel + i), c->mSentVolume & 0xff, c->mSentVolume >> 8);
+            c->mSentVolume = SND_CalcChannelVolume(
+                gVolumeTable[ComputeVolumeIndex(c->mVolume, c->mVolumeEnvState.mValue, c->mFadeOutVolume,
+                                                gTrackerPlayer.mGlobalVolume, c->mVolumeScale)]);
+            SND_SetChannelVolume(1 << (gTrackerPlayer.mFirstChannel + i), c->mSentVolume & 0xff, c->mSentVolume >> 8);
         }
     }
     while (SND_RecvCommandReply(0) != 0) {

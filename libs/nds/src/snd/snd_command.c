@@ -27,7 +27,7 @@ void SND_CommandInit(void) {
     SNDCommand *cmd;
     int i;
     SNDCommand *n;
-    func_020408bc();
+    InitPXI();
     cmdFreeList = cmdPool;
     i = 0;
     while (i < SND_COMMAND_POOL_SIZE - 1) {
@@ -45,7 +45,7 @@ void SND_CommandInit(void) {
     cmdReplyCount = 1;
     cmdProcCount = 0;
     SNDi_SharedWork = &sharedWork;
-    func_02040ae4(&sharedWork);
+    SNDi_InitSharedWork(&sharedWork);
     cmd = SND_AllocCommand(1);
     if (cmd == NULL) {
         return;
@@ -61,15 +61,15 @@ SNDCommand *SND_RecvCommandReply(u32 flags) {
     SNDCommand *node;
     SNDCommand *tail;
     if (flags & 1) {
-        if (func_02040abc() == cmdProcCount) {
+        if (SNDi_GetFinishedCommandTag() == cmdProcCount) {
             do {
                 OS_RestoreInterrupts(e);
                 OS_SpinWait(100);
                 e = OS_DisableInterrupts();
-            } while (func_02040abc() == cmdProcCount);
+            } while (SNDi_GetFinishedCommandTag() == cmdProcCount);
         }
     } else {
-        if (func_02040abc() == cmdProcCount) {
+        if (SNDi_GetFinishedCommandTag() == cmdProcCount) {
             OS_RestoreInterrupts(e);
             return NULL;
         }
@@ -99,30 +99,30 @@ SNDCommand *SND_RecvCommandReply(u32 flags) {
 
 SNDCommand *SND_AllocCommand(u32 flags) {
     SNDCommand *cmd;
-    if (!func_0204098c()) {
+    if (!IsCommandAvailable()) {
         return NULL;
     }
-    cmd = func_02040944();
+    cmd = AllocCommand();
     if (cmd != NULL) {
         return cmd;
     }
     if (!(flags & 1)) {
         return NULL;
     }
-    if ((int) func_0204087c() > 0) {
+    if ((int) SND_CountWaitingCommand() > 0) {
         while (SND_RecvCommandReply(0) != NULL) {
         }
-        cmd = func_02040944();
+        cmd = AllocCommand();
         if (cmd != NULL) {
             return cmd;
         }
     } else {
         SND_FlushCommand(1);
     }
-    func_0204091c();
+    RequestCommandProc();
     do {
         SND_RecvCommandReply(1);
-        cmd = func_02040944();
+        cmd = AllocCommand();
     } while (cmd == NULL);
     return cmd;
 }
@@ -192,7 +192,7 @@ BOOL SND_FlushCommand(u32 flags) {
     cmdReplyCount++;
     OS_RestoreInterrupts(e);
     if (flags & 2) {
-        func_0204091c();
+        RequestCommandProc();
     }
     return TRUE;
 }
@@ -235,7 +235,7 @@ u32 SND_CountFreeCommand(void) {
     return count;
 }
 
-u32 SND_CountWaitingCommand(void) {
+u32 SND_CountReservedCommand(void) {
     OSIntrMode e = OS_DisableInterrupts();
     u32 count = 0;
     SNDCommand *c = cmdPendingHead;
@@ -246,20 +246,20 @@ u32 SND_CountWaitingCommand(void) {
     return count;
 }
 
-u32 func_0204087c(void) {
+u32 SND_CountWaitingCommand(void) {
     u32 a = SND_CountFreeCommand();
-    return SND_COMMAND_POOL_SIZE - a - SND_CountWaitingCommand();
+    return SND_COMMAND_POOL_SIZE - a - SND_CountReservedCommand();
 }
 
-void func_02040898(int tag, u32 data, BOOL err) {
+void PxiFifoCallback(int tag, u32 data, BOOL err) {
     OSIntrMode e = OS_DisableInterrupts();
-    func_02040a4c(data);
+    SNDi_CallAlarmHandler(data);
     OS_RestoreInterrupts(e);
 }
 
-void func_020408bc(void) {
-    PXI_SetFifoRecvCallback(SND_FIFO_TAG, func_02040898);
-    if (!func_0204098c()) {
+void InitPXI(void) {
+    PXI_SetFifoRecvCallback(SND_FIFO_TAG, PxiFifoCallback);
+    if (!IsCommandAvailable()) {
         return;
     }
     if (PXI_IsCallbackReady(SND_FIFO_TAG, SND_PXI_PROC)) {
@@ -270,12 +270,12 @@ void func_020408bc(void) {
     } while (!PXI_IsCallbackReady(SND_FIFO_TAG, SND_PXI_PROC));
 }
 
-void func_0204091c(void) {
+void RequestCommandProc(void) {
     while (PXI_SendWordByFifo(SND_FIFO_TAG, 0, FALSE) < 0) {
     }
 }
 
-SNDCommand *func_02040944(void) {
+SNDCommand *AllocCommand(void) {
     OSIntrMode e = OS_DisableInterrupts();
     SNDCommand *cmd = cmdFreeList;
     if (cmd == NULL) {
@@ -293,7 +293,7 @@ SNDCommand *func_02040944(void) {
     return cmd;
 }
 
-BOOL func_0204098c(void) {
+BOOL IsCommandAvailable(void) {
     u32 v;
     OSIntrMode e;
     if (func_0203e25c() == 0) {

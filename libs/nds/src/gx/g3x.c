@@ -106,7 +106,7 @@ void func_0203cd9c(BOOL enable, int mode, int shift, int offset) {
 
 // Writes the 32-entry fog density table.
 void func_0203cdf4(const u16 *table) {
-    func_0203fda0(table, (void *) 0x04000360);
+    MI_Copy32B(table, (void *) 0x04000360);
 }
 
 void G3X_SetClearColor(int rgb, int alpha, int depth, int polygonID, BOOL fog) {

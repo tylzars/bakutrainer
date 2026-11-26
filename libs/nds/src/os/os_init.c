@@ -33,7 +33,7 @@ void OS_Init(void) {
     func_0203d338();
     func_0203d520();
     OS_InitException();
-    func_020400b4();
+    MI_Init();
     OS_InitVAlarm();
     func_0203f7e8();
     OS_InitThread();

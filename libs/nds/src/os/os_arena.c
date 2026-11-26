@@ -50,55 +50,55 @@ void *OS_GetArenaLo(OSArenaId id) {
 
 void *OS_GetInitArenaHi(OSArenaId id) {
     switch (id) {
-    case OS_ARENA_MAIN:
-        return (void *) 0x23e0000;
-    case OS_ARENA_MAINEX:
-        if (sArenaState.exArena == FALSE || (func_0203e264() & 3) == 1) {
+        case OS_ARENA_MAIN:
+            return (void *) 0x23e0000;
+        case OS_ARENA_MAINEX:
+            if (sArenaState.exArena == FALSE || (func_0203e264() & 3) == 1) {
+                return NULL;
+            }
+            return (void *) 0x2700000;
+        case OS_ARENA_ITCM:
+            return (void *) 0x2000000;
+        case OS_ARENA_DTCM: {
+            u32 dtcm = HW_DTCM;
+            u32 irqBottom = dtcm + 0x3f80 - (u32) SDK_IRQ_STACKSIZE;
+            s32 sysSize = (s32) SDK_SYS_STACKSIZE;
+            if (sysSize == 0) {
+                return (void *) (dtcm < 0x27e0080 ? 0x27e0080 : dtcm);
+            }
+            if (sysSize < 0) {
+                return (void *) (0x27e0080 - sysSize);
+            }
+            return (void *) (irqBottom - sysSize);
+        }
+        case OS_ARENA_SHARED:
+            return (void *) 0x27ff680;
+        case OS_ARENA_WRAM_MAIN:
+            return (void *) 0x37f8000;
+        default:
             return NULL;
-        }
-        return (void *) 0x2700000;
-    case OS_ARENA_ITCM:
-        return (void *) 0x2000000;
-    case OS_ARENA_DTCM: {
-        u32 dtcm = HW_DTCM;
-        u32 irqBottom = dtcm + 0x3f80 - (u32) SDK_IRQ_STACKSIZE;
-        s32 sysSize = (s32) SDK_SYS_STACKSIZE;
-        if (sysSize == 0) {
-            return (void *) (dtcm < 0x27e0080 ? 0x27e0080 : dtcm);
-        }
-        if (sysSize < 0) {
-            return (void *) (0x27e0080 - sysSize);
-        }
-        return (void *) (irqBottom - sysSize);
-    }
-    case OS_ARENA_SHARED:
-        return (void *) 0x27ff680;
-    case OS_ARENA_WRAM_MAIN:
-        return (void *) 0x37f8000;
-    default:
-        return NULL;
     }
 }
 
 void *OS_GetInitArenaLo(OSArenaId id) {
     switch (id) {
-    case OS_ARENA_MAIN:
-        return (void *) 0x20ce200;
-    case OS_ARENA_MAINEX:
-        if (sArenaState.exArena == FALSE || (func_0203e264() & 3) == 1) {
+        case OS_ARENA_MAIN:
+            return (void *) 0x20ce200;
+        case OS_ARENA_MAINEX:
+            if (sArenaState.exArena == FALSE || (func_0203e264() & 3) == 1) {
+                return NULL;
+            }
+            return (void *) 0x23e0000;
+        case OS_ARENA_ITCM:
+            return (void *) 0x1ff83c0;
+        case OS_ARENA_DTCM:
+            return (void *) 0x27e0080;
+        case OS_ARENA_SHARED:
+            return (void *) 0x27ff000;
+        case OS_ARENA_WRAM_MAIN:
+            return (void *) 0x37f8000;
+        default:
             return NULL;
-        }
-        return (void *) 0x23e0000;
-    case OS_ARENA_ITCM:
-        return (void *) 0x1ff83c0;
-    case OS_ARENA_DTCM:
-        return (void *) 0x27e0080;
-    case OS_ARENA_SHARED:
-        return (void *) 0x27ff000;
-    case OS_ARENA_WRAM_MAIN:
-        return (void *) 0x37f8000;
-    default:
-        return NULL;
     }
 }
 

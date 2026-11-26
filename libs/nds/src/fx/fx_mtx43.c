@@ -72,7 +72,7 @@ int func_0203ba60(const MtxFx43 *src, MtxFx43 *dst) {
     out->_[11] = -TRUNC12((fx64) out->_[2] * src->_[9] + (fx64) out->_[5] * src->_[10] + (fx64) out->_[8] * src->_[11]);
 
     if (out == &tmp) {
-        func_0203fdd8(&tmp, dst);
+        MI_Copy48B(&tmp, dst);
     }
     return 0;
 }

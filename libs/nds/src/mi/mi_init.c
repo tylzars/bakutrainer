@@ -1,6 +1,6 @@
 #include <nitro/mi.h>
 
-void func_020400b4(void) {
+void MI_Init(void) {
     MI_SetWramBank(3);
     MI_StopDma(0);
 }

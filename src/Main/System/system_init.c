@@ -217,7 +217,7 @@ void InitSystemEx(u32 a, int b, int c) {
     gPmCallbackInfo.func = func_0201c1d0;
     gPmCallbackInfo.arg = 0;
     func_0204445c(&gPmCallbackInfo);
-    func_020402f0();
+    SND_Init();
     *(vu16 *) 0x04000304 &= ~0xc;
     gSystemState.mCommErrorFunc = ShowCommError;
     gSystemState.mUnk_280 = 0;
@@ -421,7 +421,7 @@ void UpdateSystem(int flags) {
                 func_02039b70();
                 ShutDownLink();
             }
-            func_0204028c(0);
+            SND_SetMasterVolume(0);
             while (SND_RecvCommandReply(0) != 0) {
             }
             SND_FlushCommand(2);
@@ -500,7 +500,7 @@ void UpdateSystem(int flags) {
                 if (length >= gSystemState.mUnk_498) {
                     length = gSystemState.mUnk_498;
                 }
-                func_0204028c(length);
+                SND_SetMasterVolume(length);
                 tries = 0;
                 for (; SND_RecvCommandReply(0) != 0 && tries < 10; tries++) {
                 }

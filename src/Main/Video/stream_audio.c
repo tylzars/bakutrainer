@@ -33,11 +33,11 @@ void StartVideoAudio(u32 a, u32 b) {
     u32 step = 0xffb0ff / a;
     u32 total = (b >> 6) * (step * 2);
     DC_StoreRange(gVideoState.mAudioBuffer, (gVideoState.mAudioEntryCount * b) << 1);
-    func_02040198(1, 0);
-    func_02040240(0, 1, (u32) gVideoState.mAudioBuffer, 1, 0, (gVideoState.mAudioEntryCount * b) >> 1, 0x7f, 0, step,
-                  0x40);
-    func_02040158(0, total, total, VideoAudioCallback, 0);
-    func_020400cc(1, 0, 1, 0);
+    SND_LockChannel(1, 0);
+    SND_SetupChannelPcm(0, 1, (u32) gVideoState.mAudioBuffer, 1, 0, (gVideoState.mAudioEntryCount * b) >> 1, 0x7f, 0,
+                        step, 0x40);
+    SND_SetupAlarm(0, total, total, VideoAudioCallback, 0);
+    SND_StartTimer(1, 0, 1, 0);
     SND_FlushCommand(1);
 }
 
@@ -167,8 +167,8 @@ void StopVideoAudio(void) {
     if (gVideoState.mAudioStarted != 1) {
         return;
     }
-    func_020400f4(1, 0, 1, 0);
-    func_020401b8(1, 0);
+    SND_StopTimer(1, 0, 1, 0);
+    SND_UnlockChannel(1, 0);
     SND_FlushCommand(1);
 }
 
@@ -191,7 +191,7 @@ void StopVideo(void) {
 // HW_SHARED_BUTTONS, written as literals here because those defines are local to system_init.c.
 // Lid closed and mScreensOff 0: switches the displays off (func_0203c994) and clears bit 16 of 0x04001000; sets
 // mScreensOff if func_020443ac(0) then returns 1.
-// Lid open and mScreensOff 1: calls TurnScreensOn, then func_0204028c(0x7f).
+// Lid open and mScreensOff 1: calls TurnScreensOn, then SND_SetMasterVolume(0x7f).
 void UpdateScreensForLid(void) {
     if (((s32) (*(vu16 *) 0x27fffa8 & 0x8000)) >> 15 == 1) {
         if (gVideoState.mScreensOff != 0) {
@@ -210,7 +210,7 @@ void UpdateScreensForLid(void) {
             return;
         }
         TurnScreensOn();
-        func_0204028c(0x7f);
+        SND_SetMasterVolume(0x7f);
     }
 }
 

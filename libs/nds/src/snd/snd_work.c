@@ -3,31 +3,31 @@
 
 SNDSharedWork *SNDi_SharedWork;
 
-u16 func_02040a90(void) {
-    DC_InvalidateRange(&SNDi_SharedWork->mUnk_008, 2);
-    return SNDi_SharedWork->mUnk_008;
+u16 SND_GetChannelStatus(void) {
+    DC_InvalidateRange(&SNDi_SharedWork->channelStatus, 2);
+    return SNDi_SharedWork->channelStatus;
 }
 
-u32 func_02040abc(void) {
+u32 SNDi_GetFinishedCommandTag(void) {
     DC_InvalidateRange(SNDi_SharedWork, 4);
-    return SNDi_SharedWork->mUnk_000;
+    return SNDi_SharedWork->finishCommandTag;
 }
 
-void func_02040ae4(SNDSharedWork *work) {
+void SNDi_InitSharedWork(SNDSharedWork *work) {
     int i;
     int j;
-    work->mUnk_004 = 0;
-    work->mUnk_008 = 0;
-    work->mUnk_00a = 0;
-    work->mUnk_000 = 0;
+    work->playerStatus = 0;
+    work->channelStatus = 0;
+    work->captureStatus = 0;
+    work->finishCommandTag = 0;
     for (i = 0; i < 16; i++) {
-        work->mUnk_020[i].mUnk_20 = 0;
+        work->player[i].tickCounter = 0;
         for (j = 0; j < 16; j++) {
-            work->mUnk_020[i].mUnk_00[j] = -1;
+            work->player[i].variable[j] = -1;
         }
     }
     for (i = 0; i < 16; i++) {
-        work->mUnk_260[i] = -1;
+        work->globalVariable[i] = -1;
     }
     DC_FlushRange(work, sizeof(SNDSharedWork));
 }

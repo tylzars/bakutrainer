@@ -8,7 +8,7 @@
 #define GXFIFO_ADDR 0x04000400
 
 // Programs the source, destination and control words of DMA channel n with interrupts disabled.
-void func_01ff81e4(u32 n, u32 src, u32 dst, u32 cnt) {
+void MIi_DmaSetParams(u32 n, u32 src, u32 dst, u32 cnt) {
     u32 old = OS_DisableInterrupts();
     vu32 *d = (vu32 *) (DMA_BASE + n * 12);
     d[0] = src;
@@ -17,9 +17,9 @@ void func_01ff81e4(u32 n, u32 src, u32 dst, u32 cnt) {
     OS_RestoreInterrupts(old);
 }
 
-// As func_01ff81e4, then reads the DMA 0 source register twice and, for channel 0, re-arms the channel with a zero
+// As MIi_DmaSetParams, then reads the DMA 0 source register twice and, for channel 0, re-arms the channel with a zero
 // source and destination and control word 0x81400001.
-void func_01ff8224(u32 n, u32 src, u32 dst, u32 cnt) {
+void MIi_DmaSetParams_wait(u32 n, u32 src, u32 dst, u32 cnt) {
     u32 old = OS_DisableInterrupts();
     vu32 *d = (vu32 *) (DMA_BASE + n * 12);
     d[0] = src;
@@ -36,16 +36,16 @@ void func_01ff8224(u32 n, u32 src, u32 dst, u32 cnt) {
 }
 
 // Programs the three words of DMA channel n; interrupts are left alone.
-void func_01ff8294(u32 n, u32 src, u32 dst, u32 cnt) {
+void MIi_DmaSetParams_noInt(u32 n, u32 src, u32 dst, u32 cnt) {
     vu32 *d = (vu32 *) (DMA_BASE + n * 12);
     d[0] = src;
     d[1] = dst;
     d[2] = cnt;
 }
 
-// As func_01ff8294, then the read and channel 0 re-arm sequence of func_01ff8224, with two more reads of the DMA 0
-// source register afterwards.
-void func_01ff82b8(u32 n, u32 src, u32 dst, u32 cnt) {
+// As MIi_DmaSetParams_noInt, then the read and channel 0 re-arm sequence of MIi_DmaSetParams_wait, with two more reads
+// of the DMA 0 source register afterwards.
+void MIi_DmaSetParams_wait_noInt(u32 n, u32 src, u32 dst, u32 cnt) {
     vu32 *d = (vu32 *) (DMA_BASE + n * 12);
     d[0] = src;
     d[1] = dst;
@@ -63,7 +63,7 @@ void func_01ff82b8(u32 n, u32 src, u32 dst, u32 cnt) {
 
 // Sends commandLength bytes at src to the geometry FIFO through DMA channel dmaNo, at most 0x1d8 bytes per
 // transfer, and waits for the channel to finish.
-void func_01ff831c(int dmaNo, const void *src, u32 commandLength) {
+void MI_SendGXCommand(int dmaNo, const void *src, u32 commandLength) {
     vu32 *cnt;
     u32 chunk;
     if (commandLength == 0) {
@@ -79,7 +79,7 @@ void func_01ff831c(int dmaNo, const void *src, u32 commandLength) {
         } else {
             chunk = commandLength;
         }
-        func_01ff81e4(dmaNo, (u32) src, GXFIFO_ADDR, 0x84400000 | (chunk >> 2));
+        MIi_DmaSetParams(dmaNo, (u32) src, GXFIFO_ADDR, 0x84400000 | (chunk >> 2));
         commandLength -= chunk;
         src = (const u8 *) src + chunk;
     }

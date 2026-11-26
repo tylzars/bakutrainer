@@ -194,7 +194,7 @@ L10:
 // Copies 32 bytes (eight words) from src to dest.
 // Not compiled: writeback, `ldmia r0!, {r2, r3, ip}` and `stmia r1!, {r2, r3, ip}`.
 // clang-format off
-asm void func_0203fda0(const void *src, void *dest) {
+asm void MI_Copy32B(const void *src, void *dest) {
     ldmia r0!, {r2, r3, ip}
     stmia r1!, {r2, r3, ip}
     ldmia r0!, {r2, r3, ip}
@@ -222,7 +222,7 @@ asm void MI_Copy36B(const void *src, void *dest) {
 // Copies 48 bytes (twelve words) from src to dest.
 // Not compiled: writeback, `ldmia r0!, {r2, r3, ip}` and `stmia r1!, {r2, r3, ip}`.
 // clang-format off
-asm void func_0203fdd8(const void *src, void *dest) {
+asm void MI_Copy48B(const void *src, void *dest) {
     // four steps of three words
     ldmia r0!, {r2, r3, ip}
     stmia r1!, {r2, r3, ip}

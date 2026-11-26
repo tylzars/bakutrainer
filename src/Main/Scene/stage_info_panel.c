@@ -545,7 +545,7 @@ void StartGauge(u8 type) {
     data_020b6ee0.mUnk_a14d = 0;
     if (data_020b6ee0.mUnk_a13d == 0) {
         gSystemState.mUnk_498 = 0x3f;
-        func_0204028c(0x3f);
+        SND_SetMasterVolume(0x3f);
         SetupMic(0x400, data_020b1084.mUnk_04);
         StartMicSampling(0x82e, 0);
     }
@@ -580,7 +580,7 @@ void StopGauge(int a) {
     rec->mPosYPerFrame = 0;
     if (data_020b6ee0.mUnk_a13d == 0) {
         gSystemState.mUnk_498 = 0x7f;
-        func_0204028c(0x7f);
+        SND_SetMasterVolume(0x7f);
         ReleaseMic();
     }
 }

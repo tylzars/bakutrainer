@@ -235,10 +235,10 @@ void ComputePoseMatrices(int from, int node) {
 
     n = &gGxState.mPoseNodes[node];
     if (from != -1) {
-        func_0203fdd8(&gPoseNodeMatrices[from], &gCurrentMtx);
+        MI_Copy48B(&gPoseNodeMatrices[from], &gCurrentMtx);
     }
     if (n->mNextSibling != 0xff) {
-        func_0203fdd8(&gCurrentMtx, &gPoseNodeMatrices[n->mNextSibling]);
+        MI_Copy48B(&gCurrentMtx, &gPoseNodeMatrices[n->mNextSibling]);
     }
     if (n->mFirstChild == 0xff && n->mMtxStoreIndex == -1 && gGxState.mUnk_47 != 0) {
         goto sibling;
@@ -326,7 +326,7 @@ void ComputePoseMatrices(int from, int node) {
             v += step;
         }
     }
-    func_0203fdd8(&gCurrentMtx, &gPoseNodeMatrices[node]);
+    MI_Copy48B(&gCurrentMtx, &gPoseNodeMatrices[node]);
     if (gGxState.mHighestNodeIndex < node) {
         gGxState.mHighestNodeIndex = node;
     }
@@ -1090,13 +1090,13 @@ void DrawModelFileEx(u32 id, void *params, void *obj, u32 flags) {
             PutMaterial(y | (((flags & 0x10) ? 0x7fff : x) << 16), spe | (emi << 16));
             cur += 0x38;
             DC_StoreRange(cur, mesh->mCommandSize);
-            func_01ff831c(3, cur, mesh->mCommandSize);
+            MI_SendGXCommand(3, cur, mesh->mCommandSize);
             PutPolygonAttr(gMapState.mCamera.mView.mLightMask, 3, 3, 8, alpha, 0);
             if (flags & 0x10) {
                 x = 0x7fff;
             }
             PutMaterial(y | (x << 16) | 0x8000, spe | (emi << 16));
-            func_01ff831c(3, cur, mesh->mCommandSize);
+            MI_SendGXCommand(3, cur, mesh->mCommandSize);
         } else {
             if (!(p->mUnk_43_3 ^ p->mUnk_43_4)) {
                 cull = (mesh->mUnk_00 >> 7) & 3;
@@ -1110,7 +1110,7 @@ void DrawModelFileEx(u32 id, void *params, void *obj, u32 flags) {
             PutPolygonAttr(gMapState.mCamera.mView.mLightMask, (flags & 8) ? 2 : 0, cull, polyId, alpha, polyFlags);
             cur += 0x38;
             DC_StoreRange(cur, mesh->mCommandSize);
-            func_01ff831c(3, cur, mesh->mCommandSize);
+            MI_SendGXCommand(3, cur, mesh->mCommandSize);
         }
         part++;
         cur += mesh->mCommandSize & ~3;

@@ -26,7 +26,7 @@ int ClaimWaveChannel(int steal, u32 mask) {
                     StopWaveChannels(bit);
                 }
                 s->mUsed = 1;
-                func_02040198(bit, 0);
+                SND_LockChannel(bit, 0);
                 return i;
             }
         }
@@ -137,9 +137,9 @@ void PlayWaveData(const WaveInfo *info, const void *data, u32 id, int start, u32
             loopStart = loop->mStart >> 2;
             size = loop->mEnd - loop->mStart;
         }
-        func_02040240(index, mode, (u32) body + (start & ~1), (repeat == 1) ? 1 : 2, loopStart, size >> 2,
-                      volume * 0x145 >> 8, 0, timer, pan);
-        func_020400cc(1 << index, 0, 0, 0);
+        SND_SetupChannelPcm(index, mode, (u32) body + (start & ~1), (repeat == 1) ? 1 : 2, loopStart, size >> 2,
+                            volume * 0x145 >> 8, 0, timer, pan);
+        SND_StartTimer(1 << index, 0, 0, 0);
         ch->mCommandTag = SND_GetCurrentCommandTag();
     }
 }
@@ -147,8 +147,8 @@ void PlayWaveData(const WaveInfo *info, const void *data, u32 id, int start, u32
 void StopWaveChannels(u32 mask) {
     u32 i;
     if (mask != 0) {
-        func_020400f4(mask, 0, 0, 0);
-        func_020401b8(mask, 0);
+        SND_StopTimer(mask, 0, 0, 0);
+        SND_UnlockChannel(mask, 0);
         for (i = 0; i < gWavePlayer.mChannelCount; i++) {
             if (mask & (1 << i)) {
                 ClearWaveChannel(i);
@@ -207,7 +207,7 @@ void SetWaveVolume(u32 id, u32 volume) {
                 gWavePlayer.mChannels[i].mVolume = out;
             }
         }
-        func_020401f8(mask, out * 0x145 >> 8, 0);
+        SND_SetChannelVolume(mask, out * 0x145 >> 8, 0);
     }
 }
 
@@ -224,7 +224,7 @@ void StopAllWaves(void) {
 
 void UpdateWaves(void) {
     u32 mask = 0;
-    u32 busy = func_02040a90();
+    u32 busy = SND_GetChannelStatus();
     u32 i;
     WaveChannel *channel;
     for (i = 0; i < gWavePlayer.mChannelCount; i++) {
@@ -279,7 +279,7 @@ void InitWavePlayer(void) {
         gWavePlayer.mChannelCount = gWavePlayer.mRequestedChannelCount;
     }
     gSystemState.mFlags |= 0x2000;
-    func_020402f0();
+    SND_Init();
     for (i = 0; i < gWavePlayer.mChannelCount; i++) {
         ClearWaveChannel(i);
     }
@@ -364,12 +364,12 @@ void PlayWaveKeepAlive(int id, int volume, int repeat, int pan, int mask, int lo
             index = i;
             gWavePlayer.mChannels[index].mKeepAlive = 2;
             bit = 1 << i;
-            func_02040220(bit, pan);
+            SND_SetChannelPan(bit, pan);
             if (volume != gWavePlayer.mChannels[index].mVolume) {
                 if (gWavePlayer.mChannels[index].mUnk_0d_1 == 1) {
                     volume = ((u32) volume * 0x30) >> 8;
                 }
-                func_020401f8(bit, ((u32) volume * 0x145) >> 8, 0);
+                SND_SetChannelVolume(bit, ((u32) volume * 0x145) >> 8, 0);
                 gWavePlayer.mChannels[index].mVolume = volume;
             }
             return;
@@ -405,7 +405,7 @@ void ScaleWaveTimer(int id, int scale) {
             timer = channel->mTimer;
         }
     }
-    func_020401d8(mask, (timer * (u32) scale) >> 8);
+    SND_SetChannelTimer(mask, (timer * (u32) scale) >> 8);
 }
 
 void OpenWaveStream(WaveStream *stream, const char *name, u32 rate) {
@@ -479,8 +479,8 @@ void PauseWaveStream(WaveStream *stream) {
     if (stream->mPause == 0) {
         FindWaveChannel(WAVE_STREAM_KEY, &index);
         stream->mPause = 1;
-        func_020401d8(1 << index, 0);
-        func_020401f8(1 << index, 0, 0);
+        SND_SetChannelTimer(1 << index, 0);
+        SND_SetChannelVolume(1 << index, 0, 0);
         i = 0;
         while (SND_RecvCommandReply(i) != 0) {
         }
@@ -504,8 +504,8 @@ void ResumeWaveStream(WaveStream *stream) {
     }
     FindWaveChannel(WAVE_STREAM_KEY, &index);
     stream->mPause = 0;
-    func_020401d8(1 << index, gWavePlayer.mChannels[index].mTimer);
-    func_020401f8(1 << index, (gWavePlayer.mChannels[index].mVolume * 0x145) >> 8, 0);
+    SND_SetChannelTimer(1 << index, gWavePlayer.mChannels[index].mTimer);
+    SND_SetChannelVolume(1 << index, (gWavePlayer.mChannels[index].mVolume * 0x145) >> 8, 0);
     i = 0;
     while (SND_RecvCommandReply(i) != 0) {
     }

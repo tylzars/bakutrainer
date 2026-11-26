@@ -49,7 +49,7 @@ void func_020457d8(u32 a, u32 b) {
 void func_02045838(void) {
     CardCommon *c = (CardCommon *) data_020cc880;
     CardRomReq *r = (CardRomReq *) data_020ccec0;
-    func_02040040(c->dma, (const void *) CARD_ROMDATA_ADDR, (void *) c->dst, 0x200);
+    MIi_CardDmaCopy32(c->dma, (const void *) CARD_ROMDATA_ADDR, (void *) c->dst, 0x200);
     func_020457d8((c->src >> 8) | 0xb7000000, c->src << 24);
     *(vu32 *) 0x40001a4 = r->ctrl;
 }

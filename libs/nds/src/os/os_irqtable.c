@@ -30,8 +30,7 @@ void OS_WaitIrq(BOOL clear, OSIrqMask irqFlags) {
     }
 }
 
-void func_0203d22c(void) {
-}
+void func_0203d22c(void) {}
 
 // Common interrupt entry for slot n: takes the slot's callback and clears it, calls it with its argument, marks the
 // slot's interrupt bit in the check word, and masks the interrupt again unless the slot is flagged to stay enabled.
@@ -48,14 +47,30 @@ void func_0203d230(int n) {
     }
 }
 
-void func_0203d2b8(void) { func_0203d230(0); }
-void func_0203d2c8(void) { func_0203d230(1); }
-void func_0203d2d8(void) { func_0203d230(2); }
-void func_0203d2e8(void) { func_0203d230(3); }
-void func_0203d2f8(void) { func_0203d230(4); }
-void func_0203d308(void) { func_0203d230(5); }
-void func_0203d318(void) { func_0203d230(6); }
-void func_0203d328(void) { func_0203d230(7); }
+void func_0203d2b8(void) {
+    func_0203d230(0);
+}
+void func_0203d2c8(void) {
+    func_0203d230(1);
+}
+void func_0203d2d8(void) {
+    func_0203d230(2);
+}
+void func_0203d2e8(void) {
+    func_0203d230(3);
+}
+void func_0203d2f8(void) {
+    func_0203d230(4);
+}
+void func_0203d308(void) {
+    func_0203d230(5);
+}
+void func_0203d318(void) {
+    func_0203d230(6);
+}
+void func_0203d328(void) {
+    func_0203d230(7);
+}
 
 // Zeroes the two words of the interrupt-wait thread queue.
 void func_0203d338(void) {
