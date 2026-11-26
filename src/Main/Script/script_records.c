@@ -1170,9 +1170,9 @@ ScriptEvent *NextScriptEvent(void) {
 // Resets one camera byte and steps another through 0..0x1f.
 void func_0202a1cc(void) {
     SetupOrthoSpriteView();
-    gMapState.mCamera.mUnk_2dc.mPolygonAlpha = 0;
-    gMapState.mCamera.mUnk_2dc.mPolygonId++;
-    gMapState.mCamera.mUnk_2dc.mPolygonId &= 0x1f;
+    gMapState.mCamera.mView.mPolygonAlpha = 0;
+    gMapState.mCamera.mView.mPolygonId++;
+    gMapState.mCamera.mView.mPolygonId &= 0x1f;
 }
 
 // Runs one frame of the script engine: applies queued screen changes, moves and draws the script sprites, builds and
@@ -1503,9 +1503,9 @@ void UpdateScript(int (*callback)(void)) {
             }
         } else if (gScriptWork.mState == SCRIPT_STATE_FINISH) {
             if (gScriptWork.mSkipToEnd == 1 || gScriptWork.mSpritesBusy == 0) {
-                if (((gMapState.mCamera.mUnk_2dc.mUnk_0c != 0 && gMapState.mCamera.mUnk_2dc.mLookAtMode == 8 &&
+                if (((gMapState.mCamera.mView.mLookAtFrames != 0 && gMapState.mCamera.mView.mLookAtMode == 8 &&
                       (gSystemState.mFlags & 0x80)) ||
-                     (gMapState.mCamera.mUnk_2dc.mUnk_0e != 0 && (gSystemState.mFlags & 0x80))) &&
+                     (gMapState.mCamera.mView.mPosFrames != 0 && (gSystemState.mFlags & 0x80))) &&
                     !(gSystemState.mFlags & 0x08000000)) {
                     continue;
                 }

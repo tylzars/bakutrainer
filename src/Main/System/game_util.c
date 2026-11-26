@@ -252,10 +252,10 @@ static inline void G3_LightColor(u32 num, u16 color) {
 void SetLight(u32 num, s8 x, s8 y, s8 z, u32 color) {
     G3_LoadMtx43(&gMapState.mViewMtx);
     reg_G3X_MTX_MODE = 2;
-    gMapState.mCamera.mUnk_2dc.mLightMask = 0;
+    gMapState.mCamera.mView.mLightMask = 0;
     G3_LightVector(num, x << 5, y << 5, z << 5);
     G3_LightColor(num, color);
-    gMapState.mCamera.mUnk_2dc.mLightMask |= 1 << num;
+    gMapState.mCamera.mView.mLightMask |= 1 << num;
 }
 
 void VecFromAngles(VecFx32 *out, int a, int b, int scale) {
@@ -270,9 +270,9 @@ void VecFromAngles(VecFx32 *out, int a, int b, int scale) {
 }
 
 void func_0200bf38(u32 value) {
-    gMapState.mCamera.mUnk_2dc.mUnk_14 = (value << 16) / 360;
-    gMapState.mCamera.mUnk_2dc.mUnk_16 = gMapState.mCamera.mUnk_2dc.mUnk_14;
-    gMapState.mCamera.mUnk_2dc.mUnk_18 = gMapState.mCamera.mUnk_2dc.mUnk_16;
+    gMapState.mCamera.mView.mFieldOfViewAngle = (value << 16) / 360;
+    gMapState.mCamera.mView.mFieldOfViewStart = gMapState.mCamera.mView.mFieldOfViewAngle;
+    gMapState.mCamera.mView.mFieldOfViewGoal = gMapState.mCamera.mView.mFieldOfViewStart;
 }
 
 u32 func_0200bf54(int n) {

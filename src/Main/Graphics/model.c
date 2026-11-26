@@ -350,11 +350,11 @@ sibling:
     }
 }
 
-// The translation of node `node`'s matrix combined with gMapState.mUnk_6c (func_0203bdec).
+// The translation of node `node`'s matrix combined with gMapState.mViewDerivedMtx (func_0203bdec).
 void GetPoseNodePos(VecFx32 *out, int node) {
     MtxFx43 m;
 
-    func_0203bdec(&gPoseNodeMatrices[node], &gMapState.mUnk_6c, &m);
+    func_0203bdec(&gPoseNodeMatrices[node], &gMapState.mViewDerivedMtx, &m);
     out->x = m._[9];
     out->y = m._[10];
     out->z = m._[11];
@@ -388,50 +388,53 @@ void SetDrawParams(DrawParams *p, int x, int y, int z, int a, u16 b, u8 c, u8 d,
 }
 
 // Unless mViewKind is already VIEW_KIND_ORTHO_MODEL: loads a view matrix looking from (0, 0, 0x1000) at the origin
-// (kept in gMapState.mViewMtx, with mUnk_6c derived from it), and the orthographic projection over 0x4000 x 0x3000
-// (kept in mUnk_9c). That is the 0x100 x 0xc0 sprite space shifted left by 6, as draw mode 4 places models at
+// (kept in gMapState.mViewMtx, with mViewDerivedMtx derived from it), and the orthographic projection over 0x4000 x
+// 0x3000
+// (kept in gMapState.mProjectionMtx). That is the 0x100 x 0xc0 sprite space shifted left by 6, as draw mode 4 places
+// models at
 // positions << 6.
 void SetupOrthoModelView(void) {
-    if (gMapState.mCamera.mUnk_2dc.mViewKind != VIEW_KIND_ORTHO_MODEL) {
+    if (gMapState.mCamera.mView.mViewKind != VIEW_KIND_ORTHO_MODEL) {
         VecFx32 pos = {0, 0, 0x1000};
         VecFx32 target = {0, 0, 0};
         VecFx32 up = {0, 0x1000, 0};
 
         func_0203d0f0(&pos, &up, &target, TRUE, &gMapState.mViewMtx);
-        func_0203ba60(&gMapState.mViewMtx, &gMapState.mUnk_6c);
-        func_0203d08c(0, 0x3000, 0, 0x4000, 0x4000, -0x4000, 0x1000, TRUE, &gMapState.mUnk_9c);
+        func_0203ba60(&gMapState.mViewMtx, &gMapState.mViewDerivedMtx);
+        func_0203d08c(0, 0x3000, 0, 0x4000, 0x4000, -0x4000, 0x1000, TRUE, &gMapState.mProjectionMtx);
         reg_G3X_MTX_MODE = 3;
         reg_G3X_MTX_IDENTITY = 0;
         reg_G3X_MTX_MODE = 2;
         reg_G3X_MTX_PUSH = 0;
-        gMapState.mCamera.mUnk_2dc.mViewKind = VIEW_KIND_ORTHO_MODEL;
+        gMapState.mCamera.mView.mViewKind = VIEW_KIND_ORTHO_MODEL;
     }
 }
 
 // Unless mViewKind is already VIEW_KIND_ORTHO_SPRITE: loads a view matrix looking from (0, 0, 0x1000) at the origin,
 // and the orthographic projection over the 0x100 x 0xc0 sprite space that DrawSpritePolygons draws in (kept in
-// gMapState.mUnk_9c). Then writes the POLYGON_ATTR (alpha 0x1f and id 0, recorded in mPolygonAlpha and mPolygonId),
+// gMapState.mProjectionMtx). Then writes the POLYGON_ATTR (alpha 0x1f and id 0, recorded in mPolygonAlpha and
+// mPolygonId),
 // TEXIMAGE_PARAM, DIF_AMB, SPE_EMI and LIGHT_COLOR registers.
 void SetupOrthoSpriteView(void) {
-    if (gMapState.mCamera.mUnk_2dc.mViewKind != VIEW_KIND_ORTHO_SPRITE) {
+    if (gMapState.mCamera.mView.mViewKind != VIEW_KIND_ORTHO_SPRITE) {
         VecFx32 pos = {0, 0, 0x1000};
         VecFx32 target = {0, 0, 0};
         VecFx32 up = {0, 0x1000, 0};
 
         func_0203d0f0(&pos, &up, &target, TRUE, NULL);
-        func_0203d08c(0, 0xc0, 0, 0x100, 0x400, 0xc8000, 0x1000, TRUE, &gMapState.mUnk_9c);
+        func_0203d08c(0, 0xc0, 0, 0x100, 0x400, 0xc8000, 0x1000, TRUE, &gMapState.mProjectionMtx);
         reg_G3X_MTX_MODE = 3;
         reg_G3X_MTX_IDENTITY = 0;
         reg_G3X_MTX_MODE = 2;
         reg_G3X_MTX_PUSH = 0;
-        gMapState.mCamera.mUnk_2dc.mPolygonAlpha = 0x1f;
-        gMapState.mCamera.mUnk_2dc.mPolygonId = 0;
+        gMapState.mCamera.mView.mPolygonAlpha = 0x1f;
+        gMapState.mCamera.mView.mPolygonId = 0;
         reg_G3X_POLYGON_ATTR = 0x1f00c1;
         reg_G3X_TEXIMAGE_PARAM = 0x20000000;
         reg_G3X_DIF_AMB = 0x7fff0000;
         reg_G3X_SPE_EMI = 0;
         reg_G3X_LIGHT_COLOR = 0x7fff;
-        gMapState.mCamera.mUnk_2dc.mViewKind = VIEW_KIND_ORTHO_SPRITE;
+        gMapState.mCamera.mView.mViewKind = VIEW_KIND_ORTHO_SPRITE;
     }
 }
 
@@ -513,9 +516,9 @@ void DrawSpritePolygons(int id, fx32 x, fx32 y, fx32 z, u16 angle, fx32 sx, fx32
         return;
     }
     SetupOrthoSpriteView();
-    if (gMapState.mCamera.mUnk_2dc.mPolygonAlpha != alpha) {
-        reg_G3X_POLYGON_ATTR = (gMapState.mCamera.mUnk_2dc.mPolygonId << 24) | 0xc1 | (alpha << 16);
-        gMapState.mCamera.mUnk_2dc.mPolygonAlpha = alpha;
+    if (gMapState.mCamera.mView.mPolygonAlpha != alpha) {
+        reg_G3X_POLYGON_ATTR = (gMapState.mCamera.mView.mPolygonId << 24) | 0xc1 | (alpha << 16);
+        gMapState.mCamera.mView.mPolygonAlpha = alpha;
     }
     hdr = GetBlockHeader(id);
     w = hdr[0];
@@ -780,11 +783,11 @@ void DrawModelFileEx(u32 id, void *params, void *obj, u32 flags) {
     gGxState.mInverseScaleNodeIndex = 0xff;
     gGxState.mHighestNodeIndex = 0;
     if (p->mUnk_43 >= 4) {
-        if (gMapState.mCamera.mUnk_2dc.mViewKind != VIEW_KIND_ORTHO_MODEL) {
+        if (gMapState.mCamera.mView.mViewKind != VIEW_KIND_ORTHO_MODEL) {
             SetupOrthoModelView();
         }
         angOfs = 0x8000;
-    } else if (gMapState.mCamera.mUnk_2dc.mViewKind != VIEW_KIND_CAMERA) {
+    } else if (gMapState.mCamera.mView.mViewKind != VIEW_KIND_CAMERA) {
         func_020334f8(0);
     }
     mode = p->mUnk_43;
@@ -879,7 +882,7 @@ void DrawModelFileEx(u32 id, void *params, void *obj, u32 flags) {
                 m._[10] = p->mPos.y;
                 m._[11] = p->mPos.z;
                 func_0203bdec(&m, &gMapState.mViewMtx, &gCurrentMtx);
-                if (gMapState.mCamera.mUnk_2dc.mViewKind == VIEW_KIND_ORTHO_MODEL) {
+                if (gMapState.mCamera.mView.mViewKind == VIEW_KIND_ORTHO_MODEL) {
                     func_0203ba2c(&gCurrentMtx, &gCurrentMtx, 0x80, 0x80, 0x80);
                 }
                 model->mUnk_172_0 = 0;
@@ -1083,12 +1086,12 @@ void DrawModelFileEx(u32 id, void *params, void *obj, u32 flags) {
             emi = mesh->mSpeEmiHigh;
         }
         if (flags & 4) {
-            PutPolygonAttr(gMapState.mCamera.mUnk_2dc.mLightMask, 3, 1, 0, alpha, 0);
+            PutPolygonAttr(gMapState.mCamera.mView.mLightMask, 3, 1, 0, alpha, 0);
             PutMaterial(y | (((flags & 0x10) ? 0x7fff : x) << 16), spe | (emi << 16));
             cur += 0x38;
             DC_StoreRange(cur, mesh->mCommandSize);
             func_01ff831c(3, cur, mesh->mCommandSize);
-            PutPolygonAttr(gMapState.mCamera.mUnk_2dc.mLightMask, 3, 3, 8, alpha, 0);
+            PutPolygonAttr(gMapState.mCamera.mView.mLightMask, 3, 3, 8, alpha, 0);
             if (flags & 0x10) {
                 x = 0x7fff;
             }
@@ -1104,7 +1107,7 @@ void DrawModelFileEx(u32 id, void *params, void *obj, u32 flags) {
                 x = 0x7fff;
             }
             PutMaterial(y | (x << 16) | 0x8000, spe | (emi << 16));
-            PutPolygonAttr(gMapState.mCamera.mUnk_2dc.mLightMask, (flags & 8) ? 2 : 0, cull, polyId, alpha, polyFlags);
+            PutPolygonAttr(gMapState.mCamera.mView.mLightMask, (flags & 8) ? 2 : 0, cull, polyId, alpha, polyFlags);
             cur += 0x38;
             DC_StoreRange(cur, mesh->mCommandSize);
             func_01ff831c(3, cur, mesh->mCommandSize);
@@ -1769,7 +1772,7 @@ int ExecModelScript(Model *m) {
                     }
                     m->mUnk_172_0 = 1;
                     break;
-                // Set gMapState.mCamera.mUnk_9c.mUnk_1ec from entry `id` (GetMapEntry), or clear it for id -1.
+                // Set gMapState.mCamera.mMotion.mUnk_1ec from entry `id` (GetMapEntry), or clear it for id -1.
                 // UpdateCamera's modes 10 and 11 add this point to both the position and the look-at point.
                 case MC_LOOK_AT: {
                     u16 id;
@@ -1790,13 +1793,13 @@ int ExecModelScript(Model *m) {
                         if (entry == NULL) {
                             OS_Terminate();
                         }
-                        gMapState.mCamera.mUnk_9c.mUnk_1ec.mUnk_00.x = GetMapEntryX(entry);
-                        gMapState.mCamera.mUnk_9c.mUnk_1ec.mUnk_00.y = GetMapEntryY(entry);
-                        gMapState.mCamera.mUnk_9c.mUnk_1ec.mUnk_00.z = GetMapEntryZ(entry);
+                        gMapState.mCamera.mMotion.mPosLookAtTrack.mOrigin.x = GetMapEntryX(entry);
+                        gMapState.mCamera.mMotion.mPosLookAtTrack.mOrigin.y = GetMapEntryY(entry);
+                        gMapState.mCamera.mMotion.mPosLookAtTrack.mOrigin.z = GetMapEntryZ(entry);
                     } else {
-                        gMapState.mCamera.mUnk_9c.mUnk_1ec.mUnk_00.x = 0;
-                        gMapState.mCamera.mUnk_9c.mUnk_1ec.mUnk_00.y = 0;
-                        gMapState.mCamera.mUnk_9c.mUnk_1ec.mUnk_00.z = 0;
+                        gMapState.mCamera.mMotion.mPosLookAtTrack.mOrigin.x = 0;
+                        gMapState.mCamera.mMotion.mPosLookAtTrack.mOrigin.y = 0;
+                        gMapState.mCamera.mMotion.mPosLookAtTrack.mOrigin.z = 0;
                     }
                     break;
                 }

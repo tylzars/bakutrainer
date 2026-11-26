@@ -111,7 +111,7 @@ int GetFloorHeightEx(fx32 x, fx32 z, fx32 y, int a, u32 mask, u8 *out, VecFx32 *
         region = (MapFloorRegion *) (regions + (*entry & MAP_FLOOR_INDEX) * 16);
         if (y >= (region->mMinY << 9) - a && (a == 0 || y <= (region->mMaxY << 9)) && region->mMinX <= cx &&
             region->mMaxX >= cx && region->mMinZ <= cz && region->mMaxZ >= cz) {
-            head = &region->mUnk_14;
+            head = &region->mAttrOrOffset;
             rec = (MapFloorShape *) (head + 2);
             miss = 0;
             if (!(*head & MAP_FLOOR_SINGLE)) {

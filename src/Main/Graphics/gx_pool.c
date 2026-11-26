@@ -171,7 +171,7 @@ void ReleaseGxPool(void) {
         Free(&gGxState.mPlttNodes);
         FreeVramBanks(10);
         FreeVramBanks(11);
-        gMapState.mCamera.mUnk_2dc.mViewKind = VIEW_KIND_NONE;
+        gMapState.mCamera.mView.mViewKind = VIEW_KIND_NONE;
         *(vu16 *) 0x04000304 &= ~0xc;
     }
 }

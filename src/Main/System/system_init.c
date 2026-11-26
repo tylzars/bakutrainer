@@ -283,7 +283,7 @@ void UpdateSystem(int flags) {
     if ((gSystemState.mFlags & 0x10000080) == 0x10000080) {
         if (IsCommReading() == 0) {
             ClearTrackCount();
-            if (gMapState.mCamera.mUnk_2dc.mViewKind == VIEW_KIND_CAMERA && !(gSystemState.mFlags & 0x10000)) {
+            if (gMapState.mCamera.mView.mViewKind == VIEW_KIND_CAMERA && !(gSystemState.mFlags & 0x10000)) {
                 *(vu32 *) HW_SWAP_BUFFERS = 3;
             } else {
                 *(vu32 *) HW_SWAP_BUFFERS = 1;

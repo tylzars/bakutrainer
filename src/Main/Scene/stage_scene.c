@@ -63,11 +63,11 @@ void StartShake(int ms) {
 }
 
 void SetupSceneCamera(void) {
-    gMapState.mCamera.mUnk_2dc.mViewDistance = 0x030d4000;
-    gMapState.mCamera.mUnk_2dc.mUnk_54 = 0x640;
+    gMapState.mCamera.mView.mViewDistance = 0x030d4000;
+    gMapState.mCamera.mView.mDrawLimit = 0x640;
     func_02033e38(1, 1, 1);
     func_02033e38(8, 0, 1);
-    gMapState.mCamera.mUnk_2dc.mUnk_30 = 1;
+    gMapState.mCamera.mView.mLookAtRestartDist = 1;
     GetMapEntryPos(1, &gScene->mMapEntry1Pos);
     GetMapEntryPos(0, &gScene->mMapEntry0Pos);
     GetMapEntryPos(2, &gScene->mMapEntry2Pos);
@@ -77,17 +77,17 @@ void SetupSceneCamera(void) {
     memset(&gScene->mShakePerFrame, 0, 12);
     gScene->mShakeFrameIndex = 0;
     gScene->mShakeTimer = 0;
-    gMapState.mCamera.mUnk_2dc.mUnk_38 = 0;
-    gMapState.mCamera.mUnk_2dc.mUnk_40 = 0;
-    gMapState.mCamera.mUnk_2dc.mUnk_3c = 0;
+    gMapState.mCamera.mView.mFogDepth = 0;
+    gMapState.mCamera.mView.mFogColor = 0;
+    gMapState.mCamera.mView.mFogSpan = 0;
     gMapState.mCamera.mUnk_5b_1 = 0;
     func_02033df4(25);
-    gMapState.mCamera.mUnk_2dc.mUnk_14 = gMapState.mCamera.mUnk_2dc.mUnk_18;
-    gMapState.mCamera.mUnk_2dc.mUnk_10 = 0;
+    gMapState.mCamera.mView.mFieldOfViewAngle = gMapState.mCamera.mView.mFieldOfViewGoal;
+    gMapState.mCamera.mView.mFieldOfViewFrames = 0;
 }
 
 void UpdateSceneCamera(void) {
-    Unk_020c5f04 *cam = &gMapState.mCamera.mUnk_9c;
+    Unk_020c5f04 *cam = &gMapState.mCamera.mMotion;
     VecFx32 a;
     VecFx32 b;
     a.x =
@@ -108,8 +108,8 @@ void UpdateSceneCamera(void) {
     b.z =
         MapRange(gScene->mEndTimer, 0, gScene->mEndTimerMax, gScene->mMapEntry4Pos.z >> 8, gScene->mMapEntry0Pos.z >> 8)
         << 8;
-    EaseVecToward(&cam->mUnk_204, a, 4);
-    EaseVecToward(&cam->mUnk_228, b, 4);
+    EaseVecToward(&cam->mPosBlendPoint, a, 4);
+    EaseVecToward(&cam->mLookAtBlendPoint, b, 4);
     if (gScene->mShakeTimer != 0) {
         gScene->mShakeTimer--;
         gScene->mShakeFrameIndex = (gScene->mShakeFrameIndex + 1) % 3;
@@ -124,9 +124,9 @@ void UpdateSceneCamera(void) {
         gScene->mShakeOffset.x += gScene->mShakePerFrame.x;
         gScene->mShakeOffset.y += gScene->mShakePerFrame.y;
         gScene->mShakeOffset.z += gScene->mShakePerFrame.z;
-        cam->mUnk_228.x += gScene->mShakeOffset.x;
-        cam->mUnk_228.y += gScene->mShakeOffset.y;
-        cam->mUnk_228.z += gScene->mShakeOffset.z;
+        cam->mLookAtBlendPoint.x += gScene->mShakeOffset.x;
+        cam->mLookAtBlendPoint.y += gScene->mShakeOffset.y;
+        cam->mLookAtBlendPoint.z += gScene->mShakeOffset.z;
     }
     UpdateCamera();
 }
@@ -230,7 +230,7 @@ void DrawScene(void) {
     DrawModeScoreAndTime(data_020b6ee0.mSelectedStageIndex, gScene->mScore, gModeSelectState.mScoreThreshold,
                          gScene->mEndTimer, 2);
     DrawKind3Touches();
-    DrawMap(gMapState.mCamera.mUnk_9c.mUnk_228.x, gMapState.mCamera.mUnk_9c.mUnk_228.z);
+    DrawMap(gMapState.mCamera.mMotion.mLookAtBlendPoint.x, gMapState.mCamera.mMotion.mLookAtBlendPoint.z);
     UpdateAndDrawModel(&gScene->mUnk_230, &gScene->mDraw, 0xb0000002);
     PlayObjectSe(&gScene->mUnk_230);
     UpdateAndDrawModelOrtho(&gScene->mUnk_3ec, 255, 0, 0x1000, 0, 0);

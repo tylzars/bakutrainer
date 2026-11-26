@@ -201,8 +201,8 @@ void SetupBattleScreen(void) {
     func_020220c8(0x10d0);
     SetupMap(a[sel], 0, b[sel], 0, 0, 0);
     gMapState.mCamera.mUnk_04 = func_020071a8;
-    gMapState.mCamera.mUnk_2dc.mUnk_54 = 25 << 6;
-    gMapState.mCamera.mUnk_2dc.mViewDistance = 0x128e000;
+    gMapState.mCamera.mView.mDrawLimit = 25 << 6;
+    gMapState.mCamera.mView.mViewDistance = 0x128e000;
     gMapState.mCamera.mEaseShift = 1;
     memset(&data_020b6ee0.mModelPos, 0, 0x44);
     data_020b6ee0.mUnk_fc8.x = -1;

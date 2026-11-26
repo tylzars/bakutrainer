@@ -52,7 +52,7 @@ static inline void PutScale(fx32 x, fx32 y, fx32 z) {
 
 // Chunk 0x5513: the number of entries and the entries, sorted by group.
 typedef struct MapEntryChunk {
-    u8 mUnk_00[8];
+    u8 mGridInfo[8];
     u16 mCount;
     MapEntry mEntries[1];
 } MapEntryChunk;
@@ -73,8 +73,8 @@ typedef struct MapPoly {
 // A leaf of the quadtree of chunk 0x5540; the rings follow it. mUnk_02 set means the cell has no rings. An inner node
 // holds the offsets of its four children instead, and its first halfword is never 0.
 typedef struct MapRingLeaf {
-    u16 mUnk_00;
-    u8 mUnk_02;
+    u16 mLeafMarker;
+    u8 mNoRings;
     u8 mRingCount;
     u8 mPointShift;
     u8 mUnk_05;
@@ -149,7 +149,7 @@ static void ReadMapRings(VecFx32 *pos, MapRingPoint *out, u8 *counts, u16 *keys,
         node = base + node[idx];
     }
     leaf = (MapRingLeaf *) node;
-    if (leaf->mUnk_02 != 0) {
+    if (leaf->mNoRings != 0) {
         return;
     }
     p = (u8 *) (leaf + 1);
@@ -430,7 +430,7 @@ int SetLinkedRingKeys(u16 *entry, u16 mask, u16 bits) {
 static int IsInViewDistance(int x, int z) {
     int dx = (gMapState.mCamera.mPos.x - x) / 0x1000;
     int dz = (gMapState.mCamera.mPos.z - z) / 0x1000;
-    u32 r = (u32) gMapState.mCamera.mUnk_2dc.mViewDistance >> 12;
+    u32 r = (u32) gMapState.mCamera.mView.mViewDistance >> 12;
 
     if ((u32) (dx * dx + dz * dz) <= r * r) {
         return 1;
@@ -446,7 +446,7 @@ int IsBoxInView(VecFx32 *pos, int a, int b, int c) {
     if (IsInViewDistance(pos->x, pos->z) == 0) {
         return 0;
     }
-    if (gMapState.mCamera.mUnk_2dc.mViewKind != VIEW_KIND_CAMERA) {
+    if (gMapState.mCamera.mView.mViewKind != VIEW_KIND_CAMERA) {
         func_020334f8(0);
     }
     reg_G3X_MTX_MODE = 2;
@@ -491,7 +491,7 @@ int func_02031dc4(s32 x, s32 z) {
     cells = GetMapCellChunk();
     v = cells[cx + cz * gMapState.mCamera.mCellCountX] & 0x7fff;
     if (v != 0) {
-        if (gMapState.mUnk_24[v >> 5] & (1 << (v & 0x1f))) {
+        if (gMapState.mBlockMarks[v >> 5] & (1 << (v & 0x1f))) {
             return 1;
         }
     }
@@ -517,7 +517,7 @@ int func_02031dc4(s32 x, s32 z) {
                 cx -= x0;
                 sh = 32 - LeadingZeroCount(w);
                 idx = cx + (cz << sh);
-                if (gMapState.mUnk_28[idx >> 5] & (1 << (idx & 0x1f))) {
+                if (gMapState.mAreaMarks[idx >> 5] & (1 << (idx & 0x1f))) {
                     return 1;
                 }
                 return 0;
@@ -539,10 +539,10 @@ u16 *GetMapChunk(u32 id) {
     if (p == 0 || p[0] != MAP_FILE_MAGIC) {
         p = FindOrLoadCachedFile(gMapState.mCamera.mMapFile);
         gMapState.mCamera.mMapData = p;
-        gMapState.mCamera.mUnk_2dc.mUnk_50 = GetMapChunk(MAP_CHUNK_CELL_REC_OFFSETS);
+        gMapState.mCamera.mView.mCellRecOffsets = GetMapChunk(MAP_CHUNK_CELL_REC_OFFSETS);
     }
-    if (gMapState.mCamera.mUnk_4c != gMapState.mCamera.mMapData) {
-        gMapState.mCamera.mUnk_4c = gMapState.mCamera.mMapData;
+    if (gMapState.mCamera.mSeenMapData != gMapState.mCamera.mMapData) {
+        gMapState.mCamera.mSeenMapData = gMapState.mCamera.mMapData;
         ClearMapRecords(0);
     }
     if (p[0] != MAP_FILE_MAGIC) {
@@ -577,7 +577,7 @@ s32 GetMapEntryZ(MapEntry *entry) {
 }
 
 u16 GetMapEntryAngle(MapEntry *entry) {
-    return entry->mUnk_02 << 8;
+    return entry->mAngleHigh << 8;
 }
 
 // Position of the entry with id (group in the high byte, key in the low byte) in chunk 0x5513.
@@ -604,7 +604,7 @@ void func_02032018(u32 index, VecFx32 *pos, u8 *flags) {
     pos->y = GetMapEntryY(entry);
     pos->z = GetMapEntryZ(entry);
     if (flags != 0) {
-        *flags = entry->mUnk_02;
+        *flags = entry->mAngleHigh;
     }
 }
 
@@ -706,8 +706,8 @@ u16 *FindMapPolyVerts(int a, int b, u32 *count) {
                 return NULL;
             }
             if ((a == -1 || p->mGroup == a) && (b == -1 || p->mKey == b)) {
-                gMapState.mCamera.mUnk_3c = p->mGroup;
-                gMapState.mCamera.mUnk_3d = p->mKey;
+                gMapState.mCamera.mLastPolyGroup = p->mGroup;
+                gMapState.mCamera.mLastPolyKey = p->mKey;
                 if (count != NULL) {
                     *count = p[1].mFirstVertIndex - p->mFirstVertIndex;
                 }
@@ -748,9 +748,9 @@ void AllocMapPairs(u16 count) {
         }
         gMapState.mPairs = Alloc(count * 4);
         gMapState.mPairCount = 0;
-        gMapState.mUnk_18 = count;
-        gMapState.mUnk_20 = 1;
-        gMapState.mUnk_21 = 0;
+        gMapState.mPairAllocCount = count;
+        gMapState.mPairsSorted = 1;
+        gMapState.mPairsOff = 0;
     }
 }
 
@@ -807,8 +807,8 @@ u32 func_02032368(u32 flags, int x, int z, int w, int h) {
         int k;
         MapState *st = &gMapState;
 
-        if (gMapState.mUnk_00 != gMapState.mCamera.mUnk_2dc.mViewDistance) {
-            base = (gMapState.mUnk_10 * 5 * 256) / 256 - 256;
+        if (gMapState.mLimitViewDistance != gMapState.mCamera.mView.mViewDistance) {
+            base = (gMapState.mLodScale * 5 * 256) / 256 - 256;
             k = 0;
             t = 0;
             for (i = 0; i < 3; i++) {
@@ -816,11 +816,11 @@ u32 func_02032368(u32 flags, int x, int z, int w, int h) {
                 int r;
                 t += 256;
                 v = InterpolateQuadratic(0, 0x400, base, t);
-                r = ((u32) gMapState.mCamera.mUnk_2dc.mViewDistance >> 6) * 41 >> 15;
+                r = ((u32) gMapState.mCamera.mView.mViewDistance >> 6) * 41 >> 15;
                 v = v * r / 1024;
-                st->mUnk_04[k++] = v * v;
+                st->mLodLimitsSq[k++] = v * v;
             }
-            gMapState.mUnk_00 = gMapState.mCamera.mUnk_2dc.mViewDistance;
+            gMapState.mLimitViewDistance = gMapState.mCamera.mView.mViewDistance;
         }
         d = GetCameraRectDistSq(x, z, w, h);
         if (d == 0) {
@@ -829,23 +829,23 @@ u32 func_02032368(u32 flags, int x, int z, int w, int h) {
         code = 0;
         switch (flags >> MAP_LOD_SHIFT) {
             case 1:
-                if (d > MAP_LOD_UNIT * gMapState.mUnk_04[0]) {
+                if (d > MAP_LOD_UNIT * gMapState.mLodLimitsSq[0]) {
                     code = MAP_LOD_1;
                 }
                 break;
             case 2:
-                if (d > MAP_LOD_UNIT * gMapState.mUnk_04[1]) {
+                if (d > MAP_LOD_UNIT * gMapState.mLodLimitsSq[1]) {
                     code = MAP_LOD_2;
-                } else if (d > MAP_LOD_UNIT * gMapState.mUnk_04[0]) {
+                } else if (d > MAP_LOD_UNIT * gMapState.mLodLimitsSq[0]) {
                     code = MAP_LOD_1;
                 }
                 break;
             case 3:
-                if (d > MAP_LOD_UNIT * gMapState.mUnk_04[2]) {
+                if (d > MAP_LOD_UNIT * gMapState.mLodLimitsSq[2]) {
                     code = MAP_LOD_3;
-                } else if (d > MAP_LOD_UNIT * gMapState.mUnk_04[1]) {
+                } else if (d > MAP_LOD_UNIT * gMapState.mLodLimitsSq[1]) {
                     code = MAP_LOD_2;
-                } else if (d > MAP_LOD_UNIT * gMapState.mUnk_04[0]) {
+                } else if (d > MAP_LOD_UNIT * gMapState.mLodLimitsSq[0]) {
                     code = MAP_LOD_1;
                 }
                 break;
@@ -856,8 +856,8 @@ u32 func_02032368(u32 flags, int x, int z, int w, int h) {
 }
 
 u32 func_0203249c(u32 key) {
-    if (gMapState.mUnk_21 == 0 && gMapState.mPairCount != 0) {
-        if (gMapState.mUnk_20 == 0) {
+    if (gMapState.mPairsOff == 0 && gMapState.mPairCount != 0) {
+        if (gMapState.mPairsSorted == 0) {
             MapPair *e;
             int gap;
 
@@ -867,7 +867,7 @@ u32 func_0203249c(u32 key) {
                 int i;
                 for (i = 0; i < gMapState.mPairCount - gap; i++) {
                     int j;
-                    for (j = i; j >= 0 && e[j].mUnk_0 > e[j + gap].mUnk_0; j -= gap) {
+                    for (j = i; j >= 0 && e[j].mKey > e[j + gap].mKey; j -= gap) {
                         MapPair tmp = e[j];
                         e[j] = e[j + gap];
                         e[j + gap] = tmp;
@@ -875,11 +875,11 @@ u32 func_0203249c(u32 key) {
                 }
                 gap >>= 1;
             } while (gap > 0);
-            while (gMapState.mPairCount != 0 && e[gMapState.mPairCount - 1].mUnk_0 == 0xffff) {
+            while (gMapState.mPairCount != 0 && e[gMapState.mPairCount - 1].mKey == 0xffff) {
                 gMapState.mPairCount--;
             }
-            gMapState.mUnk_16 = 1 << (31 - LeadingZeroCount(gMapState.mPairCount));
-            gMapState.mUnk_20 = 1;
+            gMapState.mPairStep = 1 << (31 - LeadingZeroCount(gMapState.mPairCount));
+            gMapState.mPairsSorted = 1;
         }
         {
             int n;
@@ -887,18 +887,18 @@ u32 func_0203249c(u32 key) {
             int step;
             int pos;
 
-            step = gMapState.mUnk_16;
+            step = gMapState.mPairStep;
             n = gMapState.mPairCount;
             e = gMapState.mPairs;
             pos = 0;
             do {
-                while (pos + step < n && e[pos + step].mUnk_0 <= key) {
+                while (pos + step < n && e[pos + step].mKey <= key) {
                     pos += step;
                 }
                 step >>= 1;
             } while (step != 0);
-            if (key == e[pos].mUnk_0) {
-                return e[pos].mUnk_2;
+            if (key == e[pos].mKey) {
+                return e[pos].mValue;
             }
         }
     }
@@ -909,8 +909,8 @@ u32 func_0203249c(u32 key) {
 // mUnk_00/mUnk_02.
 void SetupMap(u16 a, u16 b, u16 c, u16 d, u16 e, u16 f) {
     func_020325d0(a, b, c, d);
-    gMapState.mCamera.mUnk_00 = e;
-    gMapState.mCamera.mUnk_02 = f;
+    gMapState.mCamera.mModelFileBase = e;
+    gMapState.mCamera.mAnimIdBase = f;
 }
 
 // Resets the map object and the camera for a new stage, sets up the 3D display and loads the buffers and the two
@@ -922,7 +922,7 @@ void func_020325d0(u16 a, u16 b, u16 c, u16 count) {
 
     ReleaseMap();
     gMapState.mCamera.mMapData = NULL;
-    gMapState.mCamera.mUnk_4c = NULL;
+    gMapState.mCamera.mSeenMapData = NULL;
     gMapState.mCamera.mMapFile = a;
     gMapState.mCamera.mCameraModelFile = b;
     gMapState.mCamera.mMarkerFileBase = c;
@@ -944,67 +944,67 @@ void func_020325d0(u16 a, u16 b, u16 c, u16 count) {
     gMapState.mCamera.mCellCountZ = hdr[1];
     gMapState.mCamera.mCellSize = (hdr[3] << 16) + hdr[2];
     offsets = GetMapChunk(MAP_CHUNK_CELL_REC_OFFSETS);
-    gMapState.mCamera.mUnk_2dc.mUnk_50 = offsets;
-    gMapState.mUnk_34 = (((offsets[-1] * 8) / 8 + 16) & ~3);
-    gMapState.mUnk_24 = Alloc(gMapState.mUnk_34);
-    gMapState.mUnk_28 = Alloc(0x400);
+    gMapState.mCamera.mView.mCellRecOffsets = offsets;
+    gMapState.mBlockMarksSize = (((offsets[-1] * 8) / 8 + 16) & ~3);
+    gMapState.mBlockMarks = Alloc(gMapState.mBlockMarksSize);
+    gMapState.mAreaMarks = Alloc(0x400);
     gMapState.mMarkers = Alloc(0x1200);
     gMapState.mCells = Alloc(0x9c40);
-    gMapState.mCamera.mUnk_2dc.mUnk_56 = 0;
+    gMapState.mCamera.mView.mHeading = 0;
     entry = GetMapEntry(0, NULL);
     if (entry != NULL) {
-        gMapState.mCamera.mUnk_9c.mUnk_204.x = GetMapEntryX(entry);
-        gMapState.mCamera.mUnk_9c.mUnk_204.y = GetMapEntryY(entry);
-        gMapState.mCamera.mUnk_9c.mUnk_204.z = GetMapEntryZ(entry);
+        gMapState.mCamera.mMotion.mPosBlendPoint.x = GetMapEntryX(entry);
+        gMapState.mCamera.mMotion.mPosBlendPoint.y = GetMapEntryY(entry);
+        gMapState.mCamera.mMotion.mPosBlendPoint.z = GetMapEntryZ(entry);
     } else {
-        gMapState.mCamera.mUnk_9c.mUnk_204.x = 0x32000;
-        gMapState.mCamera.mUnk_9c.mUnk_204.y = 0x32000 >> 2;
-        gMapState.mCamera.mUnk_9c.mUnk_204.z = 0x32000;
+        gMapState.mCamera.mMotion.mPosBlendPoint.x = 0x32000;
+        gMapState.mCamera.mMotion.mPosBlendPoint.y = 0x32000 >> 2;
+        gMapState.mCamera.mMotion.mPosBlendPoint.z = 0x32000;
     }
-    gMapState.mCamera.mUnk_2dc.mPosMode = 1;
-    gMapState.mCamera.mUnk_9c.mUnk_21c = gMapState.mCamera.mUnk_9c.mUnk_204;
+    gMapState.mCamera.mView.mPosMode = 1;
+    gMapState.mCamera.mMotion.mPosBlendStart = gMapState.mCamera.mMotion.mPosBlendPoint;
     entry = GetMapEntry(1, NULL);
     if (entry != NULL) {
-        gMapState.mCamera.mUnk_9c.mUnk_228.x = GetMapEntryX(entry);
-        gMapState.mCamera.mUnk_9c.mUnk_228.y = GetMapEntryY(entry);
-        gMapState.mCamera.mUnk_9c.mUnk_228.z = GetMapEntryZ(entry);
+        gMapState.mCamera.mMotion.mLookAtBlendPoint.x = GetMapEntryX(entry);
+        gMapState.mCamera.mMotion.mLookAtBlendPoint.y = GetMapEntryY(entry);
+        gMapState.mCamera.mMotion.mLookAtBlendPoint.z = GetMapEntryZ(entry);
     } else {
-        gMapState.mCamera.mUnk_9c.mUnk_228.x = 0x4b000;
-        gMapState.mCamera.mUnk_9c.mUnk_228.y = 0x19000;
-        gMapState.mCamera.mUnk_9c.mUnk_228.z = 0x4b000;
+        gMapState.mCamera.mMotion.mLookAtBlendPoint.x = 0x4b000;
+        gMapState.mCamera.mMotion.mLookAtBlendPoint.y = 0x19000;
+        gMapState.mCamera.mMotion.mLookAtBlendPoint.z = 0x4b000;
     }
-    gMapState.mCamera.mUnk_2dc.mLookAtMode = 8;
-    *(VecFx32 *) &gMapState.mCamera.mUnk_2dc = gMapState.mCamera.mUnk_9c.mUnk_228;
+    gMapState.mCamera.mView.mLookAtMode = 8;
+    *(VecFx32 *) &gMapState.mCamera.mView = gMapState.mCamera.mMotion.mLookAtBlendPoint;
     gMapState.mMarkerFilter = 0;
-    gMapState.mCamera.mUnk_2dc.mUnk_54 = 0x190;
-    gMapState.mCamera.mUnk_2dc.mUnk_30 = 0x3c00;
-    gMapState.mCamera.mUnk_2dc.mUnk_0f = 1;
-    gMapState.mCamera.mUnk_2dc.mUnk_11[0] = 4;
-    gMapState.mCamera.mUnk_2dc.mUnk_0e = 0;
-    gMapState.mCamera.mUnk_2dc.mUnk_10 = 0;
-    gMapState.mCamera.mUnk_2dc.mUnk_11[1] = 0;
-    gMapState.mCamera.mUnk_2dc.mUnk_14 = 0xe38;
-    gMapState.mCamera.mUnk_2dc.mUnk_16 = gMapState.mCamera.mUnk_2dc.mUnk_14;
-    gMapState.mCamera.mUnk_2dc.mUnk_18 = gMapState.mCamera.mUnk_2dc.mUnk_14;
-    gMapState.mCamera.mUnk_68 = 1;
-    gMapState.mCamera.mUnk_6c = 0x1000;
-    gMapState.mCamera.mUnk_70 = 0;
-    gMapState.mCamera.mPos.x = gMapState.mCamera.mUnk_9c.mUnk_204.x;
-    gMapState.mCamera.mPos.y = gMapState.mCamera.mUnk_9c.mUnk_204.y;
-    gMapState.mCamera.mPos.z = gMapState.mCamera.mUnk_9c.mUnk_204.z;
-    gMapState.mCamera.mLookAt.x = gMapState.mCamera.mUnk_9c.mUnk_228.x;
-    gMapState.mCamera.mLookAt.y = gMapState.mCamera.mUnk_9c.mUnk_228.y;
-    gMapState.mCamera.mLookAt.z = gMapState.mCamera.mUnk_9c.mUnk_228.z;
-    gMapState.mCamera.mUnk_2dc.mUnk_40 = 0;
-    gMapState.mCamera.mUnk_2dc.mUnk_42[0] = 0;
-    gMapState.mCamera.mUnk_2dc.mViewDistance = 0x1f4000;
-    gMapState.mCamera.mUnk_2dc.mUnk_64 = 0;
-    gMapState.mUnk_00 = -1;
-    gMapState.mUnk_10 = 0x80;
+    gMapState.mCamera.mView.mDrawLimit = 0x190;
+    gMapState.mCamera.mView.mLookAtRestartDist = 0x3c00;
+    gMapState.mCamera.mView.mPosFrameCount = 1;
+    gMapState.mCamera.mView.mUnk_11[0] = 4;
+    gMapState.mCamera.mView.mPosFrames = 0;
+    gMapState.mCamera.mView.mFieldOfViewFrames = 0;
+    gMapState.mCamera.mView.mUnk_11[1] = 0;
+    gMapState.mCamera.mView.mFieldOfViewAngle = 0xe38;
+    gMapState.mCamera.mView.mFieldOfViewStart = gMapState.mCamera.mView.mFieldOfViewAngle;
+    gMapState.mCamera.mView.mFieldOfViewGoal = gMapState.mCamera.mView.mFieldOfViewAngle;
+    gMapState.mCamera.mUpX = 1;
+    gMapState.mCamera.mUpY = 0x1000;
+    gMapState.mCamera.mUpZ = 0;
+    gMapState.mCamera.mPos.x = gMapState.mCamera.mMotion.mPosBlendPoint.x;
+    gMapState.mCamera.mPos.y = gMapState.mCamera.mMotion.mPosBlendPoint.y;
+    gMapState.mCamera.mPos.z = gMapState.mCamera.mMotion.mPosBlendPoint.z;
+    gMapState.mCamera.mLookAt.x = gMapState.mCamera.mMotion.mLookAtBlendPoint.x;
+    gMapState.mCamera.mLookAt.y = gMapState.mCamera.mMotion.mLookAtBlendPoint.y;
+    gMapState.mCamera.mLookAt.z = gMapState.mCamera.mMotion.mLookAtBlendPoint.z;
+    gMapState.mCamera.mView.mFogColor = 0;
+    gMapState.mCamera.mView.mUnk_42[0] = 0;
+    gMapState.mCamera.mView.mViewDistance = 0x1f4000;
+    gMapState.mCamera.mView.mFogTable = 0;
+    gMapState.mLimitViewDistance = -1;
+    gMapState.mLodScale = 0x80;
     gMapState.mCamera.mUnk_04 = NULL;
     AllocMapPairs(count);
-    gMapState.mCamera.mUnk_2dc.mUnk_5a = 0;
-    gMapState.mCamera.mUnk_2dc.mUnk_5c = 0;
+    gMapState.mCamera.mView.mMarkerAnimOff = 0;
+    gMapState.mCamera.mView.mSkipObjects = 0;
     gMapState.mCamera.mUnk_5b_1 = 0;
     gSystemState.mFlags &= ~0x10000;
 }
@@ -1013,8 +1013,8 @@ void ReleaseMap(void) {
     gMapState.mPairCount = 0;
     ClearMapRecords(1);
     Free(&gMapState.mPairs);
-    Free(&gMapState.mUnk_24);
-    Free(&gMapState.mUnk_28);
+    Free(&gMapState.mBlockMarks);
+    Free(&gMapState.mAreaMarks);
     Free(&gMapState.mMarkers);
     Free(&gMapState.mCells);
 }
@@ -1037,8 +1037,8 @@ void func_020328b0(MapRecord *rec) {
     int kind = 0;
     int i = 0;
 
-    for (; i < rec->mDef->mUnk_03; i++) {
-        int v = rec->mDef->mUnk_04[i];
+    for (; i < rec->mDef->mActionCount; i++) {
+        int v = rec->mDef->mActions[i];
         int a = v & 0x3f;
         u16 b = (v >> 6) & 0x3f;
 
@@ -1046,32 +1046,32 @@ void func_020328b0(MapRecord *rec) {
             if (gMapState.mCamera.mUnk_04 == NULL) {
                 OS_Terminate();
             }
-            gMapState.mCamera.mUnk_04(a, rec, (u16) (b + gMapState.mCamera.mUnk_02));
+            gMapState.mCamera.mUnk_04(a, rec, (u16) (b + gMapState.mCamera.mAnimIdBase));
         }
-        if (a == 0x3f || (gMapState.mCamera.mUnk_44 & (1 << a))) {
+        if (a == 0x3f || (gMapState.mCamera.mActionMask & (1 << a))) {
             anim = b;
-            kind = (rec->mDef->mUnk_04[i] >> 12) & 7;
+            kind = (rec->mDef->mActions[i] >> 12) & 7;
         }
     }
     if (anim != 0x3f) {
-        anim += gMapState.mCamera.mUnk_02;
+        anim += gMapState.mCamera.mAnimIdBase;
     } else {
         anim = 0;
     }
-    if (rec->mUnk_150 != anim) {
-        if (rec->mUnk_176_10 == 1 || rec->mUnk_150 == 0) {
-            StartModel(rec->mModel, rec->mUnk_174, anim, 2, 0);
+    if (rec->mAnimId != anim) {
+        if (rec->mAnimEnded == 1 || rec->mAnimId == 0) {
+            StartModel(rec->mModel, rec->mModelFile, anim, 2, 0);
         }
     }
-    if (rec->mUnk_176_10 == 1) {
+    if (rec->mAnimEnded == 1) {
         switch (kind) {
             case 1:
-                rec->mUnk_152--;
+                rec->mAnimPlayFrames--;
                 rec->mUnk_176_9 = 1;
                 rec->mUnk_176_7 = 1;
                 break;
             case 2:
-                rec->mUnk_18a = 1;
+                rec->mHidden = 1;
                 break;
             case 3:
                 break;
@@ -1112,8 +1112,8 @@ void func_020329d0(u8 *objs) {
                 return;
             }
             fresh->mDef = def;
-            fresh->mUnk_174 = def->mModelFile + gMapState.mCamera.mUnk_00;
-            fresh->mUnk_176_10 = 0;
+            fresh->mModelFile = def->mModelFile + gMapState.mCamera.mModelFileBase;
+            fresh->mAnimEnded = 0;
             fresh->mUnk_176_4 = 0;
             fresh->mUnk_176_9 = 0;
             fresh->mUnk_176_12 = 0;
@@ -1123,12 +1123,12 @@ void func_020329d0(u8 *objs) {
             fresh->mPos.y = GetMapEntryY((MapEntry *) (entries + off));
             fresh->mPos.z = GetMapEntryZ((MapEntry *) (entries + off));
             fresh->mAngle = GetMapEntryAngle((MapEntry *) (entries + off));
-            fresh->mUnk_18a = 0;
-            fresh->mUnk_18c = 0;
-            fresh->mUnk_18b = 0;
-            fresh->mUnk_150 = 0;
+            fresh->mHidden = 0;
+            fresh->mAlpha = 0;
+            fresh->mSkipped = 0;
+            fresh->mAnimId = 0;
         }
-        if (rec->mUnk_18a == 0 && rec->mUnk_18b == 0) {
+        if (rec->mHidden == 0 && rec->mSkipped == 0) {
             DrawParams dp;
             int flags = 0;
 
@@ -1142,16 +1142,16 @@ void func_020329d0(u8 *objs) {
             dp.mUnk_30 = -1;
             dp.mUnk_34 = -1;
             dp.mUnk_2c = -1;
-            if (rec->mUnk_18c != 0) {
-                flags = (rec->mUnk_18c << 27) | 2;
+            if (rec->mAlpha != 0) {
+                flags = (rec->mAlpha << 27) | 2;
             }
             func_020328b0(rec);
-            if (rec->mUnk_18a == 0) {
-                gMapState.mCamera.mUnk_2dc.mUnk_60++;
+            if (rec->mHidden == 0) {
+                gMapState.mCamera.mView.mObjectsDrawn++;
                 UpdateAndDrawModel(rec->mModel, &dp, flags);
             }
         }
-        objs += def->mUnk_03 * 2 + 4;
+        objs += def->mActionCount * 2 + 4;
     }
 }
 
@@ -1162,8 +1162,8 @@ void ClearMapRecords(int a) {
         gMapState.mRecords[i].mDef = NULL;
     }
     if (a == 1) {
-        gMapState.mCamera.mUnk_00 = 0;
-        gMapState.mCamera.mUnk_02 = 0;
+        gMapState.mCamera.mModelFileBase = 0;
+        gMapState.mCamera.mAnimIdBase = 0;
     }
 }
 
@@ -1207,7 +1207,7 @@ int func_02032bb8(int x0, int z0, int w, int x1, int z1) {
     px = x0 + (dx != 0 ? dx >> 31 | 1 : 0);
     pz = z0 + (dz != 0 ? dz >> 31 | 1 : 0);
     c = gMapState.mCells + (px + pz * w);
-    kind = c->mUnk_3;
+    kind = c->mReachKind;
     if (kind == 0) {
         k = 2;
         fx = px;
@@ -1215,32 +1215,32 @@ int func_02032bb8(int x0, int z0, int w, int x1, int z1) {
         nx = x0 + (stepx != 0 ? stepx >> 31 | 1 : 0);
         nz = z0 + (stepz != 0 ? stepz >> 31 | 1 : 0);
         c = gMapState.mCells + (nx + nz * w);
-        kind = c->mUnk_3;
+        kind = c->mReachKind;
         if (kind == 0) {
             return 0;
         }
     }
     cur = gMapState.mCells + (x0 + z0 * w);
     if (kind > 1) {
-        int sign = c->mUnk_0 * (z0 - z1) - c->mUnk_1 * (x0 - x1) != 0
-                       ? (c->mUnk_0 * (z0 - z1) - c->mUnk_1 * (x0 - x1)) >> 31 | 1
+        int sign = c->mFromTargetX * (z0 - z1) - c->mFromTargetZ * (x0 - x1) != 0
+                       ? (c->mFromTargetX * (z0 - z1) - c->mFromTargetZ * (x0 - x1)) >> 31 | 1
                        : 0;
 
         k = 2;
-        if (sign != c->mUnk_2) {
+        if (sign != c->mSide) {
             return 0;
         }
-        cur->mUnk_0 = c->mUnk_0;
-        cur->mUnk_1 = c->mUnk_1;
-        cur->mUnk_2 = c->mUnk_2;
+        cur->mFromTargetX = c->mFromTargetX;
+        cur->mFromTargetZ = c->mFromTargetZ;
+        cur->mSide = c->mSide;
     } else if (k == 2) {
-        cur->mUnk_0 = fx - x1;
-        cur->mUnk_1 = fz - z1;
-        cur->mUnk_2 = (z0 - z1) * cur->mUnk_0 - (x0 - x1) * cur->mUnk_1 != 0
-                          ? ((z0 - z1) * cur->mUnk_0 - (x0 - x1) * cur->mUnk_1) >> 31 | 1
-                          : 0;
+        cur->mFromTargetX = fx - x1;
+        cur->mFromTargetZ = fz - z1;
+        cur->mSide = (z0 - z1) * cur->mFromTargetX - (x0 - x1) * cur->mFromTargetZ != 0
+                         ? ((z0 - z1) * cur->mFromTargetX - (x0 - x1) * cur->mFromTargetZ) >> 31 | 1
+                         : 0;
     }
-    cur->mUnk_3 = k;
+    cur->mReachKind = k;
     return 1;
 }
 
@@ -1281,7 +1281,7 @@ void func_02032d50(u32 px, u32 pz) {
     u32 z;
     int n;
 
-    if (!gMapState.mCamera.mUnk_5b_3) {
+    if (!gMapState.mCamera.mAreaWalk) {
         return;
     }
     area = (u8 *) GetMapChunk(MAP_CHUNK_AREAS);
@@ -1326,11 +1326,11 @@ void func_02032d50(u32 px, u32 pz) {
     box[3] = 0x1000;
     box[4] = 0x2000;
     box[5] = 0x1000;
-    MIi_CpuClearFast(0, gMapState.mUnk_28, 0x400);
+    MIi_CpuClearFast(0, gMapState.mAreaMarks, 0x400);
     MIi_CpuClearFast(0, gMapState.mCells, 0x9c40);
-    gMapState.mCells[cx + cz * w].mUnk_3 = 1;
+    gMapState.mCells[cx + cz * w].mReachKind = 1;
     idx0 = cx + (cz << shift);
-    gMapState.mUnk_28[idx0 >> 5] |= 1 << (idx0 & 0x1f);
+    gMapState.mAreaMarks[idx0 >> 5] |= 1 << (idx0 & 0x1f);
     queue[tail++] = idx0;
     if (tail != head) {
         low = (1 << shift) - 1;
@@ -1345,9 +1345,9 @@ void func_02032d50(u32 px, u32 pz) {
             x = gMapState.mCamera.mCellSize * (col + x0);
             z = gMapState.mCamera.mCellSize * (row + z0);
             if ((v & 0x3ff) == 0) {
-                gMapState.mCamera.mUnk_5b_2 = 1;
-                gMapState.mUnk_dc = x;
-                gMapState.mUnk_e0 = z;
+                gMapState.mCamera.mEmptyCellFound = 1;
+                gMapState.mEmptyCellX = x;
+                gMapState.mEmptyCellZ = z;
             } else {
                 gMapState.mMarkers[gMapState.mMarkerCount].mX = x;
                 gMapState.mMarkers[gMapState.mMarkerCount].mZ = z;
@@ -1370,10 +1370,10 @@ void func_02032d50(u32 px, u32 pz) {
                     nr = row + sMapDirs[j];
                     idx = nc + (nr << shift);
                     bit = 1 << (idx & 0x1f);
-                    word = gMapState.mUnk_28[idx >> 5];
+                    word = gMapState.mAreaMarks[idx >> 5];
 
                     if (!(bit & word)) {
-                        gMapState.mUnk_28[idx >> 5] = word | bit;
+                        gMapState.mAreaMarks[idx >> 5] = word | bit;
                         *(vu32 *) 0x04000450 = 0x1e;
                         PutTrans(gMapState.mCamera.mCellSize * (nc + x0), 0, gMapState.mCamera.mCellSize * (nr + z0));
                         PutScale(gMapState.mCamera.mCellSize, gMapState.mCamera.mCellSize << 4,
@@ -1386,7 +1386,7 @@ void func_02032d50(u32 px, u32 pz) {
                         while (G3X_GetBoxTestResult(&result) != 0) {
                         }
                         if (result != 0 && func_02032bb8(nc, nr, w, cx, cz) != 0) {
-                            gMapState.mCells[nc + nr * w].mUnk_3 = 1;
+                            gMapState.mCells[nc + nr * w].mReachKind = 1;
                             queue[tail] = idx;
                             tail = (u8) (tail + 1);
                         }
@@ -1397,14 +1397,14 @@ void func_02032d50(u32 px, u32 pz) {
             }
         } while (tail != head);
     }
-    if (!gMapState.mCamera.mUnk_5b_2) {
-        if (gMapState.mCamera.mUnk_5a == 1) {
-            gMapState.mCamera.mUnk_5b_3 = 0;
+    if (!gMapState.mCamera.mEmptyCellFound) {
+        if (gMapState.mCamera.mStartCellKind == 1) {
+            gMapState.mCamera.mAreaWalk = 0;
             gMapState.mMarkerCount = saved;
         } else {
-            gMapState.mCamera.mUnk_5b_4 = 0;
+            gMapState.mCamera.mHasBlock = 0;
             gMapState.mCamera.mObjListCount = 0;
-            MIi_CpuClearFast(0, gMapState.mUnk_24, gMapState.mUnk_34);
+            MIi_CpuClearFast(0, gMapState.mBlockMarks, gMapState.mBlockMarksSize);
             for (j = saved; j < gMapState.mMarkerCount; j++) {
                 gMapState.mMarkers[j - saved] = gMapState.mMarkers[j];
             }
@@ -1413,11 +1413,11 @@ void func_02032d50(u32 px, u32 pz) {
     }
 }
 
-// One record of chunk 0x5512; the table at Unk_020c6144.mUnk_50 holds the records' offsets. The 0x14-byte header
-// holds the key, the size of the cell block in cells, its position (three 32-bit values split into halfwords) and the
-// number of cells it lists. The list of cell numbers follows at halfword 0x14.
+// One record of chunk 0x5512; the table at Unk_020c6144.mCellRecOffsets holds the records' offsets. The 0x14-byte
+// header holds the key, the size of the cell block in cells, its position (three 32-bit values split into halfwords)
+// and the number of cells it lists. The list of cell numbers follows at halfword 0x14.
 typedef struct MapCellRec {
-    u16 mUnk_00;
+    u16 mKeyAndLod;
     u8 mCellCountX;
     u8 mCellCountZ;
     u8 mCellCountY;
@@ -1425,8 +1425,8 @@ typedef struct MapCellRec {
     u16 mX[2];
     u16 mZ[2];
     u16 mY[2];
-    u8 mUnk_12;
-    u8 mUnk_13;
+    u8 mObjBlockSize;
+    u8 mObjCount;
 } MapCellRec;
 
 // Collects the cell blocks of chunk 0x5512 that the camera sees, starting from the cell under (x, z). Each block
@@ -1474,13 +1474,13 @@ void func_0203315c(int x, int z) {
     v = cells[cx + cz * gMapState.mCamera.mCellCountX];
     if (v & 0x8000) {
         v &= 0x7fff;
-        gMapState.mCamera.mUnk_5b_3 = 1;
+        gMapState.mCamera.mAreaWalk = 1;
     }
     if (v != 0) {
-        gMapState.mUnk_24[v >> 5] |= 1 << (v & 0x1f);
+        gMapState.mBlockMarks[v >> 5] |= 1 << (v & 0x1f);
         list[0] = v;
         n++;
-        gMapState.mCamera.mUnk_5b_4 = 1;
+        gMapState.mCamera.mHasBlock = 1;
     }
     if (n != 0) {
         cx = *(u32 *) &box[2];
@@ -1496,10 +1496,11 @@ void func_0203315c(int x, int z) {
             u32 r;
 
             m = (u8) (m + 1);
-            offs = gMapState.mCamera.mUnk_2dc.mUnk_50;
+            offs = gMapState.mCamera.mView.mCellRecOffsets;
             rec = (MapCellRec *) (chunk + offs[idx]);
-            listlen =
-                (u32) ((offs[idx + 1] - offs[idx]) * 2 - ((u8 *) (rec + 1) - (u8 *) rec) - (rec->mUnk_12 - 1) * 2) >> 1;
+            listlen = (u32) ((offs[idx + 1] - offs[idx]) * 2 - ((u8 *) (rec + 1) - (u8 *) rec) -
+                             (rec->mObjBlockSize - 1) * 2) >>
+                      1;
             if (chunk[offs[idx]] == 0) {
                 OS_Terminate();
             }
@@ -1515,7 +1516,7 @@ void func_0203315c(int x, int z) {
             px = rec->mX[0] + (rec->mX[1] << 16);
             pz = rec->mZ[0] + (rec->mZ[1] << 16);
             py = rec->mY[0] + (rec->mY[1] << 16);
-            r = (u32) gMapState.mCamera.mUnk_2dc.mViewDistance >> 9;
+            r = (u32) gMapState.mCamera.mView.mViewDistance >> 9;
             if (GetCameraRectDistSq(px, pz, rec->mCellCountX, rec->mCellCountZ) > r * r) {
                 continue;
             }
@@ -1530,14 +1531,14 @@ void func_0203315c(int x, int z) {
             reg_G3X_BOX_TEST = cz;
             while (G3X_GetBoxTestResult(&result) != 0) {
             }
-            if (result != 0 && rec->mUnk_12 > 1) {
-                gMapState.mCamera.mObjLists[gMapState.mCamera.mObjListCount++] = &rec->mUnk_13;
+            if (result != 0 && rec->mObjBlockSize > 1) {
+                gMapState.mCamera.mObjLists[gMapState.mCamera.mObjListCount++] = &rec->mObjCount;
             }
             if (result == 0 && gMapState.mMarkerCount != 0) {
                 continue;
             }
             if (result != 0) {
-                u32 k = func_02032368(rec->mUnk_00, px, pz, rec->mCellCountX, rec->mCellCountZ);
+                u32 k = func_02032368(rec->mKeyAndLod, px, pz, rec->mCellCountX, rec->mCellCountZ);
 
                 gMapState.mMarkers[gMapState.mMarkerCount].mX = px;
                 gMapState.mMarkers[gMapState.mMarkerCount].mZ = pz;
@@ -1548,7 +1549,7 @@ void func_0203315c(int x, int z) {
                     OS_Terminate();
                 }
             }
-            p = (u16 *) rec + (rec->mUnk_12 - 1);
+            p = (u16 *) rec + (rec->mObjBlockSize - 1);
             for (i = 0; i < listlen; p++, i++) {
                 u16 c = p[10] & mask;
                 u32 bit;
@@ -1563,10 +1564,10 @@ void func_0203315c(int x, int z) {
                     OS_Terminate();
                 }
                 bit = 1 << (c & 0x1f);
-                if (gMapState.mUnk_24[c >> 5] & bit) {
+                if (gMapState.mBlockMarks[c >> 5] & bit) {
                     continue;
                 }
-                gMapState.mUnk_24[c >> 5] |= bit;
+                gMapState.mBlockMarks[c >> 5] |= bit;
                 list[n] = c;
                 n = (u8) (n + 1);
                 if (n == m) {
@@ -1594,12 +1595,12 @@ void EaseCameraToGoals(void) {
 }
 
 u16 func_020334ec(void) {
-    return gMapState.mCamera.mUnk_2dc.mUnk_14;
+    return gMapState.mCamera.mView.mFieldOfViewAngle;
 }
 
 // Sets the projection with the far distance scaled by 8 when a is 1, then restores it.
 void func_020334f8(int a) {
-    s32 saved = gMapState.mCamera.mUnk_2dc.mViewDistance;
+    s32 saved = gMapState.mCamera.mView.mViewDistance;
     int sh;
 
     if (a == 1) {
@@ -1607,9 +1608,9 @@ void func_020334f8(int a) {
     } else {
         sh = 0;
     }
-    gMapState.mCamera.mUnk_2dc.mViewDistance <<= sh;
+    gMapState.mCamera.mView.mViewDistance <<= sh;
     SetupCameraView();
-    gMapState.mCamera.mUnk_2dc.mViewDistance = saved;
+    gMapState.mCamera.mView.mViewDistance = saved;
 }
 
 // Once a map is loaded: sets up the projection (from the field of view angle and the far distance) and the view
@@ -1629,19 +1630,19 @@ void SetupCameraView(void) {
             gMapState.mCamera.mPos.y += 0xc800;
         }
         i = (a >> 4) * 2;
-        func_0203d030(FX_SinCosTable_[i], FX_SinCosTable_[i + 1], 0x1555, 0x400,
-                      gMapState.mCamera.mUnk_2dc.mViewDistance, 0x1000, 1, &gMapState.mUnk_9c);
+        func_0203d030(FX_SinCosTable_[i], FX_SinCosTable_[i + 1], 0x1555, 0x400, gMapState.mCamera.mView.mViewDistance,
+                      0x1000, 1, &gMapState.mProjectionMtx);
         *(vu32 *) 0x040004c8 = 0x20000000;
-        func_0203d0f0(&gMapState.mCamera.mPos, (VecFx32 *) &gMapState.mCamera.mUnk_68, &gMapState.mCamera.mLookAt, 1,
+        func_0203d0f0(&gMapState.mCamera.mPos, (VecFx32 *) &gMapState.mCamera.mUpX, &gMapState.mCamera.mLookAt, 1,
                       &gMapState.mViewMtx);
-        func_0203b8bc((MtxFx33 *) &gMapState.mViewMtx, (MtxFx33 *) &gMapState.mUnk_6c);
-        func_0203b9b0((VecFx32 *) &gMapState.mViewMtx._[9], (MtxFx33 *) &gMapState.mUnk_6c,
-                      (VecFx32 *) &gMapState.mUnk_6c._[9]);
-        gMapState.mUnk_6c._[9] = -gMapState.mUnk_6c._[9];
-        gMapState.mUnk_6c._[10] = -gMapState.mUnk_6c._[10];
-        gMapState.mUnk_6c._[11] = -gMapState.mUnk_6c._[11];
+        func_0203b8bc((MtxFx33 *) &gMapState.mViewMtx, (MtxFx33 *) &gMapState.mViewDerivedMtx);
+        func_0203b9b0((VecFx32 *) &gMapState.mViewMtx._[9], (MtxFx33 *) &gMapState.mViewDerivedMtx,
+                      (VecFx32 *) &gMapState.mViewDerivedMtx._[9]);
+        gMapState.mViewDerivedMtx._[9] = -gMapState.mViewDerivedMtx._[9];
+        gMapState.mViewDerivedMtx._[10] = -gMapState.mViewDerivedMtx._[10];
+        gMapState.mViewDerivedMtx._[11] = -gMapState.mViewDerivedMtx._[11];
         reg_G3X_MTX_MODE = 2;
-        gMapState.mCamera.mUnk_2dc.mViewKind = VIEW_KIND_CAMERA;
+        gMapState.mCamera.mView.mViewKind = VIEW_KIND_CAMERA;
     }
 }
 
@@ -1657,29 +1658,29 @@ void DrawMap(s32 x, s32 z) {
 
     gMapState.mCamera.mObjLists = Alloc(0x80);
     gMapState.mCamera.mObjListCount = 0;
-    if (gMapState.mCamera.mUnk_2dc.mUnk_42[0] != 0) {
-        a = gMapState.mCamera.mUnk_2dc.mUnk_38;
-        b = gMapState.mCamera.mUnk_2dc.mUnk_3c;
+    if (gMapState.mCamera.mView.mUnk_42[0] != 0) {
+        a = gMapState.mCamera.mView.mFogDepth;
+        b = gMapState.mCamera.mView.mFogSpan;
     } else {
-        a = gMapState.mCamera.mUnk_2dc.mUnk_38 * 0xc800;
-        b = gMapState.mCamera.mUnk_2dc.mUnk_3c * 0xc800;
+        a = gMapState.mCamera.mView.mFogDepth * 0xc800;
+        b = gMapState.mCamera.mView.mFogSpan * 0xc800;
     }
-    SetFog(a, b, gMapState.mCamera.mUnk_2dc.mUnk_40);
+    SetFog(a, b, gMapState.mCamera.mView.mFogColor);
     ClearLightMask();
-    gMapState.mCamera.mUnk_44 = 0;
-    gMapState.mCamera.mUnk_5b_4 = 0;
-    gMapState.mCamera.mUnk_5b_3 = 0;
-    gMapState.mCamera.mUnk_5b_2 = 0;
+    gMapState.mCamera.mActionMask = 0;
+    gMapState.mCamera.mHasBlock = 0;
+    gMapState.mCamera.mAreaWalk = 0;
+    gMapState.mCamera.mEmptyCellFound = 0;
     gMapState.mMarkerCount = 0;
-    MIi_CpuClearFast(0, gMapState.mUnk_24, gMapState.mUnk_34);
+    MIi_CpuClearFast(0, gMapState.mBlockMarks, gMapState.mBlockMarksSize);
     func_0203315c(x, z);
     func_02032d50(x, z);
-    if (gMapState.mCamera.mUnk_5b_2 == 1 && gMapState.mCamera.mUnk_5b_4 == 0) {
-        func_0203315c(gMapState.mUnk_dc, gMapState.mUnk_e0);
+    if (gMapState.mCamera.mEmptyCellFound == 1 && gMapState.mCamera.mHasBlock == 0) {
+        func_0203315c(gMapState.mEmptyCellX, gMapState.mEmptyCellZ);
     }
-    gMapState.mCamera.mUnk_5a = (gMapState.mCamera.mUnk_5b_3 << 1) + gMapState.mCamera.mUnk_5b_4;
-    gMapState.mCamera.mUnk_2dc.mUnk_60 = 0;
-    if (gMapState.mCamera.mUnk_2dc.mUnk_5c == 0) {
+    gMapState.mCamera.mStartCellKind = (gMapState.mCamera.mAreaWalk << 1) + gMapState.mCamera.mHasBlock;
+    gMapState.mCamera.mView.mObjectsDrawn = 0;
+    if (gMapState.mCamera.mView.mSkipObjects == 0) {
         for (i = 0; i < gMapState.mCamera.mObjListCount; i++) {
             func_020329d0(gMapState.mCamera.mObjLists[i]);
         }
@@ -1694,7 +1695,7 @@ void DrawMap(s32 x, s32 z) {
     marker.mUnk_3c = 0;
     marker.mUnk_3e = 0xff;
     {
-        s32 v = -(gMapState.mCamera.mUnk_2dc.mUnk_5a == 0);
+        s32 v = -(gMapState.mCamera.mView.mMarkerAnimOff == 0);
         marker.mUnk_2c = v;
         marker.mUnk_30 = v;
         marker.mUnk_34 = v;
@@ -1706,8 +1707,8 @@ void DrawMap(s32 x, s32 z) {
             MapMarker *m = &gMapState.mMarkers[i];
             marker.mPos.x = m->mX;
             marker.mPos.z = m->mZ;
-            DrawModelFile(m->mModelFile & 0x7fff, &marker, gMapState.mCamera.mUnk_5b_0 == 1 ? 0x10 : 0);
-            if (*(vu16 *) 0x04000604 > gMapState.mCamera.mUnk_2dc.mUnk_54) {
+            DrawModelFile(m->mModelFile & 0x7fff, &marker, gMapState.mCamera.mMarkersBright == 1 ? 0x10 : 0);
+            if (*(vu16 *) 0x04000604 > gMapState.mCamera.mView.mDrawLimit) {
                 break;
             }
         }
@@ -1742,49 +1743,49 @@ void func_0203393c(VecFx32 *pos) {
     int dy;
     int dz;
 
-    if (gMapState.mCamera.mUnk_2dc.mUnk_4e == 0) {
-        if (gMapState.mCamera.mUnk_2dc.mUnk_0d < 2) {
+    if (gMapState.mCamera.mView.mLookAtEaseDivisor == 0) {
+        if (gMapState.mCamera.mView.mLookAtFrameCount < 2) {
             gMapState.mCamera.mLookAt.x = pos->x;
             gMapState.mCamera.mLookAt.y = pos->y;
             gMapState.mCamera.mLookAt.z = pos->z;
-            gMapState.mCamera.mUnk_2dc.mUnk_0c = 0;
+            gMapState.mCamera.mView.mLookAtFrames = 0;
             return;
         }
-        cur = &gMapState.mCamera.mUnk_2dc.mUnk_00;
+        cur = &gMapState.mCamera.mView.mLookAtBlendEnd;
         dy = (cur->y - pos->y) >> 9;
         dx = (cur->x - pos->x) >> 9;
         dz = (cur->z - pos->z) >> 9;
         d = dx * dx + dy * dy + dz * dz;
-        from = &gMapState.mCamera.mUnk_9c.mUnk_234;
-        if (d > (gMapState.mCamera.mUnk_2dc.mUnk_30 * gMapState.mCamera.mUnk_2dc.mUnk_30 >> 18)) {
+        from = &gMapState.mCamera.mMotion.mLookAtBlendStart;
+        if (d > (gMapState.mCamera.mView.mLookAtRestartDist * gMapState.mCamera.mView.mLookAtRestartDist >> 18)) {
             cur->x = pos->x;
             cur->y = pos->y;
             cur->z = pos->z;
             from->x = gMapState.mCamera.mLookAt.x;
             from->y = gMapState.mCamera.mLookAt.y;
             from->z = gMapState.mCamera.mLookAt.z;
-            gMapState.mCamera.mUnk_2dc.mUnk_0c = 1;
+            gMapState.mCamera.mView.mLookAtFrames = 1;
         }
-        if (gMapState.mCamera.mUnk_2dc.mUnk_0c == 0) {
+        if (gMapState.mCamera.mView.mLookAtFrames == 0) {
             return;
         }
-        gMapState.mCamera.mLookAt.x =
-            MapRangeFromZero(gMapState.mCamera.mUnk_2dc.mUnk_0c, gMapState.mCamera.mUnk_2dc.mUnk_0d, from->x, cur->x);
-        gMapState.mCamera.mLookAt.y =
-            MapRangeFromZero(gMapState.mCamera.mUnk_2dc.mUnk_0c, gMapState.mCamera.mUnk_2dc.mUnk_0d, from->y, cur->y);
-        gMapState.mCamera.mLookAt.z =
-            MapRangeFromZero(gMapState.mCamera.mUnk_2dc.mUnk_0c, gMapState.mCamera.mUnk_2dc.mUnk_0d, from->z, cur->z);
-        gMapState.mCamera.mUnk_2dc.mUnk_0c++;
-        if (gMapState.mCamera.mUnk_2dc.mUnk_0c >= gMapState.mCamera.mUnk_2dc.mUnk_0d) {
-            gMapState.mCamera.mUnk_2dc.mUnk_0c = 0;
+        gMapState.mCamera.mLookAt.x = MapRangeFromZero(gMapState.mCamera.mView.mLookAtFrames,
+                                                       gMapState.mCamera.mView.mLookAtFrameCount, from->x, cur->x);
+        gMapState.mCamera.mLookAt.y = MapRangeFromZero(gMapState.mCamera.mView.mLookAtFrames,
+                                                       gMapState.mCamera.mView.mLookAtFrameCount, from->y, cur->y);
+        gMapState.mCamera.mLookAt.z = MapRangeFromZero(gMapState.mCamera.mView.mLookAtFrames,
+                                                       gMapState.mCamera.mView.mLookAtFrameCount, from->z, cur->z);
+        gMapState.mCamera.mView.mLookAtFrames++;
+        if (gMapState.mCamera.mView.mLookAtFrames >= gMapState.mCamera.mView.mLookAtFrameCount) {
+            gMapState.mCamera.mView.mLookAtFrames = 0;
         }
     } else {
-        gMapState.mCamera.mLookAt.x +=
-            (gMapState.mCamera.mUnk_9c.mUnk_228.x - gMapState.mCamera.mLookAt.x) / gMapState.mCamera.mUnk_2dc.mUnk_4e;
-        gMapState.mCamera.mLookAt.y +=
-            (gMapState.mCamera.mUnk_9c.mUnk_228.y - gMapState.mCamera.mLookAt.y) / gMapState.mCamera.mUnk_2dc.mUnk_4e;
-        gMapState.mCamera.mLookAt.z +=
-            (gMapState.mCamera.mUnk_9c.mUnk_228.z - gMapState.mCamera.mLookAt.z) / gMapState.mCamera.mUnk_2dc.mUnk_4e;
+        gMapState.mCamera.mLookAt.x += (gMapState.mCamera.mMotion.mLookAtBlendPoint.x - gMapState.mCamera.mLookAt.x) /
+                                       gMapState.mCamera.mView.mLookAtEaseDivisor;
+        gMapState.mCamera.mLookAt.y += (gMapState.mCamera.mMotion.mLookAtBlendPoint.y - gMapState.mCamera.mLookAt.y) /
+                                       gMapState.mCamera.mView.mLookAtEaseDivisor;
+        gMapState.mCamera.mLookAt.z += (gMapState.mCamera.mMotion.mLookAtBlendPoint.z - gMapState.mCamera.mLookAt.z) /
+                                       gMapState.mCamera.mView.mLookAtEaseDivisor;
     }
 }
 
@@ -1796,33 +1797,33 @@ void func_02033b04(void) {
     s32 diff;
     VecFx32 *target;
 
-    if (gMapState.mCamera.mUnk_2dc.mUnk_34[0] == 0) {
+    if (gMapState.mCamera.mView.mUnk_34[0] == 0) {
         target = &gMapState.mCamera.mLookAt;
         dx = gMapState.mCamera.mPos.x - target->x;
         dz = gMapState.mCamera.mPos.z - target->z;
-        diff = AngleDelta(gMapState.mCamera.mUnk_2dc.mUnk_56, AngleOfVector(-dx >> 6, -dz >> 6));
-        gMapState.mCamera.mUnk_2dc.mUnk_56 += (u16) (diff / 4);
+        diff = AngleDelta(gMapState.mCamera.mView.mHeading, AngleOfVector(-dx >> 6, -dz >> 6));
+        gMapState.mCamera.mView.mHeading += (u16) (diff / 4);
     } else {
-        gMapState.mCamera.mUnk_2dc.mUnk_34[0] = 0;
+        gMapState.mCamera.mView.mUnk_34[0] = 0;
     }
 }
 
 // One step of the view angle blend from mUnk_16 to mUnk_18 over mUnk_11[0] steps (mUnk_10 counts them); c points at
 // the blend counters from mUnk_0c on.
 void func_02033b8c(void) {
-    u8 *c = &gMapState.mCamera.mUnk_2dc.mUnk_0c;
+    u8 *c = &gMapState.mCamera.mView.mLookAtFrames;
     if (c[4] == 0) {
         return;
     }
     if (c[5] - 1 > 1) {
-        gMapState.mCamera.mUnk_2dc.mUnk_14 =
-            MapRangeFromZero(c[4], c[5] - 1, gMapState.mCamera.mUnk_2dc.mUnk_16, gMapState.mCamera.mUnk_2dc.mUnk_18);
+        gMapState.mCamera.mView.mFieldOfViewAngle = MapRangeFromZero(
+            c[4], c[5] - 1, gMapState.mCamera.mView.mFieldOfViewStart, gMapState.mCamera.mView.mFieldOfViewGoal);
         c[4]++;
         if (c[4] == c[5]) {
             c[4] = 0;
         }
     } else {
-        gMapState.mCamera.mUnk_2dc.mUnk_14 = gMapState.mCamera.mUnk_2dc.mUnk_18;
+        gMapState.mCamera.mView.mFieldOfViewAngle = gMapState.mCamera.mView.mFieldOfViewGoal;
         c[4] = 0;
     }
 }
@@ -1832,22 +1833,25 @@ void func_02033c0c(VecFx32 *pos) {
     u8 *c;
     int t;
 
-    if (gMapState.mCamera.mUnk_2dc.mUnk_4d == 0) {
-        c = &gMapState.mCamera.mUnk_2dc.mUnk_0c;
+    if (gMapState.mCamera.mView.mPosEaseDivisor == 0) {
+        c = &gMapState.mCamera.mView.mLookAtFrames;
         func_02033b8c();
         if (c[3] < 2) {
             gMapState.mCamera.mPos.x = pos->x;
             gMapState.mCamera.mPos.y = pos->y;
             gMapState.mCamera.mPos.z = pos->z;
-            gMapState.mCamera.mUnk_2dc.mUnk_0f = 0;
+            gMapState.mCamera.mView.mPosFrameCount = 0;
             return;
         }
         if (c[2] != 0) {
             t = c[3] - 1;
             if (t > 1) {
-                gMapState.mCamera.mPos.x = MapRangeFromZero(c[2], t, gMapState.mCamera.mUnk_9c.mUnk_21c.x, pos->x);
-                gMapState.mCamera.mPos.y = MapRangeFromZero(c[2], t, gMapState.mCamera.mUnk_9c.mUnk_21c.y, pos->y);
-                gMapState.mCamera.mPos.z = MapRangeFromZero(c[2], t, gMapState.mCamera.mUnk_9c.mUnk_21c.z, pos->z);
+                gMapState.mCamera.mPos.x =
+                    MapRangeFromZero(c[2], t, gMapState.mCamera.mMotion.mPosBlendStart.x, pos->x);
+                gMapState.mCamera.mPos.y =
+                    MapRangeFromZero(c[2], t, gMapState.mCamera.mMotion.mPosBlendStart.y, pos->y);
+                gMapState.mCamera.mPos.z =
+                    MapRangeFromZero(c[2], t, gMapState.mCamera.mMotion.mPosBlendStart.z, pos->z);
                 c[2]++;
                 if (c[2] == c[3]) {
                     c[2] = 0;
@@ -1860,30 +1864,30 @@ void func_02033c0c(VecFx32 *pos) {
             }
         } else if (gMapState.mCamera.mPos.x != pos->x || gMapState.mCamera.mPos.y != pos->y ||
                    gMapState.mCamera.mPos.z != pos->z) {
-            gMapState.mCamera.mUnk_9c.mUnk_21c.x = gMapState.mCamera.mPos.x;
-            gMapState.mCamera.mUnk_9c.mUnk_21c.y = gMapState.mCamera.mPos.y;
-            gMapState.mCamera.mUnk_9c.mUnk_21c.z = gMapState.mCamera.mPos.z;
-            gMapState.mCamera.mUnk_2dc.mUnk_0e = 1;
+            gMapState.mCamera.mMotion.mPosBlendStart.x = gMapState.mCamera.mPos.x;
+            gMapState.mCamera.mMotion.mPosBlendStart.y = gMapState.mCamera.mPos.y;
+            gMapState.mCamera.mMotion.mPosBlendStart.z = gMapState.mCamera.mPos.z;
+            gMapState.mCamera.mView.mPosFrames = 1;
         } else {
-            gMapState.mCamera.mUnk_9c.mUnk_204.x = pos->x;
-            gMapState.mCamera.mUnk_9c.mUnk_204.y = pos->y;
-            gMapState.mCamera.mUnk_9c.mUnk_204.z = pos->z;
+            gMapState.mCamera.mMotion.mPosBlendPoint.x = pos->x;
+            gMapState.mCamera.mMotion.mPosBlendPoint.y = pos->y;
+            gMapState.mCamera.mMotion.mPosBlendPoint.z = pos->z;
         }
     } else {
-        gMapState.mCamera.mPos.x +=
-            (gMapState.mCamera.mUnk_9c.mUnk_204.x - gMapState.mCamera.mPos.x) / gMapState.mCamera.mUnk_2dc.mUnk_4d;
-        gMapState.mCamera.mPos.y +=
-            (gMapState.mCamera.mUnk_9c.mUnk_204.y - gMapState.mCamera.mPos.y) / gMapState.mCamera.mUnk_2dc.mUnk_4d;
-        gMapState.mCamera.mPos.z +=
-            (gMapState.mCamera.mUnk_9c.mUnk_204.z - gMapState.mCamera.mPos.z) / gMapState.mCamera.mUnk_2dc.mUnk_4d;
+        gMapState.mCamera.mPos.x += (gMapState.mCamera.mMotion.mPosBlendPoint.x - gMapState.mCamera.mPos.x) /
+                                    gMapState.mCamera.mView.mPosEaseDivisor;
+        gMapState.mCamera.mPos.y += (gMapState.mCamera.mMotion.mPosBlendPoint.y - gMapState.mCamera.mPos.y) /
+                                    gMapState.mCamera.mView.mPosEaseDivisor;
+        gMapState.mCamera.mPos.z += (gMapState.mCamera.mMotion.mPosBlendPoint.z - gMapState.mCamera.mPos.z) /
+                                    gMapState.mCamera.mView.mPosEaseDivisor;
     }
 }
 
 // Starts the view angle blend towards a, given in degrees (stored as a 16-bit angle).
 void func_02033df4(int a) {
-    gMapState.mCamera.mUnk_2dc.mUnk_16 = gMapState.mCamera.mUnk_2dc.mUnk_14;
-    gMapState.mCamera.mUnk_2dc.mUnk_18 = ((u32) a << 16) / 360;
-    gMapState.mCamera.mUnk_2dc.mUnk_10 = 1;
+    gMapState.mCamera.mView.mFieldOfViewStart = gMapState.mCamera.mView.mFieldOfViewAngle;
+    gMapState.mCamera.mView.mFieldOfViewGoal = ((u32) a << 16) / 360;
+    gMapState.mCamera.mView.mFieldOfViewFrames = 1;
 }
 
 // Sets the blend point of the position blend (a 1 or 2, mUnk_9c.mUnk_204) or the look-at blend (a 7 or 8,
@@ -1897,21 +1901,21 @@ void func_02033e38(int a, int b, int c) {
     switch (a) {
         case 1:
         case 2:
-            dst = &gMapState.mCamera.mUnk_9c.mUnk_204;
+            dst = &gMapState.mCamera.mMotion.mPosBlendPoint;
             src = &gMapState.mCamera.mPos;
-            gMapState.mCamera.mUnk_2dc.mUnk_4d = 0;
-            gMapState.mCamera.mUnk_2dc.mPosMode = a;
-            gMapState.mCamera.mUnk_2dc.mUnk_0f = c;
-            gMapState.mCamera.mUnk_2dc.mUnk_0e = 0;
+            gMapState.mCamera.mView.mPosEaseDivisor = 0;
+            gMapState.mCamera.mView.mPosMode = a;
+            gMapState.mCamera.mView.mPosFrameCount = c;
+            gMapState.mCamera.mView.mPosFrames = 0;
             break;
         case 7:
         case 8:
-            dst = &gMapState.mCamera.mUnk_9c.mUnk_228;
+            dst = &gMapState.mCamera.mMotion.mLookAtBlendPoint;
             src = &gMapState.mCamera.mLookAt;
-            gMapState.mCamera.mUnk_2dc.mUnk_4e = 0;
-            gMapState.mCamera.mUnk_2dc.mLookAtMode = a;
-            gMapState.mCamera.mUnk_2dc.mUnk_0d = c;
-            gMapState.mCamera.mUnk_2dc.mUnk_0c = 0;
+            gMapState.mCamera.mView.mLookAtEaseDivisor = 0;
+            gMapState.mCamera.mView.mLookAtMode = a;
+            gMapState.mCamera.mView.mLookAtFrameCount = c;
+            gMapState.mCamera.mView.mLookAtFrames = 0;
             break;
         default:
             OS_Terminate();
@@ -1936,18 +1940,18 @@ void func_02033e38(int a, int b, int c) {
 void AdvanceCameraTrack(CameraTrack *t, s32 *whole, s32 *next, s32 *rest) {
     int step;
 
-    if (t->mUnk_16_5 == 0) {
-        if (t->mUnk_16_1 != 1) {
+    if (t->mHeld == 0) {
+        if (t->mUsesClock != 1) {
             step = 1;
         } else {
-            step = gSystemState.mElapsedFrames - t->mUnk_0c;
-            t->mUnk_0c = gSystemState.mElapsedFrames;
+            step = gSystemState.mElapsedFrames - t->mLastFrame;
+            t->mLastFrame = gSystemState.mElapsedFrames;
         }
     } else {
         step = 0;
-        t->mUnk_0c = gSystemState.mElapsedFrames;
+        t->mLastFrame = gSystemState.mElapsedFrames;
     }
-    SplitAnimFrameAndAdvance(t->mUnk_10, &t->mUnk_12, t->mUnk_14, step, whole, next, rest, t->mUnk_16_2);
+    SplitAnimFrameAndAdvance(t->mAnimId, &t->mPlayFrames, t->mFramesPerAnimFrame, step, whole, next, rest, t->mLoops);
 }
 #pragma thumb on
 
@@ -1985,19 +1989,19 @@ void UpdateCamera(void) {
     s32 z;
 
     if (gSystemState.mFlags & 0x80000000) {
-        gMapState.mCamera.mUnk_9c.mUnk_1ec.mUnk_0c = gSystemState.mElapsedFrames;
-        gMapState.mCamera.mUnk_9c.mUnk_1d4.mUnk_0c = gSystemState.mElapsedFrames;
-        gMapState.mCamera.mUnk_9c.mUnk_1bc.mUnk_0c = gSystemState.mElapsedFrames;
+        gMapState.mCamera.mMotion.mPosLookAtTrack.mLastFrame = gSystemState.mElapsedFrames;
+        gMapState.mCamera.mMotion.mLookAtTrack.mLastFrame = gSystemState.mElapsedFrames;
+        gMapState.mCamera.mMotion.mPosTrack.mLastFrame = gSystemState.mElapsedFrames;
         SetupCameraView();
         return;
     }
-    target = gMapState.mCamera.mUnk_2dc.mPosTarget;
-    switch (gMapState.mCamera.mUnk_2dc.mPosMode) {
+    target = gMapState.mCamera.mView.mPosTarget;
+    switch (gMapState.mCamera.mView.mPosMode) {
         case 0:
             idx = (u16) (target->mDraw.mUnk_38 + 0x8000) >> 4 << 1;
-            dx = gMapState.mCamera.mUnk_2dc.mUnk_28 * FX_SinCosTable_[idx];
-            dz = gMapState.mCamera.mUnk_2dc.mUnk_28 * FX_SinCosTable_[idx + 1];
-            y = target->mDraw.mPos.y + gMapState.mCamera.mUnk_2dc.mUnk_2c;
+            dx = gMapState.mCamera.mView.mPosTargetDistance * FX_SinCosTable_[idx];
+            dz = gMapState.mCamera.mView.mPosTargetDistance * FX_SinCosTable_[idx + 1];
+            y = target->mDraw.mPos.y + gMapState.mCamera.mView.mPosTargetOffsetY;
             x = target->mDraw.mPos.x + dx / 4096;
             z = target->mDraw.mPos.z - dz / 4096;
             gMapState.mCamera.mPos.y = y;
@@ -2005,114 +2009,118 @@ void UpdateCamera(void) {
             gMapState.mCamera.mPos.z = z;
             break;
         case 3:
-            AdvanceCameraTrack(&gMapState.mCamera.mUnk_9c.mUnk_1bc, &whole, &next, &rest);
-            ReadAnimFileNode(gMapState.mCamera.mUnk_9c.mUnk_1bc.mUnk_10, NULL, &eye, NULL, whole, next, rest, 0);
-            gMapState.mCamera.mUnk_9c.mUnk_1bc.mUnk_16_0 = gMapState.mCamera.mUnk_9c.mUnk_1bc.mUnk_12 == 0;
-            if (gMapState.mCamera.mUnk_9c.mUnk_1bc.mUnk_16_2 == 1) {
-                gMapState.mCamera.mUnk_9c.mUnk_1bc.mUnk_16_0 = gMapState.mCamera.mUnk_9c.mUnk_1bc.mUnk_12 == 0;
+            AdvanceCameraTrack(&gMapState.mCamera.mMotion.mPosTrack, &whole, &next, &rest);
+            ReadAnimFileNode(gMapState.mCamera.mMotion.mPosTrack.mAnimId, NULL, &eye, NULL, whole, next, rest, 0);
+            gMapState.mCamera.mMotion.mPosTrack.mEnded = gMapState.mCamera.mMotion.mPosTrack.mPlayFrames == 0;
+            if (gMapState.mCamera.mMotion.mPosTrack.mLoops == 1) {
+                gMapState.mCamera.mMotion.mPosTrack.mEnded = gMapState.mCamera.mMotion.mPosTrack.mPlayFrames == 0;
             } else {
-                gMapState.mCamera.mUnk_9c.mUnk_1bc.mUnk_16_0 =
-                    gMapState.mCamera.mUnk_9c.mUnk_1bc.mUnk_12 / gMapState.mCamera.mUnk_9c.mUnk_1bc.mUnk_14 ==
-                    GetAnimFrameCount(gMapState.mCamera.mUnk_9c.mUnk_1bc.mUnk_10) - 2;
+                gMapState.mCamera.mMotion.mPosTrack.mEnded =
+                    gMapState.mCamera.mMotion.mPosTrack.mPlayFrames /
+                        gMapState.mCamera.mMotion.mPosTrack.mFramesPerAnimFrame ==
+                    GetAnimFrameCount(gMapState.mCamera.mMotion.mPosTrack.mAnimId) - 2;
             }
-            gMapState.mCamera.mPos.x = gMapState.mCamera.mUnk_9c.mUnk_1bc.mUnk_00.x + eye.x;
-            gMapState.mCamera.mPos.y = gMapState.mCamera.mUnk_9c.mUnk_1bc.mUnk_00.y + eye.y;
-            gMapState.mCamera.mPos.z = gMapState.mCamera.mUnk_9c.mUnk_1bc.mUnk_00.z + eye.z;
+            gMapState.mCamera.mPos.x = gMapState.mCamera.mMotion.mPosTrack.mOrigin.x + eye.x;
+            gMapState.mCamera.mPos.y = gMapState.mCamera.mMotion.mPosTrack.mOrigin.y + eye.y;
+            gMapState.mCamera.mPos.z = gMapState.mCamera.mMotion.mPosTrack.mOrigin.z + eye.z;
             func_02033b8c();
             break;
         case 1:
         case 2:
-            func_02033c0c(&gMapState.mCamera.mUnk_9c.mUnk_204);
+            func_02033c0c(&gMapState.mCamera.mMotion.mPosBlendPoint);
             break;
         case 4:
-            gMapState.mCamera.mUnk_9c.mUnk_204 = target->mDraw.mPos;
-            func_02033c0c(&gMapState.mCamera.mUnk_9c.mUnk_204);
+            gMapState.mCamera.mMotion.mPosBlendPoint = target->mDraw.mPos;
+            func_02033c0c(&gMapState.mCamera.mMotion.mPosBlendPoint);
             break;
         case 11:
-            if (gMapState.mCamera.mUnk_9c.mModel.mId != 0) {
+            if (gMapState.mCamera.mMotion.mModel.mId != 0) {
                 OS_Terminate();
             }
-            UpdateAndDrawModel(&gMapState.mCamera.mUnk_9c.mModel, &gMapState.mCamera.mUnk_9c.mDraw, 0);
-            count = gMapState.mCamera.mUnk_9c.mModel.mUnk_14c.mFramesPerAnimFrame;
-            whole = DivideWithRemainder(gMapState.mCamera.mUnk_9c.mModel.mUnk_14c.mPlayFrames, count, (u32 *) &rest);
-            next = (u32) (whole + 1) % GetAnimFrameCount(gMapState.mCamera.mUnk_9c.mModel.mUnk_14c.mId);
+            UpdateAndDrawModel(&gMapState.mCamera.mMotion.mModel, &gMapState.mCamera.mMotion.mDraw, 0);
+            count = gMapState.mCamera.mMotion.mModel.mUnk_14c.mFramesPerAnimFrame;
+            whole = DivideWithRemainder(gMapState.mCamera.mMotion.mModel.mUnk_14c.mPlayFrames, count, (u32 *) &rest);
+            next = (u32) (whole + 1) % GetAnimFrameCount(gMapState.mCamera.mMotion.mModel.mUnk_14c.mId);
             rest = (rest << 8) / count;
-            ReadAnimFileNode(gMapState.mCamera.mUnk_9c.mModel.mUnk_14c.mId, NULL, &eye, NULL, whole, next, rest, 1);
-            ReadAnimFileNode(gMapState.mCamera.mUnk_9c.mModel.mUnk_14c.mId, NULL, &at, NULL, whole, next, rest, 2);
+            ReadAnimFileNode(gMapState.mCamera.mMotion.mModel.mUnk_14c.mId, NULL, &eye, NULL, whole, next, rest, 1);
+            ReadAnimFileNode(gMapState.mCamera.mMotion.mModel.mUnk_14c.mId, NULL, &at, NULL, whole, next, rest, 2);
             break;
         case 10:
-            AdvanceCameraTrack(&gMapState.mCamera.mUnk_9c.mUnk_1ec, &whole, &next, &rest);
-            if (gMapState.mCamera.mUnk_9c.mUnk_1ec.mUnk_16_2 == 1) {
-                gMapState.mCamera.mUnk_9c.mUnk_1ec.mUnk_16_0 = gMapState.mCamera.mUnk_9c.mUnk_1ec.mUnk_12 == 0;
+            AdvanceCameraTrack(&gMapState.mCamera.mMotion.mPosLookAtTrack, &whole, &next, &rest);
+            if (gMapState.mCamera.mMotion.mPosLookAtTrack.mLoops == 1) {
+                gMapState.mCamera.mMotion.mPosLookAtTrack.mEnded =
+                    gMapState.mCamera.mMotion.mPosLookAtTrack.mPlayFrames == 0;
             } else {
-                gMapState.mCamera.mUnk_9c.mUnk_1ec.mUnk_16_0 =
-                    (u32) (gMapState.mCamera.mUnk_9c.mUnk_1ec.mUnk_12 / gMapState.mCamera.mUnk_9c.mUnk_1ec.mUnk_14) >=
-                    GetAnimFrameCount(gMapState.mCamera.mUnk_9c.mUnk_1ec.mUnk_10) - 2;
+                gMapState.mCamera.mMotion.mPosLookAtTrack.mEnded =
+                    (u32) (gMapState.mCamera.mMotion.mPosLookAtTrack.mPlayFrames /
+                           gMapState.mCamera.mMotion.mPosLookAtTrack.mFramesPerAnimFrame) >=
+                    GetAnimFrameCount(gMapState.mCamera.mMotion.mPosLookAtTrack.mAnimId) - 2;
             }
-            ReadAnimFileNode(gMapState.mCamera.mUnk_9c.mUnk_1ec.mUnk_10, NULL, &eye, NULL, whole, next, rest, 1);
-            ReadAnimFileNode(gMapState.mCamera.mUnk_9c.mUnk_1ec.mUnk_10, NULL, &at, NULL, whole, next, rest, 2);
+            ReadAnimFileNode(gMapState.mCamera.mMotion.mPosLookAtTrack.mAnimId, NULL, &eye, NULL, whole, next, rest, 1);
+            ReadAnimFileNode(gMapState.mCamera.mMotion.mPosLookAtTrack.mAnimId, NULL, &at, NULL, whole, next, rest, 2);
             break;
         default:
             OS_Terminate();
             break;
     }
-    target = gMapState.mCamera.mUnk_2dc.mLookAtTarget;
-    switch (gMapState.mCamera.mUnk_2dc.mLookAtMode) {
+    target = gMapState.mCamera.mView.mLookAtTarget;
+    switch (gMapState.mCamera.mView.mLookAtMode) {
         case 6:
             pos = target->mModel.mNodePos;
-            pos.y += gMapState.mCamera.mUnk_2dc.mUnk_24;
+            pos.y += gMapState.mCamera.mView.mLookAtOffsetY;
             func_0203393c(&pos);
             func_02033b04();
             break;
         case 5:
             pos = target->mDraw.mPos;
-            pos.y += gMapState.mCamera.mUnk_2dc.mUnk_24;
+            pos.y += gMapState.mCamera.mView.mLookAtOffsetY;
             func_0203393c(&pos);
             func_02033b04();
             break;
         case 7:
         case 8:
-            func_0203393c(&gMapState.mCamera.mUnk_9c.mUnk_228);
+            func_0203393c(&gMapState.mCamera.mMotion.mLookAtBlendPoint);
             func_02033b04();
             break;
         case 9:
-            AdvanceCameraTrack(&gMapState.mCamera.mUnk_9c.mUnk_1d4, &whole, &next, &rest);
-            ReadAnimFileNode(gMapState.mCamera.mUnk_9c.mUnk_1d4.mUnk_10, NULL, &eye, NULL, whole, next, rest, 0);
-            if (gMapState.mCamera.mUnk_9c.mUnk_1d4.mUnk_16_2 == 1) {
-                gMapState.mCamera.mUnk_9c.mUnk_1d4.mUnk_16_0 = gMapState.mCamera.mUnk_9c.mUnk_1d4.mUnk_12 == 0;
+            AdvanceCameraTrack(&gMapState.mCamera.mMotion.mLookAtTrack, &whole, &next, &rest);
+            ReadAnimFileNode(gMapState.mCamera.mMotion.mLookAtTrack.mAnimId, NULL, &eye, NULL, whole, next, rest, 0);
+            if (gMapState.mCamera.mMotion.mLookAtTrack.mLoops == 1) {
+                gMapState.mCamera.mMotion.mLookAtTrack.mEnded = gMapState.mCamera.mMotion.mLookAtTrack.mPlayFrames == 0;
             } else {
-                gMapState.mCamera.mUnk_9c.mUnk_1d4.mUnk_16_0 =
-                    gMapState.mCamera.mUnk_9c.mUnk_1d4.mUnk_12 / gMapState.mCamera.mUnk_9c.mUnk_1d4.mUnk_14 ==
-                    GetAnimFrameCount(gMapState.mCamera.mUnk_9c.mUnk_1d4.mUnk_10) - 2;
+                gMapState.mCamera.mMotion.mLookAtTrack.mEnded =
+                    gMapState.mCamera.mMotion.mLookAtTrack.mPlayFrames /
+                        gMapState.mCamera.mMotion.mLookAtTrack.mFramesPerAnimFrame ==
+                    GetAnimFrameCount(gMapState.mCamera.mMotion.mLookAtTrack.mAnimId) - 2;
             }
-            gMapState.mCamera.mLookAt.x = gMapState.mCamera.mUnk_9c.mUnk_1d4.mUnk_00.x + eye.x;
-            gMapState.mCamera.mLookAt.y = gMapState.mCamera.mUnk_9c.mUnk_1d4.mUnk_00.y + eye.y;
-            gMapState.mCamera.mLookAt.z = gMapState.mCamera.mUnk_9c.mUnk_1d4.mUnk_00.z + eye.z;
+            gMapState.mCamera.mLookAt.x = gMapState.mCamera.mMotion.mLookAtTrack.mOrigin.x + eye.x;
+            gMapState.mCamera.mLookAt.y = gMapState.mCamera.mMotion.mLookAtTrack.mOrigin.y + eye.y;
+            gMapState.mCamera.mLookAt.z = gMapState.mCamera.mMotion.mLookAtTrack.mOrigin.z + eye.z;
             break;
         case 10:
         case 11:
-            if (gMapState.mCamera.mUnk_9c.mUnk_1ec.mUnk_16_3 == 1 ||
-                gMapState.mCamera.mUnk_9c.mUnk_1ec.mUnk_16_4 == 1) {
-                gMapState.mCamera.mUnk_9c.mUnk_1ec.mUnk_16_3 = 0;
-                gMapState.mCamera.mPos.x = gMapState.mCamera.mUnk_9c.mUnk_1ec.mUnk_00.x + eye.x;
-                gMapState.mCamera.mPos.y = gMapState.mCamera.mUnk_9c.mUnk_1ec.mUnk_00.y + eye.y;
-                gMapState.mCamera.mPos.z = gMapState.mCamera.mUnk_9c.mUnk_1ec.mUnk_00.z + eye.z;
-                gMapState.mCamera.mLookAt.x = gMapState.mCamera.mUnk_9c.mUnk_1ec.mUnk_00.x + at.x;
-                gMapState.mCamera.mLookAt.y = gMapState.mCamera.mUnk_9c.mUnk_1ec.mUnk_00.y + at.y;
-                gMapState.mCamera.mLookAt.z = gMapState.mCamera.mUnk_9c.mUnk_1ec.mUnk_00.z + at.z;
+            if (gMapState.mCamera.mMotion.mPosLookAtTrack.mJumpOnce == 1 ||
+                gMapState.mCamera.mMotion.mPosLookAtTrack.mJumpAlways == 1) {
+                gMapState.mCamera.mMotion.mPosLookAtTrack.mJumpOnce = 0;
+                gMapState.mCamera.mPos.x = gMapState.mCamera.mMotion.mPosLookAtTrack.mOrigin.x + eye.x;
+                gMapState.mCamera.mPos.y = gMapState.mCamera.mMotion.mPosLookAtTrack.mOrigin.y + eye.y;
+                gMapState.mCamera.mPos.z = gMapState.mCamera.mMotion.mPosLookAtTrack.mOrigin.z + eye.z;
+                gMapState.mCamera.mLookAt.x = gMapState.mCamera.mMotion.mPosLookAtTrack.mOrigin.x + at.x;
+                gMapState.mCamera.mLookAt.y = gMapState.mCamera.mMotion.mPosLookAtTrack.mOrigin.y + at.y;
+                gMapState.mCamera.mLookAt.z = gMapState.mCamera.mMotion.mPosLookAtTrack.mOrigin.z + at.z;
             } else {
                 gMapState.mCamera.mPos.x +=
-                    (gMapState.mCamera.mUnk_9c.mUnk_1ec.mUnk_00.x + eye.x - gMapState.mCamera.mPos.x) / 8;
+                    (gMapState.mCamera.mMotion.mPosLookAtTrack.mOrigin.x + eye.x - gMapState.mCamera.mPos.x) / 8;
                 gMapState.mCamera.mPos.y +=
-                    (gMapState.mCamera.mUnk_9c.mUnk_1ec.mUnk_00.y + eye.y - gMapState.mCamera.mPos.y) / 8;
+                    (gMapState.mCamera.mMotion.mPosLookAtTrack.mOrigin.y + eye.y - gMapState.mCamera.mPos.y) / 8;
                 gMapState.mCamera.mPos.z +=
-                    (gMapState.mCamera.mUnk_9c.mUnk_1ec.mUnk_00.z + eye.z - gMapState.mCamera.mPos.z) / 8;
+                    (gMapState.mCamera.mMotion.mPosLookAtTrack.mOrigin.z + eye.z - gMapState.mCamera.mPos.z) / 8;
                 gMapState.mCamera.mLookAt.x +=
-                    (gMapState.mCamera.mUnk_9c.mUnk_1ec.mUnk_00.x + at.x - gMapState.mCamera.mLookAt.x) / 8;
+                    (gMapState.mCamera.mMotion.mPosLookAtTrack.mOrigin.x + at.x - gMapState.mCamera.mLookAt.x) / 8;
                 gMapState.mCamera.mLookAt.y +=
-                    (gMapState.mCamera.mUnk_9c.mUnk_1ec.mUnk_00.y + at.y - gMapState.mCamera.mLookAt.y) / 8;
+                    (gMapState.mCamera.mMotion.mPosLookAtTrack.mOrigin.y + at.y - gMapState.mCamera.mLookAt.y) / 8;
                 gMapState.mCamera.mLookAt.z +=
-                    (gMapState.mCamera.mUnk_9c.mUnk_1ec.mUnk_00.z + at.z - gMapState.mCamera.mLookAt.z) / 8;
+                    (gMapState.mCamera.mMotion.mPosLookAtTrack.mOrigin.z + at.z - gMapState.mCamera.mLookAt.z) / 8;
             }
             func_02033b8c();
             break;
@@ -2152,14 +2160,14 @@ void SetFogEx(int a, int b, int c, const u16 *table) {
     *(vu32 *) 0x04000358 = (u16) c | 0x1f0000;
     G3X_SetClearColor((u16) c, 8, 0x7fff, 0, 0);
     if (table == NULL) {
-        if (gMapState.mCamera.mUnk_2dc.mUnk_64 == 0) {
+        if (gMapState.mCamera.mView.mFogTable == 0) {
             for (i = 0; i < 8; i++) {
                 tab[i] = 15 * i | (15 * i + 4) << 8 | (15 * i + 8) << 16 | (15 * i + 12) << 24;
             }
             func_0203cdf4((u16 *) tab);
         } else {
-            func_0203cdf4(gMapState.mCamera.mUnk_2dc.mUnk_64);
-            gMapState.mCamera.mUnk_2dc.mUnk_64 = 0;
+            func_0203cdf4(gMapState.mCamera.mView.mFogTable);
+            gMapState.mCamera.mView.mFogTable = 0;
         }
     } else {
         func_0203cdf4(table);
@@ -2176,11 +2184,11 @@ void SetLight0(int r, int g, int b, int z) {
     *(vu32 *) 0x04000440 = 2;
     *(vu32 *) 0x040004cc = color;
     *(vu32 *) 0x040004c8 = (u32) ((neg >> 3) << 22) >> 2;
-    gMapState.mCamera.mUnk_2dc.mLightMask = 1;
+    gMapState.mCamera.mView.mLightMask = 1;
 }
 
 // Marks all lights as off.
 void ClearLightMask(void) {
-    gMapState.mCamera.mUnk_2dc.mLightMask = 0;
+    gMapState.mCamera.mView.mLightMask = 0;
 }
 #pragma thumb on

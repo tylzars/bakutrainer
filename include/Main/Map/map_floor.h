@@ -16,8 +16,10 @@ extern "C" {
 #define MAP_FLOOR_INDEX 0x3fff
 #define MAP_FLOOR_LAST 0x8000
 
-// mUnk_14 of a region: with MAP_FLOOR_SINGLE set, the low byte is the region's attribute and its height data follows
-// mUnk_14 directly; otherwise the low 15 bits are the offset of the height data from mUnk_14 and mShapeCount outlines
+// mAttrOrOffset of a region: with MAP_FLOOR_SINGLE set, the low byte is the region's attribute and its height data
+// follows
+// mAttrOrOffset directly; otherwise the low 15 bits are the offset of the height data from mAttrOrOffset and
+// mShapeCount outlines
 // (MapFloorShape) follow it, each with its own attribute.
 #define MAP_FLOOR_SINGLE 0x8000
 // The first halfword of the height data: the number of samples per side in the low byte, MAP_FLOOR_WIDE when the
@@ -40,7 +42,7 @@ typedef struct MapFloorShape {
 } MapFloorShape;
 
 // A floor region: its x/z bounds and the heights of its lowest and highest sample, all in units of 512. mMinX and
-// mMinZ are also the corner the outline points and height samples are placed from. mUnk_14 is described above.
+// mMinZ are also the corner the outline points and height samples are placed from. mAttrOrOffset is described above.
 typedef struct MapFloorRegion {
     u32 mMinX;
     u32 mMinZ;
@@ -48,7 +50,7 @@ typedef struct MapFloorRegion {
     u32 mMaxZ;
     s16 mMinY;
     s16 mMaxY;
-    u16 mUnk_14;
+    u16 mAttrOrOffset;
     u8 mShapeCount;
     u8 mUnk_17;
 } MapFloorRegion;

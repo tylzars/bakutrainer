@@ -1066,8 +1066,8 @@ void func_020182cc(void) {
     InitGxPool(0x1c7, 0x1c6, 0x180, 0x10);
     SetupMap(sMapFileIds[data_020b6ee0.mMapIndex], 0, data_02050194[data_020b6ee0.mMapIndex], 0, 0, 0);
     gMapState.mCamera.mUnk_04 = func_02015d48;
-    gMapState.mCamera.mUnk_2dc.mUnk_54 = 0x640;
-    gMapState.mCamera.mUnk_2dc.mViewDistance = 0x186a000;
+    gMapState.mCamera.mView.mDrawLimit = 0x640;
+    gMapState.mCamera.mView.mViewDistance = 0x186a000;
     RequestTrack(3, 0x4c);
     MI_CpuFill8(&rec->mDraw, 0, 0x44);
     func_02031fc4(0, &rec->mPos);
@@ -1258,9 +1258,9 @@ void func_0201896c(void) {
     InitGxPool(0x1c7, 0x1c6, 0x180, 0x10);
     SetupMap(0x1db, 0, 0x1dc, 0, 0, 0);
     gMapState.mCamera.mUnk_04 = func_02015d48;
-    gMapState.mCamera.mUnk_2dc.mUnk_54 = 0x640;
+    gMapState.mCamera.mView.mDrawLimit = 0x640;
     RequestTrackDelayed(6, 0x4c, 3);
-    gMapState.mCamera.mUnk_2dc.mViewDistance = 0x186a000;
+    gMapState.mCamera.mView.mViewDistance = 0x186a000;
     func_02031fc4(0, &offset);
     func_02033df4(0x18);
     gMapState.mCamera.mEaseShift = 0;
@@ -1976,8 +1976,8 @@ void SetupMapMenu(void) {
     InitGxPool(0x1c7, 0x1c6, 0x100, 0x10);
     SetupMap(0xdda, 0, 0xddb, 0, 0, 0);
     gMapState.mCamera.mUnk_04 = func_02019b38;
-    gMapState.mCamera.mUnk_2dc.mUnk_54 = 0x640;
-    gMapState.mCamera.mUnk_2dc.mViewDistance = 0x9c4000;
+    gMapState.mCamera.mView.mDrawLimit = 0x640;
+    gMapState.mCamera.mView.mViewDistance = 0x9c4000;
     func_02031fc4(0, &gMapMenuLookAt);
     func_02031fc4(1, &gMapMenuCameraPos);
     func_02031fc4(0, &gMapState.mCamera.mPos);

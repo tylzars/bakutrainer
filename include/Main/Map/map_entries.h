@@ -13,7 +13,7 @@ extern "C" {
 typedef struct MapEntry {
     u16 mKey;
     // Flags. GetMapEntryAngle reads this byte as an angle (<< 8).
-    u8 mUnk_02;
+    u8 mAngleHigh;
     u8 mGroup;
     // The position: three 32-bit values split into halfwords.
     u16 mX[2];
@@ -27,25 +27,25 @@ typedef struct MapEntry {
 typedef struct MapObjDef {
     // Its entry in chunk 0x5513.
     u16 mEntryIndex;
-    // Plus the camera's mUnk_00: the id of the model the placed object shows.
+    // Plus CameraState.mModelFileBase: the id of the model the placed object shows.
     u8 mModelFile;
     // n, the number of halfwords that follow.
-    u8 mUnk_03;
-    u16 mUnk_04[1];
+    u8 mActionCount;
+    u16 mActions[1];
 } MapObjDef;
 
 // The state of one placed object (0x190 bytes). Its Model (0x178 bytes) starts at 4 and runs to 0x17c, so the
-// members from mUnk_150 to the bits at 0x176 are fields of that Model reached through the record.
+// members from mAnimId to the bits at 0x176 are fields of that Model reached through the record.
 typedef struct MapRecord {
     MapObjDef *mDef;
     u8 mModel[0x150 - 4];
     // Model.mUnk_14c.mId: the id of its animation 0.
-    u16 mUnk_150;
+    u16 mAnimId;
     // That animation's mPlayFrames.
-    u16 mUnk_152;
+    u16 mAnimPlayFrames;
     u8 mUnk_154[0x174 - 0x154];
     // The Model's mId: the model file.
-    u16 mUnk_174;
+    u16 mModelFile;
     // Model.mUnk_172.
     u16 mUnk_176_0 : 4;
     u16 mUnk_176_4 : 1;
@@ -53,35 +53,35 @@ typedef struct MapRecord {
     u16 mUnk_176_7 : 1;
     u16 mUnk_176_8 : 1;
     u16 mUnk_176_9 : 1;
-    u16 mUnk_176_10 : 1;
+    u16 mAnimEnded : 1;
     u16 mUnk_176_11 : 1;
     u16 mUnk_176_12 : 1;
     u16 mUnk_176_13 : 3;
     u8 mUnk_178[4];
     VecFx32 mPos;
     u16 mAngle;
-    u8 mUnk_18a;
-    u8 mUnk_18b;
-    u8 mUnk_18c;
+    u8 mHidden;
+    u8 mSkipped;
+    u8 mAlpha;
     u8 mUnk_18d[3];
 } MapRecord;
 
 // An entry of the sorted table at MapState.mPairs: a key and the value it maps to. AllocMapPairs allocates the table,
 // but nothing in this build fills it (mPairCount stays 0), so func_0203249c always returns its key.
 typedef struct MapPair {
-    u16 mUnk_0;
-    u16 mUnk_2;
+    u16 mKey;
+    u16 mValue;
 } MapPair;
 
 // One cell (4 bytes) of the grid at MapState.mCells. The grid covers the area of chunk 0x5530 that holds the point
 // func_02032d50 starts from, and has fewer than 10000 cells.
 typedef struct MapCell {
     // A direction to the target.
-    s8 mUnk_0;
-    s8 mUnk_1;
-    s8 mUnk_2;
+    s8 mFromTargetX;
+    s8 mFromTargetZ;
+    s8 mSide;
     // How the cell was reached; 0 = not visited.
-    u8 mUnk_3;
+    u8 mReachKind;
 } MapCell;
 
 // An entry of the table at MapState.mMarkers. func_02032d50 adds one for an area cell that names an object,
@@ -113,17 +113,17 @@ typedef struct CameraTarget {
 // An animation track of the camera: a base position, a timestamp at 0xc, the model id, frame and frame
 // count, and flags.
 typedef struct CameraTrack {
-    VecFx32 mUnk_00;
-    u32 mUnk_0c;
-    u16 mUnk_10;
-    u16 mUnk_12;
-    u16 mUnk_14;
-    u8 mUnk_16_0 : 1;
-    u8 mUnk_16_1 : 1;
-    u8 mUnk_16_2 : 1;
-    u8 mUnk_16_3 : 1;
-    u8 mUnk_16_4 : 1;
-    u8 mUnk_16_5 : 1;
+    VecFx32 mOrigin;
+    u32 mLastFrame;
+    u16 mAnimId;
+    u16 mPlayFrames;
+    u16 mFramesPerAnimFrame;
+    u8 mEnded : 1;
+    u8 mUsesClock : 1;
+    u8 mLoops : 1;
+    u8 mJumpOnce : 1;
+    u8 mJumpAlways : 1;
+    u8 mHeld : 1;
     u8 mUnk_16_6 : 2;
 } CameraTrack;
 
@@ -132,14 +132,14 @@ typedef struct CameraTrack {
 typedef struct Unk_020c5f04 {
     Model mModel;
     DrawParams mDraw;
-    CameraTrack mUnk_1bc;
-    CameraTrack mUnk_1d4;
-    CameraTrack mUnk_1ec;
-    VecFx32 mUnk_204;
+    CameraTrack mPosTrack;
+    CameraTrack mLookAtTrack;
+    CameraTrack mPosLookAtTrack;
+    VecFx32 mPosBlendPoint;
     u8 mUnk_210[0x21c - 0x210];
-    VecFx32 mUnk_21c;
-    VecFx32 mUnk_228;
-    VecFx32 mUnk_234;
+    VecFx32 mPosBlendStart;
+    VecFx32 mLookAtBlendPoint;
+    VecFx32 mLookAtBlendStart;
 } Unk_020c5f04;
 
 // Values of mViewKind (Unk_020c6144), the view set up last. Code that needs a view sets it up again when another one
@@ -155,33 +155,33 @@ typedef struct Unk_020c5f04 {
 
 // Camera view settings at 0x2dc of the camera: 0x14/0x16/0x18 are angles, 0x30 and 0x38/0x3c are flags.
 typedef struct Unk_020c6144 {
-    VecFx32 mUnk_00;
-    u8 mUnk_0c;
-    u8 mUnk_0d;
-    u8 mUnk_0e;
-    u8 mUnk_0f;
-    u8 mUnk_10;
+    VecFx32 mLookAtBlendEnd;
+    u8 mLookAtFrames;
+    u8 mLookAtFrameCount;
+    u8 mPosFrames;
+    u8 mPosFrameCount;
+    u8 mFieldOfViewFrames;
     u8 mUnk_11[3];
-    u16 mUnk_14;
-    u16 mUnk_16;
-    u16 mUnk_18;
+    u16 mFieldOfViewAngle;
+    u16 mFieldOfViewStart;
+    u16 mFieldOfViewGoal;
     u8 mUnk_1a[2];
     // The objects position modes 0 and 4 (mPosTarget) and look-at modes 5 and 6 (mLookAtTarget) follow. Nothing
     // writes them in this build, and those modes are never set.
     CameraTarget *mPosTarget;
     CameraTarget *mLookAtTarget;
-    s32 mUnk_24;
-    s32 mUnk_28;
-    s32 mUnk_2c;
-    u16 mUnk_30;
+    s32 mLookAtOffsetY;
+    s32 mPosTargetDistance;
+    s32 mPosTargetOffsetY;
+    u16 mLookAtRestartDist;
     // UpdateCamera's position mode; only 1 is stored in this build.
     u8 mPosMode;
     // UpdateCamera's look-at mode; only 8 is stored in this build.
     u8 mLookAtMode;
     u8 mUnk_34[0x38 - 0x34];
-    s32 mUnk_38;
-    s32 mUnk_3c;
-    u16 mUnk_40;
+    s32 mFogDepth;
+    s32 mFogSpan;
+    u16 mFogColor;
     u8 mUnk_42[2];
     s32 mViewDistance;
     u8 mUnk_48[2];
@@ -191,29 +191,29 @@ typedef struct Unk_020c6144 {
     // writes the register again (with mPolygonId) only when its alpha differs from mPolygonAlpha.
     u8 mPolygonAlpha;
     u8 mPolygonId;
-    u8 mUnk_4d;
-    u8 mUnk_4e;
+    u8 mPosEaseDivisor;
+    u8 mLookAtEaseDivisor;
     u8 mUnk_4f;
-    u16 *mUnk_50;
-    u16 mUnk_54;
-    u16 mUnk_56;
+    u16 *mCellRecOffsets;
+    u16 mDrawLimit;
+    u16 mHeading;
     u8 mUnk_58[0x5a - 0x58];
-    u8 mUnk_5a;
+    u8 mMarkerAnimOff;
     // The lights that are on, one bit per light number. No writer keeps earlier bits (SetLight0 stores 1,
     // ClearLightMask 0, SetLight clears it before setting bit `num`), so it holds 0 or a single bit.
     u8 mLightMask;
-    u8 mUnk_5c;
+    u8 mSkipObjects;
     u8 mUnk_5d[3];
-    s32 mUnk_60;
-    const u16 *mUnk_64;
+    s32 mObjectsDrawn;
+    const u16 *mFogTable;
 } Unk_020c6144;
 
 // The camera (0x344 bytes at 0x2024 of the map object gMapState). The ARM camera and model code reaches its bytes
 // through gMapState + 0x2000 (0x2310 and 0x234a), and its halfwords through gMapState + 0x2300 (0x2314..0x2318 and
 // 0x2340..0x2356).
 typedef struct CameraState {
-    u16 mUnk_00;
-    u16 mUnk_02;
+    u16 mModelFileBase;
+    u16 mAnimIdBase;
     void (*mUnk_04)();
     // DrawMap's table of object lists to place: 32 pointers, allocated for the call and freed after use.
     // func_0203315c adds the list of each visible cell block with no bound check on the 32 slots.
@@ -229,13 +229,13 @@ typedef struct CameraState {
     // The squared distance of the nearest point (a u32 in units of 512, stored in a u16); nothing reads it.
     u16 mNearestDistSq;
     u16 mNearestRingKey;
-    u8 mUnk_3c;
-    u8 mUnk_3d;
+    u8 mLastPolyGroup;
+    u8 mLastPolyKey;
     u8 mUnk_3e[2];
     u32 mCellSize;
-    u32 mUnk_44;
+    u32 mActionMask;
     u16 *mMapData;
-    u16 *mUnk_4c;
+    u16 *mSeenMapData;
     u16 mMapFile;
     // A model DrawMap draws at the camera position when not 0 (SetupMap's b). Every SetupMap call in this build
     // passes 0.
@@ -244,60 +244,61 @@ typedef struct CameraState {
     u16 mCellCountZ;
     // The model file of marker key 1 (SetupMap's c): a marker's file is mMarkerFileBase - 1 + key.
     u16 mMarkerFileBase;
-    u8 mUnk_5a;
-    u8 mUnk_5b_0 : 1;
+    u8 mStartCellKind;
+    u8 mMarkersBright : 1;
     u8 mUnk_5b_1 : 1;
-    u8 mUnk_5b_2 : 1;
-    u8 mUnk_5b_3 : 1;
-    u8 mUnk_5b_4 : 1;
+    u8 mEmptyCellFound : 1;
+    u8 mAreaWalk : 1;
+    u8 mHasBlock : 1;
     u8 mUnk_5b_5 : 3;
     VecFx32 mPos;
-    s32 mUnk_68;
-    s32 mUnk_6c;
-    s32 mUnk_70;
+    s32 mUpX;
+    s32 mUpY;
+    s32 mUpZ;
     VecFx32 mLookAt;
     VecFx32 mPosGoal;
     VecFx32 mLookAtGoal;
     u8 mEaseShift;
     u8 mUnk_99[3];
-    Unk_020c5f04 mUnk_9c;
-    Unk_020c6144 mUnk_2dc;
+    Unk_020c5f04 mMotion;
+    Unk_020c6144 mView;
 } CameraState;
 
-// The map object (0x2368 bytes of .bss, up to gScriptWork). mUnk_24 and mUnk_28 are bit sets, indexed by cell number
+// The map object (0x2368 bytes of .bss, up to gScriptWork). MapState.mBlockMarks and MapState.mAreaMarks are bit sets,
+// indexed by cell number
 // and by position in a rectangle. It also holds the squared distance limits and the pair table's search step.
-// mUnk_6c is computed from mViewMtx and has its translation at 0x90; mUnk_9c is the projection.
+// mViewDerivedMtx is computed from mViewMtx and has its translation at 0x90; mProjectionMtx is the projection.
 // Matching: every file reaches the camera as part of this object. The compiler then counts each camera access as
 // lying past the declared end (pool anchor offset plus member offset exceeds the object's size), which keeps those
 // loads and stores in the original order against other stores.
 typedef struct MapState {
-    s32 mUnk_00;
-    u32 mUnk_04[3];
-    u8 mUnk_10;
+    s32 mLimitViewDistance;
+    u32 mLodLimitsSq[3];
+    u8 mLodScale;
     u8 mUnk_11[3];
     u16 mPairCount;
-    u16 mUnk_16;
-    u16 mUnk_18;
+    u16 mPairStep;
+    u16 mPairAllocCount;
     u8 mUnk_1a[2];
     MapPair *mPairs;
-    u8 mUnk_20;
-    u8 mUnk_21;
+    u8 mPairsSorted;
+    u8 mPairsOff;
     u8 mUnk_22[2];
-    u32 *mUnk_24;
-    u32 *mUnk_28;
+    u32 *mBlockMarks;
+    u32 *mAreaMarks;
     MapMarker *mMarkers;
     MapCell *mCells;
-    u16 mUnk_34;
+    u16 mBlockMarksSize;
     u16 mMarkerCount;
     // With bit 15 set, DrawMap draws only the markers whose file is the low bits + mMarkerFileBase. Only 0 is stored
     // in this build.
     u16 mMarkerFilter;
     u8 mUnk_3a[2];
     MtxFx43 mViewMtx;
-    MtxFx43 mUnk_6c;
-    MtxFx44 mUnk_9c;
-    s32 mUnk_dc;
-    s32 mUnk_e0;
+    MtxFx43 mViewDerivedMtx;
+    MtxFx44 mProjectionMtx;
+    s32 mEmptyCellX;
+    s32 mEmptyCellZ;
     MapRecord mRecords[MAP_RECORDS];
     CameraState mCamera;
 } MapState;
@@ -358,7 +359,7 @@ void SetupMap(u16 a, u16 b, u16 c, u16 d, u16 e, u16 f);
 void func_020325d0(u16 a, u16 b, u16 c, u16 count);
 // Frees the map buffers and clears the records.
 void ReleaseMap(void);
-// Clears the 20 records of gMapState (and the camera's halfwords mUnk_00/mUnk_02 when a == 1).
+// Clears the 20 records of gMapState (and CameraState.mModelFileBase/mAnimIdBase when a == 1).
 void ClearMapRecords(int a);
 // Runs the actions of one placed object's definition and starts the animation they pick.
 void func_020328b0(MapRecord *rec);

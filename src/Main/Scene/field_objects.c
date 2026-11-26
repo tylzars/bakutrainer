@@ -162,11 +162,11 @@ void MoveListObjects(void) {
                 gFieldObjects.mGrid[col][sub][row].mListIndex = -1;
             }
             o->mPosZ += o->mMoveDirZ * (50 << 10) / 2;
-            if (o->mPosZ < gMapState.mCamera.mUnk_9c.mUnk_228.z - 0x177000) {
-                o->mPosZ = gMapState.mCamera.mUnk_9c.mUnk_228.z - 0x177000;
+            if (o->mPosZ < gMapState.mCamera.mMotion.mLookAtBlendPoint.z - 0x177000) {
+                o->mPosZ = gMapState.mCamera.mMotion.mLookAtBlendPoint.z - 0x177000;
                 o->mMoveDirZ = -o->mMoveDirZ;
-            } else if (o->mPosZ > gMapState.mCamera.mUnk_9c.mUnk_228.z + (150 << 12)) {
-                o->mPosZ = gMapState.mCamera.mUnk_9c.mUnk_228.z + (150 << 12);
+            } else if (o->mPosZ > gMapState.mCamera.mMotion.mLookAtBlendPoint.z + (150 << 12)) {
+                o->mPosZ = gMapState.mCamera.mMotion.mLookAtBlendPoint.z + (150 << 12);
                 o->mMoveDirZ = -o->mMoveDirZ;
             }
             GetGridCell(o->mPosX, o->mPosZ - half, &col, &sub, &row);
@@ -320,13 +320,13 @@ void ApplyObjectsAtStage(void) {
 
 void SetupFieldCameraAndInfo(void) {
     void *entry;
-    gMapState.mCamera.mUnk_2dc.mViewDistance = 0x186a000;
-    gMapState.mCamera.mUnk_2dc.mUnk_54 = 0x578;
+    gMapState.mCamera.mView.mViewDistance = 0x186a000;
+    gMapState.mCamera.mView.mDrawLimit = 0x578;
     func_02033e38(1, 1, 1);
     func_02033e38(8, 0, 1);
-    gMapState.mCamera.mUnk_2dc.mUnk_30 = 1;
-    gMapState.mCamera.mUnk_9c.mUnk_204.x = gMapState.mCamera.mUnk_9c.mUnk_228.x;
-    gFieldObjects.mScrollOrigin = gMapState.mCamera.mUnk_9c.mUnk_228;
+    gMapState.mCamera.mView.mLookAtRestartDist = 1;
+    gMapState.mCamera.mMotion.mPosBlendPoint.x = gMapState.mCamera.mMotion.mLookAtBlendPoint.x;
+    gFieldObjects.mScrollOrigin = gMapState.mCamera.mMotion.mLookAtBlendPoint;
     entry = GetMapEntry(2, 0);
     if (entry == NULL) {
         OS_Terminate();
@@ -334,9 +334,12 @@ void SetupFieldCameraAndInfo(void) {
     gFieldObjects.mInfo.mMapEntry2Pos.x = GetMapEntryX(entry);
     gFieldObjects.mInfo.mMapEntry2Pos.y = GetMapEntryY(entry);
     gFieldObjects.mInfo.mMapEntry2Pos.z = GetMapEntryZ(entry);
-    gFieldObjects.mInfo.mUnk_0c.x = gMapState.mCamera.mUnk_9c.mUnk_204.x - gMapState.mCamera.mUnk_9c.mUnk_228.x;
-    gFieldObjects.mInfo.mUnk_0c.y = gMapState.mCamera.mUnk_9c.mUnk_204.y - gMapState.mCamera.mUnk_9c.mUnk_228.y;
-    gFieldObjects.mInfo.mUnk_0c.z = gMapState.mCamera.mUnk_9c.mUnk_204.z - gMapState.mCamera.mUnk_9c.mUnk_228.z;
+    gFieldObjects.mInfo.mUnk_0c.x =
+        gMapState.mCamera.mMotion.mPosBlendPoint.x - gMapState.mCamera.mMotion.mLookAtBlendPoint.x;
+    gFieldObjects.mInfo.mUnk_0c.y =
+        gMapState.mCamera.mMotion.mPosBlendPoint.y - gMapState.mCamera.mMotion.mLookAtBlendPoint.y;
+    gFieldObjects.mInfo.mUnk_0c.z =
+        gMapState.mCamera.mMotion.mPosBlendPoint.z - gMapState.mCamera.mMotion.mLookAtBlendPoint.z;
     gFieldObjects.mInfo.mScrolledDistance = 0;
     entry = GetMapEntry(3, 0);
     if (entry == NULL) {
@@ -352,13 +355,13 @@ void SetupFieldCameraAndInfo(void) {
     gFieldObjects.mInfo.mFirstGroupEndX = GetMapEntryX(entry);
     gFieldObjects.mInfo.mUnk_2c = GetMapEntryY(entry);
     gFieldObjects.mInfo.mGridEndZ = GetMapEntryZ(entry);
-    gMapState.mCamera.mUnk_2dc.mUnk_38 = 0;
-    gMapState.mCamera.mUnk_2dc.mUnk_40 = 0;
-    gMapState.mCamera.mUnk_2dc.mUnk_3c = 0;
+    gMapState.mCamera.mView.mFogDepth = 0;
+    gMapState.mCamera.mView.mFogColor = 0;
+    gMapState.mCamera.mView.mFogSpan = 0;
     gMapState.mCamera.mUnk_5b_1 = 0;
     func_02033df4(0x12);
-    gMapState.mCamera.mUnk_2dc.mUnk_14 = gMapState.mCamera.mUnk_2dc.mUnk_18;
-    gMapState.mCamera.mUnk_2dc.mUnk_10 = 0;
+    gMapState.mCamera.mView.mFieldOfViewAngle = gMapState.mCamera.mView.mFieldOfViewGoal;
+    gMapState.mCamera.mView.mFieldOfViewFrames = 0;
 }
 
 void UpdateFieldScrollAndScore(void) {
@@ -367,16 +370,19 @@ void UpdateFieldScrollAndScore(void) {
     gFieldObjects.mInfo.mScrolledDistance += step;
     remain = gFieldObjects.mInfo.mScrolledDistance;
     while (remain > 0) {
-        gMapState.mCamera.mUnk_9c.mUnk_228.x = gFieldObjects.mScrollOrigin.x + remain;
+        gMapState.mCamera.mMotion.mLookAtBlendPoint.x = gFieldObjects.mScrollOrigin.x + remain;
         remain = gFieldObjects.mInfo.mScrolledDistance - (gFieldObjects.mGridShiftDistance << 9);
         if (remain >= 0) {
             gFieldObjects.mInfo.mScrolledDistance = remain;
             ShiftGridGroups();
         }
     }
-    gMapState.mCamera.mUnk_9c.mUnk_204.x = gMapState.mCamera.mUnk_9c.mUnk_228.x + gFieldObjects.mInfo.mUnk_0c.x;
-    gMapState.mCamera.mUnk_9c.mUnk_204.y = gMapState.mCamera.mUnk_9c.mUnk_228.y + gFieldObjects.mInfo.mUnk_0c.y;
-    gMapState.mCamera.mUnk_9c.mUnk_204.z = gMapState.mCamera.mUnk_9c.mUnk_228.z + gFieldObjects.mInfo.mUnk_0c.z;
+    gMapState.mCamera.mMotion.mPosBlendPoint.x =
+        gMapState.mCamera.mMotion.mLookAtBlendPoint.x + gFieldObjects.mInfo.mUnk_0c.x;
+    gMapState.mCamera.mMotion.mPosBlendPoint.y =
+        gMapState.mCamera.mMotion.mLookAtBlendPoint.y + gFieldObjects.mInfo.mUnk_0c.y;
+    gMapState.mCamera.mMotion.mPosBlendPoint.z =
+        gMapState.mCamera.mMotion.mLookAtBlendPoint.z + gFieldObjects.mInfo.mUnk_0c.z;
     if (gFieldObjects.mNoScoreTimer != 0) {
         gFieldObjects.mNoScoreTimer--;
     }
@@ -424,7 +430,7 @@ void SetupField(void) {
     }
     InitModel(&gFieldObjects.mStageModel, 0, 0, 0, data_0201ab04[gFieldObjects.mStage.mStageId]);
     gFieldObjects.mUnk_1e8 = 3 << 14;
-    gFieldObjects.mStagePos = gMapState.mCamera.mUnk_9c.mUnk_228;
+    gFieldObjects.mStagePos = gMapState.mCamera.mMotion.mLookAtBlendPoint;
     gFieldObjects.mUnk_1f3 = (gFieldObjects.mUnk_1f3 & ~7) | 2;
     gFieldObjects.mUnk_1d8 = 2 << 18;
     gFieldObjects.mUnk_144 |= 1;
@@ -483,7 +489,7 @@ void SetupField(void) {
 void DrawField(void) {
     DrawModeScoreAndTime(data_020b6ee0.mSelectedStageIndex, gFieldObjects.mScore >> 8, gModeSelectState.mScoreThreshold,
                          gFieldObjects.mEndTimer, 2);
-    DrawMap(gMapState.mCamera.mUnk_9c.mUnk_228.x, gMapState.mCamera.mUnk_9c.mUnk_228.z);
+    DrawMap(gMapState.mCamera.mMotion.mLookAtBlendPoint.x, gMapState.mCamera.mMotion.mLookAtBlendPoint.z);
     UpdateAndDrawModel(&gFieldObjects.mStageModel, &gFieldObjects.mStagePos, 0);
     DrawFieldObjects();
 }
@@ -621,7 +627,7 @@ void UpdateField(void) {
             }
         }
     }
-    gFieldObjects.mStagePos = gMapState.mCamera.mUnk_9c.mUnk_228;
+    gFieldObjects.mStagePos = gMapState.mCamera.mMotion.mLookAtBlendPoint;
     gFieldObjects.mStagePos.x += gFieldObjects.mStageOffset.mX;
     gFieldObjects.mStagePos.z += gFieldObjects.mStageOffset.mY;
     EaseToward(&gFieldObjects.mScrollSpeed,
