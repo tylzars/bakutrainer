@@ -414,7 +414,7 @@ void OpenWaveStream(WaveStream *stream, const char *name, u32 rate) {
     }
     gWavePlayer.mStreamOpen = 1;
     gWavePlayer.mStream = stream;
-    if (func_02042490(&stream->mFile, name) != 1) {
+    if (FS_OpenFile(&stream->mFile, name) != 1) {
         OS_Terminate();
     }
     strcpy(stream->mName, name);
@@ -431,7 +431,7 @@ void CloseWaveStream(WaveStream *stream) {
         OS_Terminate();
     }
     StopWave(WAVE_STREAM_KEY);
-    func_020424d8(&stream->mFile);
+    FS_CloseFile(&stream->mFile);
     Free(&stream->mBuffer);
     gWavePlayer.mStreamOpen = 0;
 }
@@ -444,8 +444,8 @@ void UpdateWaveStream(WaveStream *stream) {
         if (stream->mPause == 0) {
             if (stream->mCurrent == -1) {
                 stream->mCurrent = 0;
-                func_020425f4(&stream->mFile, 0, 0);
-                func_020425e4(&stream->mFile, stream->mBuffer + stream->mCurrent * stream->mChunk, stream->mChunk);
+                FS_SeekFile(&stream->mFile, 0, 0);
+                FS_ReadFile(&stream->mFile, stream->mBuffer + stream->mCurrent * stream->mChunk, stream->mChunk);
                 PlayWaveBuffer(WAVE_STREAM_ID, 0, 100, 1, 0x40, 0xfffe, 0, stream->mBuffer, stream->mRate,
                                stream->mChunk * 4, 1);
             } else {
@@ -454,12 +454,12 @@ void UpdateWaveStream(WaveStream *stream) {
                 if (next != playChunk) {
                     u32 got;
                     stream->mCurrent = next;
-                    got = func_020425e4(&stream->mFile, stream->mBuffer + stream->mCurrent * stream->mChunk,
-                                        stream->mChunk);
+                    got = FS_ReadFile(&stream->mFile, stream->mBuffer + stream->mCurrent * stream->mChunk,
+                                      stream->mChunk);
                     if (got < stream->mChunk) {
-                        func_020425f4(&stream->mFile, 0, 0);
-                        func_020425e4(&stream->mFile, stream->mBuffer + got + stream->mCurrent * stream->mChunk,
-                                      stream->mChunk - got);
+                        FS_SeekFile(&stream->mFile, 0, 0);
+                        FS_ReadFile(&stream->mFile, stream->mBuffer + got + stream->mCurrent * stream->mChunk,
+                                    stream->mChunk - got);
                     }
                 }
             }

@@ -247,8 +247,8 @@ void ServeCommFiles(void) {
             }
             buf[0] = COMM_PENDING;
             WriteU32Bytes(c->mUnk_14[idxA], buf + 1);
-            func_020425f4(&gBankFile, c->mUnk_14[idxA], 0);
-            func_020425e4(&gBankFile, buf + 5, len);
+            FS_SeekFile(&gBankFile, c->mUnk_14[idxA], 0);
+            FS_ReadFile(&gBankFile, buf + 5, len);
             data_020c9e04 |= COMM_BUSY;
             buf = data_020c66d4->mPacket;
             if (WM_SetMPDataToPortEx(PacketSentCallback, 0, buf, len + 5, 3, 10, 0) == 2) {

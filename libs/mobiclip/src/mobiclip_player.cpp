@@ -406,10 +406,10 @@ int func_0203adb8(Reader *r, FSFile *file) {
 
 int Reader::Seek(void *addr) {
     if (flag == 1) {
-        func_02042514(file);
+        FS_WaitAsync(file);
         flag = 0;
     }
-    if (func_020425f4(file, (u32) addr, 0) == 0) {
+    if (FS_SeekFile(file, (u32) addr, 0) == 0) {
         return 0;
     }
     mPos = (u32) addr;
@@ -418,11 +418,11 @@ int Reader::Seek(void *addr) {
 
 int Reader::Read(void *dst, u32 size) {
     if (flag == 1) {
-        func_02042514(file);
-        func_020425f4(file, mPos, 0);
+        FS_WaitAsync(file);
+        FS_SeekFile(file, mPos, 0);
         flag = 0;
     }
-    if (func_020425e4(file, dst, size) == -1) {
+    if (FS_ReadFile(file, dst, size) == -1) {
         return 0;
     }
     mPos += size;
@@ -438,8 +438,8 @@ int Reader::v4(u8 *dst, u32 size) {
     if (len & 0x1ff) {
         len = (len & -0x200) + 0x200;
     }
-    func_020425f4(file, aligned, 0);
-    if (func_020425d4(file, dst, len) == -1) {
+    FS_SeekFile(file, aligned, 0);
+    if (FS_ReadFileAsync(file, dst, len) == -1) {
         return 0;
     }
     mPos += size;
@@ -450,7 +450,7 @@ int Reader::v4(u8 *dst, u32 size) {
 // Waits for the read started by v4.
 void Reader::v5() {
     if (flag == 1) {
-        func_02042514(file);
+        FS_WaitAsync(file);
     }
     flag = 0;
 }

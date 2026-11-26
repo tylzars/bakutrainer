@@ -10,7 +10,10 @@ extern "C" {
 typedef struct FSFile FSFile;
 typedef struct FSArchive FSArchive;
 
-// A file id inside an archive.
+typedef int FSResult;
+typedef int FSCommandType;
+typedef int FSSeekFileMode;
+
 typedef struct {
     /* 00 */ FSArchive *arc;
     /* 04 */ u32 file_id;
@@ -20,32 +23,51 @@ typedef struct {
 // next name in the name table.
 typedef struct {
     /* 00 */ FSArchive *arc;
-    /* 04 */ u16 idx;
-    /* 06 */ u16 sub;
+    /* 04 */ u16 own_id;
+    /* 06 */ u16 index;
     /* 08 */ u32 pos;
 } FSDirPos;
+
+// One entry of a directory listing: a file (arc, id) or a subdirectory (arc, own_id, index, pos) with its name.
+#define FS_NAME_MAX 0x7f
+
+typedef struct {
+    union {
+        /* 00 */ FSFileID file_id;
+        /* 00 */ FSDirPos dir_id;
+    } id;
+    /* 0c */ u32 is_directory;
+    /* 10 */ u32 name_len;
+    /* 14 */ char name[FS_NAME_MAX + 1];
+} FSDirEntry; /* 94 */
+
+typedef FSResult (*FS_ARCHIVE_READ_FUNC)(FSArchive *p_arc, void *dst, u32 pos, u32 size);
+typedef FSResult (*FS_ARCHIVE_WRITE_FUNC)(FSArchive *p_arc, const void *src, u32 pos, u32 size);
+typedef FSResult (*FS_ARCHIVE_PROC_FUNC)(FSFile *p_file, FSCommandType command);
+
+typedef struct {
+    /* 00 */ FSFile *prev;
+    /* 04 */ FSFile *next;
+} FSFileLink;
 
 // A byte offset in an archive's tables.
 typedef struct {
     /* 00 */ FSArchive *arc;
     /* 04 */ u32 pos;
-} FSTablePos;
+} FSiSyncReadParam;
 
-// One entry of a directory listing: a file (arc, id) or a subdirectory (arc, idx, sub, pos) with its name.
-#define FS_NAME_MAX 0x7f
-
+// One entry of the file allocation table.
 typedef struct {
-    union {
-        /* 00 */ FSFileID file;
-        /* 00 */ FSDirPos dir;
-    } id;
-    /* 0c */ u32 is_dir;
-    /* 10 */ u32 name_len;
-    /* 14 */ char name[FS_NAME_MAX + 1];
-} FSDirEntry; /* 94 */
+    /* 00 */ u32 top;
+    /* 04 */ u32 bottom;
+} FSArchiveFAT;
 
-typedef int (*FSReadFunc)(FSArchive *arc, void *dst, u32 pos, u32 len);
-typedef int (*FSProc)(void *file, int event);
+// One directory entry of the name table.
+typedef struct {
+    /* 00 */ u32 start;
+    /* 04 */ u16 index;
+    /* 06 */ u16 parent;
+} FSArchiveFNT;
 
 // Archive flags.
 #define FS_ARCHIVE_REGISTERED 0x001
@@ -101,16 +123,16 @@ typedef int (*FSProc)(void *file, int event);
 #define FS_RESULT_DEFAULT_ALWAYS 8
 
 struct FSArchive {
-    /* 00 */ u32 name;
+    union {
+        /* 00 */ char ptr[4];
+        /* 00 */ u32 pack;
+    } name;
     /* 04 */ FSArchive *next;
     /* 08 */ FSArchive *prev;
-    /* 0c */ OSThreadQueue q0;
-    /* 14 */ OSThreadQueue q1;
-    /* 1c */ vu32 flags;
-    /* 20 */ struct {
-        FSFile *prev;
-        FSFile *next;
-    } list;
+    /* 0c */ OSThreadQueue sync_q;
+    /* 14 */ OSThreadQueue stat_q;
+    /* 1c */ vu32 flag;
+    /* 20 */ FSFileLink list;
     /* 28 */ u32 base;
     /* 2c */ u32 fat;
     /* 30 */ u32 fat_size;
@@ -118,21 +140,72 @@ struct FSArchive {
     /* 38 */ u32 fnt_size;
     /* 3c */ u32 fat_bak;
     /* 40 */ u32 fnt_bak;
-    /* 44 */ u32 load_mem;
-    /* 48 */ FSReadFunc read_func;
-    /* 4c */ FSReadFunc write_func;
-    /* 50 */ FSReadFunc read_cur;
-    /* 54 */ FSProc proc;
-    /* 58 */ u32 proc_mask;
+    /* 44 */ void *load_mem;
+    /* 48 */ FS_ARCHIVE_READ_FUNC read_func;
+    /* 4c */ FS_ARCHIVE_WRITE_FUNC write_func;
+    /* 50 */ FS_ARCHIVE_READ_FUNC table_func;
+    /* 54 */ FS_ARCHIVE_PROC_FUNC proc;
+    /* 58 */ u32 proc_flag;
 }; /* 5c */
 
+typedef struct {
+    /* 00 */ void *dst;
+    /* 04 */ u32 len_org;
+    /* 08 */ u32 len;
+} FSReadFileInfo;
+
+typedef struct {
+    /* 00 */ const void *src;
+    /* 04 */ u32 len_org;
+    /* 08 */ u32 len;
+} FSWriteFileInfo;
+
+typedef struct {
+    /* 00 */ FSDirPos pos;
+} FSSeekDirInfo;
+
+typedef struct {
+    /* 00 */ FSDirEntry *p_entry;
+    /* 04 */ BOOL skip_string;
+} FSReadDirInfo;
+
+typedef struct {
+    /* 00 */ FSDirPos pos;
+    /* 0c */ const u8 *path;
+    /* 10 */ BOOL find_directory;
+    union {
+        /* 14 */ FSFileID *file;
+        /* 14 */ FSDirPos *dir;
+    } result;
+} FSFindPathInfo;
+
+typedef struct {
+    /* 00 */ u8 *buf;
+    /* 04 */ u32 buf_len;
+    /* 08 */ u16 total_len;
+    /* 0a */ u16 dir_id;
+} FSGetPathInfo;
+
+typedef struct {
+    /* 00 */ FSFileID id;
+} FSOpenFileFastInfo;
+
+typedef struct {
+    /* 00 */ u32 top;
+    /* 04 */ u32 bottom;
+    /* 08 */ u32 index;
+} FSOpenFileDirectInfo;
+
+typedef struct {
+    /* 00 */ u32 reserved;
+} FSCloseFileInfo;
+
 struct FSFile {
-    /* 00 */ FSFile *prev;
-    /* 04 */ FSFile *next;
+    /* 00 */ FSFileLink link;
     /* 08 */ FSArchive *arc;
     /* 0c */ vu32 stat;
-    /* 10 */ u32 command;
-    /* 14 */ u32 error;
+    /* 10 */ FSCommandType command;
+    /* 14 */ FSResult error;
     /* 18 */ OSThreadQueue queue;
     // What the file or directory is positioned at.
     union {
@@ -149,95 +222,76 @@ struct FSFile {
     } prop;
     // Arguments of the command being run.
     union {
-        struct {
-            /* 30 */ void *buffer;
-            /* 34 */ u32 length;
-            /* 38 */ u32 clamped_length;
-        } io;
-        /* 30 */ FSDirPos seek;
-        struct {
-            /* 30 */ FSDirEntry *entry;
-            /* 34 */ u32 skip_name;
-        } read_dir;
-        struct {
-            /* 30 */ FSDirPos start;
-            /* 3c */ const u8 *path;
-            /* 40 */ u32 want_dir;
-            /* 44 */ void *result;
-        } find;
-        struct {
-            /* 30 */ u8 *buffer;
-            /* 34 */ u32 buffer_size;
-            /* 38 */ u16 total_length;
-            /* 3a */ u16 dir_id;
-        } get_path;
-        /* 30 */ FSFileID open_by_id;
-        struct {
-            /* 30 */ u32 top;
-            /* 34 */ u32 bottom;
-            /* 38 */ u32 file_id;
-        } open_range;
+        /* 30 */ FSReadFileInfo readfile;
+        /* 30 */ FSWriteFileInfo writefile;
+        /* 30 */ FSSeekDirInfo seekdir;
+        /* 30 */ FSReadDirInfo readdir;
+        /* 30 */ FSFindPathInfo findpath;
+        /* 30 */ FSGetPathInfo getpath;
+        /* 30 */ FSOpenFileFastInfo openfilefast;
+        /* 30 */ FSOpenFileDirectInfo openfiledirect;
+        /* 30 */ FSCloseFileInfo closefile;
     } arg;
 }; /* 48 */
 
 // Tests flag bits of an archive or a file; the result is a BOOL.
-#define FS_ARCHIVE_HAS(arc, mask) ((((arc)->flags & (mask))) ? TRUE : FALSE)
+#define FS_ARCHIVE_HAS(arc, mask) ((((arc)->flag & (mask))) ? TRUE : FALSE)
 #define FS_FILE_HAS(file, mask) ((((file)->stat & (mask))) ? TRUE : FALSE)
 
 // Commands and their built-in handlers (fs_command.c).
-void func_02040eec(FSFile *file, int result);
-int func_02040f48(FSFile *file, int command);
-int func_020410d8(const u8 *a, const u8 *b, u32 n);
-int func_02041128(FSTablePos *tablePos, void *dst, u32 len);
-int func_020411e8(FSFile *file, u32 dirId);
-int func_0204121c(FSFile *file);
-int func_02041248(FSFile *file);
-int func_02041274(FSFile *file);
-int func_0204130c(FSFile *file);
-int func_02041438(FSFile *file);
-int func_0204161c(FSFile *file);
-int func_020419c8(FSFile *file);
-int func_02041a48(FSFile *file);
-int func_02041a70(FSFile *file);
+void FSi_ReleaseCommand(FSFile *p_file, FSResult ret);
+FSResult FSi_TranslateCommand(FSFile *p_file, FSCommandType command);
+int FSi_StrNICmp(const u8 *str1, const u8 *str2, u32 len);
+FSResult FSi_ReadTable(FSiSyncReadParam *p, void *dst, u32 len);
+void FSi_SeekDirDirect(FSFile *p_dir, u32 id);
+FSResult FSi_ReadFileCommand(FSFile *p_file);
+FSResult FSi_WriteFileCommand(FSFile *p_file);
+FSResult FSi_SeekDirCommand(FSFile *p_dir);
+FSResult FSi_ReadDirCommand(FSFile *p_dir);
+FSResult FSi_FindPathCommand(FSFile *p_dir);
+FSResult FSi_GetPathCommand(FSFile *p_file);
+FSResult FSi_OpenFileFastCommand(FSFile *p_file);
+FSResult FSi_OpenFileDirectCommand(FSFile *p_file);
+FSResult FSi_CloseFileCommand(FSFile *p_file);
 
 // Archives (fs_archive.c)
-u32 func_02041a78(const u8 *name, int len);
-int func_02041ad0(FSArchive *arc, void *dst, u32 pos, u32 len);
-int func_02041aec(FSArchive *arc, void *src, u32 pos, u32 len);
-FSFile *func_02041b0c(FSArchive *arc);
-void func_02041d20(FSFile *file);
-BOOL func_02041db4(FSFile *file);
-BOOL func_02041df8(FSFile *file, u32 command);
-void func_02041f9c(FSArchive *arc);
-FSArchive *func_02041fc8(const char *name, int len);
-BOOL func_02042008(FSArchive *arc, const char *name, int len);
-BOOL func_020420bc(FSArchive *arc, u32 base, u32 fat, u32 fatSize, u32 fnt, u32 fntSize, FSReadFunc read,
-                   FSReadFunc write);
-void func_0204212c(FSArchive *arc, FSProc proc, u32 mask);
-void func_0204214c(FSArchive *arc, int result);
+u32 FSi_GetPackedName(const u8 *name, int name_len);
+FSResult FSi_ReadMemCallback(FSArchive *p_arc, void *dst, u32 pos, u32 size);
+FSResult FSi_WriteMemCallback(FSArchive *p_arc, const void *src, u32 pos, u32 size);
+FSFile *FSi_NextCommand(FSArchive *p_arc);
+void FSi_ExecuteAsyncCommand(FSFile *p_file);
+BOOL FSi_ExecuteSyncCommand(FSFile *p_file);
+BOOL FSi_SendCommand(FSFile *p_file, FSCommandType command);
+void FS_InitArchive(FSArchive *p_arc);
+FSArchive *FS_FindArchive(const char *name, int name_len);
+BOOL FS_RegisterArchiveName(FSArchive *p_arc, const char *name, u32 name_len);
+BOOL FS_LoadArchive(FSArchive *p_arc, u32 base, u32 fat, u32 fat_size, u32 fnt, u32 fnt_size,
+                    FS_ARCHIVE_READ_FUNC read_func, FS_ARCHIVE_WRITE_FUNC write_func);
+void FS_SetArchiveProc(FSArchive *p_arc, FS_ARCHIVE_PROC_FUNC proc, u32 flags);
+void FS_NotifyArchiveAsyncEnd(FSArchive *p_arc, FSResult ret);
 
 // Files (fs_file.c)
-void func_020421d0(u32 dma);
-void func_020421f8(FSFile *file);
-BOOL func_02042220(FSFile *file, const u8 *path, FSFileID *idOut, FSDirPos *dirOut);
-int func_02042364(FSFile *file, void *buf, int len, BOOL async);
-BOOL FS_ConvertPathToFileID(FSFileID *id, const char *path);
-BOOL func_02042420(FSFile *file, FSFileID id);
-BOOL func_02042490(FSFile *file, const char *path);
-BOOL func_020424d8(FSFile *file);
-BOOL func_02042514(FSFile *file);
-int func_020425d4(FSFile *file, void *buf, int len);
-int func_020425e4(FSFile *file, void *buf, int len);
-BOOL func_020425f4(FSFile *file, int offset, int origin);
+void FS_Init(u32 default_dma_no);
+void FS_InitFile(FSFile *p_file);
+BOOL FSi_FindPath(FSFile *p_dir, const u8 *path, FSFileID *p_file_id, FSDirPos *p_dir_pos);
+s32 FSi_ReadFileCore(FSFile *p_file, void *dst, s32 len, BOOL async);
+BOOL FS_ConvertPathToFileID(FSFileID *p_file_id, const char *path);
+BOOL FS_OpenFileFast(FSFile *p_file, FSFileID file_id);
+BOOL FS_OpenFile(FSFile *p_file, const char *path);
+BOOL FS_CloseFile(FSFile *p_file);
+BOOL FS_WaitAsync(FSFile *p_file);
+s32 FS_ReadFileAsync(FSFile *p_file, void *dst, s32 len);
+s32 FS_ReadFile(FSFile *p_file, void *dst, s32 len);
+BOOL FS_SeekFile(FSFile *p_file, s32 offset, FSSeekFileMode origin);
 
 // The ROM archive (fs_rom.c)
-void func_02042660(void *arc);
-int func_02042684(FSArchive *arc, void *dst, u32 pos, u32 len);
-int func_020426cc(FSArchive *arc, void *dst, u32 pos, u32 len);
-int func_020426d4(void *file, int event);
-int func_02042740(FSArchive *arc, void *dst, u32 pos, u32 len);
-int func_02042748(void *file, int event);
-void FS_Init(u32 dma);
+void FSi_OnRomReadDone(void *p_arc);
+FSResult FSi_ReadRomCallback(FSArchive *p_arc, void *dst, u32 src, u32 len);
+FSResult FSi_WriteDummyCallback(FSArchive *p_arc, const void *src, u32 dst, u32 len);
+FSResult FSi_RomArchiveProc(FSFile *p_file, FSCommandType cmd);
+FSResult FSi_ReadDummyCallback(FSArchive *p_arc, void *dst, u32 src, u32 len);
+FSResult FSi_EmptyArchiveProc(FSFile *p_file, FSCommandType cmd);
+void FSi_InitRom(u32 default_dma_no);
 
 #ifdef __cplusplus
 }

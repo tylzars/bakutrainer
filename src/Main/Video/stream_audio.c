@@ -82,8 +82,8 @@ void StartVideo(const char *path, int layer) {
         c = func_0203b534();
     }
     func_0203b55c(OS_GetArenaLo(4), c);
-    func_020421f8(&gVideoState.mFile);
-    if (func_02042490(&gVideoState.mFile, path) == 0) {
+    FS_InitFile(&gVideoState.mFile);
+    if (FS_OpenFile(&gVideoState.mFile, path) == 0) {
         OS_Terminate();
     }
     gVideoState.mUnk_98 = 6;
@@ -181,7 +181,7 @@ void StopVideo(void) {
     OS_CancelAlarm(&gVideoState.mAlarm);
     Free(&gVideoState.mAudioBuffer);
     func_02039ef0(gVideoState.mPlayer);
-    func_020424d8(&gVideoState.mFile);
+    FS_CloseFile(&gVideoState.mFile);
     FreeVramBanks(gVideoState.mLayer == 1 ? 2 : 6);
     TurnScreensOn();
     gSystemState.mFlags &= ~0x20;

@@ -1,48 +1,47 @@
 #include <nitro/fs.h>
 
-extern FSDirPos data_020cc6ac;
+extern FSDirPos current_dir_pos;
 
 static int fs_initialized;
 
-// Calls FS_Init once.
-void func_020421d0(u32 dma) {
+// Initializes the file system once.
+void FS_Init(u32 default_dma_no) {
     if (fs_initialized) {
         return;
     }
     fs_initialized = 1;
-    FS_Init(dma);
+    FSi_InitRom(default_dma_no);
 }
 
-// Clears a file structure.
-void func_020421f8(FSFile *file) {
-    file->prev = NULL;
-    file->next = NULL;
-    file->queue.head = file->queue.tail = NULL;
-    file->arc = NULL;
-    file->command = FS_COMMAND_NONE;
-    file->stat = 0;
+void FS_InitFile(FSFile *p_file) {
+    p_file->link.prev = NULL;
+    p_file->link.next = NULL;
+    p_file->queue.head = p_file->queue.tail = NULL;
+    p_file->arc = NULL;
+    p_file->command = FS_COMMAND_NONE;
+    p_file->stat = 0;
 }
 
-// Starts a path lookup. The path may begin with an archive name and a colon, or with a slash; the file id or
-// the directory position is stored in idOut or dirOut (one of them is NULL).
-BOOL func_02042220(FSFile *file, const u8 *path, FSFileID *idOut, FSDirPos *dirOut) {
+// The path may begin with an archive name and a colon, or with a slash. The file id or the directory position is
+// stored in p_file_id or p_dir_pos (one of them is NULL).
+BOOL FSi_FindPath(FSFile *p_dir, const u8 *path, FSFileID *p_file_id, FSDirPos *p_dir_pos) {
     FSDirPos pos;
     int i;
     if (path[0] == '/' || path[0] == '\\') {
-        pos.idx = 0;
-        pos.arc = data_020cc6ac.arc;
+        pos.own_id = 0;
+        pos.arc = current_dir_pos.arc;
         pos.pos = 0;
-        pos.sub = 0;
+        pos.index = 0;
         path++;
     } else {
-        pos = data_020cc6ac;
+        pos = current_dir_pos;
         for (i = 0; i <= 3; i++) {
             u32 c = path[i];
             if (c == 0 || c == '/' || c == '\\') {
                 break;
             }
             if (c == ':') {
-                FSArchive *arc = func_02041fc8((const char *) path, i);
+                FSArchive *arc = FS_FindArchive((const char *) path, i);
                 if (arc == NULL) {
                     return FALSE;
                 }
@@ -51,8 +50,8 @@ BOOL func_02042220(FSFile *file, const u8 *path, FSFileID *idOut, FSDirPos *dirO
                 }
                 pos.arc = arc;
                 pos.pos = 0;
-                pos.sub = 0;
-                pos.idx = 0;
+                pos.index = 0;
+                pos.own_id = 0;
                 path += i + 1;
                 if (*path == '/' || *path == '\\') {
                     path++;
@@ -61,41 +60,40 @@ BOOL func_02042220(FSFile *file, const u8 *path, FSFileID *idOut, FSDirPos *dirO
             }
         }
     }
-    file->arc = pos.arc;
-    file->arg.find.path = path;
-    file->arg.find.start = pos;
-    if (dirOut != NULL) {
-        file->arg.find.want_dir = 1;
-        file->arg.find.result = dirOut;
+    p_dir->arc = pos.arc;
+    p_dir->arg.findpath.path = path;
+    p_dir->arg.findpath.pos = pos;
+    if (p_dir_pos != NULL) {
+        p_dir->arg.findpath.find_directory = 1;
+        p_dir->arg.findpath.result.dir = p_dir_pos;
     } else {
-        file->arg.find.want_dir = 0;
-        file->arg.find.result = idOut;
+        p_dir->arg.findpath.find_directory = 0;
+        p_dir->arg.findpath.result.file = p_file_id;
     }
-    return func_02041df8(file, FS_COMMAND_FIND_PATH);
+    return FSi_SendCommand(p_dir, FS_COMMAND_FIND_PATH);
 }
 
-// Reads up to len bytes at the file position. Waits for completion unless async is set; returns the byte count,
-// or -1 when the read failed.
-int func_02042364(FSFile *file, void *buf, int len, BOOL async) {
-    u32 pos = file->prop.file.pos;
-    int remain = file->prop.file.bottom - pos;
+// Waits for completion unless async is set. Returns the byte count read, or -1 when the read failed.
+s32 FSi_ReadFileCore(FSFile *p_file, void *dst, s32 len, BOOL async) {
+    u32 pos = p_file->prop.file.pos;
+    int remain = p_file->prop.file.bottom - pos;
     int requested = len;
-    file->arg.io.buffer = buf;
+    p_file->arg.readfile.dst = dst;
     if (len > remain) {
         len = remain;
     }
     if (len < 0) {
         len = 0;
     }
-    file->arg.io.length = requested;
-    file->arg.io.clamped_length = len;
+    p_file->arg.readfile.len_org = requested;
+    p_file->arg.readfile.len = len;
     if (!async) {
-        file->stat |= FS_FILE_SYNC;
+        p_file->stat |= FS_FILE_SYNC;
     }
-    func_02041df8(file, FS_COMMAND_READ);
+    FSi_SendCommand(p_file, FS_COMMAND_READ);
     if (!async) {
-        if (func_02042514(file)) {
-            len = file->prop.file.pos - pos;
+        if (FS_WaitAsync(p_file)) {
+            len = p_file->prop.file.pos - pos;
         } else {
             len = -1;
         }
@@ -103,104 +101,98 @@ int func_02042364(FSFile *file, void *buf, int len, BOOL async) {
     return len;
 }
 
-// Looks a file path up and stores its file id.
-BOOL FS_ConvertPathToFileID(FSFileID *id, const char *path) {
+BOOL FS_ConvertPathToFileID(FSFileID *p_file_id, const char *path) {
     FSFile file;
-    func_020421f8(&file);
-    return func_02042220(&file, (const u8 *) path, id, NULL) ? TRUE : FALSE;
+    FS_InitFile(&file);
+    return FSi_FindPath(&file, (const u8 *) path, p_file_id, NULL) ? TRUE : FALSE;
 }
 
-// Opens a file by file id.
-BOOL func_02042420(FSFile *file, FSFileID id) {
-    FSArchive *arc = id.arc;
+BOOL FS_OpenFileFast(FSFile *p_file, FSFileID file_id) {
+    FSArchive *arc = file_id.arc;
     if (arc == NULL) {
         return FALSE;
     }
-    file->arc = arc;
-    file->arg.open_by_id = id;
-    if (!func_02041df8(file, FS_COMMAND_OPEN_BY_ID)) {
+    p_file->arc = arc;
+    p_file->arg.openfilefast.id = file_id;
+    if (!FSi_SendCommand(p_file, FS_COMMAND_OPEN_BY_ID)) {
         return FALSE;
     }
-    file->stat = (file->stat | FS_FILE_IS_FILE) & ~FS_FILE_IS_DIR;
+    p_file->stat = (p_file->stat | FS_FILE_IS_FILE) & ~FS_FILE_IS_DIR;
     return TRUE;
 }
 
-// Opens a file by path.
-BOOL func_02042490(FSFile *file, const char *path) {
+BOOL FS_OpenFile(FSFile *p_file, const char *path) {
     FSFileID id;
-    if (FS_ConvertPathToFileID(&id, path) && func_02042420(file, id)) {
+    if (FS_ConvertPathToFileID(&id, path) && FS_OpenFileFast(p_file, id)) {
         return TRUE;
     }
     return FALSE;
 }
 
-// Closes a file.
-BOOL func_020424d8(FSFile *file) {
-    if (!func_02041df8(file, FS_COMMAND_CLOSE)) {
+BOOL FS_CloseFile(FSFile *p_file) {
+    if (!FSi_SendCommand(p_file, FS_COMMAND_CLOSE)) {
         return FALSE;
     }
-    file->arc = NULL;
-    file->command = FS_COMMAND_NONE;
-    file->stat &= ~(FS_FILE_IS_FILE | FS_FILE_IS_DIR);
+    p_file->arc = NULL;
+    p_file->command = FS_COMMAND_NONE;
+    p_file->stat &= ~(FS_FILE_IS_FILE | FS_FILE_IS_DIR);
     return TRUE;
 }
 
 // Waits until the file's pending command is done; returns whether it succeeded.
-BOOL func_02042514(FSFile *file) {
+BOOL FS_WaitAsync(FSFile *p_file) {
     BOOL sync = FALSE;
     OSIntrMode intr = OS_DisableInterrupts();
-    if (FS_FILE_HAS(file, FS_FILE_BUSY)) {
-        sync = !(file->stat & (FS_FILE_STARTED | FS_FILE_SYNC));
+    if (FS_FILE_HAS(p_file, FS_FILE_BUSY)) {
+        sync = !(p_file->stat & (FS_FILE_STARTED | FS_FILE_SYNC));
         if (sync) {
-            file->stat |= FS_FILE_SYNC;
+            p_file->stat |= FS_FILE_SYNC;
             do {
-                OS_SleepThread(&file->queue);
-            } while (!(file->stat & FS_FILE_STARTED));
+                OS_SleepThread(&p_file->queue);
+            } while (!(p_file->stat & FS_FILE_STARTED));
         } else {
             do {
-                OS_SleepThread(&file->queue);
-            } while (FS_FILE_HAS(file, FS_FILE_BUSY));
+                OS_SleepThread(&p_file->queue);
+            } while (FS_FILE_HAS(p_file, FS_FILE_BUSY));
         }
     }
     OS_RestoreInterrupts(intr);
     if (sync) {
-        return func_02041db4(file);
+        return FSi_ExecuteSyncCommand(p_file);
     }
-    return file->error == 0;
+    return p_file->error == 0;
 }
 
-// Starts an asynchronous read.
-int func_020425d4(FSFile *file, void *buf, int len) {
-    return func_02042364(file, buf, len, TRUE);
+s32 FS_ReadFileAsync(FSFile *p_file, void *dst, s32 len) {
+    return FSi_ReadFileCore(p_file, dst, len, TRUE);
 }
 
-// Reads and waits.
-int func_020425e4(FSFile *file, void *buf, int len) {
-    return func_02042364(file, buf, len, FALSE);
+s32 FS_ReadFile(FSFile *p_file, void *dst, s32 len) {
+    return FSi_ReadFileCore(p_file, dst, len, FALSE);
 }
 
-// Moves the file position relative to the start (0), the current position (1) or the end (2) of the file, clamped
-// to the file; returns FALSE for another origin.
-BOOL func_020425f4(FSFile *file, int offset, int origin) {
+// origin is the start (0), the current position (1) or the end (2) of the file. The position is clamped to the
+// file; any other origin returns FALSE.
+BOOL FS_SeekFile(FSFile *p_file, s32 offset, FSSeekFileMode origin) {
     switch (origin) {
         case 0:
-            offset += file->prop.file.top;
+            offset += p_file->prop.file.top;
             break;
         case 1:
-            offset += file->prop.file.pos;
+            offset += p_file->prop.file.pos;
             break;
         case 2:
-            offset += file->prop.file.bottom;
+            offset += p_file->prop.file.bottom;
             break;
         default:
             return FALSE;
     }
-    if (offset < (int) file->prop.file.top) {
-        offset = file->prop.file.top;
+    if (offset < (int) p_file->prop.file.top) {
+        offset = p_file->prop.file.top;
     }
-    if (offset > (int) file->prop.file.bottom) {
-        offset = file->prop.file.bottom;
+    if (offset > (int) p_file->prop.file.bottom) {
+        offset = p_file->prop.file.bottom;
     }
-    file->prop.file.pos = offset;
+    p_file->prop.file.pos = offset;
     return TRUE;
 }

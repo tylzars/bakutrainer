@@ -27,66 +27,62 @@ typedef struct {
 } FSRomWork; /* 18 */
 
 FSRomWork data_020cc6bc;
-FSArchive data_020cc6d4;
+FSArchive fsi_arc_rom;
 
 static char data_020644c0[] = "rom";
 
-// Completion of a card read: ends the pending command with the card's result.
-void func_02042660(void *arc) {
-    func_0204214c(arc, CARD_IsPulledOut() ? FS_RESULT_ERROR : FS_RESULT_OK);
+// Ends the pending command with the card's result.
+void FSi_OnRomReadDone(void *p_arc) {
+    FS_NotifyArchiveAsyncEnd(p_arc, CARD_IsPulledOut() ? FS_RESULT_ERROR : FS_RESULT_OK);
 }
 
-// Read function of the card ROM archive: starts a DMA transfer from the card and completes later.
-int func_02042684(FSArchive *arc, void *dst, u32 pos, u32 len) {
-    CARDi_ReadRom(data_020cc6bc.dma, pos, dst, len, func_02042660, arc, 1);
+// Starts a DMA transfer from the card and completes later.
+FSResult FSi_ReadRomCallback(FSArchive *p_arc, void *dst, u32 src, u32 len) {
+    CARDi_ReadRom(data_020cc6bc.dma, src, dst, len, FSi_OnRomReadDone, p_arc, 1);
     return FS_RESULT_ASYNC;
 }
 
-// Write function of an archive that cannot be written.
-int func_020426cc(FSArchive *arc, void *dst, u32 pos, u32 len) {
+FSResult FSi_WriteDummyCallback(FSArchive *p_arc, const void *src, u32 dst, u32 len) {
     return FS_RESULT_FAILURE;
 }
 
-// Callback of the card ROM archive: takes the card lock around a command sequence and refuses writes.
-int func_020426d4(void *file, int event) {
-    switch (event) {
+// Takes the card lock around a command sequence and refuses writes.
+FSResult FSi_RomArchiveProc(FSFile *p_file, FSCommandType cmd) {
+    switch (cmd) {
         case FS_EVENT_START:
             CARD_LockRom((u16) data_020cc6bc.lock_id);
-            return 0;
+            return FS_RESULT_OK;
         case FS_EVENT_END:
             CARD_UnlockRom((u16) data_020cc6bc.lock_id);
-            return 0;
+            return FS_RESULT_OK;
         case FS_COMMAND_WRITE:
             return FS_RESULT_UNSUPPORTED;
     }
     return FS_RESULT_DEFAULT_ALWAYS;
 }
 
-// Read function of an archive with no data.
-int func_02042740(FSArchive *arc, void *dst, u32 pos, u32 len) {
+FSResult FSi_ReadDummyCallback(FSArchive *p_arc, void *dst, u32 src, u32 len) {
     return FS_RESULT_FAILURE;
 }
 
-// Callback of the empty archive: refuses everything.
-int func_02042748(void *file, int event) {
+FSResult FSi_EmptyArchiveProc(FSFile *p_file, FSCommandType cmd) {
     return FS_RESULT_UNSUPPORTED;
 }
 
-// Registers the card ROM archive under the name "rom". With mode 2 the archive has no tables; otherwise its tables
-// are the ones whose positions and sizes are stored in the words after the mode.
-void FS_Init(u32 dma) {
+// Registers the card ROM archive under the name "rom"; the mode word selects an archive with no tables.
+void FSi_InitRom(u32 default_dma_no) {
     volatile FSRomInfo *header;
     FSModeAddr addr;
     u32 fnt, fat;
-    data_020cc6bc.dma = dma;
+    data_020cc6bc.dma = default_dma_no;
     data_020cc6bc.lock_id = OS_GetLockID();
     data_020cc6bc.mUnk_08 = 0;
     data_020cc6bc.mUnk_0c = 0;
     data_020cc6bc.mUnk_10 = 0;
     data_020cc6bc.mUnk_14 = 0;
     CARD_Init();
-    func_02041f9c(&data_020cc6d4);
-    func_02042008(&data_020cc6d4, data_020644c0, 3);
+    FS_InitArchive(&fsi_arc_rom);
+    FS_RegisterArchiveName(&fsi_arc_rom, data_020644c0, 3);
     addr = FS_MODE_ADDR;
     header = (volatile FSRomInfo *) addr;
     if (header->mode == FS_MODE_NO_TABLES) {
@@ -94,17 +90,17 @@ void FS_Init(u32 dma) {
         data_020cc6bc.mUnk_0c = 0;
         data_020cc6bc.mUnk_10 = -1;
         data_020cc6bc.mUnk_14 = 0;
-        func_0204212c(&data_020cc6d4, func_02042748, -1);
-        func_020420bc(&data_020cc6d4, 0, 0, 0, 0, 0, func_02042740, func_020426cc);
+        FS_SetArchiveProc(&fsi_arc_rom, FSi_EmptyArchiveProc, -1);
+        FS_LoadArchive(&fsi_arc_rom, 0, 0, 0, 0, 0, FSi_ReadDummyCallback, FSi_WriteDummyCallback);
     } else {
-        func_0204212c(&data_020cc6d4, func_020426d4,
-                      (1 << FS_COMMAND_WRITE) | (1 << FS_EVENT_START) | (1 << FS_EVENT_END));
+        FS_SetArchiveProc(&fsi_arc_rom, FSi_RomArchiveProc,
+                          (1 << FS_COMMAND_WRITE) | (1 << FS_EVENT_START) | (1 << FS_EVENT_END));
         fnt = header->fnt;
         if (fnt != -1 && fnt != 0) {
             fat = header->fat;
             if (fat != -1 && fat != 0) {
-                func_020420bc(&data_020cc6d4, 0, fat, header->fat_size, fnt, header->fnt_size, func_02042684,
-                              func_020426cc);
+                FS_LoadArchive(&fsi_arc_rom, 0, fat, header->fat_size, fnt, header->fnt_size, FSi_ReadRomCallback,
+                               FSi_WriteDummyCallback);
             }
         }
     }

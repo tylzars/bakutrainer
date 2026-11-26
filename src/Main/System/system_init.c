@@ -151,9 +151,9 @@ void InitSystemEx(u32 a, int b, int c) {
     gSystemState.mHighHeap = OS_CreateHeap(0, gSystemState.mHeapBoundary + 1, OS_GetArenaHi(0));
     OS_SetCurrentHeap(0, gSystemState.mLowHeap);
     if ((gSystemState.mFlags & 0x200) == 0) {
-        func_020421d0(-1);
-        func_020421f8(&gBankFile);
-        func_02042490(&gBankFile, "bank.bin");
+        FS_Init(-1);
+        FS_InitFile(&gBankFile);
+        FS_OpenFile(&gBankFile, "bank.bin");
         SeekBank(4);
         ReadBank(&size, 4);
         SeekBank(0);
@@ -1236,7 +1236,7 @@ void ProcessTransfers(int flags) {
 
 void SeekBank(int offset) {
     if ((gSystemState.mFlags & 0x200) == 0) {
-        func_020425f4(&gBankFile, offset, 0);
+        FS_SeekFile(&gBankFile, offset, 0);
     } else {
         gSystemState.mUnk_250.mUnk_00 = offset;
     }
@@ -1252,7 +1252,7 @@ void ReadBank(void *dst, u32 size) {
     u8 *cmd = gCommSendData;
 
     if ((gSystemState.mFlags & 0x200) == 0) {
-        func_020425e4(&gBankFile, dst, size);
+        FS_ReadFile(&gBankFile, dst, size);
         return;
     }
 restart:

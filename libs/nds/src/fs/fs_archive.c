@@ -1,16 +1,16 @@
 #include <nitro/fs.h>
 #include <nitro/mi.h>
 
-FSArchive *data_020cc6a8;
-FSDirPos data_020cc6ac;
+FSArchive *arc_list;
+FSDirPos current_dir_pos;
 
 // Packs up to three characters of an archive name into one word, folding the case of ASCII letters.
-u32 func_02041a78(const u8 *name, int len) {
+u32 FSi_GetPackedName(const u8 *name, int name_len) {
     u32 packed = 0;
     int i, shift;
-    if (len <= 3) {
+    if (name_len <= 3) {
         i = 0;
-        if (len > 0) {
+        if (name_len > 0) {
             shift = 0;
             do {
                 u32 c = name[i];
@@ -27,58 +27,55 @@ u32 func_02041a78(const u8 *name, int len) {
                 i++;
                 packed |= c << shift;
                 shift += 8;
-            } while (i < len);
+            } while (i < name_len);
         }
     }
     return packed;
 }
 
-// Default read function: copies from memory at the archive base.
-int func_02041ad0(FSArchive *arc, void *dst, u32 pos, u32 len) {
-    MI_CpuCopy8((u8 *) arc->base + pos, dst, len);
-    return 0;
+FSResult FSi_ReadMemCallback(FSArchive *p_arc, void *dst, u32 pos, u32 size) {
+    MI_CpuCopy8((u8 *) p_arc->base + pos, dst, size);
+    return FS_RESULT_OK;
 }
 
-// Default write function: copies to memory at the archive base.
-int func_02041aec(FSArchive *arc, void *src, u32 pos, u32 len) {
-    MI_CpuCopy8(src, (u8 *) arc->base + pos, len);
-    return 0;
+FSResult FSi_WriteMemCallback(FSArchive *p_arc, const void *src, u32 pos, u32 size) {
+    MI_CpuCopy8(src, (u8 *) p_arc->base + pos, size);
+    return FS_RESULT_OK;
 }
 
-// Picks the next command to run on the archive: ends canceled commands, and returns the file at the head of the
-// queue (or NULL when it is a synchronous caller, which is woken, or when nothing can start). Sends the start and end
-// events to the archive's callback.
-FSFile *func_02041b0c(FSArchive *arc) {
+// Ends canceled commands and returns the file at the head of the queue to run next. Returns NULL when nothing can
+// start, or when the head is a synchronous caller, which is woken instead.
+FSFile *FSi_NextCommand(FSArchive *p_arc) {
     OSIntrMode intr = OS_DisableInterrupts();
     FSFile *file, *next;
-    if (FS_ARCHIVE_HAS(arc, FS_ARCHIVE_CANCEL_PENDING) != 0) {
-        arc->flags &= ~FS_ARCHIVE_CANCEL_PENDING;
-        file = arc->list.next;
+    if (FS_ARCHIVE_HAS(p_arc, FS_ARCHIVE_CANCEL_PENDING) != 0) {
+        p_arc->flag &= ~FS_ARCHIVE_CANCEL_PENDING;
+        file = p_arc->list.next;
         if (file != NULL) {
             do {
-                next = file->next;
+                next = file->link.next;
                 if (FS_FILE_HAS(file, FS_FILE_CANCEL_REQUESTED) != 0) {
-                    if (arc->list.next == file) {
-                        arc->list.next = next;
+                    if (p_arc->list.next == file) {
+                        p_arc->list.next = next;
                     }
-                    func_02040eec(file, FS_RESULT_CANCELED);
+                    FSi_ReleaseCommand(file, FS_RESULT_CANCELED);
                     if (next == NULL) {
-                        next = arc->list.next;
+                        next = p_arc->list.next;
                     }
                 }
                 file = next;
             } while (file != NULL);
         }
     }
-    if (FS_ARCHIVE_HAS(arc, FS_ARCHIVE_STOP_REQUESTED) == 0 && FS_ARCHIVE_HAS(arc, FS_ARCHIVE_STOPPED) == 0 &&
-        (file = arc->list.next) != NULL) {
-        BOOL first = FS_ARCHIVE_HAS(arc, FS_ARCHIVE_RUNNING) == 0;
+    if (FS_ARCHIVE_HAS(p_arc, FS_ARCHIVE_STOP_REQUESTED) == 0 && FS_ARCHIVE_HAS(p_arc, FS_ARCHIVE_STOPPED) == 0 &&
+        (file = p_arc->list.next) != NULL) {
+        BOOL first = FS_ARCHIVE_HAS(p_arc, FS_ARCHIVE_RUNNING) == 0;
         if (first) {
-            arc->flags |= FS_ARCHIVE_RUNNING;
+            p_arc->flag |= FS_ARCHIVE_RUNNING;
         }
         OS_RestoreInterrupts(intr);
-        if (first && (arc->proc_mask & (1 << FS_EVENT_START))) {
-            arc->proc(file, FS_EVENT_START);
+        if (first && (p_arc->proc_flag & (1 << FS_EVENT_START))) {
+            p_arc->proc(file, FS_EVENT_START);
         }
         intr = OS_DisableInterrupts();
         file->stat |= FS_FILE_STARTED;
@@ -90,214 +87,210 @@ FSFile *func_02041b0c(FSArchive *arc) {
         OS_RestoreInterrupts(intr);
         return file;
     }
-    if (FS_ARCHIVE_HAS(arc, FS_ARCHIVE_RUNNING) != 0) {
-        arc->flags &= ~FS_ARCHIVE_RUNNING;
-        if (arc->proc_mask & (1 << FS_EVENT_END)) {
+    if (FS_ARCHIVE_HAS(p_arc, FS_ARCHIVE_RUNNING) != 0) {
+        p_arc->flag &= ~FS_ARCHIVE_RUNNING;
+        if (p_arc->proc_flag & (1 << FS_EVENT_END)) {
             FSFile tmp;
-            func_020421f8(&tmp);
-            tmp.arc = arc;
-            arc->proc(&tmp, FS_EVENT_END);
+            FS_InitFile(&tmp);
+            tmp.arc = p_arc;
+            p_arc->proc(&tmp, FS_EVENT_END);
         }
     }
-    if (FS_ARCHIVE_HAS(arc, FS_ARCHIVE_STOP_REQUESTED) != 0) {
-        arc->flags = (arc->flags & ~FS_ARCHIVE_STOP_REQUESTED) | FS_ARCHIVE_STOPPED;
-        OS_WakeupThread(&arc->q1);
+    if (FS_ARCHIVE_HAS(p_arc, FS_ARCHIVE_STOP_REQUESTED) != 0) {
+        p_arc->flag = (p_arc->flag & ~FS_ARCHIVE_STOP_REQUESTED) | FS_ARCHIVE_STOPPED;
+        OS_WakeupThread(&p_arc->stat_q);
     }
     OS_RestoreInterrupts(intr);
     return NULL;
 }
 
 // Runs queued commands one after another until one is left pending or the queue is empty.
-void func_02041d20(FSFile *file) {
-    FSArchive *arc = file->arc;
+void FSi_ExecuteAsyncCommand(FSFile *p_file) {
+    FSArchive *arc = p_file->arc;
     OSIntrMode intr;
-    if (file == NULL) {
+    if (p_file == NULL) {
         return;
     }
     do {
         intr = OS_DisableInterrupts();
-        file->stat |= FS_FILE_STARTED;
-        if (FS_FILE_HAS(file, FS_FILE_SYNC) != 0) {
-            OS_WakeupThread(&file->queue);
+        p_file->stat |= FS_FILE_STARTED;
+        if (FS_FILE_HAS(p_file, FS_FILE_SYNC) != 0) {
+            OS_WakeupThread(&p_file->queue);
             OS_RestoreInterrupts(intr);
             return;
         }
-        file->stat |= FS_FILE_EXECUTING;
+        p_file->stat |= FS_FILE_EXECUTING;
         OS_RestoreInterrupts(intr);
-        if (func_02040f48(file, file->command) == FS_RESULT_ASYNC) {
+        if (FSi_TranslateCommand(p_file, p_file->command) == FS_RESULT_ASYNC) {
             return;
         }
-        file = func_02041b0c(arc);
-    } while (file != NULL);
+        p_file = FSi_NextCommand(arc);
+    } while (p_file != NULL);
 }
 
 // Runs the queued command of a synchronous caller to completion and starts the next one.
-BOOL func_02041db4(FSFile *file) {
+BOOL FSi_ExecuteSyncCommand(FSFile *p_file) {
     FSFile *next;
-    func_02040eec(file, func_02040f48(file, file->command));
-    next = func_02041b0c(file->arc);
+    FSi_ReleaseCommand(p_file, FSi_TranslateCommand(p_file, p_file->command));
+    next = FSi_NextCommand(p_file->arc);
     if (next != NULL) {
-        func_02041d20(next);
+        FSi_ExecuteAsyncCommand(next);
     }
-    return file->error == 0;
+    return p_file->error == 0;
 }
 
-// Queues a command on the file's archive and runs it when the archive is idle. Synchronous commands return
-// after completion.
-BOOL func_02041df8(FSFile *file, u32 command) {
-    FSArchive *arc = file->arc;
+// Queues a command on the file's archive and runs it when the archive is idle. Synchronous commands return after
+// completion.
+BOOL FSi_SendCommand(FSFile *p_file, FSCommandType command) {
+    FSArchive *arc = p_file->arc;
     u32 bit = 1 << command;
     OSIntrMode intr;
     FSFile *tail;
     FSFile *prev;
     FSFile *next;
-    file->command = command;
-    file->error = FS_RESULT_IN_PROGRESS;
-    file->stat |= FS_FILE_BUSY;
+    p_file->command = command;
+    p_file->error = FS_RESULT_IN_PROGRESS;
+    p_file->stat |= FS_FILE_BUSY;
     intr = OS_DisableInterrupts();
-    if (arc->flags & FS_ARCHIVE_CLOSED) {
-        func_02040eec(file, FS_RESULT_CANCELED);
+    if (arc->flag & FS_ARCHIVE_CLOSED) {
+        FSi_ReleaseCommand(p_file, FS_RESULT_CANCELED);
         OS_RestoreInterrupts(intr);
         return FALSE;
     }
     if (bit & FS_COMMANDS_SYNC_MASK) {
-        file->stat |= FS_FILE_SYNC;
+        p_file->stat |= FS_FILE_SYNC;
     }
     tail = (FSFile *) &arc->list;
-    prev = file->prev;
-    next = file->next;
+    prev = p_file->link.prev;
+    next = p_file->link.next;
     if (prev != NULL) {
-        prev->next = next;
+        prev->link.next = next;
     }
     if (next != NULL) {
-        next->prev = prev;
+        next->link.prev = prev;
     }
-    while (tail->next != NULL) {
-        tail = tail->next;
+    while (tail->link.next != NULL) {
+        tail = tail->link.next;
     }
-    tail->next = file;
-    file->prev = tail;
-    file->next = NULL;
+    tail->link.next = p_file;
+    p_file->link.prev = tail;
+    p_file->link.next = NULL;
     if (FS_ARCHIVE_HAS(arc, FS_ARCHIVE_STOPPED) == 0 && FS_ARCHIVE_HAS(arc, FS_ARCHIVE_RUNNING) == 0) {
-        arc->flags |= FS_ARCHIVE_RUNNING;
+        arc->flag |= FS_ARCHIVE_RUNNING;
         OS_RestoreInterrupts(intr);
-        if (arc->proc_mask & (1 << FS_EVENT_START)) {
-            arc->proc(file, FS_EVENT_START);
+        if (arc->proc_flag & (1 << FS_EVENT_START)) {
+            arc->proc(p_file, FS_EVENT_START);
         }
         intr = OS_DisableInterrupts();
-        file->stat |= FS_FILE_STARTED;
-        if (FS_FILE_HAS(file, FS_FILE_SYNC) == 0) {
+        p_file->stat |= FS_FILE_STARTED;
+        if (FS_FILE_HAS(p_file, FS_FILE_SYNC) == 0) {
             OS_RestoreInterrupts(intr);
-            func_02041d20(file);
+            FSi_ExecuteAsyncCommand(p_file);
             return TRUE;
         }
         OS_RestoreInterrupts(intr);
     } else {
-        if (FS_FILE_HAS(file, FS_FILE_SYNC) == 0) {
+        if (FS_FILE_HAS(p_file, FS_FILE_SYNC) == 0) {
             OS_RestoreInterrupts(intr);
             return TRUE;
         }
         do {
-            OS_SleepThread(&file->queue);
-        } while (!(file->stat & FS_FILE_STARTED));
+            OS_SleepThread(&p_file->queue);
+        } while (!(p_file->stat & FS_FILE_STARTED));
         OS_RestoreInterrupts(intr);
     }
-    return func_02041db4(file);
+    return FSi_ExecuteSyncCommand(p_file);
 }
 
-// Clears an archive.
-void func_02041f9c(FSArchive *arc) {
-    MI_CpuFill8(arc, 0, sizeof(FSArchive));
-    arc->q0.head = arc->q0.tail = NULL;
-    arc->q1.head = arc->q1.tail = NULL;
+void FS_InitArchive(FSArchive *p_arc) {
+    MI_CpuFill8(p_arc, 0, sizeof(FSArchive));
+    p_arc->sync_q.head = p_arc->sync_q.tail = NULL;
+    p_arc->stat_q.head = p_arc->stat_q.tail = NULL;
 }
 
-// Finds a registered archive by name.
-FSArchive *func_02041fc8(const char *name, int len) {
-    u32 packed = func_02041a78((const u8 *) name, len);
+FSArchive *FS_FindArchive(const char *name, int name_len) {
+    u32 packed = FSi_GetPackedName((const u8 *) name, name_len);
     OSIntrMode intr = OS_DisableInterrupts();
-    FSArchive *arc = data_020cc6a8;
-    while (arc != NULL && arc->name != packed) {
+    FSArchive *arc = arc_list;
+    while (arc != NULL && arc->name.pack != packed) {
         arc = arc->next;
     }
     OS_RestoreInterrupts(intr);
     return arc;
 }
 
-// Registers an archive under a name of up to three characters; the first one registered also sets the current
-// directory.
-BOOL func_02042008(FSArchive *arc, const char *name, int len) {
+// The first archive registered also becomes the current directory.
+BOOL FS_RegisterArchiveName(FSArchive *p_arc, const char *name, u32 name_len) {
     BOOL registered = FALSE;
     OSIntrMode intr = OS_DisableInterrupts();
-    if (func_02041fc8(name, len) == NULL) {
-        if (data_020cc6a8 == NULL) {
-            data_020cc6a8 = arc;
-            data_020cc6ac.arc = arc;
-            data_020cc6ac.pos = 0;
-            data_020cc6ac.sub = 0;
-            data_020cc6ac.idx = 0;
+    if (FS_FindArchive(name, name_len) == NULL) {
+        if (arc_list == NULL) {
+            arc_list = p_arc;
+            current_dir_pos.arc = p_arc;
+            current_dir_pos.pos = 0;
+            current_dir_pos.index = 0;
+            current_dir_pos.own_id = 0;
         } else {
-            FSArchive *last = data_020cc6a8;
+            FSArchive *last = arc_list;
             while (last->next != NULL) {
                 last = last->next;
             }
-            last->next = arc;
-            arc->prev = last;
+            last->next = p_arc;
+            p_arc->prev = last;
         }
-        arc->name = func_02041a78((const u8 *) name, len);
-        arc->flags |= FS_ARCHIVE_REGISTERED;
+        p_arc->name.pack = FSi_GetPackedName((const u8 *) name, name_len);
+        p_arc->flag |= FS_ARCHIVE_REGISTERED;
         registered = TRUE;
     }
     OS_RestoreInterrupts(intr);
     return registered;
 }
 
-// Sets the archive's table positions and read and write functions (memory copies when none is given).
-BOOL func_020420bc(FSArchive *arc, u32 base, u32 fat, u32 fatSize, u32 fnt, u32 fntSize, FSReadFunc read,
-                   FSReadFunc write) {
-    arc->base = base;
-    arc->fat_size = fatSize;
-    arc->fat = arc->fat_bak = fat;
-    arc->fnt_size = fntSize;
-    arc->fnt = arc->fnt_bak = fnt;
-    arc->read_func = read != NULL ? read : func_02041ad0;
-    arc->write_func = write != NULL ? write : func_02041aec;
-    arc->read_cur = arc->read_func;
-    arc->load_mem = 0;
-    arc->flags |= FS_ARCHIVE_LOADED;
+// Reads and writes default to memory copies when no function is given.
+BOOL FS_LoadArchive(FSArchive *p_arc, u32 base, u32 fat, u32 fat_size, u32 fnt, u32 fnt_size,
+                    FS_ARCHIVE_READ_FUNC read_func, FS_ARCHIVE_WRITE_FUNC write_func) {
+    p_arc->base = base;
+    p_arc->fat_size = fat_size;
+    p_arc->fat = p_arc->fat_bak = fat;
+    p_arc->fnt_size = fnt_size;
+    p_arc->fnt = p_arc->fnt_bak = fnt;
+    p_arc->read_func = read_func != NULL ? read_func : FSi_ReadMemCallback;
+    p_arc->write_func = write_func != NULL ? write_func : FSi_WriteMemCallback;
+    p_arc->table_func = p_arc->read_func;
+    p_arc->load_mem = NULL;
+    p_arc->flag |= FS_ARCHIVE_LOADED;
     return TRUE;
 }
 
-// Sets the archive's callback and the mask of commands and events it handles.
-void func_0204212c(FSArchive *arc, FSProc proc, u32 mask) {
-    if (mask == 0) {
+// flags is the mask of commands and events the callback handles.
+void FS_SetArchiveProc(FSArchive *p_arc, FS_ARCHIVE_PROC_FUNC proc, u32 flags) {
+    if (flags == 0) {
         proc = NULL;
     } else if (proc == NULL) {
-        mask = 0;
+        flags = 0;
     }
-    arc->proc = proc;
-    arc->proc_mask = mask;
+    p_arc->proc = proc;
+    p_arc->proc_flag = flags;
 }
 
-// Called when an archive's asynchronous operation is done: finishes the command, or wakes the thread waiting for a
-// table read.
-void func_0204214c(FSArchive *arc, int result) {
+// Finishes the command of an asynchronous operation, or wakes the thread waiting for a table read.
+void FS_NotifyArchiveAsyncEnd(FSArchive *p_arc, FSResult ret) {
     FSFile *file, *next;
     OSIntrMode intr;
-    if (FS_ARCHIVE_HAS(arc, FS_ARCHIVE_ASYNC_BUSY) != 0) {
-        FSFile *current = arc->list.next;
-        arc->flags &= ~FS_ARCHIVE_ASYNC_BUSY;
-        func_02040eec(current, result);
-        next = func_02041b0c(arc);
+    if (FS_ARCHIVE_HAS(p_arc, FS_ARCHIVE_ASYNC_BUSY) != 0) {
+        FSFile *current = p_arc->list.next;
+        p_arc->flag &= ~FS_ARCHIVE_ASYNC_BUSY;
+        FSi_ReleaseCommand(current, ret);
+        next = FSi_NextCommand(p_arc);
         if (next != NULL) {
-            func_02041d20(next);
+            FSi_ExecuteAsyncCommand(next);
         }
     } else {
-        file = arc->list.next;
+        file = p_arc->list.next;
         intr = OS_DisableInterrupts();
-        file->error = result;
-        arc->flags &= ~FS_ARCHIVE_SYNC_BUSY;
-        OS_WakeupThread(&arc->q0);
+        file->error = ret;
+        p_arc->flag &= ~FS_ARCHIVE_SYNC_BUSY;
+        OS_WakeupThread(&p_arc->sync_q);
         OS_RestoreInterrupts(intr);
     }
 }
