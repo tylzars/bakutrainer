@@ -215,7 +215,7 @@ void DrawMoveObj(MoveObj *o) {
             params.mUnk_2c = -1;
             params.mUnk_34 = -1;
             DrawModelFileEx(o->mModel.mId, &params, &o->mModel, 0);
-            func_020334f8(0);
+            SetupCameraViewEx(0);
         }
     } else {
         ClearAnimTracks();

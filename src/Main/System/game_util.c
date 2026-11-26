@@ -113,7 +113,7 @@ void DrawModelFileAtPos(u32 a, const VecFx32 *pos, u32 b, u32 c, int d, int e) {
 // `index` is a map entry id (group in the high byte, key in the low byte).
 void DrawModelFileAtMapEntry(u32 a, int index, int b, int c, int d, int e) {
     VecFx32 v;
-    func_02031fc4(index, &v);
+    GetMapEntryPosById(index, &v);
     DrawModelFileAtPos(a, &v, b, c, d, e);
 }
 

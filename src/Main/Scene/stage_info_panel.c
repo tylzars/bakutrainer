@@ -1495,11 +1495,11 @@ void SetupBattleModelViewer(void) {
     SetLcdSwap(1);
     func_020220c8(0x10d0);
     SetupMap(0xf87, 0, 0xf88, 0, 0, 0);
-    gMapState.mCamera.mUnk_04 = func_0201418c;
+    gMapState.mCamera.mActionCallback = func_0201418c;
     gMapState.mCamera.mView.mDrawLimit = 0x640;
     gMapState.mCamera.mView.mViewDistance = 0x128e000;
     memset(&data_020b6ee0.mModelPos, 0, 0x44);
-    func_02031fc4(0, &data_020b6ee0.mModelPos);
+    GetMapEntryPosById(0, &data_020b6ee0.mModelPos);
     data_020b6ee0.mUnk_fdf &= ~7;
     InitModel(&data_020b6ee0.mModel[0], 0, 0, 0, data_0201aa60[0]);
     data_020b13b0.mStageId = 0;

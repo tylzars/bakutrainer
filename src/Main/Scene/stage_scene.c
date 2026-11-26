@@ -65,8 +65,8 @@ void StartShake(int ms) {
 void SetupSceneCamera(void) {
     gMapState.mCamera.mView.mViewDistance = 0x030d4000;
     gMapState.mCamera.mView.mDrawLimit = 0x640;
-    func_02033e38(1, 1, 1);
-    func_02033e38(8, 0, 1);
+    SetupCameraBlend(1, 1, 1);
+    SetupCameraBlend(8, 0, 1);
     gMapState.mCamera.mView.mLookAtRestartDist = 1;
     GetMapEntryPos(1, &gScene->mMapEntry1Pos);
     GetMapEntryPos(0, &gScene->mMapEntry0Pos);
@@ -81,13 +81,13 @@ void SetupSceneCamera(void) {
     gMapState.mCamera.mView.mFogColor = 0;
     gMapState.mCamera.mView.mFogSpan = 0;
     gMapState.mCamera.mUnk_5b_1 = 0;
-    func_02033df4(25);
+    StartFieldOfViewBlend(25);
     gMapState.mCamera.mView.mFieldOfViewAngle = gMapState.mCamera.mView.mFieldOfViewGoal;
     gMapState.mCamera.mView.mFieldOfViewFrames = 0;
 }
 
 void UpdateSceneCamera(void) {
-    Unk_020c5f04 *cam = &gMapState.mCamera.mMotion;
+    CameraMotion *cam = &gMapState.mCamera.mMotion;
     VecFx32 a;
     VecFx32 b;
     a.x =
@@ -157,7 +157,7 @@ void SetupScene(void) {
     SetupSceneCamera();
     G3X_SetClearColor(0, 8, 0x7fff, 0, 0);
     memset(&gScene->mDraw, 0, sizeof(DrawParams));
-    func_02031fc4(3, &gScene->mDraw.mPos);
+    GetMapEntryPosById(3, &gScene->mDraw.mPos);
     gScene->mDraw.mUnk_43 = 0;
     InitModel(&gScene->mUnk_230, 0, 0, 0, data_0201abbc[gScene->mStage.mKind + 1]);
     gScene->mBasePos = gScene->mDraw.mPos;

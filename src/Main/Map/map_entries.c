@@ -19,8 +19,8 @@
 #define MAP_FILE_VERSION 0x3730
 #define MAP_CHUNK_TAG 0x55
 
-// func_02032368: the top two bits of the flags select how many limits apply. The result is the low ten bits plus
-// the class of the farthest limit the rectangle lies beyond.
+// ClassifyMapRectLodCode: the top two bits of the flags select how many limits apply. The result is the low ten bits
+// plus the class of the farthest limit the rectangle lies beyond.
 #define MAP_LOD_MASK 0xc000
 #define MAP_LOD_SHIFT 14
 #define MAP_LOD_KEEP 0x3ff
@@ -92,7 +92,7 @@ typedef struct MapArea {
 } MapArea;
 
 static int IsInViewDistance(int x, int z);
-static void func_02031fec(u16 group, u16 key, VecFx32 *out);
+static void GetMapEntryPosByGroupKey(u16 group, u16 key, VecFx32 *out);
 static MapEntry *FindMapEntry(u8 group, u8 key, u8 *count);
 static MapEntry *GetMapEntries(void);
 
@@ -110,40 +110,40 @@ static MapEntry *GetMapEntries(void);
 //     the bottom.
 static void ReadMapRings(VecFx32 *pos, MapRingPoint *out, u8 *counts, u16 *keys, u16 **rings, int shift) {
     int total;
-    int n;
+    int ringCount;
     int npts;
-    int h;
+    int nodeDepth;
     u16 *base;
-    int w;
+    int nodeWidth;
     int i;
     MapRingLeaf *leaf;
     u16 *node;
     int z0;
     int x0;
-    u8 *p;
+    u8 *data;
 
     base = GetMapChunk(MAP_CHUNK_RINGS);
     x0 = 0;
-    w = gMapState.mCamera.mCellCountX * gMapState.mCamera.mCellSize;
-    h = gMapState.mCamera.mCellCountZ * gMapState.mCamera.mCellSize;
+    nodeWidth = gMapState.mCamera.mCellCountX * gMapState.mCamera.mCellSize;
+    nodeDepth = gMapState.mCamera.mCellCountZ * gMapState.mCamera.mCellSize;
     node = base;
     z0 = 0;
     total = 0;
-    n = 0;
+    ringCount = 0;
 
     if (base == NULL) {
         OS_Terminate();
     }
     while (node[0] != 0) {
         int idx = 0;
-        w >>= 1;
-        h >>= 1;
-        if (pos->z > z0 + h) {
-            z0 += h;
+        nodeWidth >>= 1;
+        nodeDepth >>= 1;
+        if (pos->z > z0 + nodeDepth) {
+            z0 += nodeDepth;
             idx = 2;
         }
-        if (pos->x > x0 + w) {
-            x0 += w;
+        if (pos->x > x0 + nodeWidth) {
+            x0 += nodeWidth;
             idx++;
         }
         node = base + node[idx];
@@ -152,107 +152,107 @@ static void ReadMapRings(VecFx32 *pos, MapRingPoint *out, u8 *counts, u16 *keys,
     if (leaf->mNoRings != 0) {
         return;
     }
-    p = (u8 *) (leaf + 1);
+    data = (u8 *) (leaf + 1);
     i = leaf->mRingCount;
     while (i-- != 0) {
-        npts = p[2] & MAP_RING_POINTS;
-        if (++n >= MAP_RING_MAX) {
+        npts = data[2] & MAP_RING_POINTS;
+        if (++ringCount >= MAP_RING_MAX) {
             OS_Terminate();
         }
-        *rings++ = (u16 *) p;
-        *keys++ = *(u16 *) p;
+        *rings++ = (u16 *) data;
+        *keys++ = *(u16 *) data;
         counts[0] = npts;
         *++counts = 0;
         total += npts;
         if (total > MAP_RING_MAX_POINTS) {
             OS_Terminate();
         }
-        switch ((p[2] >> 6) + ((p[2] & MAP_RING_TOP) >> 3)) {
+        switch ((data[2] >> 6) + ((data[2] & MAP_RING_TOP) >> 3)) {
             case 0:
-                p += 6;
+                data += 6;
                 while (npts-- != 0) {
-                    out->x = (x0 + (((s8 *) p)[0] << leaf->mPointShift)) >> shift;
-                    out->z = (z0 + (((s8 *) p)[1] << leaf->mPointShift)) >> shift;
+                    out->x = (x0 + (((s8 *) data)[0] << leaf->mPointShift)) >> shift;
+                    out->z = (z0 + (((s8 *) data)[1] << leaf->mPointShift)) >> shift;
                     out->mBottomY = leaf->mBaseY >> shift;
                     out->mTopY = 0;
-                    p += 2;
+                    data += 2;
                     out++;
                 }
                 break;
             case 1:
-                p += 6;
+                data += 6;
                 while (npts-- != 0) {
-                    out->x = (x0 + (((s8 *) p)[0] << leaf->mPointShift)) >> shift;
-                    out->z = (z0 + (((s8 *) p)[1] << leaf->mPointShift)) >> shift;
-                    out->mBottomY = ((leaf->mBaseY + p[2]) << leaf->mPointShift) >> shift;
+                    out->x = (x0 + (((s8 *) data)[0] << leaf->mPointShift)) >> shift;
+                    out->z = (z0 + (((s8 *) data)[1] << leaf->mPointShift)) >> shift;
+                    out->mBottomY = ((leaf->mBaseY + data[2]) << leaf->mPointShift) >> shift;
                     out->mTopY = 0;
-                    p += 3;
+                    data += 3;
                     out++;
                 }
                 break;
             case 2:
-                p = AlignPtrUp2(p + 6);
+                data = AlignPtrUp2(data + 6);
                 while (npts-- != 0) {
-                    out->x = (x0 + (((s16 *) p)[0] << leaf->mPointShift)) >> shift;
-                    out->z = (z0 + (((s16 *) p)[1] << leaf->mPointShift)) >> shift;
+                    out->x = (x0 + (((s16 *) data)[0] << leaf->mPointShift)) >> shift;
+                    out->z = (z0 + (((s16 *) data)[1] << leaf->mPointShift)) >> shift;
                     out->mBottomY = leaf->mBaseY >> shift;
                     out->mTopY = 0;
-                    p += 4;
+                    data += 4;
                     out++;
                 }
                 break;
             case 3:
-                p = AlignPtrUp2(p + 6);
+                data = AlignPtrUp2(data + 6);
                 while (npts-- != 0) {
-                    out->x = (x0 + (((s16 *) p)[0] << leaf->mPointShift)) >> shift;
-                    out->z = (z0 + (((s16 *) p)[1] << leaf->mPointShift)) >> shift;
-                    out->mBottomY = ((leaf->mBaseY + ((u16 *) p)[2]) << leaf->mPointShift) >> shift;
+                    out->x = (x0 + (((s16 *) data)[0] << leaf->mPointShift)) >> shift;
+                    out->z = (z0 + (((s16 *) data)[1] << leaf->mPointShift)) >> shift;
+                    out->mBottomY = ((leaf->mBaseY + ((u16 *) data)[2]) << leaf->mPointShift) >> shift;
                     out->mTopY = 0;
-                    p += 6;
+                    data += 6;
                     out++;
                 }
                 break;
             case 4:
-                p += 6;
+                data += 6;
                 while (npts-- != 0) {
-                    out->x = (x0 + (((s8 *) p)[0] << leaf->mPointShift)) >> shift;
-                    out->z = (z0 + (((s8 *) p)[1] << leaf->mPointShift)) >> shift;
+                    out->x = (x0 + (((s8 *) data)[0] << leaf->mPointShift)) >> shift;
+                    out->z = (z0 + (((s8 *) data)[1] << leaf->mPointShift)) >> shift;
                     out->mBottomY = leaf->mBaseY >> shift;
-                    out->mTopY = out->mBottomY + ((((s8 *) p)[2] << leaf->mPointShift) >> shift);
-                    p += 3;
+                    out->mTopY = out->mBottomY + ((((s8 *) data)[2] << leaf->mPointShift) >> shift);
+                    data += 3;
                     out++;
                 }
                 break;
             case 5:
-                p += 6;
+                data += 6;
                 while (npts-- != 0) {
-                    out->x = (x0 + (((s8 *) p)[0] << leaf->mPointShift)) >> shift;
-                    out->z = (z0 + (((s8 *) p)[1] << leaf->mPointShift)) >> shift;
-                    out->mBottomY = ((leaf->mBaseY + p[2]) << leaf->mPointShift) >> shift;
-                    out->mTopY = out->mBottomY + ((p[3] << leaf->mPointShift) >> shift);
-                    p += 4;
+                    out->x = (x0 + (((s8 *) data)[0] << leaf->mPointShift)) >> shift;
+                    out->z = (z0 + (((s8 *) data)[1] << leaf->mPointShift)) >> shift;
+                    out->mBottomY = ((leaf->mBaseY + data[2]) << leaf->mPointShift) >> shift;
+                    out->mTopY = out->mBottomY + ((data[3] << leaf->mPointShift) >> shift);
+                    data += 4;
                     out++;
                 }
                 break;
             case 6:
-                p = AlignPtrUp2(p + 6);
+                data = AlignPtrUp2(data + 6);
                 while (npts-- != 0) {
-                    out->x = (x0 + (((s16 *) p)[0] << leaf->mPointShift)) >> shift;
-                    out->z = (z0 + (((s16 *) p)[1] << leaf->mPointShift)) >> shift;
+                    out->x = (x0 + (((s16 *) data)[0] << leaf->mPointShift)) >> shift;
+                    out->z = (z0 + (((s16 *) data)[1] << leaf->mPointShift)) >> shift;
                     out->mBottomY = leaf->mBaseY >> shift;
-                    out->mTopY = out->mBottomY + ((((s16 *) p)[2] << leaf->mPointShift) >> shift);
-                    p += 6;
+                    out->mTopY = out->mBottomY + ((((s16 *) data)[2] << leaf->mPointShift) >> shift);
+                    data += 6;
                     out++;
                 }
                 break;
             case 7:
-                p = AlignPtrUp2(p + 6);
+                data = AlignPtrUp2(data + 6);
                 while (npts-- != 0) {
-                    out->x = (x0 + (((s16 *) p)[0] << leaf->mPointShift)) >> shift;
-                    out->z = (z0 + (((s16 *) p)[1] << leaf->mPointShift)) >> shift;
-                    out->mBottomY = ((leaf->mBaseY + ((u16 *) p)[2]) << leaf->mPointShift) >> shift;
-                    out->mTopY = out->mBottomY + ((((u16 *) p)[3] << leaf->mPointShift) >> shift);
-                    p += 8;
+                    out->x = (x0 + (((s16 *) data)[0] << leaf->mPointShift)) >> shift;
+                    out->z = (z0 + (((s16 *) data)[1] << leaf->mPointShift)) >> shift;
+                    out->mBottomY = ((leaf->mBaseY + ((u16 *) data)[2]) << leaf->mPointShift) >> shift;
+                    out->mTopY = out->mBottomY + ((((u16 *) data)[3] << leaf->mPointShift) >> shift);
+                    data += 8;
                     out++;
                 }
                 break;
@@ -301,8 +301,8 @@ u32 FindNearestRingSegment(VecFx32 *pos, int radius, int top, int bottom, u16 an
     while (counts[i] != 0) {
         if ((keys[i] & any) != 0 && (keys[i] & none) == 0) {
             for (k = 0; k < counts[i] - 1; k++) {
-                int t;
-                int sh;
+                int along;
+                int shift;
                 s32 dx;
                 s32 dz;
                 MapRingPoint *next;
@@ -327,9 +327,9 @@ u32 FindNearestRingSegment(VecFx32 *pos, int radius, int top, int bottom, u16 an
                 az = (pz >> 9) - cur->z;
                 dz = next->z - cur->z;
                 dh2 = next->mTopY - cur->mTopY;
-                t = ax * dx + az * dz;
+                along = ax * dx + az * dz;
 
-                if (t <= 0) {
+                if (along <= 0) {
                     nearest.x = cur->x;
                     nearest.z = cur->z;
                     nearest.mBottomY = cur->mBottomY;
@@ -337,24 +337,24 @@ u32 FindNearestRingSegment(VecFx32 *pos, int radius, int top, int bottom, u16 an
                     end = 1;
                 } else {
                     len2 = dx * dx + dz * dz;
-                    if (len2 <= t) {
+                    if (len2 <= along) {
                         nearest.x = next->x;
                         nearest.mBottomY = next->mBottomY;
                         nearest.z = next->z;
                         nearest.mTopY = next->mTopY;
                         end = 1;
                     } else {
-                        sh = LeadingZeroCount(t) - 1;
-                        if (sh < 9) {
-                            frac = (t << sh) / (len2 >> (9 - sh));
-                            sh = 9;
+                        shift = LeadingZeroCount(along) - 1;
+                        if (shift < 9) {
+                            frac = (along << shift) / (len2 >> (9 - shift));
+                            shift = 9;
                         } else {
-                            frac = (t << sh) / len2;
+                            frac = (along << shift) / len2;
                         }
-                        nearest.x = cur->x + ((frac * dx) >> sh);
-                        nearest.mBottomY = cur->mBottomY + ((frac * dh) >> sh);
-                        nearest.z = cur->z + ((frac * dz) >> sh);
-                        nearest.mTopY = cur->mTopY + ((frac * dh2) >> sh);
+                        nearest.x = cur->x + ((frac * dx) >> shift);
+                        nearest.mBottomY = cur->mBottomY + ((frac * dh) >> shift);
+                        nearest.z = cur->z + ((frac * dz) >> shift);
+                        nearest.mTopY = cur->mTopY + ((frac * dh2) >> shift);
                     }
                 }
                 dist = LengthSquared2d(nearest.x - (px >> 9), nearest.z - (pz >> 9));
@@ -396,8 +396,8 @@ u32 FindNearestRingSegment(VecFx32 *pos, int radius, int top, int bottom, u16 an
 
 // Returns the lowest address among the nodes of the ring of chunk 0x5540 that p belongs to (each node's halfword at
 // 4 is the offset of the next node).
-void *GetFirstLinkedRing(void *p) {
-    u16 *cur = p;
+void *GetFirstLinkedRing(void *ringNode) {
+    u16 *cur = ringNode;
     u16 *base = GetMapChunk(MAP_CHUNK_RINGS);
     u16 *start = cur;
     u16 *min = cur;
@@ -430,16 +430,16 @@ int SetLinkedRingKeys(u16 *entry, u16 mask, u16 bits) {
 static int IsInViewDistance(int x, int z) {
     int dx = (gMapState.mCamera.mPos.x - x) / 0x1000;
     int dz = (gMapState.mCamera.mPos.z - z) / 0x1000;
-    u32 r = (u32) gMapState.mCamera.mView.mViewDistance >> 12;
+    u32 radius = (u32) gMapState.mCamera.mView.mViewDistance >> 12;
 
-    if ((u32) (dx * dx + dz * dz) <= r * r) {
+    if ((u32) (dx * dx + dz * dz) <= radius * radius) {
         return 1;
     }
     return 0;
 }
 
 // Box test of a box around pos, scaled by a, b and c, against the view volume; 1 when any part is visible.
-int IsBoxInView(VecFx32 *pos, int a, int b, int c) {
+int IsBoxInView(VecFx32 *pos, int scaleX, int scaleY, int scaleZ) {
     u32 result;
     s16 box[6];
 
@@ -447,7 +447,7 @@ int IsBoxInView(VecFx32 *pos, int a, int b, int c) {
         return 0;
     }
     if (gMapState.mCamera.mView.mViewKind != VIEW_KIND_CAMERA) {
-        func_020334f8(0);
+        SetupCameraViewEx(0);
     }
     reg_G3X_MTX_MODE = 2;
     G3_LoadMtx43(&gMapState.mViewMtx);
@@ -458,7 +458,7 @@ int IsBoxInView(VecFx32 *pos, int a, int b, int c) {
     box[4] = 0x200;
     box[5] = 0x200;
     PutTrans(pos->x, pos->y, pos->z);
-    PutScale(a << 2, b << 2, c << 2);
+    PutScale(scaleX << 2, scaleY << 2, scaleZ << 2);
     reg_G3X_BEGIN_VTXS = 0;
     reg_G3X_END_VTXS = 0;
     reg_G3X_BOX_TEST = *(u32 *) &box[0];
@@ -474,93 +474,93 @@ int IsBoxInView(VecFx32 *pos, int a, int b, int c) {
 
 // 1 when the map cell under (x, z) is marked in the first bit set, or lies in a rectangle of chunk 0x5530 whose
 // bit in the second set is marked.
-int func_02031dc4(s32 x, s32 z) {
-    u32 grid = gMapState.mCamera.mCellSize;
-    s32 cx = (u32) x / grid;
-    s32 cz = (u32) z / grid;
+BOOL IsMapCellMarkedInViewDistance(s32 x, s32 z) {
+    u32 cellSize = gMapState.mCamera.mCellSize;
+    s32 cx = (u32) x / cellSize;
+    s32 cz = (u32) z / cellSize;
     u16 *cells;
-    u16 v;
-    u8 *chunk;
-    u8 *p;
-    int n;
+    u16 blockNumber;
+    u8 *areaChunk;
+    u8 *area;
+    int remaining;
     int count;
 
     if (IsInViewDistance(x, z) == 0) {
         return 0;
     }
     cells = GetMapCellChunk();
-    v = cells[cx + cz * gMapState.mCamera.mCellCountX] & 0x7fff;
-    if (v != 0) {
-        if (gMapState.mBlockMarks[v >> 5] & (1 << (v & 0x1f))) {
+    blockNumber = cells[cx + cz * gMapState.mCamera.mCellCountX] & 0x7fff;
+    if (blockNumber != 0) {
+        if (gMapState.mBlockMarks[blockNumber >> 5] & (1 << (blockNumber & 0x1f))) {
             return 1;
         }
     }
-    chunk = (u8 *) GetMapChunk(MAP_CHUNK_AREAS);
-    if (chunk == 0) {
+    areaChunk = (u8 *) GetMapChunk(MAP_CHUNK_AREAS);
+    if (areaChunk == 0) {
         return 0;
     }
-    count = chunk[0];
-    p = chunk + 2;
-    n = count - 1;
+    count = areaChunk[0];
+    area = areaChunk + 2;
+    remaining = count - 1;
     if (count != 0) {
         do {
-            int w = p[0];
-            int h = p[1];
-            int x0 = *(u16 *) (p + 2);
-            int y0 = *(u16 *) (p + 4);
+            int countX = area[0];
+            int countZ = area[1];
+            int areaCellX = *(u16 *) (area + 2);
+            int areaCellZ = *(u16 *) (area + 4);
 
-            if (cx >= x0 && cx < x0 + w && cz >= y0 && cz < y0 + h) {
+            if (cx >= areaCellX && cx < areaCellX + countX && cz >= areaCellZ && cz < areaCellZ + countZ) {
                 u32 idx;
-                u32 sh;
+                u32 shift;
 
-                cz -= y0;
-                cx -= x0;
-                sh = 32 - LeadingZeroCount(w);
-                idx = cx + (cz << sh);
+                cz -= areaCellZ;
+                cx -= areaCellX;
+                shift = 32 - LeadingZeroCount(countX);
+                idx = cx + (cz << shift);
                 if (gMapState.mAreaMarks[idx >> 5] & (1 << (idx & 0x1f))) {
                     return 1;
                 }
                 return 0;
             }
-            p += w * h * 2 + 6;
-        } while (n-- != 0);
+            area += countX * countZ * 2 + 6;
+        } while (remaining-- != 0);
     }
     return 0;
 }
 
 // Returns the data of the chunk with key id, or 0 when the file has none. Loads the file when mMapData is 0 or does
-// not start with MAP_FILE_MAGIC, and then also refreshes the cell record offsets in mUnk_2dc.mUnk_50. Clears the 20
-// records when the data pointer differs from the one seen last (mUnk_4c).
+// not start with MAP_FILE_MAGIC, and then also refreshes the cell record offsets in mView.mCellRecOffsets. Clears the
+// 20 records when the data pointer differs from the one seen last (mSeenMapData).
 #pragma thumb off
 u16 *GetMapChunk(u32 id) {
-    u16 *p = gMapState.mCamera.mMapData;
-    int key;
+    u16 *cursor = gMapState.mCamera.mMapData;
+    int chunkKey;
 
-    if (p == 0 || p[0] != MAP_FILE_MAGIC) {
-        p = FindOrLoadCachedFile(gMapState.mCamera.mMapFile);
-        gMapState.mCamera.mMapData = p;
+    if (cursor == 0 || cursor[0] != MAP_FILE_MAGIC) {
+        cursor = FindOrLoadCachedFile(gMapState.mCamera.mMapFile);
+        gMapState.mCamera.mMapData = cursor;
         gMapState.mCamera.mView.mCellRecOffsets = GetMapChunk(MAP_CHUNK_CELL_REC_OFFSETS);
     }
     if (gMapState.mCamera.mSeenMapData != gMapState.mCamera.mMapData) {
         gMapState.mCamera.mSeenMapData = gMapState.mCamera.mMapData;
         ClearMapRecords(0);
     }
-    if (p[0] != MAP_FILE_MAGIC) {
+    if (cursor[0] != MAP_FILE_MAGIC) {
         OS_Terminate();
     }
-    if (p[1] != MAP_FILE_VERSION) {
+    if (cursor[1] != MAP_FILE_VERSION) {
         OS_Terminate();
     }
-    p += 8;
-    key = *p;
-    while (key != id) {
-        if ((key >> 8) != MAP_CHUNK_TAG) {
+    cursor += 8;
+    chunkKey = *cursor;
+    while (chunkKey != id) {
+        if ((chunkKey >> 8) != MAP_CHUNK_TAG) {
             return 0;
         }
-        p += p[1] * 8;
-        key = *p;
+        cursor += cursor[1] * 8;
+        chunkKey = *cursor;
     }
-    return p + 2;
+    return cursor + 2;
 }
 #pragma thumb on
 
@@ -581,14 +581,14 @@ u16 GetMapEntryAngle(MapEntry *entry) {
 }
 
 // Position of the entry with id (group in the high byte, key in the low byte) in chunk 0x5513.
-void func_02031fc4(u32 id, VecFx32 *out) {
+void GetMapEntryPosById(u32 id, VecFx32 *out) {
     if (id & 0xffff0000) {
         OS_Terminate();
     }
-    func_02031fec(id >> 8, id & 0xff, out);
+    GetMapEntryPosByGroupKey(id >> 8, id & 0xff, out);
 }
 
-static void func_02031fec(u16 group, u16 key, VecFx32 *out) {
+static void GetMapEntryPosByGroupKey(u16 group, u16 key, VecFx32 *out) {
     MapEntry *entry = FindMapEntry(group, key, 0);
 
     out->x = GetMapEntryX(entry);
@@ -597,7 +597,7 @@ static void func_02031fec(u16 group, u16 key, VecFx32 *out) {
 }
 
 // Position (and flags, when asked for) of the index'th entry of chunk 0x5513.
-void func_02032018(u32 index, VecFx32 *pos, u8 *flags) {
+void GetMapEntryPosByIndex(u32 index, VecFx32 *pos, u8 *flags) {
     MapEntry *entry = GetMapEntries() + index;
 
     pos->x = GetMapEntryX(entry);
@@ -610,18 +610,18 @@ void func_02032018(u32 index, VecFx32 *pos, u8 *flags) {
 
 // The entry of chunk 0x5513 with id (group in the high byte, key in the low byte); *count receives the number of
 // entries when given.
-MapEntry *GetMapEntry(u32 a, u8 *count) {
-    if (a & 0xffff0000) {
+MapEntry *GetMapEntry(u32 entryId, u8 *count) {
+    if (entryId & 0xffff0000) {
         OS_Terminate();
     }
-    return FindMapEntry((u8) (a >> 8), (u8) a, count);
+    return FindMapEntry(entryId >> 8, entryId, count);
 }
 
 static MapEntry *FindMapEntry(u8 group, u8 key, u8 *count) {
     MapEntryChunk *chunk = (MapEntryChunk *) GetMapChunk(MAP_CHUNK_ENTRIES);
     MapEntry *entry;
     int i;
-    int n;
+    int entryCount;
 
     if (chunk == 0) {
         OS_Terminate();
@@ -630,8 +630,8 @@ static MapEntry *FindMapEntry(u8 group, u8 key, u8 *count) {
     if (count != 0) {
         *count = chunk->mCount;
     }
-    n = chunk->mCount;
-    for (i = 0; i < n; i++) {
+    entryCount = chunk->mCount;
+    for (i = 0; i < entryCount; i++) {
         if (entry->mGroup > group) {
             break;
         }
@@ -645,21 +645,21 @@ static MapEntry *FindMapEntry(u8 group, u8 key, u8 *count) {
 
 // 1 when pos lies on the inner side of every edge of one of the polygons that FindMapPolys selects for (a, b). Only
 // consecutive vertices form edges: the last vertex is not joined back to the first.
-int IsPosInMapPoly(int a, int b, VecFx32 *pos) {
+int IsPosInMapPoly(int group, int key, VecFx32 *pos) {
     MapEntry *entries;
     u16 *verts;
     u32 j;
     u16 keys[48];
     u32 nverts;
-    MapPoint p1;
-    MapPoint p0;
+    MapPoint vertex;
+    MapPoint prevVertex;
     u32 count;
     u32 i;
     int px;
     int pz;
 
     entries = GetMapEntries();
-    count = FindMapPolys(a, b, keys, 0x30);
+    count = FindMapPolys(group, key, keys, 0x30);
     px = pos->x >> 12;
     pz = pos->z >> 12;
     for (i = 0; i < count; i++) {
@@ -667,14 +667,14 @@ int IsPosInMapPoly(int a, int b, VecFx32 *pos) {
         if (nverts < 3) {
             continue;
         }
-        p1.x = GetMapEntryX(entries + verts[0]) >> 12;
-        p1.z = GetMapEntryZ(entries + verts[0]) >> 12;
+        vertex.x = GetMapEntryX(entries + verts[0]) >> 12;
+        vertex.z = GetMapEntryZ(entries + verts[0]) >> 12;
         verts++;
         for (j = 1; j < nverts; verts++, j++) {
-            p0 = p1;
-            p1.x = GetMapEntryX(entries + verts[0]) >> 12;
-            p1.z = GetMapEntryZ(entries + verts[0]) >> 12;
-            if (Cross2d(p0.x, p0.z, p1.x, p1.z, px, pz) > 0) {
+            prevVertex = vertex;
+            vertex.x = GetMapEntryX(entries + verts[0]) >> 12;
+            vertex.z = GetMapEntryZ(entries + verts[0]) >> 12;
+            if (Cross2d(prevVertex.x, prevVertex.z, vertex.x, vertex.z, px, pz) > 0) {
                 break;
             }
         }
@@ -692,26 +692,26 @@ static MapEntry *GetMapEntries(void) {
 }
 
 // The polygon with group a and key b (-1 matches any). A missing chunk also gives NULL. A match also stores its group
-// and key in mCamera.mUnk_3c and mUnk_3d, which nothing reads.
-u16 *FindMapPolyVerts(int a, int b, u32 *count) {
-    MapPoly *p = (MapPoly *) GetMapChunk(MAP_CHUNK_POLYS);
-    u16 n;
+// and key in mCamera.mLastPolyGroup and mLastPolyKey, which nothing reads.
+u16 *FindMapPolyVerts(int group, int key, u32 *count) {
+    MapPoly *poly = (MapPoly *) GetMapChunk(MAP_CHUNK_POLYS);
+    u16 remaining;
 
-    if (p != NULL) {
-        for (n = (((u16 *) p)[-1] * 16 - 4) >> 2; n != 0; n--, p++) {
-            if (a != -1 && p->mGroup > a) {
+    if (poly != NULL) {
+        for (remaining = (((u16 *) poly)[-1] * 16 - 4) >> 2; remaining != 0; remaining--, poly++) {
+            if (group != -1 && poly->mGroup > group) {
                 if (count != NULL) {
                     *count = 0;
                 }
                 return NULL;
             }
-            if ((a == -1 || p->mGroup == a) && (b == -1 || p->mKey == b)) {
-                gMapState.mCamera.mLastPolyGroup = p->mGroup;
-                gMapState.mCamera.mLastPolyKey = p->mKey;
+            if ((group == -1 || poly->mGroup == group) && (key == -1 || poly->mKey == key)) {
+                gMapState.mCamera.mLastPolyGroup = poly->mGroup;
+                gMapState.mCamera.mLastPolyKey = poly->mKey;
                 if (count != NULL) {
-                    *count = p[1].mFirstVertIndex - p->mFirstVertIndex;
+                    *count = poly[1].mFirstVertIndex - poly->mFirstVertIndex;
                 }
-                return GetMapChunk(MAP_CHUNK_POLY_VERTS) + p->mFirstVertIndex;
+                return GetMapChunk(MAP_CHUNK_POLY_VERTS) + poly->mFirstVertIndex;
             }
         }
     }
@@ -719,15 +719,16 @@ u16 *FindMapPolyVerts(int a, int b, u32 *count) {
 }
 
 // Stores the group and key of up to max polygons matching (a, b) (-1 matches any) in out; returns how many.
-u32 FindMapPolys(int a, int b, u16 *out, u32 max) {
-    MapPoly *p = (MapPoly *) GetMapChunk(MAP_CHUNK_POLYS);
-    u32 n;
+u32 FindMapPolys(int group, int key, u16 *out, u32 max) {
+    MapPoly *poly = (MapPoly *) GetMapChunk(MAP_CHUNK_POLYS);
+    u32 remaining;
     u32 found = 0;
 
-    if (p != NULL) {
-        for (n = (u32) (((u16 *) p)[-1] * 16 - 4) >> 2; n != 0 && (a == -1 || p->mGroup <= a); p++, n--) {
-            if ((a == -1 || p->mGroup == a) && (b == -1 || p->mKey == b)) {
-                *out = (p->mGroup << 8) | p->mKey;
+    if (poly != NULL) {
+        for (remaining = (u32) (((u16 *) poly)[-1] * 16 - 4) >> 2;
+             remaining != 0 && (group == -1 || poly->mGroup <= group); poly++, remaining--) {
+            if ((group == -1 || poly->mGroup == group) && (key == -1 || poly->mKey == key)) {
+                *out = (poly->mGroup << 8) | poly->mKey;
                 found++;
                 out++;
                 if (found >= max) {
@@ -740,7 +741,7 @@ u32 FindMapPolys(int a, int b, u16 *out, u32 max) {
 }
 
 // Replaces the pair table with an empty one of count entries (when count is not 0) and marks it sorted, so
-// func_0203249c skips the sort.
+// FindMapPairValueOrKey skips the sort.
 void AllocMapPairs(u16 count) {
     if (count != 0) {
         if (gMapState.mPairs != NULL) {
@@ -756,10 +757,10 @@ void AllocMapPairs(u16 count) {
 
 // The squared distance from the camera's map position to the rectangle at (x, z) of w by h cells, in units of 512
 // (only w and h are in cells); 0 when the position lies inside.
-u32 GetCameraRectDistSq(int x, int z, int w, int h) {
-    u32 k = gMapState.mCamera.mCellSize;
-    int cw = k * w;
-    int ch = k * h;
+u32 GetCameraRectDistSq(int x, int z, int cellCountX, int cellCountZ) {
+    u32 cellSize = gMapState.mCamera.mCellSize;
+    int cw = cellSize * cellCountX;
+    int ch = cellSize * cellCountZ;
     int cx = gMapState.mCamera.mPos.x;
 
     if (cx < x) {
@@ -797,55 +798,55 @@ u32 GetCameraRectDistSq(int x, int z, int w, int h) {
 // Classifies the rectangle's distance from the camera against the squared limits, which are rebuilt when the camera's
 // value at 0x344 changed. Returns the low ten bits of flags plus a class, or just the low bits when the rectangle is
 // inside.
-u32 func_02032368(u32 flags, int x, int z, int w, int h) {
+u32 ClassifyMapRectLodCode(u32 flags, int x, int z, int cellCountX, int cellCountZ) {
     if (flags & MAP_LOD_MASK) {
-        u32 d;
+        u32 distSq;
         u32 code;
         int i;
         int base;
-        int t;
-        int k;
-        MapState *st = &gMapState;
+        int progress;
+        int limitIndex;
+        MapState *mapState = &gMapState;
 
         if (gMapState.mLimitViewDistance != gMapState.mCamera.mView.mViewDistance) {
             base = (gMapState.mLodScale * 5 * 256) / 256 - 256;
-            k = 0;
-            t = 0;
+            limitIndex = 0;
+            progress = 0;
             for (i = 0; i < 3; i++) {
-                int v;
-                int r;
-                t += 256;
-                v = InterpolateQuadratic(0, 0x400, base, t);
-                r = ((u32) gMapState.mCamera.mView.mViewDistance >> 6) * 41 >> 15;
-                v = v * r / 1024;
-                st->mLodLimitsSq[k++] = v * v;
+                int limit;
+                int viewScale;
+                progress += 256;
+                limit = InterpolateQuadratic(0, 0x400, base, progress);
+                viewScale = ((u32) gMapState.mCamera.mView.mViewDistance >> 6) * 41 >> 15;
+                limit = limit * viewScale / 1024;
+                mapState->mLodLimitsSq[limitIndex++] = limit * limit;
             }
             gMapState.mLimitViewDistance = gMapState.mCamera.mView.mViewDistance;
         }
-        d = GetCameraRectDistSq(x, z, w, h);
-        if (d == 0) {
+        distSq = GetCameraRectDistSq(x, z, cellCountX, cellCountZ);
+        if (distSq == 0) {
             return flags & MAP_LOD_KEEP;
         }
         code = 0;
         switch (flags >> MAP_LOD_SHIFT) {
             case 1:
-                if (d > MAP_LOD_UNIT * gMapState.mLodLimitsSq[0]) {
+                if (distSq > MAP_LOD_UNIT * gMapState.mLodLimitsSq[0]) {
                     code = MAP_LOD_1;
                 }
                 break;
             case 2:
-                if (d > MAP_LOD_UNIT * gMapState.mLodLimitsSq[1]) {
+                if (distSq > MAP_LOD_UNIT * gMapState.mLodLimitsSq[1]) {
                     code = MAP_LOD_2;
-                } else if (d > MAP_LOD_UNIT * gMapState.mLodLimitsSq[0]) {
+                } else if (distSq > MAP_LOD_UNIT * gMapState.mLodLimitsSq[0]) {
                     code = MAP_LOD_1;
                 }
                 break;
             case 3:
-                if (d > MAP_LOD_UNIT * gMapState.mLodLimitsSq[2]) {
+                if (distSq > MAP_LOD_UNIT * gMapState.mLodLimitsSq[2]) {
                     code = MAP_LOD_3;
-                } else if (d > MAP_LOD_UNIT * gMapState.mLodLimitsSq[1]) {
+                } else if (distSq > MAP_LOD_UNIT * gMapState.mLodLimitsSq[1]) {
                     code = MAP_LOD_2;
-                } else if (d > MAP_LOD_UNIT * gMapState.mLodLimitsSq[0]) {
+                } else if (distSq > MAP_LOD_UNIT * gMapState.mLodLimitsSq[0]) {
                     code = MAP_LOD_1;
                 }
                 break;
@@ -855,50 +856,50 @@ u32 func_02032368(u32 flags, int x, int z, int w, int h) {
     return flags;
 }
 
-u32 func_0203249c(u32 key) {
+u32 FindMapPairValueOrKey(u32 key) {
     if (gMapState.mPairsOff == 0 && gMapState.mPairCount != 0) {
         if (gMapState.mPairsSorted == 0) {
-            MapPair *e;
+            MapPair *pairs;
             int gap;
 
-            e = gMapState.mPairs;
+            pairs = gMapState.mPairs;
             gap = 1 << (31 - LeadingZeroCount(gMapState.mPairCount));
             do {
                 int i;
                 for (i = 0; i < gMapState.mPairCount - gap; i++) {
                     int j;
-                    for (j = i; j >= 0 && e[j].mKey > e[j + gap].mKey; j -= gap) {
-                        MapPair tmp = e[j];
-                        e[j] = e[j + gap];
-                        e[j + gap] = tmp;
+                    for (j = i; j >= 0 && pairs[j].mKey > pairs[j + gap].mKey; j -= gap) {
+                        MapPair tmp = pairs[j];
+                        pairs[j] = pairs[j + gap];
+                        pairs[j + gap] = tmp;
                     }
                 }
                 gap >>= 1;
             } while (gap > 0);
-            while (gMapState.mPairCount != 0 && e[gMapState.mPairCount - 1].mKey == 0xffff) {
+            while (gMapState.mPairCount != 0 && pairs[gMapState.mPairCount - 1].mKey == 0xffff) {
                 gMapState.mPairCount--;
             }
             gMapState.mPairStep = 1 << (31 - LeadingZeroCount(gMapState.mPairCount));
             gMapState.mPairsSorted = 1;
         }
         {
-            int n;
-            MapPair *e;
+            int count;
+            MapPair *pairs;
             int step;
             int pos;
 
             step = gMapState.mPairStep;
-            n = gMapState.mPairCount;
-            e = gMapState.mPairs;
+            count = gMapState.mPairCount;
+            pairs = gMapState.mPairs;
             pos = 0;
             do {
-                while (pos + step < n && e[pos + step].mKey <= key) {
+                while (pos + step < count && pairs[pos + step].mKey <= key) {
                     pos += step;
                 }
                 step >>= 1;
             } while (step != 0);
-            if (key == e[pos].mKey) {
-                return e[pos].mValue;
+            if (key == pairs[pos].mKey) {
+                return pairs[pos].mValue;
             }
         }
     }
@@ -906,16 +907,17 @@ u32 func_0203249c(u32 key) {
 }
 
 // Starts the map: initialises with a, b, c and the pair table size d and stores the camera's two halfwords
-// mUnk_00/mUnk_02.
-void SetupMap(u16 a, u16 b, u16 c, u16 d, u16 e, u16 f) {
-    func_020325d0(a, b, c, d);
-    gMapState.mCamera.mModelFileBase = e;
-    gMapState.mCamera.mAnimIdBase = f;
+// mModelFileBase and mAnimIdBase.
+void SetupMap(u16 mapFile, u16 cameraModelFile, u16 markerFileBase, u16 pairAllocCount, u16 modelFileBase,
+              u16 animIdBase) {
+    ResetMap(mapFile, cameraModelFile, markerFileBase, pairAllocCount);
+    gMapState.mCamera.mModelFileBase = modelFileBase;
+    gMapState.mCamera.mAnimIdBase = animIdBase;
 }
 
 // Resets the map object and the camera for a new stage, sets up the 3D display and loads the buffers and the two
 // camera positions from the stage data.
-void func_020325d0(u16 a, u16 b, u16 c, u16 count) {
+void ResetMap(u16 mapFile, u16 cameraModelFile, u16 markerFileBase, u16 count) {
     u16 *hdr;
     u16 *offsets;
     MapEntry *entry;
@@ -923,13 +925,13 @@ void func_020325d0(u16 a, u16 b, u16 c, u16 count) {
     ReleaseMap();
     gMapState.mCamera.mMapData = NULL;
     gMapState.mCamera.mSeenMapData = NULL;
-    gMapState.mCamera.mMapFile = a;
-    gMapState.mCamera.mCameraModelFile = b;
-    gMapState.mCamera.mMarkerFileBase = c;
+    gMapState.mCamera.mMapFile = mapFile;
+    gMapState.mCamera.mCameraModelFile = cameraModelFile;
+    gMapState.mCamera.mMarkerFileBase = markerFileBase;
     *(vu32 *) 0x04000060 &= ~0x20;
     reg_GX_DISP3DCNT &= ~0x3002;
     *(vu16 *) 0x04000050 = 0;
-    reg_GX_DISP3DCNT = (u16) ((reg_GX_DISP3DCNT & ~0x3000) | 0x10);
+    reg_GX_DISP3DCNT = (reg_GX_DISP3DCNT & ~0x3000) | 0x10;
     *(vu32 *) 0x04000540 = 0;
     G3X_SetClearColor(0, 0x1f, 0x7fff, 0, 0);
     reg_G3X_VIEWPORT = MAP_VIEWPORT_FULL;
@@ -1001,7 +1003,7 @@ void func_020325d0(u16 a, u16 b, u16 c, u16 count) {
     gMapState.mCamera.mView.mFogTable = 0;
     gMapState.mLimitViewDistance = -1;
     gMapState.mLodScale = 0x80;
-    gMapState.mCamera.mUnk_04 = NULL;
+    gMapState.mCamera.mActionCallback = NULL;
     AllocMapPairs(count);
     gMapState.mCamera.mView.mMarkerAnimOff = 0;
     gMapState.mCamera.mView.mSkipObjects = 0;
@@ -1030,26 +1032,26 @@ u16 *GetMapCellChunk(void) {
 
 // Runs the actions of the object's definition. Each halfword (kind in the top bit, a 6-bit action and a 6-bit
 // animation) may call the camera's callback and picks the animation to show; the animation starts when it changed.
-// DrawMap zeroes the camera's action mask mUnk_44 before it runs the lists, so in this build only halfwords with
+// DrawMap zeroes the camera's mActionMask before it runs the lists, so in this build only halfwords with
 // action 0x3f pick an animation.
-void func_020328b0(MapRecord *rec) {
+void RunMapRecordActions(MapRecord *rec) {
     u16 anim = 0x3f;
     int kind = 0;
     int i = 0;
 
     for (; i < rec->mDef->mActionCount; i++) {
-        int v = rec->mDef->mActions[i];
-        int a = v & 0x3f;
-        u16 b = (v >> 6) & 0x3f;
+        int actionWord = rec->mDef->mActions[i];
+        int action = actionWord & 0x3f;
+        u16 animNum = (actionWord >> 6) & 0x3f;
 
-        if (v >> 15) {
-            if (gMapState.mCamera.mUnk_04 == NULL) {
+        if (actionWord >> 15) {
+            if (gMapState.mCamera.mActionCallback == NULL) {
                 OS_Terminate();
             }
-            gMapState.mCamera.mUnk_04(a, rec, (u16) (b + gMapState.mCamera.mAnimIdBase));
+            gMapState.mCamera.mActionCallback(action, rec, (u16) (animNum + gMapState.mCamera.mAnimIdBase));
         }
-        if (a == 0x3f || (gMapState.mCamera.mActionMask & (1 << a))) {
-            anim = b;
+        if (action == 0x3f || (gMapState.mCamera.mActionMask & (1 << action))) {
+            anim = animNum;
             kind = (rec->mDef->mActions[i] >> 12) & 7;
         }
     }
@@ -1081,13 +1083,13 @@ void func_020328b0(MapRecord *rec) {
 
 // Handles the object definition list at objs: for each definition, finds the object already placed for it or places
 // a new one from its map entry, and runs the definition's actions.
-void func_020329d0(u8 *objs) {
-    int n = *objs++;
+void PlaceAndDrawMapObjList(u8 *objs) {
+    int remaining = *objs++;
     MapRecord *rec;
     MapRecord *fresh = NULL;
     int i;
 
-    while (n-- != 0) {
+    while (remaining-- != 0) {
         MapObjDef *def = (MapObjDef *) objs;
 
         for (i = 0; i < MAP_RECORDS; i++) {
@@ -1098,13 +1100,13 @@ void func_020329d0(u8 *objs) {
         }
         if (i == MAP_RECORDS) {
             u8 *entries = (u8 *) GetMapChunk(MAP_CHUNK_ENTRIES) + 0xa;
-            MapRecord *r;
+            MapRecord *slot;
             int off;
 
-            r = gMapState.mRecords;
-            for (i = 0; i < MAP_RECORDS; i++, r++) {
-                if (r->mDef == NULL) {
-                    fresh = r;
+            slot = gMapState.mRecords;
+            for (i = 0; i < MAP_RECORDS; i++, slot++) {
+                if (slot->mDef == NULL) {
+                    fresh = slot;
                     break;
                 }
             }
@@ -1145,7 +1147,7 @@ void func_020329d0(u8 *objs) {
             if (rec->mAlpha != 0) {
                 flags = (rec->mAlpha << 27) | 2;
             }
-            func_020328b0(rec);
+            RunMapRecordActions(rec);
             if (rec->mHidden == 0) {
                 gMapState.mCamera.mView.mObjectsDrawn++;
                 UpdateAndDrawModel(rec->mModel, &dp, flags);
@@ -1155,13 +1157,13 @@ void func_020329d0(u8 *objs) {
     }
 }
 
-void ClearMapRecords(int a) {
+void ClearMapRecords(int resetBases) {
     int i;
 
     for (i = 0; i < MAP_RECORDS; i++) {
         gMapState.mRecords[i].mDef = NULL;
     }
-    if (a == 1) {
+    if (resetBases == 1) {
         gMapState.mCamera.mModelFileBase = 0;
         gMapState.mCamera.mAnimIdBase = 0;
     }
@@ -1169,21 +1171,21 @@ void ClearMapRecords(int a) {
 
 // Marks the cell next to (x0, z0) on the way to (x1, z1) in the grid of stride w; 1 when it did, 0 when no cell on
 // the way is marked.
-int func_02032bb8(int x0, int z0, int w, int x1, int z1) {
-    int dx = x1 - x0;
-    int dz = z1 - z0;
+BOOL TrySetMapCellReach(int fromX, int fromZ, int stride, int targetX, int targetZ) {
+    int dx = targetX - fromX;
+    int dz = targetZ - fromZ;
     int stepx;
     int stepz;
     int px;
     int nx;
     int nz;
     int pz;
-    int k;
+    int reach;
     int fx;
     int fz;
     u8 kind;
-    MapCell *c;
-    MapCell *cur;
+    MapCell *neighbor;
+    MapCell *fromCell;
 
     if (abs(dx) > abs(dz)) {
         stepx = dx;
@@ -1203,44 +1205,46 @@ int func_02032bb8(int x0, int z0, int w, int x1, int z1) {
         abs(dx);
         abs(dz * 2);
     }
-    k = 1;
-    px = x0 + (dx != 0 ? dx >> 31 | 1 : 0);
-    pz = z0 + (dz != 0 ? dz >> 31 | 1 : 0);
-    c = gMapState.mCells + (px + pz * w);
-    kind = c->mReachKind;
+    reach = 1;
+    px = fromX + (dx != 0 ? dx >> 31 | 1 : 0);
+    pz = fromZ + (dz != 0 ? dz >> 31 | 1 : 0);
+    neighbor = gMapState.mCells + (px + pz * stride);
+    kind = neighbor->mReachKind;
     if (kind == 0) {
-        k = 2;
+        reach = 2;
         fx = px;
         fz = pz;
-        nx = x0 + (stepx != 0 ? stepx >> 31 | 1 : 0);
-        nz = z0 + (stepz != 0 ? stepz >> 31 | 1 : 0);
-        c = gMapState.mCells + (nx + nz * w);
-        kind = c->mReachKind;
+        nx = fromX + (stepx != 0 ? stepx >> 31 | 1 : 0);
+        nz = fromZ + (stepz != 0 ? stepz >> 31 | 1 : 0);
+        neighbor = gMapState.mCells + (nx + nz * stride);
+        kind = neighbor->mReachKind;
         if (kind == 0) {
             return 0;
         }
     }
-    cur = gMapState.mCells + (x0 + z0 * w);
+    fromCell = gMapState.mCells + (fromX + fromZ * stride);
     if (kind > 1) {
-        int sign = c->mFromTargetX * (z0 - z1) - c->mFromTargetZ * (x0 - x1) != 0
-                       ? (c->mFromTargetX * (z0 - z1) - c->mFromTargetZ * (x0 - x1)) >> 31 | 1
-                       : 0;
+        int sign =
+            neighbor->mFromTargetX * (fromZ - targetZ) - neighbor->mFromTargetZ * (fromX - targetX) != 0
+                ? (neighbor->mFromTargetX * (fromZ - targetZ) - neighbor->mFromTargetZ * (fromX - targetX)) >> 31 | 1
+                : 0;
 
-        k = 2;
-        if (sign != c->mSide) {
+        reach = 2;
+        if (sign != neighbor->mSide) {
             return 0;
         }
-        cur->mFromTargetX = c->mFromTargetX;
-        cur->mFromTargetZ = c->mFromTargetZ;
-        cur->mSide = c->mSide;
-    } else if (k == 2) {
-        cur->mFromTargetX = fx - x1;
-        cur->mFromTargetZ = fz - z1;
-        cur->mSide = (z0 - z1) * cur->mFromTargetX - (x0 - x1) * cur->mFromTargetZ != 0
-                         ? ((z0 - z1) * cur->mFromTargetX - (x0 - x1) * cur->mFromTargetZ) >> 31 | 1
-                         : 0;
+        fromCell->mFromTargetX = neighbor->mFromTargetX;
+        fromCell->mFromTargetZ = neighbor->mFromTargetZ;
+        fromCell->mSide = neighbor->mSide;
+    } else if (reach == 2) {
+        fromCell->mFromTargetX = fx - targetX;
+        fromCell->mFromTargetZ = fz - targetZ;
+        fromCell->mSide =
+            (fromZ - targetZ) * fromCell->mFromTargetX - (fromX - targetX) * fromCell->mFromTargetZ != 0
+                ? ((fromZ - targetZ) * fromCell->mFromTargetX - (fromX - targetX) * fromCell->mFromTargetZ) >> 31 | 1
+                : 0;
     }
-    cur->mReachKind = k;
+    fromCell->mReachKind = reach;
     return 1;
 }
 
@@ -1248,13 +1252,13 @@ int func_02032bb8(int x0, int z0, int w, int x1, int z1) {
 static const s8 sMapDirs[5] = {-1, 0, 1, 0, -1};
 
 // Walks the cells of the area of chunk 0x5530 that holds the grid cell of (px, pz), outward from that cell. Each cell
-// the box test finds inside the view is listed with its position. The grid of func_02032bb8 records how it was
+// the box test finds inside the view is listed with its position. The grid of TrySetMapCellReach records how it was
 // reached.
-void func_02032d50(u32 px, u32 pz) {
+void WalkMapArea(u32 posX, u32 posZ) {
     u8 *area;
-    int x0;
-    int z0;
-    int w;
+    int areaCellX;
+    int areaCellZ;
+    int cellCountX;
     u32 saved = gMapState.mMarkerCount;
     u32 j;
     int tail;
@@ -1262,24 +1266,24 @@ void func_02032d50(u32 px, u32 pz) {
     int shift;
     int cx;
     int cz;
-    int nr;
-    u32 low;
+    int neighborRow;
+    u32 colMask;
     u32 b1;
     u32 b2;
     int col;
     int row;
     u32 idx;
-    int left;
-    int h;
+    int areasLeft;
+    int cellCountZ;
     u32 idx0;
     u32 result;
     s16 box[6];
     u16 queue[256];
-    u32 q;
+    u32 queueEntry;
     u32 v;
-    u32 x;
-    u32 z;
-    int n;
+    u32 cellX;
+    u32 cellZ;
+    int areaCount;
 
     if (!gMapState.mCamera.mAreaWalk) {
         return;
@@ -1288,32 +1292,32 @@ void func_02032d50(u32 px, u32 pz) {
     if (area == NULL) {
         OS_Terminate();
     }
-    cx = px / gMapState.mCamera.mCellSize;
-    cz = pz / gMapState.mCamera.mCellSize;
-    n = *area;
+    cx = posX / gMapState.mCamera.mCellSize;
+    cz = posZ / gMapState.mCamera.mCellSize;
+    areaCount = *area;
     area += 2;
-    left = n - 1;
-    if (n != 0) {
+    areasLeft = areaCount - 1;
+    if (areaCount != 0) {
         do {
-            w = ((MapArea *) area)->mCellCountX;
-            h = ((MapArea *) area)->mCellCountZ;
-            x0 = ((MapArea *) area)->mCellX;
-            z0 = ((MapArea *) area)->mCellZ;
-            if (cx >= x0 && cx < x0 + w && cz >= z0 && cz < z0 + h) {
-                cx -= x0;
-                cz -= z0;
+            cellCountX = ((MapArea *) area)->mCellCountX;
+            cellCountZ = ((MapArea *) area)->mCellCountZ;
+            areaCellX = ((MapArea *) area)->mCellX;
+            areaCellZ = ((MapArea *) area)->mCellZ;
+            if (cx >= areaCellX && cx < areaCellX + cellCountX && cz >= areaCellZ && cz < areaCellZ + cellCountZ) {
+                cx -= areaCellX;
+                cz -= areaCellZ;
                 break;
             }
-            area += w * h * 2 + 6;
-        } while (left-- != 0);
+            area += cellCountX * cellCountZ * 2 + 6;
+        } while (areasLeft-- != 0);
     }
-    if (left < 0) {
+    if (areasLeft < 0) {
         return;
     }
     tail = 0;
     head = 0;
-    shift = 32 - LeadingZeroCount(w);
-    if (h * w >= 10000) {
+    shift = 32 - LeadingZeroCount(cellCountX);
+    if (cellCountZ * cellCountX >= 10000) {
         OS_Terminate();
     }
     reg_G3X_POLYGON_ATTR = 0x10c0;
@@ -1328,31 +1332,31 @@ void func_02032d50(u32 px, u32 pz) {
     box[5] = 0x1000;
     MIi_CpuClearFast(0, gMapState.mAreaMarks, 0x400);
     MIi_CpuClearFast(0, gMapState.mCells, 0x9c40);
-    gMapState.mCells[cx + cz * w].mReachKind = 1;
+    gMapState.mCells[cx + cz * cellCountX].mReachKind = 1;
     idx0 = cx + (cz << shift);
     gMapState.mAreaMarks[idx0 >> 5] |= 1 << (idx0 & 0x1f);
     queue[tail++] = idx0;
     if (tail != head) {
-        low = (1 << shift) - 1;
+        colMask = (1 << shift) - 1;
         b1 = *(u32 *) &box[2];
         b2 = *(u32 *) &box[4];
         do {
-            q = queue[head];
+            queueEntry = queue[head];
             head = (u8) (head + 1);
-            row = q >> shift;
-            col = q & low;
-            v = ((MapArea *) area)->mCells[col + row * w];
-            x = gMapState.mCamera.mCellSize * (col + x0);
-            z = gMapState.mCamera.mCellSize * (row + z0);
+            row = queueEntry >> shift;
+            col = queueEntry & colMask;
+            v = ((MapArea *) area)->mCells[col + row * cellCountX];
+            cellX = gMapState.mCamera.mCellSize * (col + areaCellX);
+            cellZ = gMapState.mCamera.mCellSize * (row + areaCellZ);
             if ((v & 0x3ff) == 0) {
                 gMapState.mCamera.mEmptyCellFound = 1;
-                gMapState.mEmptyCellX = x;
-                gMapState.mEmptyCellZ = z;
+                gMapState.mEmptyCellX = cellX;
+                gMapState.mEmptyCellZ = cellZ;
             } else {
-                gMapState.mMarkers[gMapState.mMarkerCount].mX = x;
-                gMapState.mMarkers[gMapState.mMarkerCount].mZ = z;
+                gMapState.mMarkers[gMapState.mMarkerCount].mX = cellX;
+                gMapState.mMarkers[gMapState.mMarkerCount].mZ = cellZ;
                 gMapState.mMarkers[gMapState.mMarkerCount].mModelFile =
-                    gMapState.mCamera.mMarkerFileBase - 1 + func_0203249c(v & 0x3ff);
+                    gMapState.mCamera.mMarkerFileBase - 1 + FindMapPairValueOrKey(v & 0x3ff);
                 gMapState.mMarkerCount++;
                 if (gMapState.mMarkerCount >= 0x180) {
                     OS_Terminate();
@@ -1362,20 +1366,21 @@ void func_02032d50(u32 px, u32 pz) {
             v &= 0xf000;
             while (v != 0) {
                 if (v & 0x8000) {
-                    int nc;
+                    int neighborCol;
                     u32 bit;
                     u32 word;
 
-                    nc = col + sMapDirs[j + 1];
-                    nr = row + sMapDirs[j];
-                    idx = nc + (nr << shift);
+                    neighborCol = col + sMapDirs[j + 1];
+                    neighborRow = row + sMapDirs[j];
+                    idx = neighborCol + (neighborRow << shift);
                     bit = 1 << (idx & 0x1f);
                     word = gMapState.mAreaMarks[idx >> 5];
 
                     if (!(bit & word)) {
                         gMapState.mAreaMarks[idx >> 5] = word | bit;
                         *(vu32 *) 0x04000450 = 0x1e;
-                        PutTrans(gMapState.mCamera.mCellSize * (nc + x0), 0, gMapState.mCamera.mCellSize * (nr + z0));
+                        PutTrans(gMapState.mCamera.mCellSize * (neighborCol + areaCellX), 0,
+                                 gMapState.mCamera.mCellSize * (neighborRow + areaCellZ));
                         PutScale(gMapState.mCamera.mCellSize, gMapState.mCamera.mCellSize << 4,
                                  gMapState.mCamera.mCellSize);
                         reg_G3X_BEGIN_VTXS = 0;
@@ -1385,8 +1390,8 @@ void func_02032d50(u32 px, u32 pz) {
                         reg_G3X_BOX_TEST = b2;
                         while (G3X_GetBoxTestResult(&result) != 0) {
                         }
-                        if (result != 0 && func_02032bb8(nc, nr, w, cx, cz) != 0) {
-                            gMapState.mCells[nc + nr * w].mReachKind = 1;
+                        if (result != 0 && TrySetMapCellReach(neighborCol, neighborRow, cellCountX, cx, cz) != 0) {
+                            gMapState.mCells[neighborCol + neighborRow * cellCountX].mReachKind = 1;
                             queue[tail] = idx;
                             tail = (u8) (tail + 1);
                         }
@@ -1413,7 +1418,7 @@ void func_02032d50(u32 px, u32 pz) {
     }
 }
 
-// One record of chunk 0x5512; the table at Unk_020c6144.mCellRecOffsets holds the records' offsets. The 0x14-byte
+// One record of chunk 0x5512; the table at CameraView.mCellRecOffsets holds the records' offsets. The 0x14-byte
 // header holds the key, the size of the cell block in cells, its position (three 32-bit values split into halfwords)
 // and the number of cells it lists. The list of cell numbers follows at halfword 0x14.
 typedef struct MapCellRec {
@@ -1432,24 +1437,24 @@ typedef struct MapCellRec {
 // Collects the cell blocks of chunk 0x5512 that the camera sees, starting from the cell under (x, z). Each block
 // within the view distance is box-tested. A visible block goes into the table at MapState.mMarkers (with its class),
 // and its listed cells that are not marked yet are marked in the first bit set and queued for the same test.
-void func_0203315c(int x, int z) {
+void CollectMapCellBlocks(int x, int z) {
     u32 mask = 0x7fff;
-    int n;
+    int tail;
     u16 *chunk;
-    int m;
+    int head;
     u16 list[256];
     u32 result;
     u16 box[6];
     int cx;
     int cz;
     u16 *cells;
-    u16 v;
+    u16 startCellValue;
     u16 cols;
     u16 rows;
 
     reg_G3X_POLYGON_ATTR = 0x10c0;
-    n = 0;
-    m = 0;
+    tail = 0;
+    head = 0;
     reg_G3X_MTX_MODE = 2;
     G3_LoadMtx43(&gMapState.mViewMtx);
     reg_G3X_MTX_STORE = 0x1e;
@@ -1471,31 +1476,31 @@ void func_0203315c(int x, int z) {
     if (chunk == 0) {
         OS_Terminate();
     }
-    v = cells[cx + cz * gMapState.mCamera.mCellCountX];
-    if (v & 0x8000) {
-        v &= 0x7fff;
+    startCellValue = cells[cx + cz * gMapState.mCamera.mCellCountX];
+    if (startCellValue & 0x8000) {
+        startCellValue &= 0x7fff;
         gMapState.mCamera.mAreaWalk = 1;
     }
-    if (v != 0) {
-        gMapState.mBlockMarks[v >> 5] |= 1 << (v & 0x1f);
-        list[0] = v;
-        n++;
+    if (startCellValue != 0) {
+        gMapState.mBlockMarks[startCellValue >> 5] |= 1 << (startCellValue & 0x1f);
+        list[0] = startCellValue;
+        tail++;
         gMapState.mCamera.mHasBlock = 1;
     }
-    if (n != 0) {
+    if (tail != 0) {
         cx = *(u32 *) &box[2];
         cz = *(u32 *) &box[4];
         do {
-            u16 idx = list[m] & 0x7fff;
+            u16 idx = list[head] & 0x7fff;
             u16 *offs;
             MapCellRec *rec;
-            u16 *p;
+            u16 *neighbors;
             u32 listlen;
             u32 i;
             int px, pz, py;
-            u32 r;
+            u32 radius;
 
-            m = (u8) (m + 1);
+            head = (u8) (head + 1);
             offs = gMapState.mCamera.mView.mCellRecOffsets;
             rec = (MapCellRec *) (chunk + offs[idx]);
             listlen = (u32) ((offs[idx + 1] - offs[idx]) * 2 - ((u8 *) (rec + 1) - (u8 *) rec) -
@@ -1516,8 +1521,8 @@ void func_0203315c(int x, int z) {
             px = rec->mX[0] + (rec->mX[1] << 16);
             pz = rec->mZ[0] + (rec->mZ[1] << 16);
             py = rec->mY[0] + (rec->mY[1] << 16);
-            r = (u32) gMapState.mCamera.mView.mViewDistance >> 9;
-            if (GetCameraRectDistSq(px, pz, rec->mCellCountX, rec->mCellCountZ) > r * r) {
+            radius = (u32) gMapState.mCamera.mView.mViewDistance >> 9;
+            if (GetCameraRectDistSq(px, pz, rec->mCellCountX, rec->mCellCountZ) > radius * radius) {
                 continue;
             }
             *(vu32 *) 0x04000450 = 0x1e;
@@ -1538,72 +1543,72 @@ void func_0203315c(int x, int z) {
                 continue;
             }
             if (result != 0) {
-                u32 k = func_02032368(rec->mKeyAndLod, px, pz, rec->mCellCountX, rec->mCellCountZ);
+                u32 lodCode = ClassifyMapRectLodCode(rec->mKeyAndLod, px, pz, rec->mCellCountX, rec->mCellCountZ);
 
                 gMapState.mMarkers[gMapState.mMarkerCount].mX = px;
                 gMapState.mMarkers[gMapState.mMarkerCount].mZ = pz;
                 gMapState.mMarkers[gMapState.mMarkerCount].mModelFile =
-                    gMapState.mCamera.mMarkerFileBase - 1 + func_0203249c(k);
+                    gMapState.mCamera.mMarkerFileBase - 1 + FindMapPairValueOrKey(lodCode);
                 gMapState.mMarkerCount++;
                 if (gMapState.mMarkerCount >= 0x180) {
                     OS_Terminate();
                 }
             }
-            p = (u16 *) rec + (rec->mObjBlockSize - 1);
-            for (i = 0; i < listlen; p++, i++) {
-                u16 c = p[10] & mask;
+            neighbors = (u16 *) rec + (rec->mObjBlockSize - 1);
+            for (i = 0; i < listlen; neighbors++, i++) {
+                u16 neighborBlock = neighbors[10] & mask;
                 u32 bit;
 
-                if (c & 0x8000) {
+                if (neighborBlock & 0x8000) {
                     continue;
                 }
-                if (c == 0) {
+                if (neighborBlock == 0) {
                     OS_Terminate();
                 }
-                if (c > 0x3ff) {
+                if (neighborBlock > 0x3ff) {
                     OS_Terminate();
                 }
-                bit = 1 << (c & 0x1f);
-                if (gMapState.mBlockMarks[c >> 5] & bit) {
+                bit = 1 << (neighborBlock & 0x1f);
+                if (gMapState.mBlockMarks[neighborBlock >> 5] & bit) {
                     continue;
                 }
-                gMapState.mBlockMarks[c >> 5] |= bit;
-                list[n] = c;
-                n = (u8) (n + 1);
-                if (n == m) {
+                gMapState.mBlockMarks[neighborBlock >> 5] |= bit;
+                list[tail] = neighborBlock;
+                tail = (u8) (tail + 1);
+                if (tail == head) {
                     OS_Terminate();
                 }
             }
             mask = 0xffff;
-        } while (n != m);
+        } while (tail != head);
     }
 }
 
 // Moves the camera's look-at point and position a step (1 / 2^mEaseShift of the way) towards mLookAtGoal and
 // mPosGoal, takes one step of the view angle blend and sets up the projection.
 void EaseCameraToGoals(void) {
-    u8 s = gMapState.mCamera.mEaseShift;
+    u8 shift = gMapState.mCamera.mEaseShift;
 
-    gMapState.mCamera.mLookAt.x += (gMapState.mCamera.mLookAtGoal.x - gMapState.mCamera.mLookAt.x) >> s;
-    gMapState.mCamera.mLookAt.y += (gMapState.mCamera.mLookAtGoal.y - gMapState.mCamera.mLookAt.y) >> s;
-    gMapState.mCamera.mLookAt.z += (gMapState.mCamera.mLookAtGoal.z - gMapState.mCamera.mLookAt.z) >> s;
-    gMapState.mCamera.mPos.x += (gMapState.mCamera.mPosGoal.x - gMapState.mCamera.mPos.x) >> s;
-    gMapState.mCamera.mPos.y += (gMapState.mCamera.mPosGoal.y - gMapState.mCamera.mPos.y) >> s;
-    gMapState.mCamera.mPos.z += (gMapState.mCamera.mPosGoal.z - gMapState.mCamera.mPos.z) >> s;
-    func_02033b8c();
+    gMapState.mCamera.mLookAt.x += (gMapState.mCamera.mLookAtGoal.x - gMapState.mCamera.mLookAt.x) >> shift;
+    gMapState.mCamera.mLookAt.y += (gMapState.mCamera.mLookAtGoal.y - gMapState.mCamera.mLookAt.y) >> shift;
+    gMapState.mCamera.mLookAt.z += (gMapState.mCamera.mLookAtGoal.z - gMapState.mCamera.mLookAt.z) >> shift;
+    gMapState.mCamera.mPos.x += (gMapState.mCamera.mPosGoal.x - gMapState.mCamera.mPos.x) >> shift;
+    gMapState.mCamera.mPos.y += (gMapState.mCamera.mPosGoal.y - gMapState.mCamera.mPos.y) >> shift;
+    gMapState.mCamera.mPos.z += (gMapState.mCamera.mPosGoal.z - gMapState.mCamera.mPos.z) >> shift;
+    UpdateCameraFieldOfView();
     SetupCameraView();
 }
 
-u16 func_020334ec(void) {
+u16 GetCameraFieldOfViewAngle(void) {
     return gMapState.mCamera.mView.mFieldOfViewAngle;
 }
 
 // Sets the projection with the far distance scaled by 8 when a is 1, then restores it.
-void func_020334f8(int a) {
+void SetupCameraViewEx(int scaleViewDistance) {
     s32 saved = gMapState.mCamera.mView.mViewDistance;
     int sh;
 
-    if (a == 1) {
+    if (scaleViewDistance == 1) {
         sh = 3;
     } else {
         sh = 0;
@@ -1618,7 +1623,7 @@ void func_020334f8(int a) {
 // from it. It first resets the geometry engine and, when the position equals the look-at point, raises mPos.y by
 // 0xc800.
 void SetupCameraView(void) {
-    int a = func_020334ec();
+    int fieldOfView = GetCameraFieldOfViewAngle();
 
     if (gMapState.mCamera.mMapFile != 0) {
         int i;
@@ -1629,7 +1634,7 @@ void SetupCameraView(void) {
             gMapState.mCamera.mPos.z == gMapState.mCamera.mLookAt.z) {
             gMapState.mCamera.mPos.y += 0xc800;
         }
-        i = (a >> 4) * 2;
+        i = (fieldOfView >> 4) * 2;
         G3i_PerspectiveW_(FX_SinCosTable_[i], FX_SinCosTable_[i + 1], 0x1555, 0x400,
                           gMapState.mCamera.mView.mViewDistance, 0x1000, 1, &gMapState.mProjectionMtx);
         *(vu32 *) 0x040004c8 = 0x20000000;
@@ -1651,21 +1656,21 @@ void SetupCameraView(void) {
 #pragma thumb off
 void DrawMap(s32 x, s32 z) {
     u32 i;
-    s32 a;
-    s32 b;
+    s32 fogDepth;
+    s32 fogSpan;
     DrawParams marker;
     DrawParams camera;
 
     gMapState.mCamera.mObjLists = Alloc(0x80);
     gMapState.mCamera.mObjListCount = 0;
     if (gMapState.mCamera.mView.mUnk_42[0] != 0) {
-        a = gMapState.mCamera.mView.mFogDepth;
-        b = gMapState.mCamera.mView.mFogSpan;
+        fogDepth = gMapState.mCamera.mView.mFogDepth;
+        fogSpan = gMapState.mCamera.mView.mFogSpan;
     } else {
-        a = gMapState.mCamera.mView.mFogDepth * 0xc800;
-        b = gMapState.mCamera.mView.mFogSpan * 0xc800;
+        fogDepth = gMapState.mCamera.mView.mFogDepth * 0xc800;
+        fogSpan = gMapState.mCamera.mView.mFogSpan * 0xc800;
     }
-    SetFog(a, b, gMapState.mCamera.mView.mFogColor);
+    SetFog(fogDepth, fogSpan, gMapState.mCamera.mView.mFogColor);
     ClearLightMask();
     gMapState.mCamera.mActionMask = 0;
     gMapState.mCamera.mHasBlock = 0;
@@ -1673,16 +1678,16 @@ void DrawMap(s32 x, s32 z) {
     gMapState.mCamera.mEmptyCellFound = 0;
     gMapState.mMarkerCount = 0;
     MIi_CpuClearFast(0, gMapState.mBlockMarks, gMapState.mBlockMarksSize);
-    func_0203315c(x, z);
-    func_02032d50(x, z);
+    CollectMapCellBlocks(x, z);
+    WalkMapArea(x, z);
     if (gMapState.mCamera.mEmptyCellFound == 1 && gMapState.mCamera.mHasBlock == 0) {
-        func_0203315c(gMapState.mEmptyCellX, gMapState.mEmptyCellZ);
+        CollectMapCellBlocks(gMapState.mEmptyCellX, gMapState.mEmptyCellZ);
     }
     gMapState.mCamera.mStartCellKind = (gMapState.mCamera.mAreaWalk << 1) + gMapState.mCamera.mHasBlock;
     gMapState.mCamera.mView.mObjectsDrawn = 0;
     if (gMapState.mCamera.mView.mSkipObjects == 0) {
         for (i = 0; i < gMapState.mCamera.mObjListCount; i++) {
-            func_020329d0(gMapState.mCamera.mObjLists[i]);
+            PlaceAndDrawMapObjList(gMapState.mCamera.mObjLists[i]);
         }
     }
     Free(&gMapState.mCamera.mObjLists);
@@ -1695,19 +1700,19 @@ void DrawMap(s32 x, s32 z) {
     marker.mUnk_3c = 0;
     marker.mUnk_3e = 0xff;
     {
-        s32 v = -(gMapState.mCamera.mView.mMarkerAnimOff == 0);
-        marker.mUnk_2c = v;
-        marker.mUnk_30 = v;
-        marker.mUnk_34 = v;
+        s32 animOnMask = -(gMapState.mCamera.mView.mMarkerAnimOff == 0);
+        marker.mUnk_2c = animOnMask;
+        marker.mUnk_30 = animOnMask;
+        marker.mUnk_34 = animOnMask;
     }
     for (i = 0; i < gMapState.mMarkerCount; i++) {
         if ((gMapState.mMarkerFilter & 0x8000) == 0 ||
             (gMapState.mMarkerFilter & ~0x8000) + gMapState.mCamera.mMarkerFileBase ==
                 gMapState.mMarkers[i].mModelFile) {
-            MapMarker *m = &gMapState.mMarkers[i];
-            marker.mPos.x = m->mX;
-            marker.mPos.z = m->mZ;
-            DrawModelFile(m->mModelFile & 0x7fff, &marker, gMapState.mCamera.mMarkersBright == 1 ? 0x10 : 0);
+            MapMarker *mapMarker = &gMapState.mMarkers[i];
+            marker.mPos.x = mapMarker->mX;
+            marker.mPos.z = mapMarker->mZ;
+            DrawModelFile(mapMarker->mModelFile & 0x7fff, &marker, gMapState.mCamera.mMarkersBright == 1 ? 0x10 : 0);
             if (*(vu16 *) 0x04000604 > gMapState.mCamera.mView.mDrawLimit) {
                 break;
             }
@@ -1716,8 +1721,8 @@ void DrawMap(s32 x, s32 z) {
     if (gMapState.mCamera.mCameraModelFile == 0) {
         return;
     }
-    func_020334ec();
-    func_020334f8(1);
+    GetCameraFieldOfViewAngle();
+    SetupCameraViewEx(1);
     camera.mPos.x = gMapState.mCamera.mPos.x;
     camera.mPos.y = gMapState.mCamera.mPos.y;
     camera.mPos.z = gMapState.mCamera.mPos.z;
@@ -1729,16 +1734,16 @@ void DrawMap(s32 x, s32 z) {
     camera.mUnk_28 = 0x1000;
     camera.mUnk_43 = 0;
     DrawModelFile(gMapState.mCamera.mCameraModelFile, &camera, gMapState.mCamera.mUnk_5b_1 == 0);
-    func_020334f8(0);
+    SetupCameraViewEx(0);
 }
 
-// Moves the look-at point. With the divisor mUnk_4e set: 1 / mUnk_4e of the way to the blend point mUnk_9c.mUnk_228.
-// Otherwise towards pos in mUnk_0d steps, from where it was when pos last moved far away (squared distance beyond
-// mUnk_30 squared).
-void func_0203393c(VecFx32 *pos) {
-    VecFx32 *from;
-    VecFx32 *cur;
-    u32 d;
+// Moves the look-at point. With mLookAtEaseDivisor set: 1 / mLookAtEaseDivisor of the way to mLookAtBlendPoint.
+// Otherwise towards pos in mLookAtFrameCount steps, from where it was when pos last moved far away (squared distance
+// beyond mLookAtRestartDist squared).
+void UpdateCameraLookAt(VecFx32 *pos) {
+    VecFx32 *blendStart;
+    VecFx32 *blendEnd;
+    u32 distSq;
     int dx;
     int dy;
     int dz;
@@ -1751,30 +1756,33 @@ void func_0203393c(VecFx32 *pos) {
             gMapState.mCamera.mView.mLookAtFrames = 0;
             return;
         }
-        cur = &gMapState.mCamera.mView.mLookAtBlendEnd;
-        dy = (cur->y - pos->y) >> 9;
-        dx = (cur->x - pos->x) >> 9;
-        dz = (cur->z - pos->z) >> 9;
-        d = dx * dx + dy * dy + dz * dz;
-        from = &gMapState.mCamera.mMotion.mLookAtBlendStart;
-        if (d > (gMapState.mCamera.mView.mLookAtRestartDist * gMapState.mCamera.mView.mLookAtRestartDist >> 18)) {
-            cur->x = pos->x;
-            cur->y = pos->y;
-            cur->z = pos->z;
-            from->x = gMapState.mCamera.mLookAt.x;
-            from->y = gMapState.mCamera.mLookAt.y;
-            from->z = gMapState.mCamera.mLookAt.z;
+        blendEnd = &gMapState.mCamera.mView.mLookAtBlendEnd;
+        dy = (blendEnd->y - pos->y) >> 9;
+        dx = (blendEnd->x - pos->x) >> 9;
+        dz = (blendEnd->z - pos->z) >> 9;
+        distSq = dx * dx + dy * dy + dz * dz;
+        blendStart = &gMapState.mCamera.mMotion.mLookAtBlendStart;
+        if (distSq > (gMapState.mCamera.mView.mLookAtRestartDist * gMapState.mCamera.mView.mLookAtRestartDist >> 18)) {
+            blendEnd->x = pos->x;
+            blendEnd->y = pos->y;
+            blendEnd->z = pos->z;
+            blendStart->x = gMapState.mCamera.mLookAt.x;
+            blendStart->y = gMapState.mCamera.mLookAt.y;
+            blendStart->z = gMapState.mCamera.mLookAt.z;
             gMapState.mCamera.mView.mLookAtFrames = 1;
         }
         if (gMapState.mCamera.mView.mLookAtFrames == 0) {
             return;
         }
-        gMapState.mCamera.mLookAt.x = MapRangeFromZero(gMapState.mCamera.mView.mLookAtFrames,
-                                                       gMapState.mCamera.mView.mLookAtFrameCount, from->x, cur->x);
-        gMapState.mCamera.mLookAt.y = MapRangeFromZero(gMapState.mCamera.mView.mLookAtFrames,
-                                                       gMapState.mCamera.mView.mLookAtFrameCount, from->y, cur->y);
-        gMapState.mCamera.mLookAt.z = MapRangeFromZero(gMapState.mCamera.mView.mLookAtFrames,
-                                                       gMapState.mCamera.mView.mLookAtFrameCount, from->z, cur->z);
+        gMapState.mCamera.mLookAt.x =
+            MapRangeFromZero(gMapState.mCamera.mView.mLookAtFrames, gMapState.mCamera.mView.mLookAtFrameCount,
+                             blendStart->x, blendEnd->x);
+        gMapState.mCamera.mLookAt.y =
+            MapRangeFromZero(gMapState.mCamera.mView.mLookAtFrames, gMapState.mCamera.mView.mLookAtFrameCount,
+                             blendStart->y, blendEnd->y);
+        gMapState.mCamera.mLookAt.z =
+            MapRangeFromZero(gMapState.mCamera.mView.mLookAtFrames, gMapState.mCamera.mView.mLookAtFrameCount,
+                             blendStart->z, blendEnd->z);
         gMapState.mCamera.mView.mLookAtFrames++;
         if (gMapState.mCamera.mView.mLookAtFrames >= gMapState.mCamera.mView.mLookAtFrameCount) {
             gMapState.mCamera.mView.mLookAtFrames = 0;
@@ -1791,7 +1799,7 @@ void func_0203393c(VecFx32 *pos) {
 
 // Moves the view angle a quarter of the way towards the direction from the camera to the look-at point (skipped
 // once when mUnk_34[0] is set).
-void func_02033b04(void) {
+void UpdateCameraHeading(void) {
     s32 dx;
     s32 dz;
     s32 diff;
@@ -1810,57 +1818,58 @@ void func_02033b04(void) {
 
 // One step of the view angle blend from mUnk_16 to mUnk_18 over mUnk_11[0] steps (mUnk_10 counts them); c points at
 // the blend counters from mUnk_0c on.
-void func_02033b8c(void) {
-    u8 *c = &gMapState.mCamera.mView.mLookAtFrames;
-    if (c[4] == 0) {
+void UpdateCameraFieldOfView(void) {
+    u8 *counters = &gMapState.mCamera.mView.mLookAtFrames;
+    if (counters[4] == 0) {
         return;
     }
-    if (c[5] - 1 > 1) {
-        gMapState.mCamera.mView.mFieldOfViewAngle = MapRangeFromZero(
-            c[4], c[5] - 1, gMapState.mCamera.mView.mFieldOfViewStart, gMapState.mCamera.mView.mFieldOfViewGoal);
-        c[4]++;
-        if (c[4] == c[5]) {
-            c[4] = 0;
+    if (counters[5] - 1 > 1) {
+        gMapState.mCamera.mView.mFieldOfViewAngle =
+            MapRangeFromZero(counters[4], counters[5] - 1, gMapState.mCamera.mView.mFieldOfViewStart,
+                             gMapState.mCamera.mView.mFieldOfViewGoal);
+        counters[4]++;
+        if (counters[4] == counters[5]) {
+            counters[4] = 0;
         }
     } else {
         gMapState.mCamera.mView.mFieldOfViewAngle = gMapState.mCamera.mView.mFieldOfViewGoal;
-        c[4] = 0;
+        counters[4] = 0;
     }
 }
 
 // The same for the camera position, with a blend point (mUnk_9c.mUnk_204) and a start point of its own.
-void func_02033c0c(VecFx32 *pos) {
-    u8 *c;
-    int t;
+void UpdateCameraPosAndFieldOfView(VecFx32 *pos) {
+    u8 *counters;
+    int frameSpan;
 
     if (gMapState.mCamera.mView.mPosEaseDivisor == 0) {
-        c = &gMapState.mCamera.mView.mLookAtFrames;
-        func_02033b8c();
-        if (c[3] < 2) {
+        counters = &gMapState.mCamera.mView.mLookAtFrames;
+        UpdateCameraFieldOfView();
+        if (counters[3] < 2) {
             gMapState.mCamera.mPos.x = pos->x;
             gMapState.mCamera.mPos.y = pos->y;
             gMapState.mCamera.mPos.z = pos->z;
             gMapState.mCamera.mView.mPosFrameCount = 0;
             return;
         }
-        if (c[2] != 0) {
-            t = c[3] - 1;
-            if (t > 1) {
+        if (counters[2] != 0) {
+            frameSpan = counters[3] - 1;
+            if (frameSpan > 1) {
                 gMapState.mCamera.mPos.x =
-                    MapRangeFromZero(c[2], t, gMapState.mCamera.mMotion.mPosBlendStart.x, pos->x);
+                    MapRangeFromZero(counters[2], frameSpan, gMapState.mCamera.mMotion.mPosBlendStart.x, pos->x);
                 gMapState.mCamera.mPos.y =
-                    MapRangeFromZero(c[2], t, gMapState.mCamera.mMotion.mPosBlendStart.y, pos->y);
+                    MapRangeFromZero(counters[2], frameSpan, gMapState.mCamera.mMotion.mPosBlendStart.y, pos->y);
                 gMapState.mCamera.mPos.z =
-                    MapRangeFromZero(c[2], t, gMapState.mCamera.mMotion.mPosBlendStart.z, pos->z);
-                c[2]++;
-                if (c[2] == c[3]) {
-                    c[2] = 0;
+                    MapRangeFromZero(counters[2], frameSpan, gMapState.mCamera.mMotion.mPosBlendStart.z, pos->z);
+                counters[2]++;
+                if (counters[2] == counters[3]) {
+                    counters[2] = 0;
                 }
             } else {
                 gMapState.mCamera.mPos.x = pos->x;
                 gMapState.mCamera.mPos.y = pos->y;
                 gMapState.mCamera.mPos.z = pos->z;
-                c[2] = 0;
+                counters[2] = 0;
             }
         } else if (gMapState.mCamera.mPos.x != pos->x || gMapState.mCamera.mPos.y != pos->y ||
                    gMapState.mCamera.mPos.z != pos->z) {
@@ -1884,28 +1893,28 @@ void func_02033c0c(VecFx32 *pos) {
 }
 
 // Starts the view angle blend towards a, given in degrees (stored as a 16-bit angle).
-void func_02033df4(int a) {
+void StartFieldOfViewBlend(int degrees) {
     gMapState.mCamera.mView.mFieldOfViewStart = gMapState.mCamera.mView.mFieldOfViewAngle;
-    gMapState.mCamera.mView.mFieldOfViewGoal = ((u32) a << 16) / 360;
+    gMapState.mCamera.mView.mFieldOfViewGoal = ((u32) degrees << 16) / 360;
     gMapState.mCamera.mView.mFieldOfViewFrames = 1;
 }
 
 // Sets the blend point of the position blend (a 1 or 2, mUnk_9c.mUnk_204) or the look-at blend (a 7 or 8,
 // mUnk_9c.mUnk_228) to entry b of chunk 0x5513 (-1: the current point) and clears its state; c is stored as the step
 // count.
-void func_02033e38(int a, int b, int c) {
+void SetupCameraBlend(int mode, int entryId, int frameCount) {
     VecFx32 *dst = NULL;
     VecFx32 *src;
-    MapEntry *e;
+    MapEntry *entry;
 
-    switch (a) {
+    switch (mode) {
         case 1:
         case 2:
             dst = &gMapState.mCamera.mMotion.mPosBlendPoint;
             src = &gMapState.mCamera.mPos;
             gMapState.mCamera.mView.mPosEaseDivisor = 0;
-            gMapState.mCamera.mView.mPosMode = a;
-            gMapState.mCamera.mView.mPosFrameCount = c;
+            gMapState.mCamera.mView.mPosMode = mode;
+            gMapState.mCamera.mView.mPosFrameCount = frameCount;
             gMapState.mCamera.mView.mPosFrames = 0;
             break;
         case 7:
@@ -1913,22 +1922,22 @@ void func_02033e38(int a, int b, int c) {
             dst = &gMapState.mCamera.mMotion.mLookAtBlendPoint;
             src = &gMapState.mCamera.mLookAt;
             gMapState.mCamera.mView.mLookAtEaseDivisor = 0;
-            gMapState.mCamera.mView.mLookAtMode = a;
-            gMapState.mCamera.mView.mLookAtFrameCount = c;
+            gMapState.mCamera.mView.mLookAtMode = mode;
+            gMapState.mCamera.mView.mLookAtFrameCount = frameCount;
             gMapState.mCamera.mView.mLookAtFrames = 0;
             break;
         default:
             OS_Terminate();
             break;
     }
-    if (b != -1) {
-        e = GetMapEntry(b, 0);
-        if (e == NULL) {
+    if (entryId != -1) {
+        entry = GetMapEntry(entryId, 0);
+        if (entry == NULL) {
             OS_Terminate();
         }
-        dst->x = GetMapEntryX(e);
-        dst->y = GetMapEntryY(e);
-        dst->z = GetMapEntryZ(e);
+        dst->x = GetMapEntryX(entry);
+        dst->y = GetMapEntryY(entry);
+        dst->z = GetMapEntryZ(entry);
     } else {
         dst->x = src->x;
         dst->y = src->y;
@@ -1937,21 +1946,22 @@ void func_02033e38(int a, int b, int c) {
 }
 
 // Advances an animation track by the frames passed since its last update (1 when it has no timer).
-void AdvanceCameraTrack(CameraTrack *t, s32 *whole, s32 *next, s32 *rest) {
+void AdvanceCameraTrack(CameraTrack *track, s32 *whole, s32 *next, s32 *rest) {
     int step;
 
-    if (t->mHeld == 0) {
-        if (t->mUsesClock != 1) {
+    if (track->mHeld == 0) {
+        if (track->mUsesClock != 1) {
             step = 1;
         } else {
-            step = gSystemState.mElapsedFrames - t->mLastFrame;
-            t->mLastFrame = gSystemState.mElapsedFrames;
+            step = gSystemState.mElapsedFrames - track->mLastFrame;
+            track->mLastFrame = gSystemState.mElapsedFrames;
         }
     } else {
         step = 0;
-        t->mLastFrame = gSystemState.mElapsedFrames;
+        track->mLastFrame = gSystemState.mElapsedFrames;
     }
-    SplitAnimFrameAndAdvance(t->mAnimId, &t->mPlayFrames, t->mFramesPerAnimFrame, step, whole, next, rest, t->mLoops);
+    SplitAnimFrameAndAdvance(track->mAnimId, &track->mPlayFrames, track->mFramesPerAnimFrame, step, whole, next, rest,
+                             track->mLoops);
 }
 #pragma thumb on
 
@@ -2023,15 +2033,15 @@ void UpdateCamera(void) {
             gMapState.mCamera.mPos.x = gMapState.mCamera.mMotion.mPosTrack.mOrigin.x + eye.x;
             gMapState.mCamera.mPos.y = gMapState.mCamera.mMotion.mPosTrack.mOrigin.y + eye.y;
             gMapState.mCamera.mPos.z = gMapState.mCamera.mMotion.mPosTrack.mOrigin.z + eye.z;
-            func_02033b8c();
+            UpdateCameraFieldOfView();
             break;
         case 1:
         case 2:
-            func_02033c0c(&gMapState.mCamera.mMotion.mPosBlendPoint);
+            UpdateCameraPosAndFieldOfView(&gMapState.mCamera.mMotion.mPosBlendPoint);
             break;
         case 4:
             gMapState.mCamera.mMotion.mPosBlendPoint = target->mDraw.mPos;
-            func_02033c0c(&gMapState.mCamera.mMotion.mPosBlendPoint);
+            UpdateCameraPosAndFieldOfView(&gMapState.mCamera.mMotion.mPosBlendPoint);
             break;
         case 11:
             if (gMapState.mCamera.mMotion.mModel.mId != 0) {
@@ -2068,19 +2078,19 @@ void UpdateCamera(void) {
         case 6:
             pos = target->mModel.mNodePos;
             pos.y += gMapState.mCamera.mView.mLookAtOffsetY;
-            func_0203393c(&pos);
-            func_02033b04();
+            UpdateCameraLookAt(&pos);
+            UpdateCameraHeading();
             break;
         case 5:
             pos = target->mDraw.mPos;
             pos.y += gMapState.mCamera.mView.mLookAtOffsetY;
-            func_0203393c(&pos);
-            func_02033b04();
+            UpdateCameraLookAt(&pos);
+            UpdateCameraHeading();
             break;
         case 7:
         case 8:
-            func_0203393c(&gMapState.mCamera.mMotion.mLookAtBlendPoint);
-            func_02033b04();
+            UpdateCameraLookAt(&gMapState.mCamera.mMotion.mLookAtBlendPoint);
+            UpdateCameraHeading();
             break;
         case 9:
             AdvanceCameraTrack(&gMapState.mCamera.mMotion.mLookAtTrack, &whole, &next, &rest);
@@ -2122,7 +2132,7 @@ void UpdateCamera(void) {
                 gMapState.mCamera.mLookAt.z +=
                     (gMapState.mCamera.mMotion.mPosLookAtTrack.mOrigin.z + at.z - gMapState.mCamera.mLookAt.z) / 8;
             }
-            func_02033b8c();
+            UpdateCameraFieldOfView();
             break;
         default:
             OS_Terminate();
@@ -2131,34 +2141,34 @@ void UpdateCamera(void) {
     SetupCameraView();
 }
 
-void SetFog(int a, int b, int c) {
-    SetFogEx(a, b, c, NULL);
+void SetFog(int fogDepth, int fogSpan, int fogColor) {
+    SetFogEx(fogDepth, fogSpan, fogColor, NULL);
 }
 
 // Turns the fog off when a and b are both 0. Otherwise switches it on with a shift and offset worked out from a and
 // b, sets the fog colour (opaque) and the clear colour to c, and loads the density table: the given one, else the
 // camera's pending one (which it then forgets), else a ramp.
-void SetFogEx(int a, int b, int c, const u16 *table) {
-    u32 lim;
-    u32 t;
+void SetFogEx(int fogDepth, int fogSpan, int fogColor, const u16 *table) {
+    u32 limit;
+    u32 scaledSpan;
     u32 i;
     u32 tab[8];
 
-    if (a == 0 && b == 0) {
+    if (fogDepth == 0 && fogSpan == 0) {
         G3X_SetFog(0, 0, 0, 0);
         return;
     }
-    t = (u32) b >> 5;
-    lim = 0x400;
+    scaledSpan = (u32) fogSpan >> 5;
+    limit = 0x400;
     for (i = 0; i < 10; i++) {
-        if (lim <= (t >> 9)) {
+        if (limit <= (scaledSpan >> 9)) {
             break;
         }
-        lim >>= 1;
+        limit >>= 1;
     }
-    G3X_SetFog(1, 0, i, (u32) (a - t) >> 9);
-    *(vu32 *) 0x04000358 = (u16) c | 0x1f0000;
-    G3X_SetClearColor((u16) c, 8, 0x7fff, 0, 0);
+    G3X_SetFog(1, 0, i, (u32) (fogDepth - scaledSpan) >> 9);
+    *(vu32 *) 0x04000358 = (u16) fogColor | 0x1f0000;
+    G3X_SetClearColor((u16) fogColor, 8, 0x7fff, 0, 0);
     if (table == NULL) {
         if (gMapState.mCamera.mView.mFogTable == 0) {
             for (i = 0; i < 8; i++) {

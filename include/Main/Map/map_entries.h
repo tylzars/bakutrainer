@@ -67,14 +67,14 @@ typedef struct MapRecord {
 } MapRecord;
 
 // An entry of the sorted table at MapState.mPairs: a key and the value it maps to. AllocMapPairs allocates the table,
-// but nothing in this build fills it (mPairCount stays 0), so func_0203249c always returns its key.
+// but nothing in this build fills it (mPairCount stays 0), so FindMapPairValueOrKey always returns its key.
 typedef struct MapPair {
     u16 mKey;
     u16 mValue;
 } MapPair;
 
 // One cell (4 bytes) of the grid at MapState.mCells. The grid covers the area of chunk 0x5530 that holds the point
-// func_02032d50 starts from, and has fewer than 10000 cells.
+// WalkMapArea starts from, and has fewer than 10000 cells.
 typedef struct MapCell {
     // A direction to the target.
     s8 mFromTargetX;
@@ -84,11 +84,12 @@ typedef struct MapCell {
     u8 mReachKind;
 } MapCell;
 
-// An entry of the table at MapState.mMarkers. func_02032d50 adds one for an area cell that names an object,
-// func_0203315c for a visible cell block.
+// An entry of the table at MapState.mMarkers. WalkMapArea adds one for an area cell that names an object,
+// CollectMapCellBlocks for a visible cell block.
 typedef struct MapMarker {
-    // The model file DrawMap draws: mMarkerFileBase - 1 + key. Bit 15 is set when func_02032368 added a MAP_LOD code
-    // to the key; DrawMap masks it off for the draw, but compares the whole value in its mMarkerFilter test.
+    // The model file DrawMap draws: mMarkerFileBase - 1 + key. Bit 15 is set when ClassifyMapRectLodCode added a
+    // MAP_LOD code to the key; DrawMap masks it off for the draw, but compares the whole value in its mMarkerFilter
+    // test.
     u16 mModelFile;
     u16 mUnk_02;
     s32 mX;
@@ -129,7 +130,7 @@ typedef struct CameraTrack {
 
 // The camera's block at 0x9c. The camera code passes its address to UpdateAndDrawModel; the scene code keeps a
 // pointer to it and moves the two camera positions at 0x204 and 0x228.
-typedef struct Unk_020c5f04 {
+typedef struct CameraMotion {
     Model mModel;
     DrawParams mDraw;
     CameraTrack mPosTrack;
@@ -140,9 +141,9 @@ typedef struct Unk_020c5f04 {
     VecFx32 mPosBlendStart;
     VecFx32 mLookAtBlendPoint;
     VecFx32 mLookAtBlendStart;
-} Unk_020c5f04;
+} CameraMotion;
 
-// Values of mViewKind (Unk_020c6144), the view set up last. Code that needs a view sets it up again when another one
+// Values of mViewKind (CameraView), the view set up last. Code that needs a view sets it up again when another one
 // is current.
 // SetupCameraView's perspective view from the camera. 0 is also the field's start value.
 #define VIEW_KIND_CAMERA 0
@@ -154,7 +155,7 @@ typedef struct Unk_020c5f04 {
 #define VIEW_KIND_NONE 0xff
 
 // Camera view settings at 0x2dc of the camera: 0x14/0x16/0x18 are angles, 0x30 and 0x38/0x3c are flags.
-typedef struct Unk_020c6144 {
+typedef struct CameraView {
     VecFx32 mLookAtBlendEnd;
     u8 mLookAtFrames;
     u8 mLookAtFrameCount;
@@ -206,7 +207,7 @@ typedef struct Unk_020c6144 {
     u8 mUnk_5d[3];
     s32 mObjectsDrawn;
     const u16 *mFogTable;
-} Unk_020c6144;
+} CameraView;
 
 // The camera (0x344 bytes at 0x2024 of the map object gMapState). The ARM camera and model code reaches its bytes
 // through gMapState + 0x2000 (0x2310 and 0x234a), and its halfwords through gMapState + 0x2300 (0x2314..0x2318 and
@@ -214,9 +215,9 @@ typedef struct Unk_020c6144 {
 typedef struct CameraState {
     u16 mModelFileBase;
     u16 mAnimIdBase;
-    void (*mUnk_04)();
+    void (*mActionCallback)();
     // DrawMap's table of object lists to place: 32 pointers, allocated for the call and freed after use.
-    // func_0203315c adds the list of each visible cell block with no bound check on the 32 slots.
+    // CollectMapCellBlocks adds the list of each visible cell block with no bound check on the 32 slots.
     u8 **mObjLists;
     u8 mObjListCount;
     u8 mUnk_0d[3];
@@ -260,8 +261,8 @@ typedef struct CameraState {
     VecFx32 mLookAtGoal;
     u8 mEaseShift;
     u8 mUnk_99[3];
-    Unk_020c5f04 mMotion;
-    Unk_020c6144 mView;
+    CameraMotion mMotion;
+    CameraView mView;
 } CameraState;
 
 // The map object (0x2368 bytes of .bss, up to gScriptWork). MapState.mBlockMarks and MapState.mAreaMarks are bit sets,
@@ -324,18 +325,18 @@ u16 *GetMapChunk(u32 id);
 #define MAP_RING_TIE 0x10000000 // another segment was as near as the nearest
 
 u32 FindNearestRingSegment(VecFx32 *pos, int radius, int top, int bottom, u16 any, u16 none);
-void *GetFirstLinkedRing(void *p);
+void *GetFirstLinkedRing(void *ringNode);
 int SetLinkedRingKeys(u16 *entry, u16 mask, u16 bits);
-int IsBoxInView(VecFx32 *pos, int a, int b, int c);
-int func_02031dc4(s32 x, s32 z);
+int IsBoxInView(VecFx32 *pos, int scaleX, int scaleY, int scaleZ);
+BOOL IsMapCellMarkedInViewDistance(s32 x, s32 z);
 s32 GetMapEntryX(MapEntry *entry);
 s32 GetMapEntryY(MapEntry *entry);
 s32 GetMapEntryZ(MapEntry *entry);
 u16 GetMapEntryAngle(MapEntry *entry);
-void func_02031fc4(u32 id, VecFx32 *out);
-void func_02032018(u32 index, VecFx32 *pos, u8 *flags);
-MapEntry *GetMapEntry(u32 a, u8 *count);
-int IsPosInMapPoly(int a, int b, VecFx32 *pos);
+void GetMapEntryPosById(u32 id, VecFx32 *out);
+void GetMapEntryPosByIndex(u32 index, VecFx32 *pos, u8 *flags);
+MapEntry *GetMapEntry(u32 entryId, u8 *count);
+int IsPosInMapPoly(int group, int key, VecFx32 *pos);
 
 // Defined further on in this file.
 // The cell table of chunk 0x5510: per map cell, the number of its cell block record (low 15 bits, 0 = none) and a
@@ -343,64 +344,65 @@ int IsPosInMapPoly(int a, int b, VecFx32 *pos);
 u16 *GetMapCellChunk(void);
 // The vertex index list of one polygon of chunk 0x5516; *count receives its vertex count, or 0 when the walk passes
 // group a. NULL with *count unwritten when no polygon matches.
-u16 *FindMapPolyVerts(int a, int b, u32 *count);
+u16 *FindMapPolyVerts(int group, int key, u32 *count);
 // Stores up to `max` polygon keys matching (a, b) in out; returns how many.
-u32 FindMapPolys(int a, int b, u16 *out, u32 max);
+u32 FindMapPolys(int group, int key, u16 *out, u32 max);
 // Allocates the table of count pairs and clears its fill count.
 void AllocMapPairs(u16 count);
 // The squared distance, in units of 512, from the camera's map position to the rectangle at (x, z) of w by h cells;
 // 0 when the position lies inside.
-u32 GetCameraRectDistSq(int x, int z, int w, int h);
+u32 GetCameraRectDistSq(int x, int z, int cellCountX, int cellCountZ);
 // Classifies how far the rectangle is from the camera: the low bits of flags plus a limit class.
-u32 func_02032368(u32 flags, int x, int z, int w, int h);
+u32 ClassifyMapRectLodCode(u32 flags, int x, int z, int cellCountX, int cellCountZ);
 // Maps key through the sorted pair table (sorting it first when needed); key itself when it has no entry.
-u32 func_0203249c(u32 key);
-void SetupMap(u16 a, u16 b, u16 c, u16 d, u16 e, u16 f);
-void func_020325d0(u16 a, u16 b, u16 c, u16 count);
+u32 FindMapPairValueOrKey(u32 key);
+void SetupMap(u16 mapFile, u16 cameraModelFile, u16 markerFileBase, u16 pairAllocCount, u16 modelFileBase,
+              u16 animIdBase);
+void ResetMap(u16 mapFile, u16 cameraModelFile, u16 markerFileBase, u16 count);
 // Frees the map buffers and clears the records.
 void ReleaseMap(void);
 // Clears the 20 records of gMapState (and CameraState.mModelFileBase/mAnimIdBase when a == 1).
-void ClearMapRecords(int a);
+void ClearMapRecords(int resetBases);
 // Runs the actions of one placed object's definition and starts the animation they pick.
-void func_020328b0(MapRecord *rec);
+void RunMapRecordActions(MapRecord *rec);
 // Places (or finds) the object of each definition of a list and draws it.
-void func_020329d0(u8 *objs);
+void PlaceAndDrawMapObjList(u8 *objs);
 // Marks the grid cell next to (x0, z0) on the way to (x1, z1); 0 when no cell on the way is marked.
-int func_02032bb8(int x0, int z0, int w, int x1, int z1);
+BOOL TrySetMapCellReach(int fromX, int fromZ, int stride, int targetX, int targetZ);
 // Collects the visible cells around the grid cell of (px, pz).
-void func_02032d50(u32 px, u32 pz);
+void WalkMapArea(u32 posX, u32 posZ);
 // Collects the cell blocks of chunk 0x5512 in view of the camera, starting from the cell under (x, z).
-void func_0203315c(int x, int z);
+void CollectMapCellBlocks(int x, int z);
 // Moves the camera position and look-at point a step towards mPosGoal and mLookAtGoal and sets up the projection.
 void EaseCameraToGoals(void);
 // The camera's field of view angle.
-u16 func_020334ec(void);
+u16 GetCameraFieldOfViewAngle(void);
 // Sets up the projection with the far distance scaled by 8 when a is 1.
-void func_020334f8(int a);
+void SetupCameraViewEx(int scaleViewDistance);
 // Sets up the projection and view matrices from the camera, after resetting the geometry engine and raising
 // mPos.y by 0xc800 when the position equals the look-at point.
 void SetupCameraView(void);
 // Rebuilds the visible cells, objects and markers for a camera at (x, z) and draws the markers.
 void DrawMap(s32 x, s32 z);
 // Turns the view angle towards the look-at point.
-void func_02033b04(void);
+void UpdateCameraHeading(void);
 // One step of the view angle blend.
-void func_02033b8c(void);
+void UpdateCameraFieldOfView(void);
 // Moves the look-at point towards pos.
-void func_0203393c(VecFx32 *pos);
+void UpdateCameraLookAt(VecFx32 *pos);
 // Moves the camera position towards pos.
-void func_02033c0c(VecFx32 *pos);
+void UpdateCameraPosAndFieldOfView(VecFx32 *pos);
 // Starts the view angle blend over a degrees.
-void func_02033df4(int a);
+void StartFieldOfViewBlend(int degrees);
 // Sets the point the position or look-at blend moves towards.
-void func_02033e38(int a, int b, int c);
-void AdvanceCameraTrack(CameraTrack *t, s32 *whole, s32 *next, s32 *rest);
+void SetupCameraBlend(int mode, int entryId, int frameCount);
+void AdvanceCameraTrack(CameraTrack *track, s32 *whole, s32 *next, s32 *rest);
 // Moves the camera by its position and look-at modes, then sets up the view.
 void UpdateCamera(void);
 // Sets the fog with the default density table.
-void SetFog(int a, int b, int c);
+void SetFog(int fogDepth, int fogSpan, int fogColor);
 // Sets the fog (off when a and b are 0), its colour and the clear colour, and loads a density table.
-void SetFogEx(int a, int b, int c, const u16 *table);
+void SetFogEx(int fogDepth, int fogSpan, int fogColor, const u16 *table);
 // Sets light 0's colour and a -z direction and marks it on.
 void SetLight0(int r, int g, int b, int z);
 void ClearLightMask(void);

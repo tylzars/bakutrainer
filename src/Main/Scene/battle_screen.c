@@ -103,15 +103,15 @@ void DrawBattleModels(void) {
 
 // Sets the camera goals to map entry ids 0 (look-at) and 1 (position) and eases the camera one step toward them.
 void SetCameraFromMapEntries0And1(void) {
-    func_02031fc4(0, &gMapState.mCamera.mLookAtGoal);
-    func_02031fc4(1, &gMapState.mCamera.mPosGoal);
+    GetMapEntryPosById(0, &gMapState.mCamera.mLookAtGoal);
+    GetMapEntryPosById(1, &gMapState.mCamera.mPosGoal);
     EaseCameraToGoals();
 }
 
 // Sets the camera goals to map entry ids 0 (look-at) and 2 (position) and eases the camera one step toward them.
 void SetCameraFromMapEntries0And2(void) {
-    func_02031fc4(0, &gMapState.mCamera.mLookAtGoal);
-    func_02031fc4(2, &gMapState.mCamera.mPosGoal);
+    GetMapEntryPosById(0, &gMapState.mCamera.mLookAtGoal);
+    GetMapEntryPosById(2, &gMapState.mCamera.mPosGoal);
     EaseCameraToGoals();
 }
 
@@ -138,7 +138,7 @@ void SetCameraFromModel(void) {
     gMapState.mCamera.mPosGoal.y = pos.y + data_020b6ee0.mModelPos.y;
     EaseCameraToGoals();
     if ((v[1] >> 9) > 5 && (v[1] >> 9) < 0x78) {
-        func_02033df4(v[1] >> 9);
+        StartFieldOfViewBlend(v[1] >> 9);
     }
 }
 
@@ -200,7 +200,7 @@ void SetupBattleScreen(void) {
     }
     func_020220c8(0x10d0);
     SetupMap(a[sel], 0, b[sel], 0, 0, 0);
-    gMapState.mCamera.mUnk_04 = func_020071a8;
+    gMapState.mCamera.mActionCallback = func_020071a8;
     gMapState.mCamera.mView.mDrawLimit = 25 << 6;
     gMapState.mCamera.mView.mViewDistance = 0x128e000;
     gMapState.mCamera.mEaseShift = 1;
@@ -208,7 +208,7 @@ void SetupBattleScreen(void) {
     data_020b6ee0.mUnk_fc8.x = -1;
     data_020b6ee0.mUnk_fc8.y = -1;
     data_020b6ee0.mUnk_fc8.z = -1;
-    func_02031fc4(0, &data_020b6ee0.mModelPos);
+    GetMapEntryPosById(0, &data_020b6ee0.mModelPos);
     data_020b6ee0.mUnk_fdf &= ~7;
     SetupStageModels(gBattleSlotStages[0].mInfo.mStageId);
     data_020b6ee0.mSideSprites[0].mUnk_de = 1;

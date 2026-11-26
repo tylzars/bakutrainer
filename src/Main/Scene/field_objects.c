@@ -322,8 +322,8 @@ void SetupFieldCameraAndInfo(void) {
     void *entry;
     gMapState.mCamera.mView.mViewDistance = 0x186a000;
     gMapState.mCamera.mView.mDrawLimit = 0x578;
-    func_02033e38(1, 1, 1);
-    func_02033e38(8, 0, 1);
+    SetupCameraBlend(1, 1, 1);
+    SetupCameraBlend(8, 0, 1);
     gMapState.mCamera.mView.mLookAtRestartDist = 1;
     gMapState.mCamera.mMotion.mPosBlendPoint.x = gMapState.mCamera.mMotion.mLookAtBlendPoint.x;
     gFieldObjects.mScrollOrigin = gMapState.mCamera.mMotion.mLookAtBlendPoint;
@@ -359,7 +359,7 @@ void SetupFieldCameraAndInfo(void) {
     gMapState.mCamera.mView.mFogColor = 0;
     gMapState.mCamera.mView.mFogSpan = 0;
     gMapState.mCamera.mUnk_5b_1 = 0;
-    func_02033df4(0x12);
+    StartFieldOfViewBlend(0x12);
     gMapState.mCamera.mView.mFieldOfViewAngle = gMapState.mCamera.mView.mFieldOfViewGoal;
     gMapState.mCamera.mView.mFieldOfViewFrames = 0;
 }

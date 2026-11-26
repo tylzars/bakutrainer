@@ -700,7 +700,7 @@ s32 GetRelativeScale(const u32 *data, const DrawParams *p) {
 }
 
 // Draws model file `id` with the draw parameters `params`. In modes other than 3 and 5, with a model `obj`:
-//   - mUnk_172_0 set: moves params->mPos to map entry gGxState.mPlaceEntryId (func_02031fc4), or, when that is
+//   - mUnk_172_0 set: moves params->mPos to map entry gGxState.mPlaceEntryId (GetMapEntryPosById), or, when that is
 //     0xffff, so that node mNodeIndex lands on mNodePos. Then clears mUnk_172_0 and sets mUnk_172_7.
 //   - mUnk_172_2 set: adds mPosPerFrame to params->mPos.
 //   - mUnk_172_3 set: stores node 0's position in mNodePos.
@@ -788,7 +788,7 @@ void DrawModelFileEx(u32 id, void *params, void *obj, u32 flags) {
         }
         angOfs = 0x8000;
     } else if (gMapState.mCamera.mView.mViewKind != VIEW_KIND_CAMERA) {
-        func_020334f8(0);
+        SetupCameraViewEx(0);
     }
     mode = p->mUnk_43;
     if (mode != 3 && mode != 5) {
@@ -876,7 +876,7 @@ void DrawModelFileEx(u32 id, void *params, void *obj, u32 flags) {
                     p->mPos.y -= pos.y - model->mNodePos.y;
                     p->mPos.z -= pos.z - model->mNodePos.z;
                 } else {
-                    func_02031fc4(gGxState.mPlaceEntryId, &p->mPos);
+                    GetMapEntryPosById(gGxState.mPlaceEntryId, &p->mPos);
                 }
                 m._[9] = p->mPos.x;
                 m._[10] = p->mPos.y;
@@ -1350,7 +1350,7 @@ void StartModelAnim(Model *m, s32 *slot, int id, int count, int flags, int mode)
         if (m->mUnk_172_1 == 1) {
             u16 *hdr = FindOrLoadCachedFile(id);
             VecFx32 target;
-            func_02031fc4(gGxState.mMoveEntryId, &target);
+            GetMapEntryPosById(gGxState.mMoveEntryId, &target);
             m->mPosPerFrame.x = (target.x - m->mNodePos.x) / (hdr[1] * count);
             m->mPosPerFrame.y = (target.y - m->mNodePos.y) / (hdr[1] * count);
             m->mPosPerFrame.z = (target.z - m->mNodePos.z) / (hdr[1] * count);

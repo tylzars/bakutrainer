@@ -338,7 +338,7 @@ void SetupMapObjects(void) {
         int extra = *q & 0xf;
         int type = (*q >> 4) & 0x7f;
 
-        func_02032018(q[1], &pos, &flags);
+        GetMapEntryPosByIndex(q[1], &pos, &flags);
         if (type == 0xf) {
             data_020b6ee0.mUnk_1014[n7].mKind = type;
             data_020b6ee0.mUnk_1014[n7].mPosX = pos.x / 512;
@@ -491,8 +491,8 @@ void UpdateFollowers(int stage) {
     }
     for (i = 0; i < data_020b6ee0.mFollowerEntryCount; i++) {
         if (data_020b6ee0.mFollowerEntries[i].mInRange == 1) {
-            if (func_02031dc4(data_020b6ee0.mFollowerEntries[i].mPos.x, data_020b6ee0.mFollowerEntries[i].mPos.z) ==
-                1) {
+            if (IsMapCellMarkedInViewDistance(data_020b6ee0.mFollowerEntries[i].mPos.x,
+                                              data_020b6ee0.mFollowerEntries[i].mPos.z) == 1) {
                 ProjectToScreen(&data_020b6ee0.mFollowerEntries[i], data_020b6ee0.mFollowerEntries[i].mScreenPos);
             }
         }
@@ -1065,12 +1065,12 @@ void func_020182cc(void) {
     SetLcdSwap(0);
     InitGxPool(0x1c7, 0x1c6, 0x180, 0x10);
     SetupMap(sMapFileIds[data_020b6ee0.mMapIndex], 0, data_02050194[data_020b6ee0.mMapIndex], 0, 0, 0);
-    gMapState.mCamera.mUnk_04 = func_02015d48;
+    gMapState.mCamera.mActionCallback = func_02015d48;
     gMapState.mCamera.mView.mDrawLimit = 0x640;
     gMapState.mCamera.mView.mViewDistance = 0x186a000;
     RequestTrack(3, 0x4c);
     MI_CpuFill8(&rec->mDraw, 0, 0x44);
-    func_02031fc4(0, &rec->mPos);
+    GetMapEntryPosById(0, &rec->mPos);
     rec->mDraw.mUnk_43 = 2;
     rec->mDraw.mUnk_28 = 2 << 19;
     rec->mDistancePerFrame = 0;
@@ -1085,7 +1085,7 @@ void func_020182cc(void) {
     data_020b6ee0.mUnk_8e60.mDraw.mUnk_3c = 0;
     data_020b6ee0.mUnk_8e60.mDraw.mUnk_3a = data_020b6ee0.mUnk_8e60.mDraw.mUnk_3c;
     gMapState.mCamera.mEaseShift = 4;
-    func_02031fc4(0, &gMapState.mCamera.mLookAt);
+    GetMapEntryPosById(0, &gMapState.mCamera.mLookAt);
     gMapState.mCamera.mPos = gMapState.mCamera.mLookAt;
     gMapState.mCamera.mPos.y += 0x6d6000;
     ClearPanelState();
@@ -1257,16 +1257,16 @@ void func_0201896c(void) {
     SetLcdSwap(0);
     InitGxPool(0x1c7, 0x1c6, 0x180, 0x10);
     SetupMap(0x1db, 0, 0x1dc, 0, 0, 0);
-    gMapState.mCamera.mUnk_04 = func_02015d48;
+    gMapState.mCamera.mActionCallback = func_02015d48;
     gMapState.mCamera.mView.mDrawLimit = 0x640;
     RequestTrackDelayed(6, 0x4c, 3);
     gMapState.mCamera.mView.mViewDistance = 0x186a000;
-    func_02031fc4(0, &offset);
-    func_02033df4(0x18);
+    GetMapEntryPosById(0, &offset);
+    StartFieldOfViewBlend(0x18);
     gMapState.mCamera.mEaseShift = 0;
     if (data_020b6ee0.mUnk_a147 == 0) {
-        func_02031fc4(0, &gMapState.mCamera.mLookAtGoal);
-        func_02031fc4(0, &data_020b6ee0.mUnk_a574.mUnk_0c);
+        GetMapEntryPosById(0, &gMapState.mCamera.mLookAtGoal);
+        GetMapEntryPosById(0, &data_020b6ee0.mUnk_a574.mUnk_0c);
         gMapState.mCamera.mPosGoal = gMapState.mCamera.mLookAtGoal;
         gMapState.mCamera.mPosGoal.y += 0xcb2000;
         gMapState.mCamera.mPosGoal.z += 0x32000;
@@ -1284,7 +1284,7 @@ void func_0201896c(void) {
         rec->mDistancePerFrame = 0;
         rec->mCameraAngle = 0;
         if (rec->mNoStoredOffset == -1) {
-            func_02031fc4(0, &rec->mPos);
+            GetMapEntryPosById(0, &rec->mPos);
             rec->mDistancePerFrame = 0x6000;
         } else {
             rec->mPos.x = offset.x + rec->mStoredOffsetX;
@@ -1388,7 +1388,7 @@ void func_02018cd4(void) {
         }
     }
     qsort(order, data_020b6ee0.mStageCount, 4, (int (*)(const void *, const void *)) CompareKeysDescending);
-    func_02031fc4(0, &camPos);
+    GetMapEntryPosById(0, &camPos);
     UpdateStageCamera(data_020b6ee0.mSelectedStageIndex);
     UpdateRandomStage();
     for (j = 0; j < data_020b6ee0.mStageCount; j++) {
@@ -1469,7 +1469,7 @@ void func_02018cd4(void) {
         UpdateStageMotion(idx, &data_020b6ee0.mSelectedStageIndex, flags);
     }
     UpdateStageMoveObj();
-    func_02031fc4(0, &view.mPos);
+    GetMapEntryPosById(0, &view.mPos);
     SetDrawParams(&view, view.mPos.x, view.mPos.y, view.mPos.z, 0x1000, 0, 0, 0, 0x100);
     UpdateAndDrawModel(&data_020b6ee0.mUnk_9c64, &view, 0);
     func_02019788();
@@ -1578,7 +1578,7 @@ void StoreStageOffsets(void) {
         StageRec *rec;
         int i;
 
-        func_02031fc4(0, &pos);
+        GetMapEntryPosById(0, &pos);
         for (i = 0; i < data_020b6ee0.mStageCount; i++) {
             rec = &gStages[i];
             rec->mStoredOffsetX = rec->mPos.x - pos.x;
@@ -1777,7 +1777,7 @@ void func_020198f0(void) {
     VecFx32 v;
     int j;
 
-    func_02031fc4(0, &v);
+    GetMapEntryPosById(0, &v);
     v.x += (0x40 - (NextRandom() & 0x7f)) * 0xc800;
     v.z += (0x40 - (NextRandom() & 0x7f)) * 0xc800;
     v.y += 0x19000;
@@ -1884,7 +1884,7 @@ void UpdateMapCursorAndCamera(VecFx32 *lookAt, VecFx32 *cameraPos) {
     s32 out1[2];
     s32 out0[2];
 
-    func_02031fc4(0, &v);
+    GetMapEntryPosById(0, &v);
     data_020b6ee0.mUnk_a574.mUnk_0c.x = lookAt->x;
     data_020b6ee0.mUnk_a574.mUnk_0c.y = lookAt->y;
     data_020b6ee0.mUnk_a574.mUnk_0c.z = lookAt->z;
@@ -1906,7 +1906,7 @@ void UpdateMapCursorAndCamera(VecFx32 *lookAt, VecFx32 *cameraPos) {
     EaseVecToward(&gMapState.mCamera.mPos, data_020b6ee0.mUnk_a574.mUnk_00, data_020b6ee0.mUnk_a574.mCameraEaseDivisor);
     EaseVecToward(&gMapState.mCamera.mLookAt, data_020b6ee0.mUnk_a574.mUnk_0c,
                   data_020b6ee0.mUnk_a574.mCameraEaseDivisor);
-    func_02033b8c();
+    UpdateCameraFieldOfView();
     SetupCameraView();
     ProjectToScreen(p, out1);
     if (p->mDelayTimer == 0) {
@@ -1975,13 +1975,13 @@ void SetupMapMenu(void) {
     func_0200bdcc(2, 0x10);
     InitGxPool(0x1c7, 0x1c6, 0x100, 0x10);
     SetupMap(0xdda, 0, 0xddb, 0, 0, 0);
-    gMapState.mCamera.mUnk_04 = func_02019b38;
+    gMapState.mCamera.mActionCallback = func_02019b38;
     gMapState.mCamera.mView.mDrawLimit = 0x640;
     gMapState.mCamera.mView.mViewDistance = 0x9c4000;
-    func_02031fc4(0, &gMapMenuLookAt);
-    func_02031fc4(1, &gMapMenuCameraPos);
-    func_02031fc4(0, &gMapState.mCamera.mPos);
-    func_02031fc4(0, &gMapState.mCamera.mLookAt);
+    GetMapEntryPosById(0, &gMapMenuLookAt);
+    GetMapEntryPosById(1, &gMapMenuCameraPos);
+    GetMapEntryPosById(0, &gMapState.mCamera.mPos);
+    GetMapEntryPosById(0, &gMapState.mCamera.mLookAt);
     gMapState.mCamera.mPos.z += 0x352000;
     gMapState.mCamera.mLookAt.y += 0x32000;
     data_020b6ee0.mUnk_a574.mCameraEaseDivisor = 0x80;
@@ -1989,7 +1989,7 @@ void SetupMapMenu(void) {
     memset(p, 0, 0x44);
     p->mCursor.mUnk_43 = 2;
     p->mCursor.mUnk_28 = 0x8000;
-    func_02031fc4(data_020b6ee0.mReachedNodeIndex + MAP_NODE_POS_ID, &p->mCursor.mPos);
+    GetMapEntryPosById(data_020b6ee0.mReachedNodeIndex + MAP_NODE_POS_ID, &p->mCursor.mPos);
     p->mCursor.mPos.y += 0x1900;
     p->mCursorSnapped = 0;
     p->mNodeInfoHidden = 1;

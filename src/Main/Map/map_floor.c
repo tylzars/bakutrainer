@@ -7,17 +7,17 @@
 
 #pragma thumb off
 
-int GetFloorHeightEx(fx32 x, fx32 z, fx32 y, int a, u32 mask, u8 *out, VecFx32 *vec) {
+int GetFloorHeightEx(fx32 x, fx32 z, fx32 y, int allowedBelow, u32 mask, u8 *out, VecFx32 *vec) {
     int cz;
     int gz;
     int len;
-    int t;
+    int sample;
     int idx;
     int k;
     int count;
     int x0;
     int ha;
-    int n;
+    int pointIndex;
     int off;
     int gx;
     u8 attr;
@@ -35,7 +35,7 @@ int GetFloorHeightEx(fx32 x, fx32 z, fx32 y, int a, u32 mask, u8 *out, VecFx32 *
     u8 *data;
     int nx;
     int inv;
-    int d;
+    int depth;
     int ny;
     int i;
     MapFloorShape *rec;
@@ -69,7 +69,7 @@ int GetFloorHeightEx(fx32 x, fx32 z, fx32 y, int a, u32 mask, u8 *out, VecFx32 *
     int diff;
     int pz;
     s16 hi;
-    int w;
+    int width;
     VecFx32 normals[12];
     s32 heights[12];
     u8 attrs[12];
@@ -109,8 +109,8 @@ int GetFloorHeightEx(fx32 x, fx32 z, fx32 y, int a, u32 mask, u8 *out, VecFx32 *
     attrp = attrs;
     do {
         region = (MapFloorRegion *) (regions + (*entry & MAP_FLOOR_INDEX) * 16);
-        if (y >= (region->mMinY << 9) - a && (a == 0 || y <= (region->mMaxY << 9)) && region->mMinX <= cx &&
-            region->mMaxX >= cx && region->mMinZ <= cz && region->mMaxZ >= cz) {
+        if (y >= (region->mMinY << 9) - allowedBelow && (allowedBelow == 0 || y <= (region->mMaxY << 9)) &&
+            region->mMinX <= cx && region->mMaxX >= cx && region->mMinZ <= cz && region->mMaxZ >= cz) {
             head = &region->mAttrOrOffset;
             rec = (MapFloorShape *) (head + 2);
             miss = 0;
@@ -125,16 +125,16 @@ int GetFloorHeightEx(fx32 x, fx32 z, fx32 y, int a, u32 mask, u8 *out, VecFx32 *
                         rec = (MapFloorShape *) ((u8 *) rec + rec->mPointCount * 4 + 2);
                         continue;
                     }
-                    for (n = 1; n < rec->mPointCount; n++) {
+                    for (pointIndex = 1; pointIndex < rec->mPointCount; pointIndex++) {
                         int ox = px;
                         int oz = pz;
-                        px = region->mMinX + rec->mPoints[n].mX;
-                        pz = region->mMinZ + rec->mPoints[n].mZ;
+                        px = region->mMinX + rec->mPoints[pointIndex].mX;
+                        pz = region->mMinZ + rec->mPoints[pointIndex].mZ;
                         if (Cross2d(ox, oz, px, pz, cx, cz) > 0) {
                             break;
                         }
                     }
-                    if (n != rec->mPointCount) {
+                    if (pointIndex != rec->mPointCount) {
                         rec = (MapFloorShape *) ((u8 *) rec + rec->mPointCount * 4 + 2);
                         continue;
                     }
@@ -160,17 +160,17 @@ int GetFloorHeightEx(fx32 x, fx32 z, fx32 y, int a, u32 mask, u8 *out, VecFx32 *
                     info = *(u16 *) data;
                     res = info & 0xff;
                     dx = cx - region->mMinX;
-                    w = region->mMaxX - region->mMinX;
+                    width = region->mMaxX - region->mMinX;
                     dz = cz - region->mMinZ;
-                    d = region->mMaxZ - region->mMinZ;
-                    ix = dx * (res - 1) / w;
-                    iz = dz * (res - 1) / d;
+                    depth = region->mMaxZ - region->mMinZ;
+                    ix = dx * (res - 1) / width;
+                    iz = dz * (res - 1) / depth;
                     inv = 0x10000 / (res - 1);
-                    x0 = ix * w * inv >> 16;
-                    cw = ((ix + 1) * w * inv >> 16) - x0;
+                    x0 = ix * width * inv >> 16;
+                    cw = ((ix + 1) * width * inv >> 16) - x0;
                     dx -= x0;
-                    z0 = iz * d * inv >> 16;
-                    ch = ((iz + 1) * d * inv >> 16) - z0;
+                    z0 = iz * depth * inv >> 16;
+                    ch = ((iz + 1) * depth * inv >> 16) - z0;
                     dz -= z0;
                     idx = iz * res + ix;
                     if (!(info & MAP_FLOOR_WIDE)) {
@@ -258,24 +258,24 @@ int GetFloorHeightEx(fx32 x, fx32 z, fx32 y, int a, u32 mask, u8 *out, VecFx32 *
                         if (sum < cw * ch) {
                             miss = 1;
                         } else {
-                            t = sum / (cw * ch);
+                            sample = sum / (cw * ch);
                         }
                     } else {
-                        t = h00 * ((cw - dx) * (ch - dz));
-                        t += h01 * (dx * (ch - dz));
-                        t += h10 * (dz * (cw - dx));
-                        t += h11 * (dx * dz);
-                        if (t < cw * ch) {
+                        sample = h00 * ((cw - dx) * (ch - dz));
+                        sample += h01 * (dx * (ch - dz));
+                        sample += h10 * (dz * (cw - dx));
+                        sample += h11 * (dx * dz);
+                        if (sample < cw * ch) {
                             miss = 1;
                         } else {
-                            t /= cw * ch;
+                            sample /= cw * ch;
                         }
                     }
                 }
                 if (!miss) {
                     int slot;
 
-                    h = (region->mMinY + ((region->mMaxY - region->mMinY) * t >> bits)) << 9;
+                    h = (region->mMinY + ((region->mMaxY - region->mMinY) * sample >> bits)) << 9;
                     if (count >= 12) {
                         OS_Terminate();
                     }
@@ -315,8 +315,8 @@ int GetFloorHeightEx(fx32 x, fx32 z, fx32 y, int a, u32 mask, u8 *out, VecFx32 *
     attr = MAP_FLOOR_NONE;
     for (i = 0; i < count; i++) {
         h = heights[i];
-        if (y > h - a) {
-            if (y <= h || a == 0) {
+        if (y > h - allowedBelow) {
+            if (y <= h || allowedBelow == 0) {
                 attr = attrs[i];
             }
             best = &normals[i];
@@ -339,8 +339,8 @@ int GetFloorHeightEx(fx32 x, fx32 z, fx32 y, int a, u32 mask, u8 *out, VecFx32 *
     return y;
 }
 
-int GetFloorHeight(fx32 x, fx32 z, fx32 y, int a, u32 mask, u8 *out) {
-    return GetFloorHeightEx(x, z, y, a, mask, out, NULL);
+int GetFloorHeight(fx32 x, fx32 z, fx32 y, int allowedBelow, u32 mask, u8 *out) {
+    return GetFloorHeightEx(x, z, y, allowedBelow, mask, out, NULL);
 }
 
 #pragma thumb on

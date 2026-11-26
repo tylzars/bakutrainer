@@ -50,14 +50,14 @@ void UpdateMapMenu(void) {
         if (i < data_020b6ee0.mReachedNodeIndex) {
             DrawModelFileAtMapEntry(0xde6, i + MAP_NODE_POS_ID, 0, 0, 0x1000, 0);
         } else if (i == data_020b6ee0.mReachedNodeIndex) {
-            func_02031fc4(i + MAP_NODE_POS_ID, &dp.mPos);
+            GetMapEntryPosById(i + MAP_NODE_POS_ID, &dp.mPos);
             SetDrawParams(&dp, dp.mPos.x, dp.mPos.y, dp.mPos.z, 0x1000, 0, 0, gSystemState.mElapsedFrames % 400, 0x100);
             UpdateAndDrawModel(&p->mReachedNodeModel, &dp, 0);
         } else {
             DrawModelFileAtMapEntry(0xde3, i + MAP_NODE_POS_ID, 0, 0, 0x1000, 0);
         }
         if (i < data_020b6ee0.mReachedNodeIndex || i == data_020b6ee0.mReachedNodeIndex) {
-            func_02031fc4(i + MAP_NODE_POS_ID, &pos);
+            GetMapEntryPosById(i + MAP_NODE_POS_ID, &pos);
             if (MaxAbsDeltaXz(&p->mCursor.mPos, &pos) < 0x3200) {
                 data_020b6ee0.mSelectedNodeIndex = i;
             }
@@ -68,7 +68,7 @@ void UpdateMapMenu(void) {
             PlayWaveKeepAlive(0x167, 0x64, 0, 0x40, 0xffff, 0);
         }
         if (p->mCursorSnapped == 0) {
-            func_02031fc4(data_020b6ee0.mSelectedNodeIndex + MAP_NODE_POS_ID, &pos);
+            GetMapEntryPosById(data_020b6ee0.mSelectedNodeIndex + MAP_NODE_POS_ID, &pos);
             p->mCursor.mPos.x = pos.x;
             p->mCursor.mPos.z = pos.z;
             p->mCursor.mPos.y =
