@@ -33,6 +33,11 @@
 #include <Main/System/system_init.h>
 #include <Main/Graphics/gx_pool.h>
 
+StageInfo gStageInfos[3];
+FollowerGroup gFollowerGroup;
+StageRec gStages[STAGE_MAX];
+Unk_020b6ee0 data_020b6ee0;
+
 void ClearPanelState(void) {
     data_020b6ee0.mPanelState = 0;
 }
@@ -1004,16 +1009,18 @@ static const u16 data_02050194[24] = {
     1188, 1288, 1397, 1481, 1596, 1732, 1866, 1966, 2075, 2161, 2269, 2395,
 };
 
+// Matching: the three tables are defined in this order (data_02050194, sMapFileIds, sMapIndices) so the compiler's size
+// sort lays them out as in the original, with the bss objects above declared first.
+static const u16 sMapFileIds[24] = {
+    2527, 2627, 2738, 2826, 2934, 3060, 607,  3215, 707,  791,  908,  1047,
+    1187, 1287, 1396, 1480, 1595, 1731, 1865, 1965, 2074, 2160, 2268, 2394,
+};
+
 static const u16 sMapIndices[4][6] = {
     {0, 1, 2, 3, 4, 5},
     {6, 7, 8, 9, 10, 11},
     {12, 13, 14, 15, 16, 17},
     {18, 19, 20, 21, 22, 23},
-};
-
-static const u16 sMapFileIds[24] = {
-    2527, 2627, 2738, 2826, 2934, 3060, 607,  3215, 707,  791,  908,  1047,
-    1187, 1287, 1396, 1480, 1595, 1731, 1865, 1965, 2074, 2160, 2268, 2394,
 };
 
 int func_020182b8(int row, int column) {

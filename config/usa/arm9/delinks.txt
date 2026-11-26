@@ -622,6 +622,7 @@ src/Main/Scene/stage_camera.c:
     .text       start:0x02015d4c end:0x02019fa0
     .rodata     start:0x02050164 end:0x020501f4
     .data       start:0x02063a90 end:0x02063a9c
+    .bss        start:0x020b1524 end:0x020c17fc
 
 // the .rodata, strings (.data) and .bss are defined here. provisional: the end (func_02015d48 and ClearPanelState
 // may meet in either file)
