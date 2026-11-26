@@ -806,4 +806,4 @@ src/Main/System/system_init.c:
     .text       start:0x0201b7e0 end:0x02021498
     .rodata     start:0x020501f4 end:0x02050898
     .data       start:0x02063aac end:0x02063ab8
-    .bss        start:0x020c1818 end:0x020c1834
+    .bss        start:0x020c1818 end:0x020c31ac

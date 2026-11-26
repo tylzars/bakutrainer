@@ -1609,10 +1609,18 @@ void LoadImageData(u8 *data, int layers, int paletteFile, u16 flags) {
 // (just past the marker of the current segment) and the bit buffer. gArenaLo is the arena start and gPmCallbackInfo
 // the sleep callback node the start-up code keeps.
 u8 data_020c1818;
+u32 data_020c1824;
 void *gArenaLo;
 u8 *data_020c1820;
-u32 data_020c1824;
 PMCallbackInfo gPmCallbackInfo;
+
+// The JPEG colour table, the file the sound banks are read through, the game's shared state, the touch-button
+// state and the texture block pool.
+Unk_020c1834 data_020c1834;
+FSFile gBankFile;
+SystemState gSystemState;
+TouchInput gTouchInput;
+TextureBlocks gTextureBlocks;
 
 // Word address of each bank's control register, shared by up to four banks.
 const u32 gVramCtrlAddrs[9] = {
@@ -1626,9 +1634,9 @@ const u32 gVramUseAddrs[13] = {
 };
 
 // Blocks per MCU and quantisation table of each colour component (4:2:0 Y, Cb, Cr).
-const u8 data_020502a4[4] = {4, 1, 1, 0};
-
 const u8 data_020502a8[4] = {0, 1, 1, 0};
+
+const u8 data_020502a4[4] = {4, 1, 1, 0};
 
 // Low and high bound of each of the four microphone bands. Defined here for the .rodata layout: the compiler sorts
 // a file's constants by size, and equal sizes by definition order. Next to the microphone code or in address order,
