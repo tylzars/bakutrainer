@@ -1193,7 +1193,7 @@ void UpdateScript(int (*callback)(void)) {
     u8 saved;
 
     if (gScriptWork.mUnk_280.mTextEscapeFunc != 0) {
-        gSystemState.mTextEscapeFunc = (u32 (*)(u32)) gScriptWork.mUnk_280.mTextEscapeFunc;
+        gSystemState.mTextEscapeFunc = (u32(*)(u32)) gScriptWork.mUnk_280.mTextEscapeFunc;
     }
     do {
         done = 0;

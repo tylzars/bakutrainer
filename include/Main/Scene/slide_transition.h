@@ -16,9 +16,9 @@ typedef struct SaveSlotProgress {
 } SaveSlotProgress;
 
 // Values of TitleScreen.mSlideState (UpdateTitleSlide) for the title state's sprites and buttons.
-#define TITLE_SLIDE_STATE_IN 0       // moving in from their offsets
+#define TITLE_SLIDE_STATE_IN 0 // moving in from their offsets
 #define TITLE_SLIDE_STATE_IN_PLACE 1 // in place, touch buttons added
-#define TITLE_SLIDE_STATE_OUT 2      // moving out
+#define TITLE_SLIDE_STATE_OUT 2 // moving out
 
 // The title screen (game state 1).
 typedef struct TitleScreen {

@@ -305,23 +305,23 @@ typedef struct MapState {
 
 // Chunk keys of the stage data file (GetMapChunk). Chunk 0x5514 (stage_camera.c) and the floor chunks (map_floor.h)
 // are read elsewhere.
-#define MAP_CHUNK_CELLS 0x5510            // the cell table
+#define MAP_CHUNK_CELLS 0x5510 // the cell table
 #define MAP_CHUNK_CELL_REC_OFFSETS 0x5511 // offsets of the cell block records
-#define MAP_CHUNK_CELL_RECS 0x5512        // the cell block records (MapCellRec)
-#define MAP_CHUNK_ENTRIES 0x5513          // MapEntry
-#define MAP_CHUNK_POLYS 0x5516            // MapPoly
-#define MAP_CHUNK_POLY_VERTS 0x5517       // the polygons' vertex index lists
-#define MAP_CHUNK_AREAS 0x5530            // MapArea
-#define MAP_CHUNK_RINGS 0x5540            // the ring quadtree (MapRingLeaf)
+#define MAP_CHUNK_CELL_RECS 0x5512 // the cell block records (MapCellRec)
+#define MAP_CHUNK_ENTRIES 0x5513 // MapEntry
+#define MAP_CHUNK_POLYS 0x5516 // MapPoly
+#define MAP_CHUNK_POLY_VERTS 0x5517 // the polygons' vertex index lists
+#define MAP_CHUNK_AREAS 0x5530 // MapArea
+#define MAP_CHUNK_RINGS 0x5540 // the ring quadtree (MapRingLeaf)
 
 // The chunk of the stage data file whose key is id; 0 when the file has no such chunk.
 u16 *GetMapChunk(u32 id);
 
 // FindNearestRingSegment's result. With MAP_RING_HIT the low bits hold the segment's ring << 8 | segment.
-#define MAP_RING_HIT 0x80000000     // a segment was found
+#define MAP_RING_HIT 0x80000000 // a segment was found
 #define MAP_RING_SEVERAL 0x40000000 // more than one segment in range
-#define MAP_RING_AT_END 0x20000000  // a nearest point was a segment end
-#define MAP_RING_TIE 0x10000000     // another segment was as near as the nearest
+#define MAP_RING_AT_END 0x20000000 // a nearest point was a segment end
+#define MAP_RING_TIE 0x10000000 // another segment was as near as the nearest
 
 u32 FindNearestRingSegment(VecFx32 *pos, int radius, int top, int bottom, u16 any, u16 none);
 void *GetFirstLinkedRing(void *p);

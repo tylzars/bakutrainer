@@ -11,7 +11,6 @@ void func_0203ba2c(const MtxFx43 *src, MtxFx43 *dst, fx32 x, fx32 y, fx32 z) {
     dst->_[11] = src->_[11];
 }
 
-
 #define CROSS64(a, d, b, c) ((fx64) (a) * (d) - (fx64) (b) * (c))
 // Back from a 64-bit product sum to fx32: truncated, or rounded to the nearest 1/4096.
 #define TRUNC12(x) ((fx32) ((x) >> 12))
@@ -159,4 +158,3 @@ void func_0203c0c0(const VecFx32 *pos, const VecFx32 *up, const VecFx32 *target,
     mtx->_[10] = -VEC_DotProduct(pos, &vy);
     mtx->_[11] = -VEC_DotProduct(pos, &vz);
 }
-

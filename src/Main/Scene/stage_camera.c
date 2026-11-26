@@ -491,8 +491,8 @@ void UpdateFollowers(int stage) {
     }
     for (i = 0; i < data_020b6ee0.mFollowerEntryCount; i++) {
         if (data_020b6ee0.mFollowerEntries[i].mInRange == 1) {
-            if (func_02031dc4(data_020b6ee0.mFollowerEntries[i].mPos.x,
-                              data_020b6ee0.mFollowerEntries[i].mPos.z) == 1) {
+            if (func_02031dc4(data_020b6ee0.mFollowerEntries[i].mPos.x, data_020b6ee0.mFollowerEntries[i].mPos.z) ==
+                1) {
                 ProjectToScreen(&data_020b6ee0.mFollowerEntries[i], data_020b6ee0.mFollowerEntries[i].mScreenPos);
             }
         }
