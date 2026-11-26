@@ -51,7 +51,7 @@ typedef struct {
 TPWork tpWork;
 
 // Receive handler for the touch panel's FIFO channel.
-void func_02042914(int tag, u32 data, BOOL err) {
+void TPi_TpCallback(int tag, u32 data, BOOL err) {
     u16 cmd = ((u16) data & 0x7f00) >> 8;
     if (err) {
         tpWork.err |= 1 << cmd;
@@ -149,7 +149,7 @@ void TP_Init(void) {
     tpWork.err = 0;
     while (!PXI_IsCallbackReady(TP_PXI_TAG, 1)) {
     }
-    PXI_SetFifoRecvCallback(TP_PXI_TAG, func_02042914);
+    PXI_SetFifoRecvCallback(TP_PXI_TAG, TPi_TpCallback);
 }
 
 typedef struct {
@@ -223,7 +223,7 @@ static inline BOOL TpSendFifo(u32 data) {
 }
 
 // Asks the other processor for one touch sample.
-void func_02042dc8(void) {
+void TP_RequestSamplingAsync(void) {
     u32 e = OS_DisableInterrupts();
     if (!TpSendFifo(0x3000000)) {
         OS_RestoreInterrupts(e);
@@ -239,18 +239,18 @@ void func_02042dc8(void) {
 }
 
 // Copies the last sample and converts it to screen coordinates; 1 if the request failed.
-int func_02042e5c(TPData *out) {
+int TP_GetCalibratedResult(TPData *result) {
     if (tpWork.err & 1) {
         return 1;
     }
-    *out = tpWork.raw;
-    TP_GetCalibratedPoint(out, out);
+    *result = tpWork.raw;
+    TP_GetCalibratedPoint(result, result);
     return 0;
 }
 
-int func_02042ea8(TPData *out) {
-    func_020431d4(1);
-    return func_02042e5c(out);
+int TP_WaitCalibratedResult(TPData *result) {
+    TP_WaitBusy(1);
+    return TP_GetCalibratedResult(result);
 }
 
 int TP_CalcCalibrateParam(TPCalibrateParam *p, u16 x1, u16 y1, u16 px1, u16 py1, u16 x2, u16 y2, u16 px2, u16 py2) {
@@ -346,8 +346,8 @@ void TP_GetCalibratedPoint(TPData *out, const TPData *raw) {
     }
 }
 
-// Waits until none of the commands in mask is pending.
-void func_020431d4(u32 mask) {
-    while ((*(vu16 *) &tpWork.busy & mask) != 0) {
+// Waits until none of the commands in command_flgs is pending.
+void TP_WaitBusy(u32 command_flgs) {
+    while ((*(vu16 *) &tpWork.busy & command_flgs) != 0) {
     }
 }

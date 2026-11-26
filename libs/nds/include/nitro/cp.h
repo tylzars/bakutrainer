@@ -6,9 +6,17 @@
 extern "C" {
 #endif
 
-// Save and restore the divider and square-root unit registers (7 words).
-void func_02042898(void *cpContext);
-void func_020428d8(const void *cpContext);
+// Divider and square-root unit state.
+typedef struct CPContext {
+    /* 00 */ u64 div_numer;
+    /* 08 */ u64 div_denom;
+    /* 10 */ u64 sqrt;
+    /* 18 */ u16 div_mode;
+    /* 1a */ u16 sqrt_mode;
+} CPContext;
+
+void CP_SaveContext(CPContext *context);
+void CPi_RestoreContext(const CPContext *context);
 
 #ifdef __cplusplus
 }

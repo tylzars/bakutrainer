@@ -8,13 +8,11 @@ extern "C" {
 
 // Start-up code.
 void Entry(void);
-void func_02000954(u32 value, u32 *dst, u32 size);
-void func_02000970(void *end);
-void func_02000a1c(void);
+void INITi_CpuClear32(u32 data, void *destp, u32 size);
+void MIi_UncompressBackward(void *bottom);
 void AutoloadCallback(void);
-void func_02000ab0(void);
-void func_02000b98(void);
-void func_02000b9c(const void *tag);
+void NitroStartUp(void);
+void OSi_ReferSymbol(const void *symbol);
 
 // Parameter block read by the start-up code: autoload list start and end, first autoload source,
 // BSS start and end, end of the compressed part, a version word, markers and library strings.

@@ -315,15 +315,15 @@ void UpdateSystem(int flags) {
         }
     }
     if (gSystemState.mUnk_4a0 == 1) {
-        func_02042dc8();
-        func_02042ea8(&tp2);
+        TP_RequestSamplingAsync();
+        TP_WaitCalibratedResult(&tp2);
         if (tp2.touch == 0) {
             gSystemState.mUnk_4a0 = 0;
         }
         ClearTouchButtons();
     } else if ((flags & 3) == 0 && (gSystemState.mFlags & 0x400000)) {
-        func_02042dc8();
-        func_02042ea8(&tp);
+        TP_RequestSamplingAsync();
+        TP_WaitCalibratedResult(&tp);
         if (tp.touch == 0 || tp.validity == 0) {
             if (gSystemState.mTouchReleaseTimer == 0 || !gSystemState.mUseTouchReleaseTimer) {
                 gSystemState.mTouchSample = tp.touch;
@@ -1413,7 +1413,7 @@ void CopyImageToLayer(u8 *src, u32 dst, u32 width, u32 rows) {
     if (func_0201db58(layer) == 0x8000) {
         width += width;
     }
-    if (func_0204873c(width) == 1) {
+    if (MATH_CountPopulation(width) == 1) {
         MIi_CpuCopy16(src, (void *) dst, width * rows);
         return;
     }
@@ -3027,8 +3027,8 @@ u32 ReadSaveBlock(u32 index, void *buf, int c) {
             gSystemState.mSaveCallback(10);
         }
     }
-    func_02048780(table, CRC_POLY);
-    crc = func_02048804(table, data + 4, size - 4);
+    MATHi_CRC16InitTableRev(table, CRC_POLY);
+    crc = MATH_CalcCRC16(table, data + 4, size - 4);
     if (crc == data[0] + (data[1] << 8)) {
         if (buf != 0) {
             UnpackSaveFields(buf, (u32 *) (data + 4), c);
@@ -3070,9 +3070,9 @@ void WriteSaveBlock(u32 index, void *buf, int c) {
     }
     memset(data, 0, size);
     PackSaveFields(buf, (u32 *) (data + 4), c);
-    func_02048780(table, CRC_POLY);
+    MATHi_CRC16InitTableRev(table, CRC_POLY);
     payload = size - 4;
-    crc = func_02048804(table, data + 4, payload);
+    crc = MATH_CalcCRC16(table, data + 4, payload);
     memcpy(data, &crc, 2);
     data[2] = check;
     data[3] = check >> 8;
@@ -3630,7 +3630,7 @@ void StopMicSampling(void) {
 }
 
 u32 GetMicSampleAddr(void) {
-    u32 pos = func_02043454();
+    u32 pos = MIC_GetLastSamplingAddress();
     if (pos >= AlignUp32((u32) gSystemState.mMicBuffer) &&
         pos < AlignUp32((u32) gSystemState.mMicBuffer) + gSystemState.mMicBufferSize && gSystemState.mUnk_492 == 0) {
         DC_InvalidateRange((void *) (pos & ~0x1f), 0x20);
@@ -3734,8 +3734,8 @@ void ComputeMicSpectrum(u8 *out, u32 nShift) {
         buf[i].re = gSystemState.mMicSamples[i] << SAMPLE_SHIFT;
         buf[i].im = 0;
     }
-    func_0204882c(sinTable, nShift);
-    func_02048af8((fx32 *) buf, nShift, sinTable);
+    MATH_MakeFFTSinTable(sinTable, nShift);
+    MATH_FFT((fx32 *) buf, nShift, sinTable);
     for (i = 1; i < count; i++) {
         out[i - 1] = (buf[i].re * buf[i].re + buf[i].im * buf[i].im) >> POWER_SHIFT;
     }

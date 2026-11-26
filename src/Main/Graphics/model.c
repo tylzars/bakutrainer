@@ -399,9 +399,9 @@ void SetupOrthoModelView(void) {
         VecFx32 target = {0, 0, 0};
         VecFx32 up = {0, 0x1000, 0};
 
-        func_0203d0f0(&pos, &up, &target, TRUE, &gMapState.mViewMtx);
+        G3i_LookAt_(&pos, &up, &target, TRUE, &gMapState.mViewMtx);
         MTX_Inverse43(&gMapState.mViewMtx, &gMapState.mViewDerivedMtx);
-        func_0203d08c(0, 0x3000, 0, 0x4000, 0x4000, -0x4000, 0x1000, TRUE, &gMapState.mProjectionMtx);
+        G3i_OrthoW_(0, 0x3000, 0, 0x4000, 0x4000, -0x4000, 0x1000, TRUE, &gMapState.mProjectionMtx);
         reg_G3X_MTX_MODE = 3;
         reg_G3X_MTX_IDENTITY = 0;
         reg_G3X_MTX_MODE = 2;
@@ -421,8 +421,8 @@ void SetupOrthoSpriteView(void) {
         VecFx32 target = {0, 0, 0};
         VecFx32 up = {0, 0x1000, 0};
 
-        func_0203d0f0(&pos, &up, &target, TRUE, NULL);
-        func_0203d08c(0, 0xc0, 0, 0x100, 0x400, 0xc8000, 0x1000, TRUE, &gMapState.mProjectionMtx);
+        G3i_LookAt_(&pos, &up, &target, TRUE, NULL);
+        G3i_OrthoW_(0, 0xc0, 0, 0x100, 0x400, 0xc8000, 0x1000, TRUE, &gMapState.mProjectionMtx);
         reg_G3X_MTX_MODE = 3;
         reg_G3X_MTX_IDENTITY = 0;
         reg_G3X_MTX_MODE = 2;
@@ -1019,7 +1019,7 @@ void DrawModelFileEx(u32 id, void *params, void *obj, u32 flags) {
                     hh = (height << 16) / 2;
                     idx = (rot >> 4) * 2;
                     PutTrans(hw, hh, 0);
-                    func_0203d13c(FX_SinCosTable_[idx], FX_SinCosTable_[idx + 1]);
+                    G3_RotZ(FX_SinCosTable_[idx], FX_SinCosTable_[idx + 1]);
                     PutTrans(-hw, -hh, 0);
                 }
                 tsx = GetAnimKeyValue((const AnimKey16 *) keys[0], (const u8 *) track, frame);
@@ -1139,7 +1139,7 @@ void ProjectToScreenEx(const VecFx32 *pos, s32 *out, int steps) {
     reg_G3X_MTX_TRANS = z;
     reg_G3X_POS_TEST = 0;
     reg_G3X_POS_TEST = 0;
-    while (func_0203cf5c(&v, &w) != 0) {
+    while (G3X_GetPositionTestResult(&v, &w) != 0) {
     }
     if (steps == 0) {
         s32 sy = (-v.y * 192) / (w << 1) + 96;

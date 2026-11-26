@@ -20,7 +20,7 @@ ROM's code, relocations and exception index. Each line says what shows it; what 
 | Range | Contents | Evidence |
 |---|---|---|
 | 0x02000000-0x02000800 | Secure area: 18 BIOS call thunks (Thumb) between filler | dsd names the thunks (`SoftReset`, `CpuSet`, ...) |
-| 0x02000800-0x02000ba0 | Start-up code (`Entry` and its helpers) | ARM; `func_02000970`, `func_02000a1c` and `func_02000ab0` match NitroSDK start-up code of the same SDK version |
+| 0x02000800-0x02000ba0 | Start-up code (`Entry` and its helpers) | ARM; `MIi_UncompressBackward`, `do_autoload` and `init_cp15` match NitroSDK start-up code of the same SDK version |
 | 0x02001000-0x020011dc | Game code: four ARM functions | |
 | 0x020011dc-0x02003000 | Zero filler | |
 | 0x02003000-0x02039dd8 | Game code, from `main` | Thumb for the most part with ARM runs; calls between the modes in both directions |

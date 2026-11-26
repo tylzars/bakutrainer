@@ -71,12 +71,12 @@ void RTC_Init(void) {
     PXI_Init();
     while (!PXI_IsCallbackReady(RTC_PXI_TAG, 1)) {
     }
-    PXI_SetFifoRecvCallback(RTC_PXI_TAG, func_0204456c);
+    PXI_SetFifoRecvCallback(RTC_PXI_TAG, RtcCommonCallback);
 }
 
 // Receive handler for the clock FIFO channel: decodes the shared-memory reply for the current command and calls the
 // pending callback.
-void func_0204456c(int tag, u32 data, BOOL err) {
+void RtcCommonCallback(int tag, u32 data, BOOL err) {
     u32 res;
     u8 cmd;
     if (err) {
@@ -106,30 +106,30 @@ void func_0204456c(int tag, u32 data, BOOL err) {
         switch (data_020cc7b8.command) {
             case 0: {
                 RTCDate *d = (RTCDate *) data_020cc7b8.p1;
-                d->year = func_02044abc(RAW_DATE->year);
-                d->month = func_02044abc(RAW_DATE->month);
-                d->day = func_02044abc(RAW_DATE->day);
-                d->week = func_02044b64(d);
+                d->year = RtcBCD2HEX(RAW_DATE->year);
+                d->month = RtcBCD2HEX(RAW_DATE->month);
+                d->day = RtcBCD2HEX(RAW_DATE->day);
+                d->week = RTC_GetDayOfWeek(d);
                 break;
             }
             case 1: {
                 RTCTime *t = (RTCTime *) data_020cc7b8.p1;
-                t->hour = func_02044abc(RAW_TIME->hour);
-                t->minute = func_02044abc(RAW_TIME->minute);
-                t->second = func_02044abc(RAW_TIME->second);
+                t->hour = RtcBCD2HEX(RAW_TIME->hour);
+                t->minute = RtcBCD2HEX(RAW_TIME->minute);
+                t->second = RtcBCD2HEX(RAW_TIME->second);
                 break;
             }
             case 2: {
                 RTCDate *d = (RTCDate *) data_020cc7b8.p1;
                 RTCTime *t;
-                d->year = func_02044abc((u8) * (vu32 *) 0x027ffde8);
-                d->month = func_02044abc(RAW_DATE->month);
-                d->day = func_02044abc(RAW_DATE->day);
-                d->week = func_02044b64(d);
+                d->year = RtcBCD2HEX((u8) * (vu32 *) 0x027ffde8);
+                d->month = RtcBCD2HEX(RAW_DATE->month);
+                d->day = RtcBCD2HEX(RAW_DATE->day);
+                d->week = RTC_GetDayOfWeek(d);
                 t = (RTCTime *) data_020cc7b8.p2;
-                t->hour = func_02044abc(RAW_TIME->hour);
-                t->minute = func_02044abc(RAW_TIME->minute);
-                t->second = func_02044abc(RAW_TIME->second);
+                t->hour = RtcBCD2HEX(RAW_TIME->hour);
+                t->minute = RtcBCD2HEX(RAW_TIME->minute);
+                t->second = RtcBCD2HEX(RAW_TIME->second);
                 break;
             }
             case 6: {
@@ -156,8 +156,8 @@ void func_0204456c(int tag, u32 data, BOOL err) {
             case 8: {
                 s32 *p = (s32 *) data_020cc7b8.p1;
                 p[0] = RAW_ALARM->week;
-                p[1] = func_02044abc(RAW_ALARM->hour);
-                p[2] = func_02044abc(RAW_ALARM->minute);
+                p[1] = RtcBCD2HEX(RAW_ALARM->hour);
+                p[2] = RtcBCD2HEX(RAW_ALARM->minute);
                 p[3] = res;
                 if (RAW_ALARM->b7) {
                     p[3] += 1;
@@ -179,7 +179,7 @@ void func_0204456c(int tag, u32 data, BOOL err) {
                         }
                         data_020cc7b8.index = i + 1;
                         RAW_STAT->mode = 4;
-                        if (!func_02044b2c()) {
+                        if (!RTCi_WriteRawStatus2Async()) {
                             data_020cc7b8.index = 0;
                             res = 3;
                         }
@@ -189,7 +189,7 @@ void func_0204456c(int tag, u32 data, BOOL err) {
                         }
                         data_020cc7b8.index = i + 1;
                         RAW_STAT->mode = 0;
-                        if (!func_02044b2c()) {
+                        if (!RTCi_WriteRawStatus2Async()) {
                             data_020cc7b8.index = 0;
                             res = 3;
                         }
@@ -208,7 +208,7 @@ void func_0204456c(int tag, u32 data, BOOL err) {
                         }
                         data_020cc7b8.index = i + 1;
                         RAW_STAT->flag = 1;
-                        if (!func_02044b2c()) {
+                        if (!RTCi_WriteRawStatus2Async()) {
                             data_020cc7b8.index = 0;
                             res = 3;
                         }
@@ -218,7 +218,7 @@ void func_0204456c(int tag, u32 data, BOOL err) {
                         }
                         data_020cc7b8.index = i + 1;
                         RAW_STAT->flag = 0;
-                        if (!func_02044b2c()) {
+                        if (!RTCi_WriteRawStatus2Async()) {
                             data_020cc7b8.index = 0;
                             res = 3;
                         }
@@ -274,50 +274,50 @@ void func_0204456c(int tag, u32 data, BOOL err) {
 }
 
 // Converts a packed BCD value to binary; 0 if any digit is above 9.
-u32 func_02044abc(u32 bcd) {
+u32 RtcBCD2HEX(u32 bcd) {
     int i;
-    u32 r = 0;
-    u32 m;
+    u32 value = 0;
+    u32 weight;
     for (i = 0; i < 8; i++) {
         if (((bcd >> (i * 4)) & 0xf) >= 10) {
             return 0;
         }
     }
-    m = 1;
+    weight = 1;
     for (i = 0; i < 8; i++) {
-        r += m * ((bcd >> (i * 4)) & 0xf);
-        m *= 10;
+        value += weight * ((bcd >> (i * 4)) & 0xf);
+        weight *= 10;
     }
-    return r;
+    return value;
 }
 
 // Sends the command that writes back the status register bits changed in shared memory.
-BOOL func_02044b2c(void) {
-    return func_02044b3c(0x27);
+BOOL RTCi_WriteRawStatus2Async(void) {
+    return RtcSendPxiCommand(0x27);
 }
 
 // Sends one command word; returns whether the FIFO accepted it.
-BOOL func_02044b3c(u32 cmd) {
+BOOL RtcSendPxiCommand(u32 cmd) {
     return PXI_SendWordByFifo(RTC_PXI_TAG, (cmd << 8) & 0x7f00, 0) >= 0;
 }
 
 // Day of the week (0-6) for a date, computed from year, month and day.
-u32 func_02044b64(RTCDate *date) {
-    s32 m;
-    s32 y;
-    s32 c;
-    s32 yy;
-    s32 t;
-    s32 d;
-    d = date->day;
-    y = date->year + 2000;
-    m = date->month - 2;
-    if (m < 1) {
-        y -= 1;
-        m += 12;
+u32 RTC_GetDayOfWeek(RTCDate *date) {
+    s32 shiftedMonth;
+    s32 fullYear;
+    s32 century;
+    s32 yearInCentury;
+    s32 total;
+    s32 day;
+    day = date->day;
+    fullYear = date->year + 2000;
+    shiftedMonth = date->month - 2;
+    if (shiftedMonth < 1) {
+        fullYear -= 1;
+        shiftedMonth += 12;
     }
-    c = y / 100;
-    yy = y % 100;
-    t = yy + (d + (m * 26 - 2) / 10) + yy / 4 + c / 4 + c * 5;
-    return t % 7;
+    century = fullYear / 100;
+    yearInCentury = fullYear % 100;
+    total = yearInCentury + (day + (shiftedMonth * 26 - 2) / 10) + yearInCentury / 4 + century / 4 + century * 5;
+    return total % 7;
 }

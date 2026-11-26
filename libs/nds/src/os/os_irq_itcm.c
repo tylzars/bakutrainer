@@ -55,8 +55,8 @@ Lfind:
 // - Otherwise it calls the function at data_020ca730 + 0xc if non-zero (r0 = current thread, r1 = new one), makes
 //   the new thread current, and saves into the old thread's context record: SPSR (+0), the interrupted r0-r3 and
 //   ip from the IRQ stack frame, r4-r11 and the user-bank sp and lr (+4..+0x3c), the IRQ lr (+0x40), the
-//   supervisor sp (+0x44) and, through func_02042898, the divider and square-root registers (+0x48).
-// - It then restores the new thread's divider and square-root registers (func_020428d8), supervisor sp, SPSR and
+//   supervisor sp (+0x44) and, through CP_SaveContext, the divider and square-root registers (+0x48).
+// - It then restores the new thread's divider and square-root registers (CPi_RestoreContext), supervisor sp, SPSR and
 //   user-bank registers from its record, writes r0-r3, ip and the resume address (+0x40) over the IRQ stack frame,
 //   and returns through the word popped from the stack. Four literal words follow the routine.
 // Not compiled: changes mode with msr and reads SPSR with mrs, which C has no expression for, and it returns
@@ -148,7 +148,7 @@ Lnohook:
     stmfd sp!, {r0, r1}
     add r0, r0, #0
     add r0, r0, #0x48
-    ldr r1, =func_02042898
+    ldr r1, =CP_SaveContext
     blx r1
     ldmfd sp!, {r0, r1}
     // interrupted r0-r3 and ip, r4-r11, user-bank sp and lr, the IRQ lr; then the supervisor sp
@@ -164,7 +164,7 @@ Lnohook:
     stmfd sp!, {r1}
     add r0, r1, #0
     add r0, r0, #0x48
-    ldr r1, =func_020428d8
+    ldr r1, =CPi_RestoreContext
     blx r1
     ldmfd sp!, {r1}
     ldr sp, [r1, #0x44]

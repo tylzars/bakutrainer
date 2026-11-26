@@ -5,7 +5,7 @@
 
 // Reads the file header and sets the player up; n is the number of pictures the decoder cycles through.
 int func_02039dd8(Player *p, Reader *r, u32 n) {
-    func_02000b9c(data_02000bc4);
+    OSi_ReferSymbol(data_02000bc4);
     return func_0203a0b0(p, r, n);
 }
 

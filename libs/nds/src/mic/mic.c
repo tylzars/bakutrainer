@@ -32,137 +32,137 @@ void MIC_Init(void) {
     while (!PXI_IsCallbackReady(MIC_PXI_TAG, 1)) {
     }
     *MIC_SHARED_STATUS = 0;
-    PXI_SetFifoRecvCallback(MIC_PXI_TAG, func_02043464);
+    PXI_SetFifoRecvCallback(MIC_PXI_TAG, MicCommonCallback);
 }
 
-u32 MIC_StartAutoSamplingAsync(MICAutoParam *p, void (*cb)(u32, void *), void *arg) {
-    u32 type, e;
-    if ((u32) p->buffer & 0x1f) {
+u32 MIC_StartAutoSamplingAsync(MICAutoParam *param, void (*callback)(u32, void *), void *arg) {
+    u32 flags, enabled;
+    if ((u32) param->buffer & 0x1f) {
         return 2;
     }
-    if (p->size & 0x1f) {
+    if (param->size & 0x1f) {
         return 2;
     }
-    if (p->size == 0) {
+    if (param->size == 0) {
         return 2;
     }
-    if (p->rate < 0x400) {
+    if (param->rate < 0x400) {
         return 2;
     }
-    switch (p->type) {
+    switch (param->type) {
         case 0:
-            type = 0;
+            flags = 0;
             break;
         case 1:
-            type = 1;
+            flags = 1;
             break;
         case 2:
-            type = 2;
+            flags = 2;
             break;
         case 3:
-            type = 3;
+            flags = 3;
             break;
         case 4:
-            type = 5;
+            flags = 5;
             break;
         case 5:
-            type = 7;
+            flags = 7;
             break;
         default:
             return 2;
     }
-    if (p->loop) {
-        type = (u8) (type | 0x10);
+    if (param->loop) {
+        flags = (u8) (flags | 0x10);
     } else {
-        type = (u8) type;
+        flags = (u8) flags;
     }
-    type = (u8) type;
-    e = OS_DisableInterrupts();
+    flags = (u8) flags;
+    enabled = OS_DisableInterrupts();
     if (micWork.busy) {
-        OS_RestoreInterrupts(e);
+        OS_RestoreInterrupts(enabled);
         return 1;
     }
     micWork.busy = 1;
-    OS_RestoreInterrupts(e);
-    micWork.cb = cb;
+    OS_RestoreInterrupts(enabled);
+    micWork.cb = callback;
     micWork.cbArg = arg;
-    micWork.fullCb = p->full;
-    micWork.fullArg = p->fullArg;
-    return func_0204358c((u32) p->buffer, p->size, p->rate, type) ? 0 : 3;
+    micWork.fullCb = param->full;
+    micWork.fullArg = param->fullArg;
+    return MicStartAutoSampling((u32) param->buffer, param->size, param->rate, flags) ? 0 : 3;
 }
 
-u32 MIC_StartAutoSampling(MICAutoParam *p) {
-    micWork.result = MIC_StartAutoSamplingAsync(p, func_020436b8, NULL);
+u32 MIC_StartAutoSampling(MICAutoParam *param) {
+    micWork.result = MIC_StartAutoSamplingAsync(param, MicGetResultCallback, NULL);
     if (micWork.result == 0) {
-        func_020436c8();
+        MicWaitBusy();
     }
     return micWork.result;
 }
 
-u32 MIC_StopAutoSamplingAsync(void (*cb)(u32, void *), void *arg) {
-    u32 e = OS_DisableInterrupts();
+u32 MIC_StopAutoSamplingAsync(void (*callback)(u32, void *), void *arg) {
+    u32 enabled = OS_DisableInterrupts();
     if (micWork.busy) {
-        OS_RestoreInterrupts(e);
+        OS_RestoreInterrupts(enabled);
         return 1;
     }
     micWork.busy = 1;
-    OS_RestoreInterrupts(e);
-    micWork.cb = cb;
+    OS_RestoreInterrupts(enabled);
+    micWork.cb = callback;
     micWork.cbArg = arg;
-    return func_02043690() ? 0 : 3;
+    return MicStopAutoSampling() ? 0 : 3;
 }
 
 u32 MIC_StopAutoSampling(void) {
-    micWork.result = MIC_StopAutoSamplingAsync(func_020436b8, NULL);
+    micWork.result = MIC_StopAutoSamplingAsync(MicGetResultCallback, NULL);
     if (micWork.result == 0) {
-        func_020436c8();
+        MicWaitBusy();
     }
     return micWork.result;
 }
 
-u32 func_02043454(void) {
+u32 MIC_GetLastSamplingAddress(void) {
     return *MIC_SHARED_STATUS;
 }
 
 // Receive handler for the microphone's FIFO channel.
-void func_02043464(int tag, u32 data, BOOL err) {
-    u32 res;
-    u16 cmd, r;
+void MicCommonCallback(int tag, u32 data, BOOL err) {
+    u32 result;
+    u16 cmd, code;
     if (err) {
         if (micWork.busy) {
             micWork.busy = 0;
         }
         if (micWork.cb) {
-            void (*f)(u32, void *) = micWork.cb;
+            void (*callback)(u32, void *) = micWork.cb;
             micWork.cb = NULL;
-            f(6, micWork.cbArg);
+            callback(6, micWork.cbArg);
         }
     }
     cmd = (data & 0x7f00) >> 8;
-    r = data & 0xff;
-    switch (r) {
+    code = data & 0xff;
+    switch (code) {
         case 0:
-            res = 0;
+            result = 0;
             break;
         case 1:
-            res = 4;
+            result = 4;
             break;
         case 2:
-            res = 2;
+            result = 2;
             break;
         case 3:
-            res = 5;
+            result = 5;
             break;
         case 4:
-            res = 1;
+            result = 1;
             break;
         default:
-            res = 6;
+            result = 6;
             break;
     }
     if (cmd == 0x51) {
         if (micWork.fullCb) {
-            micWork.fullCb(res, micWork.fullArg);
+            micWork.fullCb(result, micWork.fullArg);
         }
         return;
     }
@@ -175,15 +175,15 @@ void func_02043464(int tag, u32 data, BOOL err) {
         micWork.busy = 0;
     }
     if (micWork.cb) {
-        void (*f)(u32, void *) = micWork.cb;
+        void (*callback)(u32, void *) = micWork.cb;
         micWork.cb = NULL;
-        f(res, micWork.cbArg);
+        callback(result, micWork.cbArg);
     }
 }
 
 // Sends the start command and its parameters, one 16-bit piece per word.
-BOOL func_0204358c(u32 buf, u32 size, u32 rate, u32 type) {
-    if (PXI_SendWordByFifo(MIC_PXI_TAG, (type | 0x4100) | 0x2000000, 0) < 0) {
+BOOL MicStartAutoSampling(u32 buf, u32 size, u32 span, u32 flags) {
+    if (PXI_SendWordByFifo(MIC_PXI_TAG, (flags | 0x4100) | 0x2000000, 0) < 0) {
         return 0;
     }
     if (PXI_SendWordByFifo(MIC_PXI_TAG, (buf >> 16) | 0x10000, 0) < 0) {
@@ -198,17 +198,17 @@ BOOL func_0204358c(u32 buf, u32 size, u32 rate, u32 type) {
     if (PXI_SendWordByFifo(MIC_PXI_TAG, (u16) size | 0x40000, 0) < 0) {
         return 0;
     }
-    if (PXI_SendWordByFifo(MIC_PXI_TAG, (rate >> 16) | 0x50000, 0) < 0) {
+    if (PXI_SendWordByFifo(MIC_PXI_TAG, (span >> 16) | 0x50000, 0) < 0) {
         return 0;
     }
-    return PXI_SendWordByFifo(MIC_PXI_TAG, 0x1060000 | (u16) rate, 0) >= 0;
+    return PXI_SendWordByFifo(MIC_PXI_TAG, 0x1060000 | (u16) span, 0) >= 0;
 }
 
-BOOL func_02043690(void) {
+BOOL MicStopAutoSampling(void) {
     return PXI_SendWordByFifo(MIC_PXI_TAG, 0x3004200, 0) >= 0;
 }
 
-void func_020436b8(u32 result, void *arg) {
+void MicGetResultCallback(u32 result, void *arg) {
     micWork.result = result;
 }
 
@@ -218,7 +218,7 @@ void func_020436b8(u32 result, void *arg) {
 // here only the loaded word (r0) overlaps the address, and compiled C puts the address in r1.
 // `vu32 *busy = &micWork.busy; while (*busy == 1) {}` compiles to the same code with `ldr r1, =micWork+4`.
 // clang-format off
-asm void func_020436c8(void) {
+asm void MicWaitBusy(void) {
     ldr ip, =micWork+4
 L1:
     ldr r0, [ip, #0]

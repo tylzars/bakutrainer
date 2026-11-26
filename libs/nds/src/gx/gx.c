@@ -18,7 +18,7 @@ u16 GX_VBlankIntr(BOOL enable) {
 }
 
 // Switches the displays off, remembering the display mode for GX_DispOn.
-void func_0203c994(void) {
+void GX_DispOff(void) {
     u32 dispcnt = reg_GX_DISPCNT;
     data_020644a0 = 0;
     data_020ca6a4 = (dispcnt & GX_DISPCNT_MODE_MASK) >> GX_DISPCNT_MODE_SHIFT;

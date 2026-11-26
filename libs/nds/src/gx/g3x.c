@@ -36,13 +36,13 @@ void G3X_Init(void) {
 }
 
 // Resets the geometry engine: waits for it to go idle, clears the error flags and matrix stacks.
-void func_0203cbe0(void) {
+void G3X_Reset(void) {
     while (reg_G3X_GXSTAT & G3X_GXSTAT_BUSY) {
     }
     reg_G3X_GXSTAT |= G3X_GXSTAT_ERROR_CLEAR;
     reg_GX_DISP3DCNT |= 0x2000;
     reg_GX_DISP3DCNT |= 0x1000;
-    func_0203cd0c();
+    G3X_ResetMtxStack();
     *(vu32 *) 0x040004a4 = 0x1f0080;
     *(vu32 *) 0x040004a8 = 0;
     *(vu32 *) 0x040004ac = 0;
@@ -75,7 +75,7 @@ void G3X_InitMtxStack(void) {
 }
 
 // Resets the projection and position/vector matrix stacks to identity, popping each back to its base level.
-void func_0203cd0c(void) {
+void G3X_ResetMtxStack(void) {
     u32 pv;
     u32 pj;
     reg_G3X_GXSTAT |= G3X_GXSTAT_ERROR_CLEAR;
@@ -94,18 +94,18 @@ void func_0203cd0c(void) {
     reg_G3X_MTX_IDENTITY = 0;
 }
 
-// Fog control: enable, blend mode, depth shift and offset.
-void func_0203cd9c(BOOL enable, int mode, int shift, int offset) {
+// Fog control: enable, blend mode, depth slope and offset.
+void G3X_SetFog(BOOL enable, int fogMode, int fogSlope, int fogOffset) {
     if (enable) {
-        reg_G3X_FOG_OFFSET = (u16) offset;
-        reg_GX_DISP3DCNT = (u16) ((shift << 8) | (mode << 6) | 0x80 | (reg_GX_DISP3DCNT & ~0x3f40));
+        reg_G3X_FOG_OFFSET = (u16) fogOffset;
+        reg_GX_DISP3DCNT = (u16) ((fogSlope << 8) | (fogMode << 6) | 0x80 | (reg_GX_DISP3DCNT & ~0x3f40));
     } else {
         reg_GX_DISP3DCNT &= 0xcf7f;
     }
 }
 
 // Writes the 32-entry fog density table.
-void func_0203cdf4(const u16 *table) {
+void G3X_SetFogTable(const u16 *table) {
     MI_Copy32B(table, (void *) 0x04000360);
 }
 
@@ -157,13 +157,13 @@ int G3X_GetBoxTestResult(u32 *result) {
 }
 
 // Reads the vertex position test result; -1 while the test is running.
-int func_0203cf5c(VecFx32 *pos, fx32 *w) {
+int G3X_GetPositionTestResult(VecFx32 *vec, fx32 *w) {
     if (reg_G3X_GXSTAT & 1) {
         return -1;
     }
-    pos->x = *(vu32 *) 0x04000620;
-    pos->y = *(vu32 *) 0x04000624;
-    pos->z = *(vu32 *) 0x04000628;
+    vec->x = *(vu32 *) 0x04000620;
+    vec->y = *(vu32 *) 0x04000624;
+    vec->z = *(vu32 *) 0x04000628;
     *w = *(vu32 *) 0x0400062c;
     return 0;
 }

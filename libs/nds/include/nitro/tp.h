@@ -22,16 +22,16 @@ typedef struct {
     /* 06 */ s16 yDotSize;
 } TPCalibrateParam;
 
-void func_02042914(int tag, u32 data, BOOL err);
+void TPi_TpCallback(int tag, u32 data, BOOL err);
 void TP_Init(void);
 int TP_GetUserInfo(TPCalibrateParam *param);
 void TP_SetCalibrateParam(const TPCalibrateParam *param);
-void func_02042dc8(void);
-int func_02042e5c(TPData *out);
-int func_02042ea8(TPData *out);
+void TP_RequestSamplingAsync(void);
+int TP_GetCalibratedResult(TPData *result);
+int TP_WaitCalibratedResult(TPData *result);
 int TP_CalcCalibrateParam(TPCalibrateParam *param, u16 x1, u16 y1, u16 px1, u16 py1, u16 x2, u16 y2, u16 px2, u16 py2);
 void TP_GetCalibratedPoint(TPData *out, const TPData *raw);
-void func_020431d4(u32 mask);
+void TP_WaitBusy(u32 command_flgs);
 
 #ifdef __cplusplus
 }

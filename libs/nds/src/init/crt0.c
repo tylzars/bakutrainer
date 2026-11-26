@@ -15,10 +15,13 @@
 // - unpacks the compressed block described by the build table and copies and zero-fills the autoload areas;
 // - clears the BSS range and flushes both caches over it, and zeroes a word in shared main memory;
 // - stores the IRQ handler address at data TCM + 0x3ffc;
-// - calls func_0204ded0 (empty), func_02000b98 (empty) and func_0204dee8 (runs the static-initializer table);
+// - calls func_0204ded0 (empty), NitroStartUp (empty) and func_0204dee8 (runs the static-initializer table);
 // - jumps to main with lr = 0xffff0000 and sp lowered to an 8-byte boundary.
 // Not compiled: sets the processor modes with msr and keeps the caches coherent with CP15 mcr instructions,
 // which C has no expression for.
+static asm void do_autoload(void);
+static asm void init_cp15(void);
+
 // clang-format off
 asm void Entry(void) {
     mov ip, #0x4000000
@@ -27,7 +30,7 @@ L_wait0:
     ldrh r0, [ip, #6]               // wait for vertical counter == 0
     cmp r0, #0
     bne L_wait0
-    bl func_02000ab0                // cache / protection setup
+    bl init_cp15                    // cache / protection setup
     mov r0, #0x13
     msr cpsr_c, r0                  // supervisor mode
     ldr r0, =SDK_AUTOLOAD_DTCM_START
@@ -53,19 +56,19 @@ L_al2:
     mov r0, #0                      // clear the 16 KB data TCM
     ldr r1, =SDK_AUTOLOAD_DTCM_START
     mov r2, #0x4000
-    bl func_02000954
+    bl INITi_CpuClear32
     mov r0, #0                      // clear 1 KB of palette memory
     ldr r1, =0x5000000
     mov r2, #0x400
-    bl func_02000954
+    bl INITi_CpuClear32
     mov r0, #0x200                  // fill 1 KB of OAM with the word 0x200
     ldr r1, =0x7000000
     mov r2, #0x400
-    bl func_02000954
+    bl INITi_CpuClear32
     ldr r1, =BuildInfo
     ldr r0, [r1, #0x14]
-    bl func_02000970                // unpack the compressed block
-    bl func_02000a1c                // copy the autoload areas
+    bl MIi_UncompressBackward       // unpack the compressed block
+    bl do_autoload                  // copy the autoload areas
     ldr r0, =BuildInfo
     ldr r1, [r0, #0xc]
     ldr r2, [r0, #0x10]
@@ -95,7 +98,7 @@ L_flush:
     ldr r0, =OS_IrqHandler          // store the IRQ handler pointer
     str r0, [r1, #0]
     bl func_0204ded0
-    bl func_02000b98
+    bl NitroStartUp
     bl func_0204dee8
     ldr r1, =main
     ldr lr, =0xffff0000
@@ -109,13 +112,13 @@ L_ex2:
 }
 // clang-format on
 
-// Fills size bytes at dst (r1, word aligned) with the word in r0, a word at a time.
+// Fills size bytes at destp (r1, word aligned) with the word data (r0), a word at a time.
 // Not compiled: stores with `stmia r1!, {r0}` (one register, base written back).
 // The compiler writes back an ldm/stm base only in push/pop on sp and in struct copies and fills, whose
 // registers are always r0-r3 (r0-r1 for a two-word fill); the pass that merges loads or stores into one ldm/stm
 // never adds writeback.
 // clang-format off
-asm void func_02000954(u32 val, u32 *dst, u32 size) {
+asm void INITi_CpuClear32(u32 data, void *destp, u32 size) {
     add ip, r1, r2                  // end address
 L_loop:
     cmp r1, ip
@@ -137,7 +140,7 @@ L_nx:
 // invalidates the instruction line and cleans and invalidates the data line.
 // Not compiled: the cache maintenance is CP15 mcr instructions, which C has no expression for.
 // clang-format off
-asm void func_02000970(void *end) {
+asm void MIi_UncompressBackward(void *bottom) {
     cmp r0, #0
     beq L_ret
     stmfd sp!, {r4, r5, r6, r7}
@@ -198,7 +201,7 @@ L_ret:
 // Ends by jumping to AutoloadCallback.
 // Not compiled: the cache maintenance is CP15 mcr instructions, which C has no expression for.
 // clang-format off
-asm void func_02000a1c(void) {
+static asm void do_autoload(void) {
     ldr r0, =BuildInfo
     ldr r1, [r0, #0]                // table cursor
     ldr r2, [r0, #4]                // table end
@@ -257,7 +260,7 @@ void AutoloadCallback(void) {}
 // 0x5707d (MPU, caches, write buffer, both TCMs, high exception vectors, round-robin replacement).
 // Not compiled: CP15 mrc/mcr instructions, which C has no expression for.
 // clang-format off
-asm void func_02000ab0(void) {
+static asm void init_cp15(void) {
     mrc p15, 0, r0, c1, c0, 0
     ldr r1, =0xf9005
     bic r0, r0, r1
@@ -308,7 +311,7 @@ asm void func_02000ab0(void) {
 // clang-format on
 
 // Empty hook.
-void func_02000b98(void) {}
+void NitroStartUp(void) {}
 
 // Empty hook, called with the address of a library tag string.
-void func_02000b9c(const void *tag) {}
+void OSi_ReferSymbol(const void *symbol) {}

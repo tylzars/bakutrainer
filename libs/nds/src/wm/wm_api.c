@@ -467,7 +467,7 @@ int WM_StartDataSharing(WMDataSharing *buf, u16 n, u16 mask, u16 m, int flag) {
     {
         u16 t = mask | (1 << aid);
         buf->mUnk_80e = t;
-        cnt = func_0204873c(t);
+        cnt = MATH_CountPopulation(t);
     }
     buf->mUnk_812 = cnt;
     buf->mUnk_814 = m * cnt;
@@ -832,7 +832,7 @@ u8 *WM_GetSharedDataAddress(WMDataSharing *buf, u16 *p, u32 n) {
 }
 
 u8 *WmGetSharedDataAddress(WMDataSharing *buf, u32 mask, u8 *base, u32 n) {
-    u32 cnt = func_0204873c(mask & ((1 << n) - 1));
+    u32 cnt = MATH_CountPopulation(mask & ((1 << n) - 1));
     return base + buf->mUnk_810 * cnt;
 }
 

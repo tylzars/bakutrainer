@@ -1623,18 +1623,18 @@ void SetupCameraView(void) {
     if (gMapState.mCamera.mMapFile != 0) {
         int i;
 
-        func_0203cbe0();
+        G3X_Reset();
         if (gMapState.mCamera.mPos.x == gMapState.mCamera.mLookAt.x &&
             gMapState.mCamera.mPos.y == gMapState.mCamera.mLookAt.y &&
             gMapState.mCamera.mPos.z == gMapState.mCamera.mLookAt.z) {
             gMapState.mCamera.mPos.y += 0xc800;
         }
         i = (a >> 4) * 2;
-        func_0203d030(FX_SinCosTable_[i], FX_SinCosTable_[i + 1], 0x1555, 0x400, gMapState.mCamera.mView.mViewDistance,
-                      0x1000, 1, &gMapState.mProjectionMtx);
+        G3i_PerspectiveW_(FX_SinCosTable_[i], FX_SinCosTable_[i + 1], 0x1555, 0x400,
+                          gMapState.mCamera.mView.mViewDistance, 0x1000, 1, &gMapState.mProjectionMtx);
         *(vu32 *) 0x040004c8 = 0x20000000;
-        func_0203d0f0(&gMapState.mCamera.mPos, (VecFx32 *) &gMapState.mCamera.mUpX, &gMapState.mCamera.mLookAt, 1,
-                      &gMapState.mViewMtx);
+        G3i_LookAt_(&gMapState.mCamera.mPos, (VecFx32 *) &gMapState.mCamera.mUpX, &gMapState.mCamera.mLookAt, 1,
+                    &gMapState.mViewMtx);
         MTX_Transpose33_((MtxFx33 *) &gMapState.mViewMtx, (MtxFx33 *) &gMapState.mViewDerivedMtx);
         MTX_MultVec33((VecFx32 *) &gMapState.mViewMtx._[9], (MtxFx33 *) &gMapState.mViewDerivedMtx,
                       (VecFx32 *) &gMapState.mViewDerivedMtx._[9]);
@@ -2145,7 +2145,7 @@ void SetFogEx(int a, int b, int c, const u16 *table) {
     u32 tab[8];
 
     if (a == 0 && b == 0) {
-        func_0203cd9c(0, 0, 0, 0);
+        G3X_SetFog(0, 0, 0, 0);
         return;
     }
     t = (u32) b >> 5;
@@ -2156,7 +2156,7 @@ void SetFogEx(int a, int b, int c, const u16 *table) {
         }
         lim >>= 1;
     }
-    func_0203cd9c(1, 0, i, (u32) (a - t) >> 9);
+    G3X_SetFog(1, 0, i, (u32) (a - t) >> 9);
     *(vu32 *) 0x04000358 = (u16) c | 0x1f0000;
     G3X_SetClearColor((u16) c, 8, 0x7fff, 0, 0);
     if (table == NULL) {
@@ -2164,13 +2164,13 @@ void SetFogEx(int a, int b, int c, const u16 *table) {
             for (i = 0; i < 8; i++) {
                 tab[i] = 15 * i | (15 * i + 4) << 8 | (15 * i + 8) << 16 | (15 * i + 12) << 24;
             }
-            func_0203cdf4((u16 *) tab);
+            G3X_SetFogTable((u16 *) tab);
         } else {
-            func_0203cdf4(gMapState.mCamera.mView.mFogTable);
+            G3X_SetFogTable(gMapState.mCamera.mView.mFogTable);
             gMapState.mCamera.mView.mFogTable = 0;
         }
     } else {
-        func_0203cdf4(table);
+        G3X_SetFogTable(table);
     }
 }
 

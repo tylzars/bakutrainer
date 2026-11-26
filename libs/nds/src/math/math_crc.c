@@ -1,6 +1,6 @@
 #include <nitro/math.h>
 
-void func_02048780(u16 *table, u16 poly) {
+void MATHi_CRC16InitTableRev(u16 *table, u16 poly) {
     u32 j;
     u32 crc;
     u32 i;
@@ -18,20 +18,20 @@ void func_02048780(u16 *table, u16 poly) {
     }
 }
 
-void func_020487c4(const u16 *table, u16 *currentCrc, const void *data, u32 dataLength) {
-    const u8 *p = data;
-    u32 crc = *currentCrc;
+void MATHi_CRC16UpdateRev(const u16 *table, u16 *context, const void *input, u32 length) {
+    const u8 *p = input;
+    u32 crc = *context;
     u32 i;
 
-    for (i = 0; i < dataLength; i++) {
+    for (i = 0; i < length; i++) {
         crc = table[(crc ^ *p++) & 0xff] ^ (crc >> 8);
     }
-    *currentCrc = crc;
+    *context = crc;
 }
 
-u16 func_02048804(const u16 *table, const void *data, u32 dataLength) {
+u16 MATH_CalcCRC16(const u16 *table, const void *data, u32 dataLength) {
     u16 crc = 0;
 
-    func_020487c4(table, &crc, data, dataLength);
+    MATHi_CRC16UpdateRev(table, &crc, data, dataLength);
     return crc;
 }

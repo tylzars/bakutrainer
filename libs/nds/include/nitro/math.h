@@ -17,13 +17,13 @@ static inline u32 CountLeadingZeros(u32 x) {
 }
 #pragma pop
 
-u32 func_0204873c(u32 x);
-void func_02048780(u16 *table, u16 poly);
-void func_020487c4(const u16 *table, u16 *currentCrc, const void *data, u32 dataLength);
-u16 func_02048804(const u16 *table, const void *data, u32 dataLength);
-void func_0204882c(fx16 *sinTable, u32 nShift);
-void func_02048880(fx32 *data, u32 nShift, const fx16 *sinTable);
-void func_02048af8(fx32 *data, u32 nShift, const fx16 *sinTable);
+u32 MATH_CountPopulation(u32 x);
+void MATHi_CRC16InitTableRev(u16 *table, u16 poly);
+void MATHi_CRC16UpdateRev(const u16 *table, u16 *context, const void *input, u32 length);
+u16 MATH_CalcCRC16(const u16 *table, const void *data, u32 dataLength);
+void MATH_MakeFFTSinTable(fx16 *sinTable, u32 nShift);
+void MATHi_FFT(fx32 *data, u32 nShift, const fx16 *sinTable);
+void MATH_FFT(fx32 *data, u32 nShift, const fx16 *sinTable);
 
 #ifdef __cplusplus
 }

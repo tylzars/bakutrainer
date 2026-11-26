@@ -1,7 +1,7 @@
 #include <nitro/math.h>
 #include <nitro/fx.h>
 
-void func_0204882c(fx16 *sinTable, u32 nShift) {
+void MATH_MakeFFTSinTable(fx16 *sinTable, u32 nShift) {
     u32 n = 1 << nShift;
     u32 i;
     u32 count;
@@ -15,7 +15,7 @@ void func_0204882c(fx16 *sinTable, u32 nShift) {
     }
 }
 
-void func_02048880(fx32 *data, u32 nShift, const fx16 *sinTable) {
+void MATHi_FFT(fx32 *data, u32 nShift, const fx16 *sinTable) {
     u32 rev;
     u32 quarter;
     u32 shift;
@@ -104,11 +104,11 @@ void func_02048880(fx32 *data, u32 nShift, const fx16 *sinTable) {
 }
 
 /* runs the transform, then divides every element by 2^nShift */
-void func_02048af8(fx32 *data, u32 nShift, const fx16 *sinTable) {
+void MATH_FFT(fx32 *data, u32 nShift, const fx16 *sinTable) {
     u32 n2 = (1 << nShift) << 1;
     u32 i;
 
-    func_02048880(data, nShift, sinTable);
+    MATHi_FFT(data, nShift, sinTable);
     for (i = 0; i < n2; i++) {
         data[i] >>= nShift;
     }

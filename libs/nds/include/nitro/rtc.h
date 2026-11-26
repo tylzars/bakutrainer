@@ -22,11 +22,11 @@ typedef struct {
 typedef void (*RTCCallback)(u32 result, void *arg);
 
 void RTC_Init(void);
-void func_0204456c(int tag, u32 data, BOOL err);
-u32 func_02044abc(u32 bcd);
-BOOL func_02044b2c(void);
-BOOL func_02044b3c(u32 cmd);
-u32 func_02044b64(RTCDate *date);
+void RtcCommonCallback(int tag, u32 data, BOOL err);
+u32 RtcBCD2HEX(u32 bcd);
+BOOL RTCi_WriteRawStatus2Async(void);
+BOOL RtcSendPxiCommand(u32 cmd);
+u32 RTC_GetDayOfWeek(RTCDate *date);
 
 #ifdef __cplusplus
 }

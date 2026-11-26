@@ -487,7 +487,7 @@ asm u32 OS_SaveContext(OSContext *context) {
     // divider and square-root registers to +0x48
     stmfd sp!, {r0, lr}
     add r0, r0, #0x48
-    ldr r1, =func_02042898
+    ldr r1, =CP_SaveContext
     blx r1
     ldmfd sp!, {r0, lr}
     // CPSR to +0; r1 = record + 4
@@ -521,7 +521,7 @@ asm void OS_LoadContext(OSContext *context) {
     // divider and square-root registers from +0x48
     stmfd sp!, {r0, lr}
     add r0, r0, #0x48
-    ldr r1, =func_020428d8
+    ldr r1, =CPi_RestoreContext
     blx r1
     ldmfd sp!, {r0, lr}
     // supervisor mode, IRQ and FIQ masked
