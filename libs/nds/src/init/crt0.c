@@ -92,7 +92,7 @@ L_flush:
     ldr r1, =SDK_AUTOLOAD_DTCM_START
     add r1, r1, #0x3fc0
     add r1, r1, #0x3c
-    ldr r0, =func_01ff8000          // store the IRQ handler pointer
+    ldr r0, =OS_IrqHandler          // store the IRQ handler pointer
     str r0, [r1, #0]
     bl func_0204ded0
     bl func_02000b98

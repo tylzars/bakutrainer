@@ -48,7 +48,7 @@ OSIrqMask OS_ResetRequestIrqMask(OSIrqMask mask) {
 }
 
 // Writes the stack-overflow marker words: one just below the interrupt stack's top, one at its bottom.
-void func_0203d520(void) {
+void OS_SetIrqStackChecker(void) {
     u32 top = HW_DTCM + 0x3f80;
     *(u32 *) (HW_DTCM + 0x3f7c) = 0xfddb597d;
     *(u32 *) (top - (u32) SDK_IRQ_STACKSIZE) = 0x7bf9dd5b;

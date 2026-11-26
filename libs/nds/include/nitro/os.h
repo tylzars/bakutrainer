@@ -167,25 +167,25 @@ typedef struct Cell {
 } Cell;
 
 // Interrupt dispatch and the thread-switch return path (os_irq_itcm.c, in ITCM)
-void func_01ff8000(void);
-void func_01ff8068(void);
+void OS_IrqHandler(void);
+void OS_IrqHandler_ThreadSwitch(void);
 
 // Thread queue the interrupt-wait function sleeps on (in DTCM).
 extern OSThreadQueue data_027e0060;
 
 // Interrupt table (os_irqtable.c)
 void OS_WaitIrq(BOOL clear, OSIrqMask irqFlags);
-void func_0203d22c(void);
-void func_0203d230(int n);
-void func_0203d2b8(void);
-void func_0203d2c8(void);
-void func_0203d2d8(void);
-void func_0203d2e8(void);
-void func_0203d2f8(void);
-void func_0203d308(void);
-void func_0203d318(void);
-void func_0203d328(void);
-void func_0203d338(void);
+void OS_IrqDummy(void);
+void OSi_IrqCallback(int n);
+void OSi_IrqDma0(void);
+void OSi_IrqDma1(void);
+void OSi_IrqDma2(void);
+void OSi_IrqDma3(void);
+void OSi_IrqTimer0(void);
+void OSi_IrqTimer1(void);
+void OSi_IrqTimer2(void);
+void OSi_IrqTimer3(void);
+void OS_InitIrqTable(void);
 void OS_SetIrqFunction(OSIrqMask mask, void (*function)(void));
 void OSi_EnterDmaCallback(int dmaNo, void (*callback)(void *), void *arg);
 void OSi_EnterTimerCallback(int timerNo, void (*callback)(void *), void *arg);
@@ -195,7 +195,7 @@ OSIrqMask OS_SetIrqMask(OSIrqMask mask);
 OSIrqMask OS_EnableIrqMask(OSIrqMask mask);
 OSIrqMask OS_DisableIrqMask(OSIrqMask mask);
 OSIrqMask OS_ResetRequestIrqMask(OSIrqMask mask);
-void func_0203d520(void);
+void OS_SetIrqStackChecker(void);
 
 // Spinlocks (os_spinlock.c)
 void OS_InitLock(void);
@@ -224,16 +224,16 @@ void OSi_RescheduleThread(void);
 void OS_InitThread(void);
 void OS_CreateThread(OSThread *thread, void (*func)(void *), void *arg, void *stack, u32 stackSize, u32 prio);
 void OS_ExitThread(void);
-void OSi_ExitThread(OSThread *thread, void *arg);
-void func_0203de38(void *arg);
+void OSi_ExitThread_ArgSpecified(OSThread *thread, void *arg);
+void OSi_ExitThread(void *arg);
 void OSi_ExitThread_Destroy(void);
 void OS_SleepThread(OSThreadQueue *queue);
 void OS_WakeupThread(OSThreadQueue *queue);
 void OS_WakeupThreadDirect(OSThread *thread);
-OSThread *func_0203dfac(void);
+OSThread *OS_SelectThread(void);
 void OS_RescheduleThread(void);
 BOOL OS_SetThreadPriority(OSThread *thread, u32 prio);
-u32 func_0203e098(const OSThread *thread);
+u32 OS_GetThreadPriority(const OSThread *thread);
 void *OS_SetSwitchThreadCallback(void (*callback)(OSThread *, OSThread *));
 void OSi_IdleThreadProc(void);
 u32 OS_DisableScheduler(void);
@@ -244,8 +244,8 @@ u32 OS_SaveContext(OSContext *context);
 void OS_LoadContext(OSContext *context);
 
 // Messages and mutexes (os_message.c)
-u32 func_0203e25c(void);
-u32 func_0203e264(void);
+u32 OS_IsRunOnEmulator(void);
+u32 OS_GetConsoleType(void);
 BOOL OS_SendMessage(OSMessageQueue *mq, void *msg, s32 flags);
 BOOL OS_ReceiveMessage(OSMessageQueue *mq, void **msg, s32 flags);
 BOOL OS_JamMessage(OSMessageQueue *mq, void *msg, s32 flags);
@@ -253,7 +253,7 @@ void OS_InitMutex(OSMutex *mutex);
 void OSi_UnlockAllMutex(OSThread *thread);
 
 // Cache (os_cache.c)
-void func_0203e4a4(void);
+void DC_StoreAll(void);
 void DC_FlushAll(void);
 void DC_InvalidateRange(void *addr, u32 size);
 void DC_StoreRange(void *addr, u32 size);
@@ -285,27 +285,27 @@ void OS_FreeToHeap(OSArenaId id, OSHeapHandle heap, void *ptr);
 OSHeapHandle OS_SetCurrentHeap(OSArenaId id, OSHeapHandle heap);
 void *OS_InitAlloc(OSArenaId id, void *lo, void *hi, int maxHeaps);
 OSHeapHandle OS_CreateHeap(OSArenaId id, void *lo, void *hi);
-s32 func_0203ed14(OSArenaId id, OSHeapHandle heap);
+s32 OS_GetMaxFreeSize(OSArenaId id, OSHeapHandle heap);
 
 // Protection unit (os_protection.c)
-u32 func_0203ed7c(void);
-void func_0203ed90(void);
-void func_0203eda0(void);
-void func_0203edb0(u32 clear, u32 set);
+u32 OS_GetDTCMAddress(void);
+void OS_EnableProtectionUnit(void);
+void OS_DisableProtectionUnit(void);
+void OS_SetDPermissionsForProtectionRegion(u32 clear, u32 set);
 void OS_SetProtectionRegion1(u32 value);
 void OS_SetProtectionRegion2(u32 value);
 
 // Exceptions (os_exception.c)
 void OS_InitException(void);
 void OSi_ExceptionHandler(void);
-void func_0203eec8(void);
-void func_0203eedc(void);
-void func_0203ef6c(void);
+void OSi_GetAndDisplayContext(void);
+void OSi_SetExContext(void);
+void OSi_DisplayExContext(void);
 
 // Timers (os_timer.c)
 void OSi_SetTimerReserved(int timerNum);
-void func_0203f004(int timerNum, u32 count, u32 control);
-void func_0203f024(int timerNum);
+void OS_StartTimer(int timerNum, u32 count, u32 control);
+void OS_StopTimer(int timerNum);
 
 // Tick (os_tick.c)
 void OS_InitTick(void);
@@ -335,7 +335,7 @@ u32 OS_GetProcMode(void);
 void OS_SpinWait(u32 n);
 
 // Reset (os_reset.c)
-void func_0203f6a4(void);
+void OS_WaitVBlankIntr(void);
 void OS_InitReset(void);
 void ResetFifoReceive(int tag, u32 data, BOOL err);
 
@@ -344,7 +344,7 @@ void OS_GetMacAddress(u8 *macAddress);
 void OS_GetOwnerInfo(OSOwnerInfo *info);
 
 // Interrupt owner table (os_irqowner.c)
-void func_0203f7e8(void);
+void OSi_InitVramExclusive(void);
 
 // Termination (os_terminate.c)
 void OS_Terminate(void);

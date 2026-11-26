@@ -30,9 +30,9 @@ static char sExceptionContext[0x80];
 // shared-memory word OS_InitException read) is called first, with lr pointing at the `b Lnojump` so it returns
 // here. Then r0-r3, the entry sp and lr are pushed on a small stack growing down from the base of main RAM, r0 gets
 // the entry sp's low bit and sp moves to that stack. In modes 0x17 and 0x1b (abort, undefined) the context capture
-// func_0203eec8 runs. Afterwards the code loops forever either way; the restore of r0-r3, sp (through ip) and lr
-// and the return after the loops are never reached.
-// Not compiled: reads the processor mode from CPSR with mrs, which C has no expression for.
+// OSi_GetAndDisplayContext runs. Afterwards the code loops forever either way; the restore of r0-r3, sp (through ip)
+// and lr and the return after the loops are never reached. Not compiled: reads the processor mode from CPSR with mrs,
+// which C has no expression for.
 // clang-format off
 asm void OSi_ExceptionHandler(void) {
     ldr ip, =sExceptionState
@@ -56,12 +56,12 @@ Lnojump:
     and r1, r1, #0x1f
     teq r1, #0x17               // abort mode
     bne Ltry2
-    bl func_0203eec8
+    bl OSi_GetAndDisplayContext
     b Ldone
 Ltry2:
     teq r1, #0x1b               // undefined-instruction mode
     bne Ldone
-    bl func_0203eec8
+    bl OSi_GetAndDisplayContext
 Ldone:
     ldr ip, =sExceptionState
     ldr ip, [ip]
@@ -78,16 +78,16 @@ Lnop:
 }
 // clang-format on
 
-// Saves r0 and lr, runs the register capture (func_0203eedc) and the hook launcher (func_0203ef6c), then returns.
-// Not compiled: saves r0 beside lr and returns with `ldmfd sp!, {r0, lr}; bx lr`. A compiled function saves r0
+// Saves r0 and lr, runs the register capture (OSi_SetExContext) and the hook launcher (OSi_DisplayExContext), then
+// returns. Not compiled: saves r0 beside lr and returns with `ldmfd sp!, {r0, lr}; bx lr`. A compiled function saves r0
 // only as an interrupt function, which saves every register among r0-r7 it writes (the calls here write r1-r3
 // too), and a compiled function that saved lr returns by loading it into pc. It also passes the handler's r0 and
-// ip on to func_0203eedc, which no C call does.
+// ip on to OSi_SetExContext, which no C call does.
 // clang-format off
-asm void func_0203eec8(void) {
+asm void OSi_GetAndDisplayContext(void) {
     stmfd sp!, {r0, lr}
-    bl func_0203eedc
-    bl func_0203ef6c
+    bl OSi_SetExContext
+    bl OSi_DisplayExContext
     ldmfd sp!, {r0, lr}
     bx lr
 }
@@ -101,7 +101,7 @@ asm void func_0203eec8(void) {
 // and restores the handler's CPSR.
 // Not compiled: reads CPSR and SPSR with mrs and changes mode with msr, which C has no expression for.
 // clang-format off
-asm void func_0203eedc(void) {
+asm void OSi_SetExContext(void) {
     // CPSR and r0
     ldr r1, =sExceptionContext
     mrs r2, cpsr
@@ -146,13 +146,13 @@ asm void func_0203eedc(void) {
 // clang-format on
 
 // If the third word of sExceptionState is non-zero, calls that function in system mode with IRQ masked (CPSR 0x9f)
-// on the caller's stack: pushes system mode's own sp and the caller's CPSR there, calls func_0203ed90, then jumps
-// to the function with r0 = sExceptionContext, r1 = the second word and lr preset to the `bl func_0203eda0` after
-// it (its address held as a constant). After the function returns, calls func_0203eda0, restores system mode's sp
-// and the caller's CPSR and returns.
-// Not compiled: switches to system mode and back with mrs/msr, which C has no expression for.
+// on the caller's stack: pushes system mode's own sp and the caller's CPSR there, calls OS_EnableProtectionUnit, then
+// jumps to the function with r0 = sExceptionContext, r1 = the second word and lr preset to the `bl
+// OS_DisableProtectionUnit` after it (its address held as a constant). After the function returns, calls
+// OS_DisableProtectionUnit, restores system mode's sp and the caller's CPSR and returns. Not compiled: switches to
+// system mode and back with mrs/msr, which C has no expression for.
 // clang-format off
-asm void func_0203ef6c(void) {
+asm void OSi_DisplayExContext(void) {
     // third word zero: return
     stmfd sp!, {r3, lr}
     ldr r0, =sExceptionState
@@ -167,7 +167,7 @@ asm void func_0203ef6c(void) {
     mov r1, sp
     mov sp, r0
     stmfd sp!, {r1, r2}
-    bl func_0203ed90
+    bl OS_EnableProtectionUnit
     // call the function, returning to Lret
     ldr r0, =sExceptionContext
     ldr r1, =sExceptionState+4
@@ -178,7 +178,7 @@ asm void func_0203ef6c(void) {
     bx ip
 Lret:
     // restore system mode's sp and the caller's CPSR
-    bl func_0203eda0
+    bl OS_DisableProtectionUnit
     ldmfd sp!, {r1, r2}
     mov sp, r1
     msr cpsr_fsxc, r2

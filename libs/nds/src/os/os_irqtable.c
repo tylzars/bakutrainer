@@ -30,11 +30,11 @@ void OS_WaitIrq(BOOL clear, OSIrqMask irqFlags) {
     }
 }
 
-void func_0203d22c(void) {}
+void OS_IrqDummy(void) {}
 
 // Common interrupt entry for slot n: takes the slot's callback and clears it, calls it with its argument, marks the
 // slot's interrupt bit in the check word, and masks the interrupt again unless the slot is flagged to stay enabled.
-void func_0203d230(int n) {
+void OSi_IrqCallback(int n) {
     u32 bit = 1 << data_020644a8[n];
     void (*fn)(void *) = data_020ca6a8[n].fn;
     data_020ca6a8[n].fn = 0;
@@ -47,33 +47,33 @@ void func_0203d230(int n) {
     }
 }
 
-void func_0203d2b8(void) {
-    func_0203d230(0);
+void OSi_IrqDma0(void) {
+    OSi_IrqCallback(0);
 }
-void func_0203d2c8(void) {
-    func_0203d230(1);
+void OSi_IrqDma1(void) {
+    OSi_IrqCallback(1);
 }
-void func_0203d2d8(void) {
-    func_0203d230(2);
+void OSi_IrqDma2(void) {
+    OSi_IrqCallback(2);
 }
-void func_0203d2e8(void) {
-    func_0203d230(3);
+void OSi_IrqDma3(void) {
+    OSi_IrqCallback(3);
 }
-void func_0203d2f8(void) {
-    func_0203d230(4);
+void OSi_IrqTimer0(void) {
+    OSi_IrqCallback(4);
 }
-void func_0203d308(void) {
-    func_0203d230(5);
+void OSi_IrqTimer1(void) {
+    OSi_IrqCallback(5);
 }
-void func_0203d318(void) {
-    func_0203d230(6);
+void OSi_IrqTimer2(void) {
+    OSi_IrqCallback(6);
 }
-void func_0203d328(void) {
-    func_0203d230(7);
+void OSi_IrqTimer3(void) {
+    OSi_IrqCallback(7);
 }
 
 // Zeroes the two words of the interrupt-wait thread queue.
-void func_0203d338(void) {
+void OS_InitIrqTable(void) {
     data_027e0060.tail = 0;
     data_027e0060.head = 0;
 }

@@ -180,7 +180,7 @@ void InitSystemEx(u32 a, int b, int c) {
     ResetKeys();
     (void) REG_IME;
     REG_IME = 0;
-    func_0203d338();
+    OS_InitIrqTable();
     OS_SetIrqFunction(1, HandleFrameIrq);
     OS_EnableIrqMask(1);
     OS_EnableIrqMask(0x40000);
@@ -400,7 +400,7 @@ void UpdateSystem(int flags) {
             }
         }
         if (gSystemState.mUnk_2a4[1] > 0) {
-            if (func_020465b0(wmStatus) == 0) {
+            if (WM_ReadStatus(wmStatus) == 0) {
                 u16 state = wmStatus[0];
                 if (state != 7 && state != 9 && state != 10 && state != 5) {
                     flags |= 4;
@@ -455,13 +455,13 @@ void UpdateSystem(int flags) {
         } else if (gSystemState.mUnk_2a4[1] > 1) {
             int offset;
             EndLinkMessage();
-            gSystemState.mUnk_2a8 = func_02047264(&data_020c9e60, data_020c9e10, data_020c9e14);
+            gSystemState.mUnk_2a8 = WM_StepDataSharing(&data_020c9e60, data_020c9e10, data_020c9e14);
             data_020c9e04 &= ~0x800;
             gSystemState.mLinkSlotMask = 0;
             i = 0;
             offset = 0;
             for (; i < 2; i++) {
-                u8 *entry = func_02047ac4(&data_020c9e60, data_020c9e14, (u16) i);
+                u8 *entry = WM_GetSharedDataAddress(&data_020c9e60, data_020c9e14, (u16) i);
                 if (entry != 0) {
                     MIi_CpuCopy16(entry, data_020c9e1c + offset, 0x54);
                     gSystemState.mLinkSlotMask |= 1 << i;
@@ -623,7 +623,8 @@ void *AllocWithFlags(u32 size, u32 flags) {
     int useHigh;
     void *p;
     size = ((((size >> 1) | size) & 1) + (size >> 2)) << 2;
-    if ((flags & 2) == 0 && ((flags & 4) != 0 || size < 0x8000) && func_0203ed14(0, gSystemState.mHighHeap) >= size) {
+    if ((flags & 2) == 0 && ((flags & 4) != 0 || size < 0x8000) &&
+        OS_GetMaxFreeSize(0, gSystemState.mHighHeap) >= size) {
         OS_SetCurrentHeap(0, gSystemState.mHighHeap);
         useHigh = 1;
     } else {
@@ -1103,7 +1104,7 @@ void ProcessTransfers(int flags) {
         dst += list[i]->mSize;
     }
 
-    func_0203e4a4();
+    DC_StoreAll();
     src = buf;
     for (i = 0; i < count;) {
         u32 base;
@@ -1967,7 +1968,7 @@ void func_0201e56c(u8 *data, int layers, void *lut) {
             }
             func_02028b8c(mcu, out + x, buf + 0x100);
         }
-        func_0203e4a4();
+        DC_StoreAll();
         CopyStripToLayers(out, layers, y, width, height, lut);
     }
 end:

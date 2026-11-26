@@ -1,12 +1,12 @@
 #include <nitro/os.h>
 
-u32 func_0203e25c(void) {
+u32 OS_IsRunOnEmulator(void) {
     return 0;
 }
 
 static u32 data_020644b8 = 0xffffffff;
 
-u32 func_0203e264(void) {
+u32 OS_GetConsoleType(void) {
     data_020644b8 = 0x82000001;
     return 0x82000001;
 }

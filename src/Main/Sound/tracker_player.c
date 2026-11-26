@@ -686,15 +686,15 @@ void StartTrackerTimer(void) {
     }
     if (gTrackerPlayer.mTimerFlags & TRACKER_TIMER_FINE) {
         gTrackerPlayer.mTimePerIrq = 0x147;
-        func_0203f004(2, 654, 2);
+        OS_StartTimer(2, 654, 2);
     } else {
         gTrackerPlayer.mTimePerIrq = 0x51e;
-        func_0203f004(2, 0xa3a, 2);
+        OS_StartTimer(2, 0xa3a, 2);
     }
 }
 
 void StopTrackerTimer(void) {
-    func_0203f024(2);
+    OS_StopTimer(2);
 }
 
 // Timer interrupt handler. With the global fade at TRACKER_GLOBAL_FADE_NONE it runs AdvanceTracker. In TO_PENDING and

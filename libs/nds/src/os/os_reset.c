@@ -7,7 +7,7 @@ static struct {
     u16 initialized;
 } sResetState;
 
-void func_0203f6a4(void) {
+void OS_WaitVBlankIntr(void) {
     WaitByLoop(1);
     OS_WaitIrq(1, 1);
 }

@@ -43,7 +43,7 @@ void func_02047be4(void *arg) {
 }
 
 int func_02047c28(void) {
-    int r = func_0204684c(data_020cdba0.state->mUnk_508);
+    int r = WM_Reset(data_020cdba0.state->mUnk_508);
     func_02047d3c(1, r);
     if (r == 2) {
         r = 0;

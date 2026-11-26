@@ -7,11 +7,11 @@
 // (enable 0x04000210 AND request 0x04000214). Otherwise picks the lowest-numbered pending bit (clearing the
 // highest set bit until one remains, by leading-zero count), acknowledges it by writing that bit alone to the
 // request register, and jumps to the handler at index = bit number (31 - leading zeros) of the word table at
-// SDK_AUTOLOAD_DTCM_START. lr is preset to func_01ff8068, so the handler returns into the thread-switch code, which
-// pops the lr pushed here. Two literal words follow the routine (table base, return address).
-// Not compiled: clz has no C expression, and the lr it pushes is popped by func_01ff8068 once a handler has run.
+// SDK_AUTOLOAD_DTCM_START. lr is preset to OS_IrqHandler_ThreadSwitch, so the handler returns into the thread-switch
+// code, which pops the lr pushed here. Two literal words follow the routine (table base, return address). Not compiled:
+// clz has no C expression, and the lr it pushes is popped by OS_IrqHandler_ThreadSwitch once a handler has run.
 // clang-format off
-asm void func_01ff8000(void) {
+asm void OS_IrqHandler(void) {
     stmfd sp!, {lr}
     mov ip, #0x4000000
     add ip, ip, #0x210
@@ -39,7 +39,7 @@ Lfind:
     rsbs r0, r0, #31
     ldr r1, =SDK_AUTOLOAD_DTCM_START
     ldr r0, [r1, r0, lsl #2]    // handler address from the table
-    ldr lr, =func_01ff8068
+    ldr lr, =OS_IrqHandler_ThreadSwitch
     bx r0
 }
 // clang-format on
@@ -48,7 +48,7 @@ Lfind:
 // - If the word at data_027e0060 is non-zero, walks a chain of records from it: for each it stores 1 at +0x64 and
 //   zeroes +0x78, +0x7c and +0x80 (the old +0x80 is the next link). Then it zeroes both words at data_027e0060 and
 //   sets the halfword flag at data_020ca730 to 1.
-// - If that flag is zero it returns, popping the lr pushed by func_01ff8000. Otherwise it clears the flag, enters
+// - If that flag is zero it returns, popping the lr pushed by OS_IrqHandler. Otherwise it clears the flag, enters
 //   IRQ mode with IRQ and FIQ masked (0xd2) and finds the first thread in the list (head word at data_020ca730 + 8,
 //   linked through +0x68) whose halfword at +0x64 is 1. If there is none, or it is the current thread
 //   (data_020ca730 + 4), it sets the CPSR control byte to 0x92 (IRQ mode, only IRQ masked) and returns.
@@ -60,9 +60,9 @@ Lfind:
 //   user-bank registers from its record, writes r0-r3, ip and the resume address (+0x40) over the IRQ stack frame,
 //   and returns through the word popped from the stack. Four literal words follow the routine.
 // Not compiled: changes mode with msr and reads SPSR with mrs, which C has no expression for, and it returns
-// through the lr that func_01ff8000 pushed.
+// through the lr that OS_IrqHandler pushed.
 // clang-format off
-asm void func_01ff8068(void) {
+asm void OS_IrqHandler_ThreadSwitch(void) {
     // walk the chain from data_027e0060, then clear both words and set the flag
     ldr ip, =data_027e0060
     mov r3, #0

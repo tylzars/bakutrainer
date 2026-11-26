@@ -501,8 +501,8 @@ int func_02044194(int a, int b, int c, int d) {
                 } while (func_02043db0(0));
             }
             if (*PM_SHARED_FRAME_COUNT - pmWork.mUnk_08 <= 2) {
-                func_0203f6a4();
-                func_0203f6a4();
+                OS_WaitVBlankIntr();
+                OS_WaitVBlankIntr();
             }
             REG_POWCNT &= ~1;
             pmWork.mUnk_04 = *PM_SHARED_FRAME_COUNT;

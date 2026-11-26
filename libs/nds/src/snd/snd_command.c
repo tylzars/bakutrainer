@@ -296,7 +296,7 @@ SNDCommand *AllocCommand(void) {
 BOOL IsCommandAvailable(void) {
     u32 v;
     OSIntrMode e;
-    if (func_0203e25c() == 0) {
+    if (OS_IsRunOnEmulator() == 0) {
         return TRUE;
     }
     e = OS_DisableInterrupts();

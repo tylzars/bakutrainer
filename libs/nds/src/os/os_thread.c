@@ -162,7 +162,7 @@ void OSi_RescheduleThread(void) {
         return;
     }
     cur = *data_020ca70c.pCurrent;
-    next = func_0203dfac();
+    next = OS_SelectThread();
     if (cur == next || next == NULL) {
         return;
     }
@@ -256,23 +256,23 @@ void OS_CreateThread(OSThread *thread, void (*func)(void *), void *arg, void *st
 
 void OS_ExitThread(void) {
     OS_DisableInterrupts();
-    OSi_ExitThread(data_020ca70c.ti.current, NULL);
+    OSi_ExitThread_ArgSpecified(data_020ca70c.ti.current, NULL);
 }
 
-void OSi_ExitThread(OSThread *thread, void *arg) {
+void OSi_ExitThread_ArgSpecified(OSThread *thread, void *arg) {
     if (data_020ca70c.exitStack != 0) {
-        OS_InitContext(&thread->context, (u32) func_0203de38, data_020ca70c.exitStack);
+        OS_InitContext(&thread->context, (u32) OSi_ExitThread, data_020ca70c.exitStack);
         thread->context.r[0] = (u32) arg;
         thread->context.cpsr |= 0x80;
         thread->state = OS_THREAD_STATE_READY;
         OS_LoadContext(&thread->context);
     } else {
-        func_0203de38(arg);
+        OSi_ExitThread(arg);
     }
 }
 
 // Runs the current thread's destructor (if any), then finishes the exit.
-void func_0203de38(void *arg) {
+void OSi_ExitThread(void *arg) {
     OSThread *cur = *data_020ca70c.pCurrent;
     void (*dtor)(void *) = cur->destructor;
     if (dtor != NULL) {
@@ -334,7 +334,7 @@ void OS_WakeupThreadDirect(OSThread *thread) {
     OS_RestoreInterrupts(e);
 }
 
-OSThread *func_0203dfac(void) {
+OSThread *OS_SelectThread(void) {
     OSThread *t = data_020ca70c.ti.list;
     while (t != NULL && t->state != OS_THREAD_STATE_READY) {
         t = t->next;
@@ -374,7 +374,7 @@ BOOL OS_SetThreadPriority(OSThread *thread, u32 prio) {
     return TRUE;
 }
 
-u32 func_0203e098(const OSThread *thread) {
+u32 OS_GetThreadPriority(const OSThread *thread) {
     return thread->priority;
 }
 

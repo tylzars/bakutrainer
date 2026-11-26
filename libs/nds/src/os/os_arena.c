@@ -32,7 +32,7 @@ void OS_InitArenaEx(void) {
     OS_SetArenaHi(OS_ARENA_MAINEX, OS_GetInitArenaHi(OS_ARENA_MAINEX));
     OS_SetArenaLo(OS_ARENA_MAINEX, OS_GetInitArenaLo(OS_ARENA_MAINEX));
     if (sArenaState.exArena) {
-        if ((func_0203e264() & 3) != 1) {
+        if ((OS_GetConsoleType() & 3) != 1) {
             return;
         }
     }
@@ -53,7 +53,7 @@ void *OS_GetInitArenaHi(OSArenaId id) {
         case OS_ARENA_MAIN:
             return (void *) 0x23e0000;
         case OS_ARENA_MAINEX:
-            if (sArenaState.exArena == FALSE || (func_0203e264() & 3) == 1) {
+            if (sArenaState.exArena == FALSE || (OS_GetConsoleType() & 3) == 1) {
                 return NULL;
             }
             return (void *) 0x2700000;
@@ -85,7 +85,7 @@ void *OS_GetInitArenaLo(OSArenaId id) {
         case OS_ARENA_MAIN:
             return (void *) 0x20ce200;
         case OS_ARENA_MAINEX:
-            if (sArenaState.exArena == FALSE || (func_0203e264() & 3) == 1) {
+            if (sArenaState.exArena == FALSE || (OS_GetConsoleType() & 3) == 1) {
                 return NULL;
             }
             return (void *) 0x23e0000;

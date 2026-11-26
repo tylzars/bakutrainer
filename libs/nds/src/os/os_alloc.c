@@ -195,7 +195,7 @@ OSHeapHandle OS_CreateHeap(OSArenaId id, void *lo, void *hi) {
     return -1;
 }
 
-s32 func_0203ed14(OSArenaId id, OSHeapHandle heap) {
+s32 OS_GetMaxFreeSize(OSArenaId id, OSHeapHandle heap) {
     u32 maxFree = 0;
     OSIntrMode e = OS_DisableInterrupts();
     HeapInfo *info = sHeapTable[id];

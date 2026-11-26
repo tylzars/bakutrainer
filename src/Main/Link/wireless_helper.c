@@ -111,7 +111,7 @@ BOOL WhSetParentParam(void) {
     int r;
 
     WhSetSysState(WH_SYSSTATE_BUSY);
-    r = func_020468c4(WhSetParentParamCallback, &gWhParentParam);
+    r = WM_SetParentParameter(WhSetParentParamCallback, &gWhParentParam);
     if (r == 2) {
         return TRUE;
     }
@@ -144,8 +144,7 @@ BOOL WhSetParentWepKey(void) {
     int r;
 
     WhSetSysState(WH_SYSSTATE_BUSY);
-    r = func_02047b70(WhSetParentWepKeyCallback, gWirelessWork.mParentWepKeyFunc(gWhWepKey, &gWhParentParam),
-                      gWhWepKey);
+    r = WM_SetWEPKey(WhSetParentWepKeyCallback, gWirelessWork.mParentWepKeyFunc(gWhWepKey, &gWhParentParam), gWhWepKey);
     if (r == 2) {
         return TRUE;
     }
@@ -172,7 +171,7 @@ BOOL WhStartParent(void) {
     if ((u32) (gWirelessWork.mSysState - WH_SYSSTATE_CONNECTED) <= 2) {
         return TRUE;
     }
-    r = func_02046a4c(WhStartParentCallback);
+    r = WM_StartParent(WhStartParentCallback);
     if (r != 2) {
         WhSetError(r);
         return FALSE;
@@ -199,7 +198,7 @@ void WhStartParentCallback(WirelessMsg *msg) {
                 gWirelessWork.mPrintFunc("StartParent - new child (aid 0x%x) connected\n", msg->mChildAid);
             }
             if (gWirelessWork.mChildConnectedFunc != 0 && gWirelessWork.mChildConnectedFunc(msg) == 0) {
-                r = func_02046b68(0, msg->mChildAid);
+                r = WM_Disconnect(0, msg->mChildAid);
                 if (r != 2) {
                     WhSetError(r);
                     WhSetSysState(WH_SYSSTATE_ERROR);
@@ -247,8 +246,8 @@ BOOL WhStartParentMp(void) {
         return TRUE;
     }
     WhSetSysState(WH_SYSSTATE_CONNECTED);
-    r = func_02046dc0(WhStartParentMpCallback, (u32) gWhRecvBuffer, (u16) gWirelessWork.mRecvBufferSize,
-                      (u32) gWhSendBuffer, (u16) gWirelessWork.mSendBufferSize, 1);
+    r = WM_StartMP(WhStartParentMpCallback, (u32) gWhRecvBuffer, (u16) gWirelessWork.mRecvBufferSize,
+                   (u32) gWhSendBuffer, (u16) gWirelessWork.mSendBufferSize, 1);
     if (r == 2) {
         return TRUE;
     }
@@ -283,7 +282,7 @@ void WhStartParentMpCallback(WirelessMsg *msg) {
             } else if (gWirelessWork.mConnectMode == WH_CONNECT_MODE_PARENT_DATASHARING) {
                 // Shares data between aid 0 (the parent) and aid 1.
                 u16 mask = 3;
-                int r = func_02046fc8(&gWhDataSharing, 13, mask, 84, 1);
+                int r = WM_StartDataSharing(&gWhDataSharing, 13, mask, 84, 1);
 
                 if (r != 0) {
                     WhSetError(r);
@@ -312,7 +311,7 @@ BOOL WhStartParentKeyShare(void) {
     int r;
 
     WhSetSysState(WH_SYSSTATE_KEYSHARING);
-    r = func_02047b48(&gWhKeySharing, 13);
+    r = WM_StartKeySharing(&gWhKeySharing, 13);
     if (r == 0) {
         return TRUE;
     }
@@ -322,7 +321,7 @@ BOOL WhStartParentKeyShare(void) {
 
 // Ends the key sharing of the host, then the host's data exchange.
 BOOL WhEndParentKeyShareAndMp(void) {
-    int r = func_02047b64(&gWhKeySharing);
+    int r = WM_EndKeySharing(&gWhKeySharing);
 
     if (r != 0) {
         WhSetError(r);
@@ -343,7 +342,7 @@ BOOL WhEndParentMp(void) {
     int r;
 
     WhSetSysState(WH_SYSSTATE_BUSY);
-    r = func_02046f58(WhEndParentMpCallback);
+    r = WM_EndMP(WhEndParentMpCallback);
     if (r == 2) {
         return TRUE;
     }
@@ -367,7 +366,7 @@ void WhEndParentMpCallback(WirelessMsg *msg) {
 
 // The step after WhEndParentMp; its callback leaves the link idle.
 BOOL WhEndParent(void) {
-    int r = func_02046a5c(WhEndParentCallback);
+    int r = WM_EndParent(WhEndParentCallback);
 
     if (r == 2) {
         return TRUE;
@@ -398,8 +397,8 @@ BOOL WhSetChildWepKey(void) {
     int r;
 
     WhSetSysState(WH_SYSSTATE_BUSY);
-    r = func_02047b70(WhSetChildWepKeyCallback, gWirelessWork.mChildWepKeyFunc(gWhWepKey, gWhChildConnectData),
-                      gWhWepKey);
+    r = WM_SetWEPKey(WhSetChildWepKeyCallback, gWirelessWork.mChildWepKeyFunc(gWhWepKey, gWhChildConnectData),
+                     gWhWepKey);
     if (r == 2) {
         return TRUE;
     }
@@ -435,7 +434,7 @@ BOOL WhStartChild(void) {
         return TRUE;
     }
     WhSetSysState(WH_SYSSTATE_BUSY);
-    r = func_02046a9c(WhStartChildCallback, gWhChildConnectData, 0, 1, gWirelessWork.mChildWepKeyFunc != 0 ? 1 : 0);
+    r = WM_StartConnectEx(WhStartChildCallback, gWhChildConnectData, 0, 1, gWirelessWork.mChildWepKeyFunc != 0 ? 1 : 0);
     if (r == 2) {
         return TRUE;
     }
@@ -507,8 +506,8 @@ void WhStartChildCallback(WirelessMsg *msg) {
 
 // Starts the data exchange as the child.
 BOOL WhStartChildMp(void) {
-    int r = func_02046dc0(WhStartChildMpCallback, (u32) gWhRecvBuffer, (u16) gWirelessWork.mRecvBufferSize,
-                          (u32) gWhSendBuffer, (u16) gWirelessWork.mSendBufferSize, 1);
+    int r = WM_StartMP(WhStartChildMpCallback, (u32) gWhRecvBuffer, (u16) gWirelessWork.mRecvBufferSize,
+                       (u32) gWhSendBuffer, (u16) gWirelessWork.mSendBufferSize, 1);
 
     if (r == 2) {
         return TRUE;
@@ -545,7 +544,7 @@ void WhStartChildMpCallback(WirelessMsg *msg) {
             } else if (gWirelessWork.mConnectMode == WH_CONNECT_MODE_CHILD_DATASHARING) {
                 // Shares data between aid 0 (the parent) and aid 1.
                 u16 mask = 3;
-                int r = func_02046fc8(&gWhDataSharing, 13, mask, 84, 1);
+                int r = WM_StartDataSharing(&gWhDataSharing, 13, mask, 84, 1);
 
                 if (r != 0) {
                     WhSetError(r);
@@ -584,7 +583,7 @@ BOOL WhStartChildKeyShare(void) {
         return FALSE;
     }
     WhSetSysState(WH_SYSSTATE_KEYSHARING);
-    r = func_02047b48(&gWhKeySharing, 13);
+    r = WM_StartKeySharing(&gWhKeySharing, 13);
     if (r == 0) {
         return TRUE;
     }
@@ -601,7 +600,7 @@ BOOL WhEndChildKeyShareAndMp(void) {
         return FALSE;
     }
     WhSetSysState(WH_SYSSTATE_BUSY);
-    r = func_02047b64(&gWhKeySharing);
+    r = WM_EndKeySharing(&gWhKeySharing);
     if (r != 0) {
         WhSetError(r);
         ok = FALSE;
@@ -618,7 +617,7 @@ BOOL WhEndChildMp(void) {
     int r;
 
     WhSetSysState(WH_SYSSTATE_BUSY);
-    r = func_02046f58(WhEndChildMpCallback);
+    r = WM_EndMP(WhEndChildMpCallback);
     if (r == 2) {
         return TRUE;
     }
@@ -642,7 +641,7 @@ BOOL WhEndChild(void) {
     int r;
 
     WhSetSysState(WH_SYSSTATE_BUSY);
-    r = func_02046b68(WhEndChildCallback, 0);
+    r = WM_Disconnect(WhEndChildCallback, 0);
     if (r == 2) {
         return TRUE;
     }
@@ -665,7 +664,7 @@ BOOL WhStartShutDown(void) {
     int r;
 
     WhSetSysState(WH_SYSSTATE_BUSY);
-    r = func_0204684c(WhShutDownCallback);
+    r = WM_Reset(WhShutDownCallback);
     if (r == 2) {
         return TRUE;
     }
@@ -705,7 +704,7 @@ int WhConnectAsParent(int mode, u16 b, u16 c) {
     WhSetSysState(WH_SYSSTATE_BUSY);
     gWhParentParam.mUnk_0c = b;
     gWhParentParam.mUnk_32 = c;
-    gWhParentParam.mUnk_18 = func_020467bc();
+    gWhParentParam.mUnk_18 = WM_GetDispersionBeaconPeriod();
     gWhParentParam.mUnk_34 = 0x200;
     gWhParentParam.mUnk_36 = 0xfe;
     gWhParentParam.mUnk_10 = 1;
@@ -756,13 +755,13 @@ int WhConnectAsChild(int mode, const void *data) {
 
 // The data received from child n, or NULL.
 u8 *WhGetSharedData(u32 n) {
-    return func_02047ac4(&gWhDataSharing, gWhDataSharingRecv, n);
+    return WM_GetSharedDataAddress(&gWhDataSharing, gWhDataSharingRecv, n);
 }
 
 // Runs one step of the data exchange, passing the data to send. Returns whether this frame's exchange went through
 // (result 0 or 7), not whether the sharing is done. Other results are recorded with WhSetError.
 BOOL WhUpdateDataSharing(void *buf) {
-    int r = func_02047264(&gWhDataSharing, buf, gWhDataSharingRecv);
+    int r = WM_StepDataSharing(&gWhDataSharing, buf, gWhDataSharingRecv);
 
     if (r == 7) {
         return TRUE;

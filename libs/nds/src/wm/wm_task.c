@@ -19,7 +19,7 @@ void func_02047d90(WMTask *task, u32 a, void *b, u32 prio) {
         return;
     }
     if (prio > 31) {
-        u32 cur = func_0203e098(&t->thread);
+        u32 cur = OS_GetThreadPriority(&t->thread);
         if (prio == 32) {
             prio = cur != 0 ? cur - 1 : 0;
         } else if (prio == 33) {

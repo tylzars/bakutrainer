@@ -30,12 +30,12 @@ void OS_Init(void) {
     PXI_Init();
     OS_InitLock();
     OS_InitArenaEx();
-    func_0203d338();
-    func_0203d520();
+    OS_InitIrqTable();
+    OS_SetIrqStackChecker();
     OS_InitException();
     MI_Init();
     OS_InitVAlarm();
-    func_0203f7e8();
+    OSi_InitVramExclusive();
     OS_InitThread();
     OS_InitReset();
     func_02048254();

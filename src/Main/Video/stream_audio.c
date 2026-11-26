@@ -197,10 +197,10 @@ void UpdateScreensForLid(void) {
         if (gVideoState.mScreensOff != 0) {
             return;
         }
-        func_0203f6a4();
+        OS_WaitVBlankIntr();
         func_0203c994();
         *(vu32 *) 0x4001000 &= ~0x10000;
-        func_0203f6a4();
+        OS_WaitVBlankIntr();
         if (func_020443ac(0) != 1) {
             return;
         }
@@ -223,10 +223,10 @@ void TurnScreensOn(void) {
     if (func_020443ac(1) != 1) {
         return;
     }
-    func_0203f6a4();
+    OS_WaitVBlankIntr();
     GX_DispOn();
     *(vu32 *) 0x4001000 |= 0x10000;
-    func_0203f6a4();
+    OS_WaitVBlankIntr();
     gVideoState.mScreensOff = 0;
 }
 

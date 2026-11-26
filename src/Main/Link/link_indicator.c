@@ -129,7 +129,7 @@ void UpdateCommIndicator(u32 attr1, u32 attr0, int screen) {
         if ((gSystemState.mFlags & 0xc0000) && gSystemState.mUnk_250.mUnk_28[0] != 0) {
             WriteIndicatorOam(gSystemState.mUnk_290 + 9, 0, 0x7e, 0x61, 0x41, 1, layer);
         }
-        WriteIndicatorOam(gSystemState.mUnk_290 + 10, 3 - func_0204672c(), 0x7f, attr1, attr0, 0, layer);
+        WriteIndicatorOam(gSystemState.mUnk_290 + 10, 3 - WM_GetLinkLevel(), 0x7f, attr1, attr0, 0, layer);
     }
 }
 
@@ -156,7 +156,7 @@ void UpdateIndicator(void) {
     if (!gSystemState.mUnk_2a6_0 && !gSystemState.mUnk_2a6_1) {
         return;
     }
-    if (func_02046380() != 0) {
+    if (WMi_CheckInitialized() != 0) {
         return;
     }
     {
@@ -166,7 +166,7 @@ void UpdateIndicator(void) {
         y = positions[(gSystemState.mUnk_2a4[0] & 3) * 2 + 1];
     }
     layer = GetIndicatorLayer();
-    level = 3 - func_0204672c();
+    level = 3 - WM_GetLinkLevel();
     if (gSystemState.mFlags & 3) {
         if (gSystemState.mFlags & 0x200) {
             UpdateCommIndicator(x, y, layer);
@@ -202,7 +202,7 @@ void func_02039b70(void) {
     u16 buf[1000];
 
     gSystemState.mUnk_2a3 = 60;
-    if (func_020465b0(buf) == 0 && buf[0] == 3) {
+    if (WM_ReadStatus(buf) == 0 && buf[0] == 3) {
         WaitForLinkStep(LINK_STEP_STATUS, 0x78);
     }
 }
@@ -216,10 +216,10 @@ void ShutDownLink(void) {
     func_02021fa8("WIR Shut Down\n");
     (void) ((gSystemState.mUnk_2a4[1] >= 1) ? 0 : 0);
     if ((gSystemState.mFlags & 0x600) || gSystemState.mUnk_2a4[1] >= 1) {
-        if (func_0204684c(FirstShutDownStepCallback) == 2) {
+        if (WM_Reset(FirstShutDownStepCallback) == 2) {
             WaitForLinkStep(LINK_STEP_FIRST_SHUT_DOWN, 0x2d0);
         }
-        if (func_02046884(SecondShutDownStepCallback) == 2) {
+        if (WM_End(SecondShutDownStepCallback) == 2) {
             WaitForLinkStep(LINK_STEP_SECOND_SHUT_DOWN, 0x3c);
         }
     }
@@ -298,7 +298,7 @@ void EndLinkMessage(void) {
     }
 }
 
-// Callback of a packet send (func_02046e28): on success clears the packet-out bit, otherwise passes the code on.
+// Callback of a packet send (WM_SetMPDataToPortEx): on success clears the packet-out bit, otherwise passes the code on.
 void PacketSentCallback(WirelessMsg *msg) {
     if (msg->mError != 0) {
         func_0203982c(msg->mUnk_00);

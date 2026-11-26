@@ -103,7 +103,7 @@ int func_0204595c(CardRomReq *r) {
         dmaOk = c->dma <= 3;
     }
     if (dmaOk) {
-        u32 dtcm = func_0203ed7c();
+        u32 dtcm = OS_GetDTCMAddress();
         u32 tcm = 1;
         u32 inItcm = (dst + len > 0x1ff8000 && dst < 0x2000000);
         u32 end = dst + len;

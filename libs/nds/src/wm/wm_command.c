@@ -10,11 +10,11 @@ OSMessageQueue data_020cd108;
 // No code in the ROM uses it; the link keeps it (force_active.txt).
 u8 data_020cd128[0xa78];
 
-void func_020461e4(u32 idx, WMCallback callback) {
+void WMi_SetCallbackTable(u32 idx, WMCallback callback) {
     data_020cd100.work->cbTable[idx] = callback;
 }
 
-void *func_020461fc(void) {
+void *WmGetCommandBuffer4Arm7(void) {
     u16 *msg;
     if (!OS_ReceiveMessage(&data_020cd108, (void **) &msg, 0)) {
         return NULL;
@@ -27,11 +27,11 @@ void *func_020461fc(void) {
     return NULL;
 }
 
-int func_02046254(u32 cmd, u16 argc, ...) {
+int WMi_SendCommand(u32 cmd, u16 argc, ...) {
     char *ap;
     int i;
     int r;
-    u32 *msg = (u32 *) func_020461fc();
+    u32 *msg = (u32 *) WmGetCommandBuffer4Arm7();
     if (msg == NULL) {
         return 8;
     }
@@ -46,9 +46,9 @@ int func_02046254(u32 cmd, u16 argc, ...) {
     return r < 0 ? 8 : 2;
 }
 
-int func_02046300(void *src, u32 len) {
+int WMi_SendCommandDirect(void *src, u32 len) {
     int r;
-    void *msg = func_020461fc();
+    void *msg = WmGetCommandBuffer4Arm7();
     if (msg == NULL) {
         return 8;
     }
@@ -59,19 +59,19 @@ int func_02046300(void *src, u32 len) {
     return r < 0 ? 8 : 2;
 }
 
-WMWork *func_02046370(void) {
+WMWork *WMi_GetSystemWork(void) {
     return data_020cd100.work;
 }
 
-int func_02046380(void) {
+int WMi_CheckInitialized(void) {
     if (data_020cd100.init != 0) {
         return 0;
     }
     return 3;
 }
 
-int func_0204639c(void) {
-    int r = func_02046380();
+int WMi_CheckIdle(void) {
+    int r = WMi_CheckInitialized();
     if (r != 0) {
         return r;
     }
@@ -82,8 +82,8 @@ int func_0204639c(void) {
     return 0;
 }
 
-int func_020463e4(int n, ...) {
-    int r = func_02046380();
+int WMi_CheckStateEx(int n, ...) {
+    int r = WMi_CheckInitialized();
     char *ap;
     u32 st;
     if (r != 0) {

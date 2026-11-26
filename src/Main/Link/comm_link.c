@@ -251,7 +251,7 @@ void ServeCommFiles(void) {
             func_020425e4(&gBankFile, buf + 5, len);
             data_020c9e04 |= COMM_BUSY;
             buf = data_020c66d4->mPacket;
-            if (func_02046e28(PacketSentCallback, 0, buf, len + 5, 3, 10, 0) == 2) {
+            if (WM_SetMPDataToPortEx(PacketSentCallback, 0, buf, len + 5, 3, 10, 0) == 2) {
                 c->mUnk_14[idxA] += len;
                 c->mUnk_1c[idxA] -= len;
                 if (c->mUnk_1c[idxA] == 0) {
@@ -326,7 +326,7 @@ void func_020350a0(void) {
     u8 buf[2000];
 
     func_020350e8(6);
-    if (func_020465b0(buf) != 0) {
+    if (WM_ReadStatus(buf) != 0) {
         return;
     }
     if (*(u16 *) buf == 7 || *(u16 *) buf == 9 || *(u16 *) buf == 26) {

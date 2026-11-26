@@ -101,7 +101,7 @@ void func_0204820c(u32 v) {
     u32 e = OS_DisableInterrupts();
     data_020cdbe4 = v;
     if (func_02047f74() == 0) {
-        func_0203edb0(0xf000, v ? 0x1000 : 0x5000);
+        OS_SetDPermissionsForProtectionRegion(0xf000, v ? 0x1000 : 0x5000);
     }
     OS_RestoreInterrupts(e);
 }

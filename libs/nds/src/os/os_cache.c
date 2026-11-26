@@ -6,7 +6,7 @@
 // index, step 0x40000000) times 32 lines (step 0x20 up to 0x400).
 // Not compiled: the clean is a CP15 mcr instruction, which C has no expression for.
 // clang-format off
-asm void func_0203e4a4(void) {
+asm void DC_StoreAll(void) {
     mov r1, #0
 L1:                             // outer: next segment
     mov r0, #0

@@ -6,10 +6,10 @@
 #define OS_CARTRIDGE_LOCK ((OSLockWord *) 0x27fffe8)
 #define OS_CARD_LOCK ((OSLockWord *) 0x27fffe0)
 
-static void func_0203d7b8(void);
-static void func_0203d7d0(void);
-static void func_0203d820(void);
-static void func_0203d838(void);
+static void OSi_AllocateCartridgeBus(void);
+static void OSi_FreeCartridgeBus(void);
+static void OSi_AllocateCardBus(void);
+static void OSi_FreeCardBus(void);
 
 void OS_InitLock(void) {
     static BOOL lockInitialized;
@@ -101,7 +101,7 @@ s32 OSi_DoTryLockByWord(u16 lockID, OSLockWord *lockp, void (*ctrlFuncp)(void), 
 }
 
 s32 OS_UnlockCartridge(u16 lockID) {
-    return OSi_DoUnlockByWord(lockID, OS_CARTRIDGE_LOCK, func_0203d7d0, TRUE);
+    return OSi_DoUnlockByWord(lockID, OS_CARTRIDGE_LOCK, OSi_FreeCartridgeBus, TRUE);
 }
 
 // Jumps straight to OS_UnlockCartridge with the argument unchanged.
@@ -116,30 +116,30 @@ asm s32 OS_UnLockCartridge(u16 lockID) {
 // clang-format on
 
 s32 OS_TryLockCartridge(u16 lockID) {
-    return OSi_DoTryLockByWord(lockID, OS_CARTRIDGE_LOCK, func_0203d7b8, TRUE);
+    return OSi_DoTryLockByWord(lockID, OS_CARTRIDGE_LOCK, OSi_AllocateCartridgeBus, TRUE);
 }
 
-static void func_0203d7b8(void) {
+static void OSi_AllocateCartridgeBus(void) {
     REG_EXMEMCNT &= ~0x80;
 }
 
-static void func_0203d7d0(void) {
+static void OSi_FreeCartridgeBus(void) {
     REG_EXMEMCNT |= 0x80;
 }
 
 s32 OS_LockCard(u16 lockID) {
-    return OS_LockByWord(lockID, OS_CARD_LOCK, func_0203d820);
+    return OS_LockByWord(lockID, OS_CARD_LOCK, OSi_AllocateCardBus);
 }
 
 s32 OS_UnlockCard(u16 lockID) {
-    return OS_UnlockByWord(lockID, OS_CARD_LOCK, func_0203d838);
+    return OS_UnlockByWord(lockID, OS_CARD_LOCK, OSi_FreeCardBus);
 }
 
-static void func_0203d820(void) {
+static void OSi_AllocateCardBus(void) {
     REG_EXMEMCNT &= ~0x800;
 }
 
-static void func_0203d838(void) {
+static void OSi_FreeCardBus(void) {
     REG_EXMEMCNT |= 0x800;
 }
 
