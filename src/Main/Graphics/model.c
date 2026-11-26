@@ -714,7 +714,7 @@ s32 GetRelativeScale(const u32 *data, const DrawParams *p) {
 //   - The material colours dif and amb held in the dead locals y and x give the material block's registers.
 //   - The texture key index held in the dead local sc, declared long, gives the stack slots (an int index takes the
 //     other slot).
-void DrawModelFileEx(u32 id, void *params, void *obj, int flags) {
+void DrawModelFileEx(u32 id, void *params, void *obj, u32 flags) {
     DrawParams *p = params;
     Model *model = obj;
     MtxFx43 m;
@@ -937,10 +937,10 @@ void DrawModelFileEx(u32 id, void *params, void *obj, int flags) {
             polyFlags = 0x8000;
         }
         if (flags & 2) {
-            alpha = (u32) flags >> 27;
+            alpha = flags >> 27;
         }
         if (flags & 0x40) {
-            polyId = (u32) flags >> 26;
+            polyId = flags >> 26;
         }
         if (flags & 0x1000) {
             polyFlags |= 0x800;
@@ -957,7 +957,7 @@ void DrawModelFileEx(u32 id, void *params, void *obj, int flags) {
                 sc = 31 - LeadingZeroCount(texMask);
                 anim = (const ModelFrameAnim *) ((u32) texAnim + 2 + texAnim->mEntries[sc].mOffset * 2);
                 if (flags & 0x20) {
-                    frame = (u32) flags >> 26;
+                    frame = flags >> 26;
                 } else {
                     if ((flags & 0x200) && p->mUnk_3f != 0xff) {
                         frame = p->mUnk_3f;

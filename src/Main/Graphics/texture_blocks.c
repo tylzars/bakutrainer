@@ -1014,7 +1014,7 @@ s32 func_0202ca80(u16 *ids, int flag, u32 count, int layer) {
 
 // Fills out (8 bytes) for a sprite record: the point GetSpritePoint gives for type 3 (or 0, 0), the record's two
 // 9-bit values, and the width and height of its rect and of its size code.
-void func_0202cce0(u32 obj, u32 rec, u8 *out) {
+void func_0202cce0(u32 obj, u32 rec, s8 *out) {
     s32 pt[2];
     s32 rect[4];
 
@@ -1093,7 +1093,7 @@ void DrawSprite(int id, int x, int y, int w, int layer) {
 // the sprite a rotation/scale matrix.
 // Matching: the checks that stop the system are written as `(void) (cond || (OS_Terminate(), 0))`. The expression
 // form computes each condition's value and loads the 0, which an `if` drops.
-void DrawSpriteEx(int id, int x, int y, int w, int angle, int sx, int sy, int layer) {
+void DrawSpriteEx(u32 id, int x, int y, int w, int angle, int sx, int sy, int layer) {
     u32 bit;
     u32 flags;
     u32 aff;
@@ -1125,7 +1125,7 @@ void DrawSpriteEx(int id, int x, int y, int w, int angle, int sx, int sy, int la
     gTextureBlocks.mUnk_b28 = -1;
     gTextureBlocks.mUnk_b2c = -1;
     if (id & 0x800000) {
-        u32 alpha = (u32) id >> 27;
+        u32 alpha = id >> 27;
 
         (void) (layer == 1 || (OS_Terminate(), 0));
         if (alpha == 0) {
@@ -1165,7 +1165,7 @@ void DrawSpriteEx(int id, int x, int y, int w, int angle, int sx, int sy, int la
             syv = -sy;
             flags &= ~0x20000;
         }
-        func_0202cce0(key, *p, (u8 *) rect);
+        func_0202cce0(key, *p, rect);
         dbl = ((flags & 0x80000) && (angle != 0 || sx > 0x100 || sy > 0x100)) ? 1 : 0;
         aff = FindOrAddMat(angle, sxv, syv, layer);
         // Offset from the first record's centre to the object's point, scaled and turned by the matrix.
@@ -1268,7 +1268,7 @@ void DrawSpriteEx(int id, int x, int y, int w, int angle, int sx, int sy, int la
         ((Oam *) textureLayer->mOam)[n].mUnk_0 = a0;
         ((Oam *) textureLayer->mOam)[n].mUnk_2 = a1;
         ((Oam *) textureLayer->mOam)[n].mUnk_4 = tile | (pal << 12) | (prio << 10) | ((flags & 0x400000) >> 11);
-        ((u8 *) textureLayer->mSortKeys)[n] = w;
+        textureLayer->mSortKeys[n] = w;
         n++;
     }
     textureLayer->mOamCount = n;
@@ -1358,7 +1358,7 @@ void WriteOam(int layer) {
         MI_CpuClearFast(hist, 0x100);
         n = textureLayer->mOamCount;
         for (i = 0; i < n; i++) {
-            hist[((u8 *) textureLayer->mSortKeys)[i]]++;
+            hist[textureLayer->mSortKeys[i]]++;
         }
         n = hist[0];
         for (i = 1; i < 256; i++) {
@@ -1366,7 +1366,7 @@ void WriteOam(int layer) {
             hist[i] = n;
         }
         for (i = 0; i < textureLayer->mOamCount; i++) {
-            u8 key = ((u8 *) textureLayer->mSortKeys)[i];
+            u8 key = textureLayer->mSortKeys[i];
             u8 v = --hist[key];
 
             ((u16 *) oam)[v * 4] = src[0];

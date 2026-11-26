@@ -393,7 +393,7 @@ typedef struct TextureLayer {
     u8 mUnk_51c[0x10];
     u8 *mUnk_52c;
     // Sort keys of the queued entries.
-    void *mSortKeys;
+    u8 *mSortKeys;
     // The palette slot list.
     Unk_SlotPair mUnk_534[0x10];
     // Used entries of mNodes.

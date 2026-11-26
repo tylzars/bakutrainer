@@ -137,7 +137,7 @@ u16 GetAnimKeyAngle(const AnimKey *key, const u8 *table, int t);
 int GetAnimKeyValue(const AnimKey16 *key, const u8 *table, int t);
 u32 GetDrawFrame(const DrawParams *p);
 s32 GetRelativeScale(const u32 *data, const DrawParams *p);
-void DrawModelFileEx(u32 id, void *params, void *obj, int flags);
+void DrawModelFileEx(u32 id, void *params, void *obj, u32 flags);
 void ProjectToScreen(void *pos, s32 *out);
 void ProjectToScreenEx(const VecFx32 *pos, s32 *out, int steps);
 int GetTexByteSize(int log2w, int log2h, int format);
