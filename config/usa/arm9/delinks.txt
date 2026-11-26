@@ -14,7 +14,7 @@ libs/nds/src/init/crt0.c:
     complete
     .text       start:0x02000800 end:0x02000ba0
 
-libs/nds/src/init/build_info.s:
+libs/nds/src/init/build_info.c:
     complete
     .text       start:0x02000ba0 end:0x02000c04
 

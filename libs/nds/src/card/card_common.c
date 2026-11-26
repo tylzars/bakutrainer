@@ -290,7 +290,7 @@ void CARDi_RequestStreamCommandCore(CARDiCommon *c) {
     mode = c->mode;
     retry = c->retry;
     chunk = 0x100;
-    OSi_ReferSymbol(data_02000bec);
+    OSi_ReferSymbol(BuildInfo.mBackupTag);
     if (cmd == 0xb) {
         chunk = CARD_GetBackupSectorSize();
     } else if (cmd == 0xf) {
@@ -359,7 +359,7 @@ int CARDi_RequestStreamCommand(u32 src, void *dst, u32 len, void (*cb)(void *), 
                                u32 retry, u32 mode) {
     CARDiCommon *c = (CARDiCommon *) data_020cc880;
     u32 e;
-    OSi_ReferSymbol(data_02000bec);
+    OSi_ReferSymbol(BuildInfo.mBackupTag);
     e = OS_DisableInterrupts();
     while (c->flags & CF_BUSY) {
         OS_SleepThread(&c->queue);
@@ -393,7 +393,7 @@ int CARD_IdentifyBackup(u32 id) {
     u32 e2;
     void *arg;
     void (*fn)(void *);
-    OSi_ReferSymbol(data_02000bec);
+    OSi_ReferSymbol(BuildInfo.mBackupTag);
     if (id == 0) {
         OS_Terminate();
     }

@@ -790,7 +790,7 @@ Link order and linking:
 - Most hand-written routines are commented `asm` function bodies in C files, among them the start-up code, the CPU
   copy and fill routines, the cache, protection-region, interrupt, exception and thread-context routines, the divider
   save/restore pair, some matrix and graphics FIFO routines, and the Mobiclip YUV-to-RGB conversion. The soft-float
-  and division runtime, the secure area, the build-info block, the game's engine routines
+  and division runtime, the secure area, the game's engine routines
   (`src/Main/System/engine_asm.s`) and its script data (`src/Main/Graphics/script_data.s`) are assembler files. The
   comment rules are in [CONTRIBUTING.md](../CONTRIBUTING.md#rules).
 - Each compiled function gets its own 4-byte-aligned section, so Thumb BIOS thunks at halfword addresses can't come
@@ -860,8 +860,7 @@ The causes are in [objdiff and dsd quirks](#objdiff-and-dsd-quirks); the ROM che
 
 | Function | Score | Cause |
 |---|---|---|
-| `BuildInfo`, `data_02000bc4`, `data_02000bec` (build_info.s) | 40% | data objects in `.text`: objdiff compares them as code |
 | `_fdiv` (rt_soft_float_b.s) | 83.87% | its 256-byte reciprocal table sits inside the routine; the assembled object marks it as data (`$d`), the delinked original decodes it as instructions. `dsd delink -M` would emit `$d` there but lowers other units, so it is not used |
-| `data_02027398`, `data_02027410`, `gTextScreenFont` (engine_asm.s) | 20% | data objects in `.text` (`.incbin` blocks), as for BuildInfo |
-| `data_02028270`, `data_0202829c` (engine_asm.s) | 40% | data objects in `.text`, as for BuildInfo |
-| 90 of the 166 objects `gFont0138`..`data_0201b7d2` (script_data.s) | 15-40% | data objects in `.text`, as for BuildInfo; the assembled object matches the ROM byte for byte, relocations included |
+| `data_02027398`, `data_02027410`, `gTextScreenFont` (engine_asm.s) | 20% | data objects in `.text` (`.incbin` blocks): objdiff compares assembled data in `.text` as code |
+| `data_02028270`, `data_0202829c` (engine_asm.s) | 40% | data objects in `.text`, as above |
+| 90 of the 166 objects `gFont0138`..`data_0201b7d2` (script_data.s) | 15-40% | data objects in `.text`, as above; the assembled object matches the ROM byte for byte, relocations included |

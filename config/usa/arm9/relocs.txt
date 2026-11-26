@@ -7595,7 +7595,7 @@ from:0x02039dc2 kind:thumb_call to:0x0203982c module:main
 from:0x02039dd4 kind:load to:0x020c9e00 module:main
 from:0x02039dec kind:arm_call to:0x02000b9c module:main
 from:0x02039dfc kind:arm_call to:0x0203a0b0 module:main
-from:0x02039e04 kind:load to:0x02000bc4 module:main
+from:0x02039e04 kind:load to:0x02000ba0 add:0x24 module:main
 from:0x02039e18 kind:arm_call to:0x0203ada0 module:main
 from:0x02039e50 kind:arm_call to:0x0203adb8 module:main
 from:0x02039e80 kind:arm_call to:0x0203a054 module:main
@@ -8647,7 +8647,7 @@ from:0x020454ac kind:arm_call to:0x0203f628 module:main
 from:0x020454c4 kind:arm_call to:0x0203df1c module:main
 from:0x020454d8 kind:arm_call to:0x0203df84 module:main
 from:0x020454e0 kind:arm_call to:0x0203f63c module:main
-from:0x020454f8 kind:load to:0x02000bec module:main
+from:0x020454f8 kind:load to:0x02000ba0 add:0x4c module:main
 from:0x020454fc kind:load to:0x020cc880 module:main
 from:0x0204551c kind:arm_call to:0x02000b9c module:main
 from:0x02045520 kind:arm_call to:0x0203f628 module:main
@@ -8656,7 +8656,7 @@ from:0x02045564 kind:arm_call to:0x0203f63c module:main
 from:0x0204559c kind:arm_call to:0x02044c20 module:main
 from:0x020455bc kind:arm_call to:0x02045310 module:main
 from:0x020455d8 kind:load to:0x020cc880 module:main
-from:0x020455dc kind:load to:0x02000bec module:main
+from:0x020455dc kind:load to:0x02000ba0 add:0x4c module:main
 from:0x020455e0 kind:load to:0x02045310 module:main
 from:0x020455e4 kind:load to:0x020ca730 module:main
 from:0x020455f8 kind:load to:0x020cc880 module:main
@@ -8673,7 +8673,7 @@ from:0x020456c8 kind:arm_call to:0x0203f628 module:main
 from:0x020456e0 kind:arm_call to:0x0203df1c module:main
 from:0x020456f4 kind:arm_call to:0x0203df84 module:main
 from:0x020456fc kind:arm_call to:0x0203f63c module:main
-from:0x02045728 kind:load to:0x02000bec module:main
+from:0x02045728 kind:load to:0x02000ba0 add:0x4c module:main
 from:0x0204572c kind:load to:0x020cc880 module:main
 from:0x02045730 kind:load to:0x020ca730 module:main
 from:0x0204573c kind:load to:0x02044eb4 module:main

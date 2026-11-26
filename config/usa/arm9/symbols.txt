@@ -24,9 +24,7 @@ AutoloadCallback kind:function(arm,size=0x4) addr:0x02000aac
 init_cp15 kind:function(arm,size=0xe8) addr:0x02000ab0 local
 NitroStartUp kind:function(arm,size=0x4) addr:0x02000b98
 OSi_ReferSymbol kind:function(arm,size=0x4) addr:0x02000b9c
-BuildInfo kind:data(word[9]) addr:0x02000ba0
-data_02000bc4 kind:data(byte[40]) addr:0x02000bc4
-data_02000bec kind:data(byte[24]) addr:0x02000bec
+BuildInfo kind:data(byte[100]) addr:0x02000ba0
 ReleaseComm kind:function(arm,size=0xb4) addr:0x02001000
 WaitForCommLinkStateZero kind:function(arm,size=0x6c) addr:0x020010b4
 ShutDownComm kind:function(arm,size=0x50) addr:0x02001120
