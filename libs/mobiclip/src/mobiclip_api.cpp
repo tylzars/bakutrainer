@@ -77,7 +77,7 @@ int func_02039f94(Player *p) {
     return func_0203a938(p) == 1;
 }
 
-int func_02039fb8(Player *p, u32 a, u32 b, int c) {
+int func_02039fb8(Player *p, void *a, u32 b, int c) {
     if (p == 0) {
         return 0;
     }

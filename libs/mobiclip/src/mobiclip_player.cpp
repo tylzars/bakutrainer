@@ -282,7 +282,7 @@ int func_0203a938(Player *p) {
 
 // Converts the next picture to 16-bit pixels at a (b is the row length in pixels); a nonzero c first passes the
 // picture through a decoder routine into temporary pictures.
-int func_0203aa1c(Player *p, u32 a, u32 b, int c) {
+int func_0203aa1c(Player *p, void *a, u32 b, int c) {
     if (p->mUnk_9c >= p->mUnk_a0) {
         return 0;
     }
@@ -320,7 +320,7 @@ int func_0203aa1c(Player *p, u32 a, u32 b, int c) {
         p->mUnk_3c = p->mPlaneY[p->mUnk_c4];
         p->mUnk_40 = p->mPlaneC[p->mUnk_c4];
     }
-    p->mUnk_44 = (void *) a;
+    p->mUnk_44 = a;
     p->mUnk_48 = b << 1;
     func_0203af68(&p->mUnk_3c);
     p->mUnk_9c++;
