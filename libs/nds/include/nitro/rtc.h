@@ -25,7 +25,7 @@ void RTC_Init(void);
 void RtcCommonCallback(int tag, u32 data, BOOL err);
 u32 RtcBCD2HEX(u32 bcd);
 BOOL RTCi_WriteRawStatus2Async(void);
-BOOL RtcSendPxiCommand(u32 cmd);
+BOOL RtcSendPxiCommand(u32 command);
 u32 RTC_GetDayOfWeek(RTCDate *date);
 
 #ifdef __cplusplus

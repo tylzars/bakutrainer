@@ -2258,7 +2258,7 @@ fsi_arc_rom kind:bss addr:0x020cc6d4
 tpWork kind:bss addr:0x020cc730
 micWork kind:bss addr:0x020cc76c
 pmWork kind:bss addr:0x020cc78c
-data_020cc7b8 kind:bss addr:0x020cc7b8
+gClockRequest kind:bss addr:0x020cc7b8
 data_020cc800 kind:bss addr:0x020cc800
 data_020cc820 kind:bss addr:0x020cc820
 data_020cc880 kind:bss addr:0x020cc880
