@@ -45,9 +45,9 @@ void main(void) {
     ResetAllProgress();
     ResetTitleReturnState();
     StartSprite(&gGameWork.mSelectionSprite, gSpriteScripts[2]);
-    gGameWork.mUnk_a91b = 0;
+    gGameWork.mViewerReturnsToMap = FALSE;
     RunImageSequence();
-    gGameWork.mUnk_a91a = 1;
+    gGameWork.mFirstTitleSetup = TRUE;
     PushState(1);
     PopState();
 

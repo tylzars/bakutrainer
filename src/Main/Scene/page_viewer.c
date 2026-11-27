@@ -49,8 +49,8 @@ void DrawPageViewerButtons(void) {
     }
 }
 
-// Button 0x600 leaves for game state 10 when gGameWork.mUnk_a91b is set (clearing it), else for the title screen
-// (state 1). 0x601 shows the next page.
+// Button 0x600 leaves for game state 10 when gGameWork.mViewerReturnsToMap is set (clearing it), else for the title
+// screen (state 1). 0x601 shows the next page.
 void UpdatePageViewer(void) {
     PageViewState *pageViewState = &gPageViewState;
     DrawPageViewerButtons();
@@ -63,8 +63,8 @@ void UpdatePageViewer(void) {
             break;
         case 1:
             if (TestButton(0x20000000, 0x600) != 0) {
-                if (gGameWork.mUnk_a91b != 0) {
-                    gGameWork.mUnk_a91b = 0;
+                if (gGameWork.mViewerReturnsToMap != FALSE) {
+                    gGameWork.mViewerReturnsToMap = FALSE;
                     PushState(10);
                     PopState();
                 } else {

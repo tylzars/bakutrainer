@@ -111,7 +111,7 @@ void UpdateSlotNodeStages(void) {
                 int prompt = GetNodeValue(gGameWork.mSelectedNodeIndex, 4);
                 if (gGameWork.mReachedNodeIndex == 24) {
                     gGameWork.mLastNodeDone = TRUE;
-                    gGameWork.mUnk_a91b = 1;
+                    gGameWork.mViewerReturnsToMap = TRUE;
                     StartPrompt(prompt, 24);
                 } else {
                     gGameWork.mReachedNodeIndex++;

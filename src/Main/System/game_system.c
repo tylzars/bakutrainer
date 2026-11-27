@@ -984,9 +984,9 @@ BOOL ReadSaveSlot(u32 slot) {
         work->mReachedNodeIndex = rec->mReachedNodeIndex;
         work->mLastNodeDone = rec->mLastNodeDone;
         work->mProgressState = rec->mProgressState;
-        work->mUnk_a56c = rec->mUnk_2c;
-        work->mUnk_a56d = rec->mUnk_30;
-        work->mUnk_a56e = rec->mUnk_34;
+        work->mButton0aDrawState = rec->mUnk_2c;
+        work->mButton0cDrawState = rec->mUnk_30;
+        work->mButton0dDrawState = rec->mUnk_34;
         work->mUnk_a56f = rec->mUnk_38;
         textValue = rec->mTextImageIndex;
         if (textValue == 99) {
@@ -1059,9 +1059,9 @@ void WriteSaveSlot(u32 slot) {
     rec->mReachedNodeIndex = gGameWork.mReachedNodeIndex;
     rec->mLastNodeDone = gGameWork.mLastNodeDone;
     rec->mProgressState = gGameWork.mProgressState;
-    rec->mUnk_2c = gGameWork.mUnk_a56c;
-    rec->mUnk_30 = gGameWork.mUnk_a56d;
-    rec->mUnk_34 = gGameWork.mUnk_a56e;
+    rec->mUnk_2c = gGameWork.mButton0aDrawState;
+    rec->mUnk_30 = gGameWork.mButton0cDrawState;
+    rec->mUnk_34 = gGameWork.mButton0dDrawState;
     rec->mUnk_38 = gGameWork.mUnk_a56f;
     if (gGameWork.mTextId == -1) {
         value = work->mSavedTextId;
@@ -1151,8 +1151,8 @@ void ReadLanguageAndMicOrWriteDefaults(void) {
         ReadSaveBlock(i, buf, SAVE_BLOCK_ID);
         if (buf->mLanguageAndMic[0] == 1) {
             gLanguageMicAndSaveSlot.mLanguage = buf->mLanguageAndMic[1];
-            gLanguageMicAndSaveSlot.mUnk_04 = buf->mLanguageAndMic[2];
-            gLanguageMicAndSaveSlot.mUnk_08 = buf->mLanguageAndMic[3];
+            gLanguageMicAndSaveSlot.mMicGain = buf->mLanguageAndMic[2];
+            gLanguageMicAndSaveSlot.mMicLevel = buf->mLanguageAndMic[3];
             break;
         }
     }
@@ -1181,15 +1181,15 @@ void WriteLanguageAndMic(void) {
 
 void ResetLanguageAndMic(void) {
     gLanguageMicAndSaveSlot.mLanguage = GetDefaultLanguage();
-    gLanguageMicAndSaveSlot.mUnk_04 = 1;
-    gLanguageMicAndSaveSlot.mUnk_08 = 3;
+    gLanguageMicAndSaveSlot.mMicGain = 1;
+    gLanguageMicAndSaveSlot.mMicLevel = 3;
 }
 
 void StoreLanguageAndMic(SaveRecord *rec) {
     rec->mLanguageAndMic[0] = 1;
     rec->mLanguageAndMic[1] = gLanguageMicAndSaveSlot.mLanguage;
-    rec->mLanguageAndMic[2] = gLanguageMicAndSaveSlot.mUnk_04;
-    rec->mLanguageAndMic[3] = gLanguageMicAndSaveSlot.mUnk_08;
+    rec->mLanguageAndMic[2] = gLanguageMicAndSaveSlot.mMicGain;
+    rec->mLanguageAndMic[3] = gLanguageMicAndSaveSlot.mMicLevel;
 }
 
 #define FONT_STRIDE 0xa

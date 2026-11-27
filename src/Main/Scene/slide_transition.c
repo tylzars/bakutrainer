@@ -390,9 +390,9 @@ TitleScreen gTitleScreen;
 // Also stops the title stream; CloseMicEdit starts it again.
 void OpenMicEdit(void) {
     CloseWaveStream(&gTitleStream);
-    sMicEdit.mUnk_00 = gLanguageMicAndSaveSlot.mUnk_04;
-    sMicEdit.mUnk_04 = gLanguageMicAndSaveSlot.mUnk_08;
-    SetupMic(0x400, gLanguageMicAndSaveSlot.mUnk_04);
+    sMicEdit.mUnk_00 = gLanguageMicAndSaveSlot.mMicGain;
+    sMicEdit.mUnk_04 = gLanguageMicAndSaveSlot.mMicLevel;
+    SetupMic(0x400, gLanguageMicAndSaveSlot.mMicGain);
     StartMicSampling(0x82e, 0);
 }
 
@@ -401,10 +401,10 @@ void OpenMicEdit(void) {
 void CloseMicEdit(int writeBack) {
     ReleaseMic();
     if (writeBack != 0) {
-        if (sMicEdit.mUnk_04 != gLanguageMicAndSaveSlot.mUnk_08 ||
-            sMicEdit.mUnk_00 != gLanguageMicAndSaveSlot.mUnk_04) {
-            gLanguageMicAndSaveSlot.mUnk_04 = sMicEdit.mUnk_00;
-            gLanguageMicAndSaveSlot.mUnk_08 = sMicEdit.mUnk_04;
+        if (sMicEdit.mUnk_04 != gLanguageMicAndSaveSlot.mMicLevel ||
+            sMicEdit.mUnk_00 != gLanguageMicAndSaveSlot.mMicGain) {
+            gLanguageMicAndSaveSlot.mMicGain = sMicEdit.mUnk_00;
+            gLanguageMicAndSaveSlot.mMicLevel = sMicEdit.mUnk_04;
             RunSaveScreen(1);
         }
     }
@@ -429,7 +429,7 @@ void SetupTitleScreen(void) {
     titleScreen->mNextState = -1;
     titleScreen->mReadSelected = 0;
     titleScreen->mAnySaveWritten = 0;
-    titleScreen->mIntroTimer = (gGameWork.mUnk_a91a != 0 && titleScreen->mReturnState < 0) ? 1 : 0x4b0;
+    titleScreen->mIntroTimer = (gGameWork.mFirstTitleSetup != FALSE && titleScreen->mReturnState < 0) ? 1 : 0x4b0;
     titleScreen->mSlideDirection = -1;
     StartTitleSlideIn();
     if (titleScreen->mReturnState < 0) {
@@ -440,8 +440,8 @@ void SetupTitleScreen(void) {
         titleScreen->mSpritePairOffset = 0;
     }
     titleScreen->mReturnState = -1;
-    gGameWork.mUnk_a91a = 0;
-    gGameWork.mUnk_a91b = 0;
+    gGameWork.mFirstTitleSetup = FALSE;
+    gGameWork.mViewerReturnsToMap = FALSE;
     RequestTrack(0, 0x80);
     OpenWaveStream(&gTitleStream, "BAK_strm_Title.raw", 0x5654);
     for (i = 0; i < 3; i++) {

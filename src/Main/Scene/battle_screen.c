@@ -173,8 +173,8 @@ void SetupBattleScreen(void) {
     SetupGxDisplay();
     RequestTrack(1, 0x4c);
     gGameWork.mBattleState = BATTLE_STATE_KIND_VALUES;
-    gGameWork.mUnk_fe2 = 0;
-    gGameWork.mUnk_fe4 = 0;
+    gGameWork.mPairRightLevel = 0;
+    gGameWork.mPairLeftLevel = 0;
     gBattleView.mState.mFirstSide = 2;
     gBattleView.mState.mUnk_0b = 0x7f;
     gBattleView.mState.mUnk_0c = gBattleView.mState.mUnk_0b;
@@ -701,7 +701,7 @@ void UpdateBattleCompare(void) {
     StageInfo *pb = &gBattleView.mSide[1];
     hp[0] = GetBattleTotal(pa);
     hp[1] = GetBattleTotal(pb);
-    DrawLevelSpritePairs(&gGameWork.mUnk_fe2, &gGameWork.mUnk_fe4);
+    DrawLevelSpritePairs(&gGameWork.mPairRightLevel, &gGameWork.mPairLeftLevel);
     if (gGameWork.mUnk_fee == 0x4000) {
         AddLevel(&gGameWork.mUnk_ff0, 400);
     } else if (gGameWork.mUnk_fee != 0) {
@@ -902,15 +902,15 @@ void UpdateBattleEntryPick(int side) {
     AddLevel(&gGameWork.mUnk_fee, 400);
     active = 0;
     if (gGameWork.mUnk_fee == 0x4000) {
-        DrawLevelSpritePairs(&gGameWork.mUnk_fe2, &gGameWork.mUnk_fe4);
+        DrawLevelSpritePairs(&gGameWork.mPairRightLevel, &gGameWork.mPairLeftLevel);
         if (gGameWork.mUnk_ff6 == 0x4000) {
             AddLevel(&gGameWork.mUnk_ff0, 400);
             if (gGameWork.mUnk_ff0 < 0x4000) {
                 *(vu16 *) 0x04001052 = MapRangeFromZero(gGameWork.mUnk_ff0, 0x4000, 0, 16);
             } else if (gGameWork.mUnk_ff8 == 0x4000) {
                 int blendLevel;
-                EaseLevel(&gGameWork.mUnk_ff2, 4);
-                blendLevel = MapRangeFromZero(gGameWork.mUnk_ff2, 0x4000, 0, 8);
+                EaseLevel(&gGameWork.mBlendLevel, 4);
+                blendLevel = MapRangeFromZero(gGameWork.mBlendLevel, 0x4000, 0, 8);
                 *(vu16 *) 0x04001050 = 0x2840;
                 *(vu16 *) 0x04001052 = (blendLevel << 8) + 16 - blendLevel;
             } else if (gGameWork.mUnk_ff8 == 0) {
@@ -1268,23 +1268,23 @@ void UpdateBattleStagePick(void) {
             *(vu16 *) 0x04001052 = MapRangeFromZero(gGameWork.mUnk_ff0, 0x4000, 0, 16);
         } else {
             int level;
-            EaseLevel(&gGameWork.mUnk_ff2, 4);
-            level = MapRangeFromZero(gGameWork.mUnk_ff2, 0x4000, 0, 8);
+            EaseLevel(&gGameWork.mBlendLevel, 4);
+            level = MapRangeFromZero(gGameWork.mBlendLevel, 0x4000, 0, 8);
             *(vu16 *) 0x04001050 = 0x2840;
             *(vu16 *) 0x04001052 = (level << 8) + 16 - level;
-            AddLevel(&gGameWork.mUnk_fe2, 800);
+            AddLevel(&gGameWork.mPairRightLevel, 800);
         }
     }
     if (gGameWork.mSideListLevels[0] == 0x4000) {
-        AddLevel(&gGameWork.mUnk_fe4, 800);
+        AddLevel(&gGameWork.mPairLeftLevel, 800);
         if (gGameWork.mSideListLevels[1] == 0x4000) {
             AddLevel(&gGameWork.mUnk_fea, 800);
         }
     }
-    DrawLevelSpritePairs(&gGameWork.mUnk_fe2, &gGameWork.mUnk_fe4);
-    if (gGameWork.mUnk_fe2 == 0x4000) {
+    DrawLevelSpritePairs(&gGameWork.mPairRightLevel, &gGameWork.mPairLeftLevel);
+    if (gGameWork.mPairRightLevel == 0x4000) {
         for (i = 0; i < 2; i++) {
-            if (i != 0 && gGameWork.mUnk_fe4 != 0x4000) {
+            if (i != 0 && gGameWork.mPairLeftLevel != 0x4000) {
                 continue;
             }
             AddLevel(&gGameWork.mSideListLevels[i], 170);
@@ -1507,8 +1507,8 @@ void UpdateBattleKindValues(void) {
     int kind;
     int otherSide;
     int value;
-    DrawLevelSpritePairs(&gGameWork.mUnk_fe2, &gGameWork.mUnk_fe4);
-    if (gGameWork.mUnk_fe2 == 0) {
+    DrawLevelSpritePairs(&gGameWork.mPairRightLevel, &gGameWork.mPairLeftLevel);
+    if (gGameWork.mPairRightLevel == 0) {
         gBattleView.mState.mChangeFrames[0] = 0xff;
     }
     if (gGameWork.mUnk_fee == 0) {
@@ -1530,13 +1530,13 @@ void UpdateBattleKindValues(void) {
         DrawSprite(0x11cf, 127, 153, 200, 2);
         DrawText(127, 153, gFont02f6, GetText(69), 2, 240, 16, 2);
         DrawConfirmButton();
-        EaseLevel(&gGameWork.mUnk_fe2, 4);
-        EaseLevel(&gGameWork.mUnk_fe4, 4);
+        EaseLevel(&gGameWork.mPairRightLevel, 4);
+        EaseLevel(&gGameWork.mPairLeftLevel, 4);
         EaseLevel(&gGameWork.mUnk_ff0, 4);
     } else {
         DrawSharedModel();
-        EaseLevel(&gGameWork.mUnk_fe2, -8);
-        EaseLevel(&gGameWork.mUnk_fe4, -8);
+        EaseLevel(&gGameWork.mPairRightLevel, -8);
+        EaseLevel(&gGameWork.mPairLeftLevel, -8);
     }
     side = 0;
     {
@@ -1572,8 +1572,8 @@ void UpdateBattleKindValues(void) {
         int id;
         SetFaded(1);
         gGameWork.mBattleState = BATTLE_STATE_STAGE_PICK;
-        gGameWork.mUnk_fe2 = 0;
-        gGameWork.mUnk_fe4 = 0;
+        gGameWork.mPairRightLevel = 0;
+        gGameWork.mPairLeftLevel = 0;
         gBattleView.mState.mPickSide = 0;
         gBattleView.mState.mFirstSide = 0;
         gBattleView.mState.mUnk_1b = -1;

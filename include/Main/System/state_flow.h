@@ -55,7 +55,7 @@ typedef struct ModeInfo {
     // The row of the mode's value tables: mInfo.mGrade - 1 of the selected stage (checked 0..11), set when a mode
     // starts.
     s32 mTableRow;
-    s32 mUnk_0c;
+    s32 mScoreThresholdMet;
     u32 mScore;
     s32 mBestScores[5];
 } ModeInfo;
@@ -66,15 +66,15 @@ typedef struct LanguageMicAndSaveSlot {
     // Saved under the key "LANGUAGE".
     u32 mLanguage;
     // Mic setting: SetupMic's second argument.
-    u32 mUnk_04;
-    // Mic setting, at most 7. UpdateMicBandsAndGetLevel tests the mic against the level (8 - mUnk_08) * 25. It also
+    u32 mMicGain;
+    // Mic setting, at most 7. UpdateMicBandsAndGetLevel tests the mic against the level (8 - mMicLevel) * 25. It also
     // picks the entries of sMicGaugeMinPerFrame and sMicGaugeMaxPerFrame.
-    u32 mUnk_08;
+    u32 mMicLevel;
     s32 mSaveSlot;
 } LanguageMicAndSaveSlot;
 extern LanguageMicAndSaveSlot gLanguageMicAndSaveSlot;
 
-// An entry of gGameWork.mUnk_9024; mUnk_a149 counts the used ones. Used only by
+// An entry of gGameWork.mPercentObjects; mPercentObjectCount counts the used ones. Used only by
 // ClearPercentObjects..AddRandomPercentObject in stage_camera.c. StartPercentObjectMove removes the kind-1 entry that
 // the selected stage comes within range of.
 typedef struct PercentObject {
@@ -85,8 +85,8 @@ typedef struct PercentObject {
 } PercentObject;
 
 typedef struct StageMapView {
-    Vec3 mUnk_00;
-    Vec3 mUnk_0c;
+    Vec3 mCameraPos;
+    Vec3 mLookAt;
     Vec3 mDragStartPos;
     s32 mTouchPressX;
     s32 mTouchPressY;
@@ -149,14 +149,14 @@ typedef struct MapMenu {
 
 // Large block of game state shared by several screens; only the members the code touches are named.
 typedef struct GameWork {
-    u16 mUnk_0000;
+    u16 mPrevMoveAngle;
     u16 mUnk_0002;
     u8 mUnk_0004;
     u8 mUnk_0005[3];
-    CountedMapObject mUnk_0008[8];
-    u8 mUnk_0c48;
+    CountedMapObject mCountedObjects[8];
+    u8 mCountedObjectCount;
     u8 mUnk_0c49[3];
-    u16 *mUnk_0c4c;
+    u16 *mFixedTargetRing;
     s32 mFixedTargetX;
     s32 mFixedTargetZ;
     u8 mFixedTargetObjectIndex;
@@ -164,7 +164,7 @@ typedef struct GameWork {
     u16 mFixedTargetTimer;
     // Touch x on the previous frame of UpdateStageMotion's touch drag, a path no call reaches in this build.
     u8 mPrevTouchX;
-    u8 mUnk_0c5d;
+    u8 mPrevTouchY;
     u8 mUnk_0c5e[2];
     // Stage index per slot of the slot screen (state 9); -1 = empty.
     s32 mSlotStages[3];
@@ -175,14 +175,14 @@ typedef struct GameWork {
     u8 mUnslottedVisible;
     u8 mSelectedSlotIndex;
     u8 mUnk_c7a[2];
-    Vec3 mUnk_c7c;
-    Vec3 mUnk_c88;
-    s32 mUnk_c94;
-    s32 mUnk_c98;
-    s32 mUnk_c9c;
-    u16 mUnk_ca0[3];
-    u16 mUnk_ca6;
-    u16 mUnk_ca8;
+    Vec3 mAmountAnimVec;
+    Vec3 mAmountAnimPos;
+    s32 mAmountAnimWhole;
+    s32 mAmountAnimNext;
+    s32 mAmountAnimRest;
+    u16 mAmountAnimRot[3];
+    u16 mAmountAnimFrame;
+    u16 mAmountAnimId;
     u8 mUnk_caa[2];
     Model mModel[2];
     // First member of a 0x44-byte block (up to mUnk_fdf) laid out as DrawParams: the battle models' draw parameters.
@@ -193,8 +193,8 @@ typedef struct GameWork {
     u8 mUnk_fdf;
     u8 mBattleState;
     u8 mUnk_fe1;
-    u16 mUnk_fe2;
-    u16 mUnk_fe4;
+    u16 mPairRightLevel;
+    u16 mPairLeftLevel;
     // One per row of the stage pick, but the records of both rows appear by [0]. The stage pick clears it together
     // with mUnk_fea and mUnk_fec (8 bytes).
     u16 mSideListLevels[2];
@@ -202,7 +202,7 @@ typedef struct GameWork {
     u16 mUnk_fec;
     u16 mUnk_fee;
     u16 mUnk_ff0;
-    u16 mUnk_ff2;
+    u16 mBlendLevel;
     // Counted by IsEntryPickDone while side 1's pick is awaited (the pick is done once it passes 90); reset after each
     // turn.
     u16 mEntryFrames;
@@ -211,31 +211,31 @@ typedef struct GameWork {
     u16 mEntryStartStep;
     u16 mEntryPanelXLevel;
     u16 mEntryPanelYLevel;
-    s32 mUnk_1000[3];
-    s16 mUnk_100c;
-    s16 mUnk_100e[3];
-    ContactMapObject mUnk_1014[48];
-    u8 mUnk_5a54;
+    s32 mChoiceOrder[3];
+    s16 mChoiceGroupTextIndex;
+    s16 mChoiceTextIndices[3];
+    ContactMapObject mContactObjects[48];
+    u8 mContactObjectCount;
     u8 mUnk_5a55[3];
-    TimeOrScoreMapObject mUnk_5a58[32];
-    u8 mUnk_8ad8;
-    u8 mUnk_8ad9;
+    TimeOrScoreMapObject mTimeOrScoreObjects[32];
+    u8 mTimeOrScoreObjectCount;
+    u8 mScoreObjectRemaining;
     u8 mUnk_8ada[2];
     FollowerEntry mFollowerEntries[32];
     u8 mFollowerEntryCount;
     u8 mUnk_8e5d[3];
-    SelectedStageModel mUnk_8e60;
-    PercentObject mUnk_9024[8];
-    Model mUnk_9c64;
-    s32 mUnk_9ddc[3];
+    SelectedStageModel mSelectedStageModel;
+    PercentObject mPercentObjects[8];
+    Model mMapEntry0Model;
+    s32 mStageCounts[3];
     MoveObj mMoveObj;
-    s32 mUnk_a0fc;
-    s32 mUnk_a100;
-    s32 mUnk_a104;
-    s32 mUnk_a108;
-    s32 mUnk_a10c;
+    s32 mGaugeHitCount;
+    s32 mGaugePercentAdded;
+    s32 mGaugeZoneFrames;
+    s32 mTouchGaugeValue;
+    s32 mGaugeModelFrameIndex;
     s32 mUnk_a110;
-    s32 mUnk_a114;
+    s32 mMicNonzeroLevelCount;
     s32 mUnk_a118;
     s32 mUnk_a11c;
     s32 mTextImageIndex;
@@ -245,24 +245,24 @@ typedef struct GameWork {
     s32 mTextOffsetY;
     s32 mTextTimer;
     s32 mSavedTextTimer;
-    u8 mUnk_a13c;
-    u8 mUnk_a13d;
+    u8 mTextImageChanged;
+    u8 mGaugeType;
     u8 mUnk_a13e;
-    u8 mUnk_a13f;
-    u8 mUnk_a140;
-    u8 mUnk_a141;
-    u8 mUnk_a142;
-    u8 mUnk_a143;
-    u8 mUnk_a144;
-    s8 mUnk_a145;
+    u8 mGaugeTargetIndex;
+    u8 mGaugeHitTargetIndex;
+    u8 mGaugeWidthIndex;
+    u8 mGaugeMaxZone;
+    u8 mGaugeResult;
+    u8 mGaugeWaitingForZero;
+    s8 mGaugeHitFrameIndex;
     u8 mPanelState;
-    u8 mUnk_a147;
-    u8 mUnk_a148;
-    u8 mUnk_a149;
-    u8 mUnk_a14a;
-    u8 mUnk_a14b;
+    u8 mKeepCameraOnSetup;
+    u8 mGaugeStopped;
+    u8 mPercentObjectCount;
+    u8 mSelectionSignalPending;
+    u8 mImageLoadRequested;
     u8 mSaveRequested;
-    u8 mUnk_a14d;
+    u8 mGaugeDrainPending;
     u8 mUnk_a14e[2];
     MapMenu mMapMenu;
     s32 mReachedNodeIndex;
@@ -275,15 +275,15 @@ typedef struct GameWork {
     s32 mLastNodeDone;
     s32 mProgressState;
     s32 mUnk_a568;
-    u8 mUnk_a56c;
-    u8 mUnk_a56d;
-    u8 mUnk_a56e;
+    u8 mButton0aDrawState;
+    u8 mButton0cDrawState;
+    u8 mButton0dDrawState;
     u8 mUnk_a56f;
-    // Set to 1 by StartPercentObjectMove when it removes a kind-1 mUnk_9024 entry and cleared only by ResetProgress;
-    // mProgressState 3 waits for it in state 10.
-    u8 mUnk_a570;
+    // Set to 1 by StartPercentObjectMove when it removes a kind-1 mPercentObjects entry and cleared only by
+    // ResetProgress; mProgressState 3 waits for it in state 10.
+    u8 mPercentObjectRemoved;
     u8 mUnk_a571[3];
-    StageMapView mUnk_a574;
+    StageMapView mStageMapView;
     u8 mUnk_a5b8[0xa5d0 - 0xa5b8];
     // 0 from a touch press that hit no button until a frame with neither touch down nor release. While it is 0,
     // TestButton reports no button, and only then do the camera drag of panel state 0 (state 10) and the map menu's
@@ -305,8 +305,8 @@ typedef struct GameWork {
     u8 mMapIndex;
     // Only [0..2] belong to the stage slots (the battle set-up writes all 39); [0] also holds BATTLE_STAGE_INFOS_OUT.
     u8 mBattleSlotFlags[39];
-    u8 mUnk_a91a;
-    u8 mUnk_a91b;
+    u8 mFirstTitleSetup;
+    u8 mViewerReturnsToMap;
 } GameWork;
 extern GameWork gGameWork;
 

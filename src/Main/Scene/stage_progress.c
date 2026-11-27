@@ -43,7 +43,7 @@ void UpdateProgress(void) {
             }
             break;
         case 3:
-            if (GetState() == 10 && gGameWork.mUnk_a570 != 0) {
+            if (GetState() == 10 && gGameWork.mPercentObjectRemoved != FALSE) {
                 gGameWork.mProgressState = 4;
                 SetTextAndImage(0x55, 1, 0x1e0);
             }
@@ -51,7 +51,7 @@ void UpdateProgress(void) {
         case 4:
             if (GetState() == 10 && gStages[0].mPolygonGroupIndex == gStages[0].mInfo.mKind) {
                 gGameWork.mProgressState = 5;
-                gGameWork.mUnk_a56c = 2;
+                gGameWork.mButton0aDrawState = 2;
                 SetTextAndImage(0x4d, 1, 0x1e0);
             }
             break;
@@ -59,7 +59,7 @@ void UpdateProgress(void) {
             if (GetState() == 10) {
                 u8 panelState = gGameWork.mPanelState;
                 if (panelState == 6 || panelState == 7 || panelState == 8 || panelState == 3) {
-                    gGameWork.mUnk_a56c = 1;
+                    gGameWork.mButton0aDrawState = 1;
                     gGameWork.mProgressState = 6;
                 }
             }
@@ -74,7 +74,7 @@ void UpdateProgress(void) {
             if (GetState() == 10 && gGameWork.mPanelState <= 2 && gStages[0].mInfo.mPercent == 100 &&
                 gGameWork.mTextId == -1) {
                 gGameWork.mProgressState = 8;
-                gGameWork.mUnk_a56d = 2;
+                gGameWork.mButton0cDrawState = 2;
                 gGameWork.mSelectedStageIndex = 0;
                 gGameWork.mPanelState = 1;
                 SetTextAndImage(0x4f, 1, 0x1e0);
@@ -89,13 +89,13 @@ void UpdateProgress(void) {
         case 9:
             if (GetState() == 4) {
                 gGameWork.mProgressState = 10;
-                gGameWork.mUnk_a56d = 1;
+                gGameWork.mButton0cDrawState = 1;
             }
             break;
         case 10:
             if (GetState() == 10) {
                 gGameWork.mProgressState = 11;
-                gGameWork.mUnk_a56e = 2;
+                gGameWork.mButton0dDrawState = 2;
                 StartPrompt(2, 10);
                 SetTextAndImage(0x4e, 1, 0x1e0);
             }
@@ -109,7 +109,7 @@ void UpdateProgress(void) {
         case 12:
             if (GetState() == 10 && gGameWork.mPanelState <= 1 && gGameWork.mReachedNodeIndex == 1) {
                 gGameWork.mProgressState = 13;
-                gGameWork.mUnk_a56e = 0;
+                gGameWork.mButton0dDrawState = 0;
                 SetTextAndImage(0x57, 1, 0x1e0);
             }
             break;
@@ -131,7 +131,7 @@ void UpdateProgress(void) {
             if (GetState() == 10 && gGameWork.mPanelState <= 2 && gStages[idx].mInfo.mPercent == 100 &&
                 gGameWork.mTextId == -1) {
                 gGameWork.mProgressState = 15;
-                gGameWork.mUnk_a56d = 2;
+                gGameWork.mButton0cDrawState = 2;
                 gGameWork.mSelectedStageIndex = idx;
                 gGameWork.mPanelState = 1;
                 SetTextAndImage(0x58, 1, 0x1e0);
@@ -144,15 +144,15 @@ void UpdateProgress(void) {
             }
             if ((GetState() == 4 || GetState() == 15) && gGameWork.mSelectedStageIndex == idx) {
                 gGameWork.mProgressState = 16;
-                gGameWork.mUnk_a56d = 1;
-                gGameWork.mUnk_a56e = 2;
+                gGameWork.mButton0cDrawState = 1;
+                gGameWork.mButton0dDrawState = 2;
                 SetTextAndImage(0x4e, 1, 0x1e0);
             }
             break;
         case 16:
             if (GetState() == 10 && gGameWork.mPanelState <= 1 && gGameWork.mReachedNodeIndex == 2) {
                 gGameWork.mProgressState = 17;
-                gGameWork.mUnk_a56e = 0;
+                gGameWork.mButton0dDrawState = 0;
                 gGameWork.mUnk_a56f = 2;
                 SetTextAndImage(0x50, 1, 0x1e0);
             }
@@ -160,18 +160,18 @@ void UpdateProgress(void) {
         case 17:
             if (GetState() == 9) {
                 gGameWork.mProgressState = 99;
-                gGameWork.mUnk_a56c = 1;
-                gGameWork.mUnk_a56d = 1;
-                gGameWork.mUnk_a56e = 1;
+                gGameWork.mButton0aDrawState = 1;
+                gGameWork.mButton0cDrawState = 1;
+                gGameWork.mButton0dDrawState = 1;
                 gGameWork.mUnk_a56f = 1;
                 StartPrompt(0x2d, 9);
                 SetTextAndImage(-1, 0, 0);
             }
             break;
         case 98:
-            gGameWork.mUnk_a56c = 1;
-            gGameWork.mUnk_a56d = 1;
-            gGameWork.mUnk_a56e = 1;
+            gGameWork.mButton0aDrawState = 1;
+            gGameWork.mButton0cDrawState = 1;
+            gGameWork.mButton0dDrawState = 1;
             gGameWork.mUnk_a56f = 1;
             gGameWork.mProgressState = 99;
             SetTextAndImage(-1, 0, 0);
@@ -291,7 +291,7 @@ void ApplyBattleSlotFlagsAndSetNodeStages(int node, int flags) {
                     gGameWork.mNodeStages[gGameWork.mNodeStageCount++] = stageIndex;
                     if (gGameWork.mSelectedStageIndex == -1) {
                         gGameWork.mSelectedStageIndex = stageIndex;
-                        gGameWork.mUnk_a14a = 1;
+                        gGameWork.mSelectionSignalPending = TRUE;
                     }
                 } else {
                     gGameWork.mNodeStages[gGameWork.mNodeStageCount++] = found;

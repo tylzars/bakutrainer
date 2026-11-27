@@ -90,11 +90,13 @@ void UpdateStageCamera(int stage) {
         }
         return;
     }
-    gGameWork.mUnk_a574.mUnk_00.x = gGameWork.mUnk_a574.mUnk_0c.x - 600 * FX_SinCosTable_[0];
-    gGameWork.mUnk_a574.mUnk_00.z = gGameWork.mUnk_a574.mUnk_0c.z + 600 * FX_SinCosTable_[1];
-    gGameWork.mUnk_a574.mUnk_00.y = gGameWork.mUnk_a574.mUnk_0c.y + 0x3e8000;
-    EaseVecToward(&gMapState.mCamera.mLookAtGoal, gGameWork.mUnk_a574.mUnk_0c, gGameWork.mUnk_a574.mCameraEaseDivisor);
-    EaseVecToward(&gMapState.mCamera.mPosGoal, gGameWork.mUnk_a574.mUnk_00, gGameWork.mUnk_a574.mCameraEaseDivisor);
+    gGameWork.mStageMapView.mCameraPos.x = gGameWork.mStageMapView.mLookAt.x - 600 * FX_SinCosTable_[0];
+    gGameWork.mStageMapView.mCameraPos.z = gGameWork.mStageMapView.mLookAt.z + 600 * FX_SinCosTable_[1];
+    gGameWork.mStageMapView.mCameraPos.y = gGameWork.mStageMapView.mLookAt.y + 0x3e8000;
+    EaseVecToward(&gMapState.mCamera.mLookAtGoal, gGameWork.mStageMapView.mLookAt,
+                  gGameWork.mStageMapView.mCameraEaseDivisor);
+    EaseVecToward(&gMapState.mCamera.mPosGoal, gGameWork.mStageMapView.mCameraPos,
+                  gGameWork.mStageMapView.mCameraEaseDivisor);
     EaseCameraToGoals();
 }
 
@@ -106,8 +108,8 @@ void DrawCountedMapObjects(void) {
     s32 pos[2];
     CountedMapObject *obj;
 
-    for (i = 0; i < gGameWork.mUnk_0c48; i++) {
-        obj = &gGameWork.mUnk_0008[i];
+    for (i = 0; i < gGameWork.mCountedObjectCount; i++) {
+        obj = &gGameWork.mCountedObjects[i];
         if (obj->mModel.mId != 0) {
             SetDrawParams(&params, obj->mPosX << 9, 0, obj->mPosZ << 9, 0x1000, obj->mUnk_185 << 8, 0, 0xff, 0x100);
             if (IsBoxInView(&params.mPos, 0x12c000, 0x190000, 0x190000) == 1) {
@@ -140,8 +142,8 @@ void ApplyAndDrawContactMapObjects(int stage) {
     if (stage < 0 || stage >= STAGE_MAX) {
         OS_Terminate();
     }
-    object = gGameWork.mUnk_1014;
-    for (i = 0; i < gGameWork.mUnk_5a54; i++, object++) {
+    object = gGameWork.mContactObjects;
+    for (i = 0; i < gGameWork.mContactObjectCount; i++, object++) {
         dx = object->mPosX - stageX;
         dz = object->mPosZ - stageZ;
         if (object->mKind == 0x19) {
@@ -171,7 +173,7 @@ void ApplyAndDrawContactMapObjects(int stage) {
             }
         }
     }
-    if (i != gGameWork.mUnk_5a54) {
+    if (i != gGameWork.mContactObjectCount) {
         switch (object->mKind) {
             case 0xf:
                 rec->mPos = rec->mPrevPos;
@@ -201,13 +203,13 @@ void ApplyAndDrawContactMapObjects(int stage) {
                 moved = 1;
                 if (rec->mUnk_22c == 0) {
                     u8 key = object->mTargetId;
-                    ContactMapObject *targetObject = gGameWork.mUnk_1014;
+                    ContactMapObject *targetObject = gGameWork.mContactObjects;
                     int j;
 
                     SetFaded(moved);
                     PlayWaveKeepAlive(0x59, 0x64, 0, 0x40, 0xffff, 0);
                     rec->mDistancePerFrame = 0;
-                    for (j = 0; j < gGameWork.mUnk_5a54; j++, targetObject++) {
+                    for (j = 0; j < gGameWork.mContactObjectCount; j++, targetObject++) {
                         if (targetObject->mKind == 0x28 && targetObject->mId == key) {
                             rec->mPos.x = targetObject->mPosX << 9;
                             rec->mPos.z = targetObject->mPosZ << 9;
@@ -221,9 +223,9 @@ void ApplyAndDrawContactMapObjects(int stage) {
         rec->mPrevPos = rec->mPos;
     }
     rec->mUnk_22c = moved;
-    drawObject = gGameWork.mUnk_1014;
+    drawObject = gGameWork.mContactObjects;
     i = 0;
-    while (i < gGameWork.mUnk_5a54) {
+    while (i < gGameWork.mContactObjectCount) {
         pos.x = drawObject->mPosX << 9;
         pos.z = drawObject->mPosZ << 9;
         pos.y = 0;
@@ -275,7 +277,7 @@ void DrawMapObjectsAndAddTimeOrScore(int stage) {
     DrawParams params;
     Vec3 pos;
     int i;
-    TimeOrScoreMapObject *obj = gGameWork.mUnk_5a58;
+    TimeOrScoreMapObject *obj = gGameWork.mTimeOrScoreObjects;
     int found;
     int dx;
     int dz;
@@ -287,7 +289,7 @@ void DrawMapObjectsAndAddTimeOrScore(int stage) {
     i = 0;
     pos.y = 0;
     found = -1;
-    while (i < gGameWork.mUnk_8ad8) {
+    while (i < gGameWork.mTimeOrScoreObjectCount) {
         if (obj->mPresent == TRUE) {
             pos.x = obj->mPosX << 9;
             pos.z = obj->mPosZ << 9;
@@ -312,7 +314,7 @@ void DrawMapObjectsAndAddTimeOrScore(int stage) {
         obj++;
     }
     if (found != -1) {
-        obj = &gGameWork.mUnk_5a58[found];
+        obj = &gGameWork.mTimeOrScoreObjects[found];
         if (obj->mKind == 0x1e) {
             AddMapObjectTimeOrScore(rec, 0x1e, found);
             obj->mPresent = FALSE;
@@ -321,9 +323,9 @@ void DrawMapObjectsAndAddTimeOrScore(int stage) {
     }
 }
 
-// Fills mUnk_0008, mUnk_1014, mUnk_5a58 and mFollowerEntries and their counts, by entry type, from the map entry list
-// in chunk 0x5514. Also clears gFollowerGroup and sets its defaults (mSlowRange 600, mNearDistance 0x640,
-// mUseRingTest 1). Called by state 4's set-up.
+// Fills mCountedObjects, mContactObjects, mTimeOrScoreObjects and mFollowerEntries and their counts, by entry type,
+// from the map entry list in chunk 0x5514. Also clears gFollowerGroup and sets its defaults (mSlowRange 600,
+// mNearDistance 0x640, mUseRingTest 1). Called by state 4's set-up.
 void SetupMapObjects(void) {
     int followerEntryCount = 0;
     int countedObjectCount = 0;
@@ -335,9 +337,9 @@ void SetupMapObjects(void) {
     u8 flags;
 
     memset(gGameWork.mFollowerEntries, 0, 0x384);
-    memset(&gGameWork.mUnk_0c4c, 0, 0x10);
+    memset(&gGameWork.mFixedTargetRing, 0, 0x10);
     memset(&gFollowerGroup, 0, 0x3f8);
-    gGameWork.mUnk_8ad9 = 0;
+    gGameWork.mScoreObjectRemaining = 0;
     entry = GetMapChunk(0x5514);
     entryCount = *entry;
     entry += 2;
@@ -347,53 +349,53 @@ void SetupMapObjects(void) {
 
         GetMapEntryPosByIndex(entry[1], &pos, &flags);
         if (type == 0xf) {
-            gGameWork.mUnk_1014[contactObjectCount].mKind = type;
-            gGameWork.mUnk_1014[contactObjectCount].mPosX = pos.x / 512;
-            gGameWork.mUnk_1014[contactObjectCount].mPosZ = pos.z / 512;
-            gGameWork.mUnk_1014[contactObjectCount].mUnk_183 = ReadBits(entry + 2, 0, 3);
+            gGameWork.mContactObjects[contactObjectCount].mKind = type;
+            gGameWork.mContactObjects[contactObjectCount].mPosX = pos.x / 512;
+            gGameWork.mContactObjects[contactObjectCount].mPosZ = pos.z / 512;
+            gGameWork.mContactObjects[contactObjectCount].mUnk_183 = ReadBits(entry + 2, 0, 3);
             contactObjectCount++;
         } else if (type == 0x14) {
-            gGameWork.mUnk_1014[contactObjectCount].mKind = type;
-            gGameWork.mUnk_1014[contactObjectCount].mPosX = pos.x / 512;
-            gGameWork.mUnk_1014[contactObjectCount].mPosZ = pos.z / 512;
-            gGameWork.mUnk_1014[contactObjectCount].mUnk_187 = ReadBits(entry + 2, 0, 1);
-            gGameWork.mUnk_1014[contactObjectCount].mNearFrames = 0;
-            gGameWork.mUnk_1014[contactObjectCount].mQuarterTurns = (u32) flags >> 6;
-            InitModel(&gGameWork.mUnk_1014[contactObjectCount].mModel, 0, 0, 0, gStageCameraModelScripts[6]);
+            gGameWork.mContactObjects[contactObjectCount].mKind = type;
+            gGameWork.mContactObjects[contactObjectCount].mPosX = pos.x / 512;
+            gGameWork.mContactObjects[contactObjectCount].mPosZ = pos.z / 512;
+            gGameWork.mContactObjects[contactObjectCount].mUnk_187 = ReadBits(entry + 2, 0, 1);
+            gGameWork.mContactObjects[contactObjectCount].mNearFrames = 0;
+            gGameWork.mContactObjects[contactObjectCount].mQuarterTurns = (u32) flags >> 6;
+            InitModel(&gGameWork.mContactObjects[contactObjectCount].mModel, 0, 0, 0, gStageCameraModelScripts[6]);
             contactObjectCount++;
         } else if (type == 0x19) {
-            gGameWork.mUnk_1014[contactObjectCount].mKind = type;
-            gGameWork.mUnk_1014[contactObjectCount].mPosX = pos.x / 512;
-            gGameWork.mUnk_1014[contactObjectCount].mPosZ = pos.z / 512;
-            InitModel(&gGameWork.mUnk_1014[contactObjectCount].mModel, 0, 0, 0, gStageCameraModelScripts[0]);
+            gGameWork.mContactObjects[contactObjectCount].mKind = type;
+            gGameWork.mContactObjects[contactObjectCount].mPosX = pos.x / 512;
+            gGameWork.mContactObjects[contactObjectCount].mPosZ = pos.z / 512;
+            InitModel(&gGameWork.mContactObjects[contactObjectCount].mModel, 0, 0, 0, gStageCameraModelScripts[0]);
             contactObjectCount++;
         } else if (type == 0x1e) {
-            gGameWork.mUnk_5a58[timeOrScoreObjectCount].mKind = type;
-            gGameWork.mUnk_5a58[timeOrScoreObjectCount].mPosX = pos.x / 512;
-            gGameWork.mUnk_5a58[timeOrScoreObjectCount].mPosZ = pos.z / 512;
-            gGameWork.mUnk_5a58[timeOrScoreObjectCount].mPresent = TRUE;
-            gGameWork.mUnk_5a58[timeOrScoreObjectCount].mUnk_181[1] = ReadBits(entry + 2, 0, 0);
-            gGameWork.mUnk_5a58[timeOrScoreObjectCount].mUnk_181[0] = ReadBits(entry + 2, 1, 7);
-            if (gGameWork.mUnk_5a58[timeOrScoreObjectCount].mUnk_181[1] == 0) {
-                InitModel(&gGameWork.mUnk_5a58[timeOrScoreObjectCount].mModel, 0xc89, 0xc88, 2, 0);
-                gGameWork.mUnk_8ad9++;
+            gGameWork.mTimeOrScoreObjects[timeOrScoreObjectCount].mKind = type;
+            gGameWork.mTimeOrScoreObjects[timeOrScoreObjectCount].mPosX = pos.x / 512;
+            gGameWork.mTimeOrScoreObjects[timeOrScoreObjectCount].mPosZ = pos.z / 512;
+            gGameWork.mTimeOrScoreObjects[timeOrScoreObjectCount].mPresent = TRUE;
+            gGameWork.mTimeOrScoreObjects[timeOrScoreObjectCount].mUnk_181[1] = ReadBits(entry + 2, 0, 0);
+            gGameWork.mTimeOrScoreObjects[timeOrScoreObjectCount].mUnk_181[0] = ReadBits(entry + 2, 1, 7);
+            if (gGameWork.mTimeOrScoreObjects[timeOrScoreObjectCount].mUnk_181[1] == 0) {
+                InitModel(&gGameWork.mTimeOrScoreObjects[timeOrScoreObjectCount].mModel, 0xc89, 0xc88, 2, 0);
+                gGameWork.mScoreObjectRemaining++;
             } else {
-                InitModel(&gGameWork.mUnk_5a58[timeOrScoreObjectCount].mModel, 0xc8c, 0xc8b, 2, 0);
+                InitModel(&gGameWork.mTimeOrScoreObjects[timeOrScoreObjectCount].mModel, 0xc8c, 0xc8b, 2, 0);
             }
             timeOrScoreObjectCount++;
         } else if (type == 0x23) {
-            gGameWork.mUnk_1014[contactObjectCount].mKind = type;
-            gGameWork.mUnk_1014[contactObjectCount].mPosX = pos.x / 512;
-            gGameWork.mUnk_1014[contactObjectCount].mPosZ = pos.z / 512;
-            gGameWork.mUnk_1014[contactObjectCount].mQuarterTurns = (u32) flags >> 6;
+            gGameWork.mContactObjects[contactObjectCount].mKind = type;
+            gGameWork.mContactObjects[contactObjectCount].mPosX = pos.x / 512;
+            gGameWork.mContactObjects[contactObjectCount].mPosZ = pos.z / 512;
+            gGameWork.mContactObjects[contactObjectCount].mQuarterTurns = (u32) flags >> 6;
             contactObjectCount++;
         } else if (type == 0x28) {
-            gGameWork.mUnk_1014[contactObjectCount].mKind = type;
-            gGameWork.mUnk_1014[contactObjectCount].mPosX = pos.x / 512;
-            gGameWork.mUnk_1014[contactObjectCount].mPosZ = pos.z / 512;
-            gGameWork.mUnk_1014[contactObjectCount].mTargetId = ReadBits(entry + 2, 0, 3);
-            gGameWork.mUnk_1014[contactObjectCount].mId = ReadBits(entry + 2, 4, 7);
-            InitModel(&gGameWork.mUnk_1014[contactObjectCount].mModel, 0xc8e, 0xc8d, 2, 0);
+            gGameWork.mContactObjects[contactObjectCount].mKind = type;
+            gGameWork.mContactObjects[contactObjectCount].mPosX = pos.x / 512;
+            gGameWork.mContactObjects[contactObjectCount].mPosZ = pos.z / 512;
+            gGameWork.mContactObjects[contactObjectCount].mTargetId = ReadBits(entry + 2, 0, 3);
+            gGameWork.mContactObjects[contactObjectCount].mId = ReadBits(entry + 2, 4, 7);
+            InitModel(&gGameWork.mContactObjects[contactObjectCount].mModel, 0xc8e, 0xc8d, 2, 0);
             contactObjectCount++;
         } else if (type == 5) {
             gGameWork.mFollowerEntries[followerEntryCount].mPos = pos;
@@ -401,17 +403,17 @@ void SetupMapObjects(void) {
             gGameWork.mFollowerEntries[followerEntryCount].mPresent = TRUE;
             followerEntryCount++;
         } else if (type == 0xa || type == 0x2d) {
-            gGameWork.mUnk_0008[countedObjectCount].mPosX = pos.x / 512;
-            gGameWork.mUnk_0008[countedObjectCount].mPosZ = pos.z / 512;
-            gGameWork.mUnk_0008[countedObjectCount].mUnk_185 = flags;
-            gGameWork.mUnk_0008[countedObjectCount].mKind = type;
+            gGameWork.mCountedObjects[countedObjectCount].mPosX = pos.x / 512;
+            gGameWork.mCountedObjects[countedObjectCount].mPosZ = pos.z / 512;
+            gGameWork.mCountedObjects[countedObjectCount].mUnk_185 = flags;
+            gGameWork.mCountedObjects[countedObjectCount].mKind = type;
             if (type == 0xa) {
-                gGameWork.mUnk_0008[countedObjectCount].mUnk_186 = ReadBits(entry + 2, 0, 2);
-                InitModel(&gGameWork.mUnk_0008[countedObjectCount].mModel, 0, 0, 0, gStageCameraModelScripts[1]);
+                gGameWork.mCountedObjects[countedObjectCount].mUnk_186 = ReadBits(entry + 2, 0, 2);
+                InitModel(&gGameWork.mCountedObjects[countedObjectCount].mModel, 0, 0, 0, gStageCameraModelScripts[1]);
             } else if (type == 0x2d) {
-                gGameWork.mUnk_0008[countedObjectCount].mUnk_187 = ReadBits(entry + 2, 0, 2);
-                gGameWork.mUnk_0008[countedObjectCount].mUnk_186 = 0x20;
-                InitModel(&gGameWork.mUnk_0008[countedObjectCount].mModel, 0, 0, 0, gStageCameraModelScripts[2]);
+                gGameWork.mCountedObjects[countedObjectCount].mUnk_187 = ReadBits(entry + 2, 0, 2);
+                gGameWork.mCountedObjects[countedObjectCount].mUnk_186 = 0x20;
+                InitModel(&gGameWork.mCountedObjects[countedObjectCount].mModel, 0, 0, 0, gStageCameraModelScripts[2]);
             }
             countedObjectCount++;
         }
@@ -420,7 +422,7 @@ void SetupMapObjects(void) {
     if (countedObjectCount >= 8) {
         OS_Terminate();
     }
-    gGameWork.mUnk_0c48 = countedObjectCount;
+    gGameWork.mCountedObjectCount = countedObjectCount;
     if (followerEntryCount >= 0x20) {
         OS_Terminate();
     }
@@ -428,11 +430,11 @@ void SetupMapObjects(void) {
     if (contactObjectCount >= 0x30) {
         OS_Terminate();
     }
-    gGameWork.mUnk_5a54 = contactObjectCount;
+    gGameWork.mContactObjectCount = contactObjectCount;
     if (timeOrScoreObjectCount >= 0x20) {
         OS_Terminate();
     }
-    gGameWork.mUnk_8ad8 = timeOrScoreObjectCount;
+    gGameWork.mTimeOrScoreObjectCount = timeOrScoreObjectCount;
     gFollowerGroup.mFollowerCount = 1;
     gFollowerGroup.mSlowRange = 600;
     gFollowerGroup.mNearDistance = 0x640;
@@ -542,13 +544,13 @@ void UpdateFollower(FollowerGroup *followers, int index, u16 angle) {
         if (FindNearestRingSegment(&pos, follower->mDiameter, 0x6e, 0, 0x13, 0)) {
             if ((gMapState.mCamera.mNearestRingKey & 0x10) && gGameWork.mFixedTargetTimer != 0 &&
                 gGameWork.mFollowerEntries[follower->mFollowerEntryIndex].mKind == 0 &&
-                gGameWork.mUnk_0c4c == gMapState.mCamera.mNearestRing &&
-                gGameWork.mUnk_0008[gGameWork.mFixedTargetObjectIndex].mUnk_186 > 0) {
-                gGameWork.mUnk_0008[gGameWork.mFixedTargetObjectIndex].mModel.mSignals |= 1;
-                gGameWork.mUnk_0008[gGameWork.mFixedTargetObjectIndex].mUnk_186--;
-                if (gGameWork.mUnk_0008[gGameWork.mFixedTargetObjectIndex].mUnk_186 == 0) {
-                    SetLinkedRingKeys(gGameWork.mUnk_0c4c, 0, 0);
-                    gGameWork.mUnk_0008[gGameWork.mFixedTargetObjectIndex].mModel.mSignals |= 2;
+                gGameWork.mFixedTargetRing == gMapState.mCamera.mNearestRing &&
+                gGameWork.mCountedObjects[gGameWork.mFixedTargetObjectIndex].mUnk_186 > 0) {
+                gGameWork.mCountedObjects[gGameWork.mFixedTargetObjectIndex].mModel.mSignals |= 1;
+                gGameWork.mCountedObjects[gGameWork.mFixedTargetObjectIndex].mUnk_186--;
+                if (gGameWork.mCountedObjects[gGameWork.mFixedTargetObjectIndex].mUnk_186 == 0) {
+                    SetLinkedRingKeys(gGameWork.mFixedTargetRing, 0, 0);
+                    gGameWork.mCountedObjects[gGameWork.mFixedTargetObjectIndex].mModel.mSignals |= 2;
                     PlayWaveKeepAlive(0xdb, 0x64, 0, 0x40, 0xffff, 0);
                 } else {
                     PlayWaveKeepAlive(0xdd, 0x64, 0, 0x40, 0xffff, 0);
@@ -713,8 +715,8 @@ BOOL SelectStageOnTap(int stage, int *outStage) {
 
     if (gSystemState.mTouchReleased && rec->mVisible == 1) {
         if ((int) Length2d(gSystemState.mTouchX - rec->mScreenX, gSystemState.mTouchY - rec->mScreenY) < 0x10) {
-            if ((int) Length2d(gSystemState.mTouchX - gGameWork.mUnk_a574.mTouchPressX,
-                               gSystemState.mTouchY - gGameWork.mUnk_a574.mTouchPressY) < 6) {
+            if ((int) Length2d(gSystemState.mTouchX - gGameWork.mStageMapView.mTouchPressX,
+                               gSystemState.mTouchY - gGameWork.mStageMapView.mTouchPressY) < 6) {
                 *outStage = stage;
                 PlayWaveKeepAlive(0x167, 0x64, 0, 0x40, 0xffff, 0);
                 return 1;
@@ -736,7 +738,7 @@ static inline s32 cosIdx(int angle) {
 #pragma thumb off
 
 // Per-frame step of stage index. Clamps mDistancePerFrame to -0x20000..0x20000 and, on a touch press, records the
-// touch point in mUnk_a574.
+// touch point in mStageMapView.
 // While the stage's mEventKey is not 1, or mPanelState is 3, 4, 6, 7 or 8, it then only turns the selected stage by
 // the decaying spin mUnk_a8e8, or lets a tap select another stage (panel states 0..2). The touch drag that would set
 // the spin here needs panel state 3 or 4 with flags bit 0 clear, which no call reaches in this build: state 10 sets
@@ -768,8 +770,8 @@ void UpdateStageMotion(int index, int *selectedStage, int flags) {
                                  ? -0x20000
                                  : (rec->mDistancePerFrame < 0x20000 ? rec->mDistancePerFrame : 0x20000);
     if (gSystemState.mTouchPressed) {
-        gGameWork.mUnk_a574.mTouchPressX = gSystemState.mTouchX;
-        gGameWork.mUnk_a574.mTouchPressY = gSystemState.mTouchY;
+        gGameWork.mStageMapView.mTouchPressX = gSystemState.mTouchX;
+        gGameWork.mStageMapView.mTouchPressY = gSystemState.mTouchY;
     }
     if (rec->mEventKey != 1 || gGameWork.mPanelState == 3 || gGameWork.mPanelState == 4 || gGameWork.mPanelState == 6 ||
         gGameWork.mPanelState == 7 || gGameWork.mPanelState == 8) {
@@ -777,7 +779,7 @@ void UpdateStageMotion(int index, int *selectedStage, int flags) {
             if (!(flags & 1) && (gGameWork.mPanelState == 3 || gGameWork.mPanelState == 4)) {
                 if (gSystemState.mTouchPressed) {
                     gGameWork.mPrevTouchX = gSystemState.mTouchX;
-                    gGameWork.mUnk_0c5d = gSystemState.mTouchY;
+                    gGameWork.mPrevTouchY = gSystemState.mTouchY;
                     gGameWork.mUnk_a8e8 = 0;
                 } else if (gSystemState.mTouchDown) {
                     gGameWork.mUnk_a8e8 += (gSystemState.mTouchX - gGameWork.mPrevTouchX) << 7;
@@ -874,7 +876,7 @@ void UpdateStageMotion(int index, int *selectedStage, int flags) {
             int diff;
             s32 along;
             s32 across;
-            s32 *counts = gGameWork.mUnk_9ddc;
+            s32 *counts = gGameWork.mStageCounts;
 
             if (i == index) {
                 continue;
@@ -955,25 +957,26 @@ void UpdateStageMotion(int index, int *selectedStage, int flags) {
 
         gGameWork.mFixedTargetTimer = 600;
         best = -1;
-        for (j = 0; j < gGameWork.mUnk_0c48; j++) {
-            u32 dist = abs(gGameWork.mUnk_0008[j].mPosX - nearestX) + abs(gGameWork.mUnk_0008[j].mPosZ - nearestZ);
+        for (j = 0; j < gGameWork.mCountedObjectCount; j++) {
+            u32 dist =
+                abs(gGameWork.mCountedObjects[j].mPosX - nearestX) + abs(gGameWork.mCountedObjects[j].mPosZ - nearestZ);
             if (dist < best) {
                 best = dist;
                 near = j;
             }
         }
-        gGameWork.mFixedTargetX = gGameWork.mUnk_0008[near].mPosX;
-        gGameWork.mFixedTargetZ = gGameWork.mUnk_0008[near].mPosZ;
+        gGameWork.mFixedTargetX = gGameWork.mCountedObjects[near].mPosX;
+        gGameWork.mFixedTargetZ = gGameWork.mCountedObjects[near].mPosZ;
         gGameWork.mFixedTargetObjectIndex = near;
-        gGameWork.mUnk_0c4c = gMapState.mCamera.mNearestRing;
+        gGameWork.mFixedTargetRing = gMapState.mCamera.mNearestRing;
     }
     if (gMapState.mCamera.mNearestRingKey & 2) {
         void *key = GetFirstLinkedRing(gMapState.mCamera.mNearestRing);
-        int count = gGameWork.mUnk_0c48;
+        int count = gGameWork.mCountedObjectCount;
         s32 damage;
 
         for (i = 0; i < count; i++) {
-            CountedMapObject *linkedObject = &gGameWork.mUnk_0008[i];
+            CountedMapObject *linkedObject = &gGameWork.mCountedObjects[i];
             if (linkedObject->mKind == 0x2d && linkedObject->mUnk_180 == key) {
                 break;
             }
@@ -982,8 +985,8 @@ void UpdateStageMotion(int index, int *selectedStage, int flags) {
             int j;
             u32 best = -1;
             int near;
-            for (j = 0; j < gGameWork.mUnk_0c48; j++) {
-                CountedMapObject *candidate = &gGameWork.mUnk_0008[j];
+            for (j = 0; j < gGameWork.mCountedObjectCount; j++) {
+                CountedMapObject *candidate = &gGameWork.mCountedObjects[j];
                 s32 dx = candidate->mPosX - rec->mPos.x / 512;
                 s32 dz = candidate->mPosZ - rec->mPos.z / 512;
                 u32 dist = abs(dx) + abs(dz);
@@ -992,23 +995,23 @@ void UpdateStageMotion(int index, int *selectedStage, int flags) {
                     near = j;
                 }
             }
-            gGameWork.mUnk_0008[near].mUnk_180 = key;
+            gGameWork.mCountedObjects[near].mUnk_180 = key;
             i = near;
         }
         damage = abs(rec->mDistancePerFrame * cosIdx((u16) AngleDistance(angle, rec->mMoveAngle)) / 4096 >> 12);
-        gGameWork.mUnk_0008[i].mUnk_186 -= damage;
-        if (gGameWork.mUnk_0008[i].mUnk_186 < 0) {
+        gGameWork.mCountedObjects[i].mUnk_186 -= damage;
+        if (gGameWork.mCountedObjects[i].mUnk_186 < 0) {
             SetLinkedRingKeys(gMapState.mCamera.mNearestRing, 0, 0);
-            gGameWork.mUnk_0008[i].mModel.mSignals |= 2;
+            gGameWork.mCountedObjects[i].mModel.mSignals |= 2;
             PlayWaveKeepAlive(0xda, 100, 0, 0x40, 0xffff, 0);
         } else {
-            gGameWork.mUnk_0008[i].mModel.mSignals |= 1;
+            gGameWork.mCountedObjects[i].mModel.mSignals |= 1;
         }
     }
     rec->mDistancePerFrame -= rec->mDistancePerFrame / 2 < 1 ? 1 : rec->mDistancePerFrame / 2;
     rec->mPos = old;
     rec->mMoveAngle = angle;
-    gGameWork.mUnk_8e60.mModel.mSignals |= 1;
+    gGameWork.mSelectedStageModel.mModel.mSignals |= 1;
 }
 #pragma thumb on
 
@@ -1045,7 +1048,7 @@ void SetupMapObjectMode(void) {
     int row;
 
     stage = gGameWork.mSelectedStageIndex;
-    modeState = &gGameWork.mUnk_8e60;
+    modeState = &gGameWork.mSelectedStageModel;
     resumed = stage != -1;
     gGameWork.mSelectedStageIndex = stage == -1 ? 0 : stage;
     {
@@ -1094,13 +1097,13 @@ void SetupMapObjectMode(void) {
     rec->mCameraAngle = 0;
     InitModel(rec, 0, 0, 0, gStageSphereModelScripts[rec->mInfo.mStageId]);
     rec->mLookAtPos = rec->mPos;
-    InitModel(&gGameWork.mUnk_8e60, 0, 0, 0, gStageCameraModelScripts[5]);
-    gGameWork.mUnk_8e60.mDraw = rec->mDraw;
-    gGameWork.mUnk_8e60.mDraw.mUnk_2c = -1;
-    gGameWork.mUnk_8e60.mDraw.mUnk_30 = -1;
-    gGameWork.mUnk_8e60.mDraw.mUnk_34 = -1;
-    gGameWork.mUnk_8e60.mDraw.mUnk_3c = 0;
-    gGameWork.mUnk_8e60.mDraw.mUnk_3a = gGameWork.mUnk_8e60.mDraw.mUnk_3c;
+    InitModel(&gGameWork.mSelectedStageModel, 0, 0, 0, gStageCameraModelScripts[5]);
+    gGameWork.mSelectedStageModel.mDraw = rec->mDraw;
+    gGameWork.mSelectedStageModel.mDraw.mUnk_2c = -1;
+    gGameWork.mSelectedStageModel.mDraw.mUnk_30 = -1;
+    gGameWork.mSelectedStageModel.mDraw.mUnk_34 = -1;
+    gGameWork.mSelectedStageModel.mDraw.mUnk_3c = 0;
+    gGameWork.mSelectedStageModel.mDraw.mUnk_3a = gGameWork.mSelectedStageModel.mDraw.mUnk_3c;
     gMapState.mCamera.mEaseShift = 4;
     GetMapEntryPosById(0, &gMapState.mCamera.mLookAt);
     gMapState.mCamera.mPos = gMapState.mCamera.mLookAt;
@@ -1115,7 +1118,7 @@ void SetupMapObjectMode(void) {
 // Per-frame step of the mode: draws the stage and the map objects, then moves the stage until the slide ends.
 void UpdateMapObjectMode(void) {
     int stage = gGameWork.mSelectedStageIndex;
-    SelectedStageModel *modeState = &gGameWork.mUnk_8e60;
+    SelectedStageModel *modeState = &gGameWork.mSelectedStageModel;
     StageRec *rec = &gStages[stage];
     Vec3 pos;
     u8 slideState;
@@ -1132,10 +1135,11 @@ void UpdateMapObjectMode(void) {
     UpdateAndDrawModel(rec, &rec->mPos, 0);
     PlayObjectSe(rec);
     ProjectToScreen(&rec->mPos, &rec->mScreenX);
-    UpdateModelScript(&gGameWork.mUnk_8e60.mModel);
-    if (gGameWork.mUnk_8e60.mModel.mEventKey != 1) {
-        gGameWork.mUnk_8e60.mDraw.mPos = rec->mPos;
-        DrawModelFileEx(gGameWork.mUnk_8e60.mModel.mId, &gGameWork.mUnk_8e60.mDraw, &gGameWork.mUnk_8e60, 0);
+    UpdateModelScript(&gGameWork.mSelectedStageModel.mModel);
+    if (gGameWork.mSelectedStageModel.mModel.mEventKey != 1) {
+        gGameWork.mSelectedStageModel.mDraw.mPos = rec->mPos;
+        DrawModelFileEx(gGameWork.mSelectedStageModel.mModel.mId, &gGameWork.mSelectedStageModel.mDraw,
+                        &gGameWork.mSelectedStageModel, 0);
     } else {
         ClearAnimTracks();
     }
@@ -1172,7 +1176,7 @@ int GetMapObjectModeScoreThreshold(u8 tableRow) {
 
 // Counts the mode's time down and starts the closing slide when it runs out or no score object is left.
 void UpdateMapObjectModeTimer(int stage) {
-    SelectedStageModel *modeState = &gGameWork.mUnk_8e60;
+    SelectedStageModel *modeState = &gGameWork.mSelectedStageModel;
     StageRec *rec = &gStages[stage];
 
     if (stage < 0 || stage >= STAGE_MAX) {
@@ -1180,7 +1184,7 @@ void UpdateMapObjectModeTimer(int stage) {
     }
     modeState->mEndTimer--;
     ModeSelectScoreNop(modeState->mScore);
-    if (modeState->mEndTimer <= 0 || gGameWork.mUnk_8ad9 == 0) {
+    if (modeState->mEndTimer <= 0 || gGameWork.mScoreObjectRemaining == 0) {
         StartModeSlide(0, modeState->mScore >= GetMapObjectModeTableValue(rec->mInfo.mGrade - 1, 3));
     }
 }
@@ -1206,40 +1210,40 @@ void AddStageAmountObjSlots(StageRec *rec, int kind, int amount) {
 
 // What meeting a map object of type `kind` gives the mode:
 //   - types 0xf (mUnk_183 * 100 of the object `index`), 0x14 and 5 (100 each) take time off mEndTimer and signal
-//     gGameWork.mUnk_8e60's model (bit 2 for 0x14, else bit 0);
+//     gGameWork.mSelectedStageModel's model (bit 2 for 0x14, else bit 0);
 //   - type 0x1e adds mUnk_181[0] * 300 time or, for a score object (mUnk_181[1] 0), mUnk_181[0] * 100 score, and
-//     counts down mUnk_8ad9.
+//     counts down mScoreObjectRemaining.
 // The amount is shown at the stage (AddStageAmountObjSlots).
 void AddMapObjectTimeOrScore(StageRec *rec, int kind, int index) {
-    SelectedStageModel *modeState = &gGameWork.mUnk_8e60;
+    SelectedStageModel *modeState = &gGameWork.mSelectedStageModel;
     int time, score;
     time = score = 0;
 
     switch ((u32) kind) {
         case 0xf:
-            if (index < 0 || index >= gGameWork.mUnk_5a54) {
+            if (index < 0 || index >= gGameWork.mContactObjectCount) {
                 OS_Terminate();
             }
-            time = -gGameWork.mUnk_1014[index].mUnk_183 * 100;
-            gGameWork.mUnk_8e60.mModel.mSignals |= 1;
+            time = -gGameWork.mContactObjects[index].mUnk_183 * 100;
+            gGameWork.mSelectedStageModel.mModel.mSignals |= 1;
             break;
         case 0x14:
             time = -100;
-            gGameWork.mUnk_8e60.mModel.mSignals |= 4;
+            gGameWork.mSelectedStageModel.mModel.mSignals |= 4;
             break;
         case 5:
             time = -100;
-            gGameWork.mUnk_8e60.mModel.mSignals |= 1;
+            gGameWork.mSelectedStageModel.mModel.mSignals |= 1;
             break;
         case 0x1e:
-            if (index < 0 || index >= gGameWork.mUnk_8ad8) {
+            if (index < 0 || index >= gGameWork.mTimeOrScoreObjectCount) {
                 OS_Terminate();
             }
-            if (gGameWork.mUnk_5a58[index].mUnk_181[1] == 0) {
-                gGameWork.mUnk_8ad9--;
-                score = gGameWork.mUnk_5a58[index].mUnk_181[0] * 100;
+            if (gGameWork.mTimeOrScoreObjects[index].mUnk_181[1] == 0) {
+                gGameWork.mScoreObjectRemaining--;
+                score = gGameWork.mTimeOrScoreObjects[index].mUnk_181[0] * 100;
             } else {
-                time = gGameWork.mUnk_5a58[index].mUnk_181[0] * 300;
+                time = gGameWork.mTimeOrScoreObjects[index].mUnk_181[0] * 300;
             }
             break;
     }
@@ -1260,7 +1264,7 @@ void AddMapObjectTimeOrScore(StageRec *rec, int kind, int index) {
 
 // Places every stage on the map with the camera, the percent objects, the panel and the move object.
 void SetupStageMap(void) {
-    StageMapView *panel = &gGameWork.mUnk_a574;
+    StageMapView *panel = &gGameWork.mStageMapView;
     DrawParams params;
     Vec3 offset;
     int i;
@@ -1283,15 +1287,15 @@ void SetupStageMap(void) {
     GetMapEntryPosById(0, &offset);
     StartFieldOfViewBlend(0x18);
     gMapState.mCamera.mEaseShift = 0;
-    if (gGameWork.mUnk_a147 == 0) {
+    if (gGameWork.mKeepCameraOnSetup == FALSE) {
         GetMapEntryPosById(0, &gMapState.mCamera.mLookAtGoal);
-        GetMapEntryPosById(0, &gGameWork.mUnk_a574.mUnk_0c);
+        GetMapEntryPosById(0, &gGameWork.mStageMapView.mLookAt);
         gMapState.mCamera.mPosGoal = gMapState.mCamera.mLookAtGoal;
         gMapState.mCamera.mPosGoal.y += 0xcb2000;
         gMapState.mCamera.mPosGoal.z += 0x32000;
-        gGameWork.mUnk_a574.mCameraEaseDivisor = 0x80;
+        gGameWork.mStageMapView.mCameraEaseDivisor = 0x80;
     } else {
-        gGameWork.mUnk_a147 = 0;
+        gGameWork.mKeepCameraOnSetup = FALSE;
     }
     params.mUnk_43 = 2;
     params.mUnk_28 = 2 << 19;
@@ -1340,17 +1344,17 @@ void SetupStageMap(void) {
     panel->mPanelButtonOffsetX = 0x28;
     gGameWork.mPrevSelectedStageIndex = -1;
     gGameWork.mButtonsEnabled = 1;
-    InitModel(&gGameWork.mUnk_9c64, 0, 0, 2, gStageCameraModelScripts[3]);
-    gGameWork.mUnk_a10c = -1;
+    InitModel(&gGameWork.mMapEntry0Model, 0, 0, 2, gStageCameraModelScripts[3]);
+    gGameWork.mGaugeModelFrameIndex = -1;
     LoadStageOrTextImage(gGameWork.mSelectedStageIndex, 2);
-    gGameWork.mUnk_a14b = 0;
-    InitModel(&gGameWork.mUnk_8e60, 0, 0, 0, gStageCameraModelScripts[5]);
-    SetDrawParams(&gGameWork.mUnk_8e60.mDraw, 0, 0, 0, 6 << 18, 0, 2, 0, 0x100);
-    if (gGameWork.mUnk_a14a == 1) {
-        gGameWork.mUnk_a14a = 0;
-        gGameWork.mUnk_9c64.mSignals |= 1;
+    gGameWork.mImageLoadRequested = FALSE;
+    InitModel(&gGameWork.mSelectedStageModel, 0, 0, 0, gStageCameraModelScripts[5]);
+    SetDrawParams(&gGameWork.mSelectedStageModel.mDraw, 0, 0, 0, 6 << 18, 0, 2, 0, 0x100);
+    if (gGameWork.mSelectionSignalPending == TRUE) {
+        gGameWork.mSelectionSignalPending = FALSE;
+        gGameWork.mMapEntry0Model.mSignals |= 1;
         if (gGameWork.mSelectedStageIndex != -1) {
-            gGameWork.mUnk_8e60.mModel.mSignals |= 4;
+            gGameWork.mSelectedStageModel.mModel.mSignals |= 4;
         }
     }
     if (gGameWork.mSaveRequested == 1) {
@@ -1371,14 +1375,14 @@ typedef struct SortEntry {
 
 // Per-frame step of the stage map: draws the stages in speed order and steps their motion, the camera and the panel.
 void UpdateStageMap(void) {
-    s32 *counts = gGameWork.mUnk_9ddc;
+    s32 *counts = gGameWork.mStageCounts;
     DrawParams view;
     SortEntry order[64];
     DrawParams params;
     Vec3 camPos;
     Vec3 marker;
     s32 dist;
-    StageMapView *panel = &gGameWork.mUnk_a574;
+    StageMapView *panel = &gGameWork.mStageMapView;
     int flags;
     int i;
     int j;
@@ -1427,21 +1431,24 @@ void UpdateStageMap(void) {
                 rec->mModelId = rec->mInfo.mStageId * 6 + 0xfdb;
             }
             if (rec->mEventKey != 1 || rec->mSignals != 0 || stageIndex == gGameWork.mSelectedStageIndex) {
-                if (rec->mEventKey != 1 && gGameWork.mUnk_ca8 != 0 && stageIndex == gGameWork.mSelectedStageIndex) {
-                    SplitAnimFrameAndAdvance(gGameWork.mUnk_ca8, &gGameWork.mUnk_ca6, 2, 1, &gGameWork.mUnk_c94,
-                                             &gGameWork.mUnk_c98, &gGameWork.mUnk_c9c, 1);
-                    ReadAnimFileNode(gGameWork.mUnk_ca8, gGameWork.mUnk_ca0, &gGameWork.mUnk_c88, &gGameWork.mUnk_c7c,
-                                     gGameWork.mUnk_c94, gGameWork.mUnk_c94, gGameWork.mUnk_c9c, 0);
-                    params.mUnk_3a += gGameWork.mUnk_ca0[0];
-                    params.mUnk_38 += gGameWork.mUnk_ca0[1];
-                    params.mUnk_3c += gGameWork.mUnk_ca0[2];
-                    params.mPos.x += gGameWork.mUnk_c88.x * gGameWork.mUnk_c7c.x;
-                    params.mPos.y += gGameWork.mUnk_c88.y * gGameWork.mUnk_c7c.y;
-                    params.mPos.z += gGameWork.mUnk_c88.z * gGameWork.mUnk_c7c.z;
+                if (rec->mEventKey != 1 && gGameWork.mAmountAnimId != 0 &&
+                    stageIndex == gGameWork.mSelectedStageIndex) {
+                    SplitAnimFrameAndAdvance(gGameWork.mAmountAnimId, &gGameWork.mAmountAnimFrame, 2, 1,
+                                             &gGameWork.mAmountAnimWhole, &gGameWork.mAmountAnimNext,
+                                             &gGameWork.mAmountAnimRest, 1);
+                    ReadAnimFileNode(gGameWork.mAmountAnimId, gGameWork.mAmountAnimRot, &gGameWork.mAmountAnimPos,
+                                     &gGameWork.mAmountAnimVec, gGameWork.mAmountAnimWhole, gGameWork.mAmountAnimWhole,
+                                     gGameWork.mAmountAnimRest, 0);
+                    params.mUnk_3a += gGameWork.mAmountAnimRot[0];
+                    params.mUnk_38 += gGameWork.mAmountAnimRot[1];
+                    params.mUnk_3c += gGameWork.mAmountAnimRot[2];
+                    params.mPos.x += gGameWork.mAmountAnimPos.x * gGameWork.mAmountAnimVec.x;
+                    params.mPos.y += gGameWork.mAmountAnimPos.y * gGameWork.mAmountAnimVec.y;
+                    params.mPos.z += gGameWork.mAmountAnimPos.z * gGameWork.mAmountAnimVec.z;
                     rec->mLookAtPos = params.mPos;
                 }
-                if (gGameWork.mUnk_a10c != -1 && stageIndex == gGameWork.mSelectedStageIndex) {
-                    SetModelFrameIndex((Model *) rec, gGameWork.mUnk_a10c);
+                if (gGameWork.mGaugeModelFrameIndex != -1 && stageIndex == gGameWork.mSelectedStageIndex) {
+                    SetModelFrameIndex((Model *) rec, gGameWork.mGaugeModelFrameIndex);
                 }
                 UpdateAndDrawModel(rec, &params, 0x10);
                 PlayObjectSe(rec);
@@ -1449,11 +1456,11 @@ void UpdateStageMap(void) {
                 DrawModelFileEx(rec->mModelId, &params, rec, 0x10);
             }
             if (stageIndex == gGameWork.mSelectedStageIndex) {
-                UpdateModelScript(&gGameWork.mUnk_8e60.mModel);
-                if (gGameWork.mUnk_8e60.mModel.mEventKey != 1) {
-                    gGameWork.mUnk_8e60.mDraw.mPos = rec->mPos;
-                    DrawModelFileEx(gGameWork.mUnk_8e60.mModel.mId, &gGameWork.mUnk_8e60.mDraw.mPos,
-                                    &gGameWork.mUnk_8e60.mModel, 0);
+                UpdateModelScript(&gGameWork.mSelectedStageModel.mModel);
+                if (gGameWork.mSelectedStageModel.mModel.mEventKey != 1) {
+                    gGameWork.mSelectedStageModel.mDraw.mPos = rec->mPos;
+                    DrawModelFileEx(gGameWork.mSelectedStageModel.mModel.mId, &gGameWork.mSelectedStageModel.mDraw.mPos,
+                                    &gGameWork.mSelectedStageModel.mModel, 0);
                 } else {
                     ClearAnimTracks();
                 }
@@ -1471,7 +1478,7 @@ void UpdateStageMap(void) {
                 }
                 DrawStageSprite(rec, 1, 0x77, 0xc, 0x11, 0xc8);
             } else if (gGameWork.mPanelState == 2 || gGameWork.mPanelState == 5) {
-                if (stageIndex == gGameWork.mSelectedStageIndex && gGameWork.mUnk_a148 == 0) {
+                if (stageIndex == gGameWork.mSelectedStageIndex && gGameWork.mGaugeStopped == FALSE) {
                     StartPercentObjectMove(rec);
                     if (rec->mInSlot == TRUE && (u32) gGameWork.mProgressState >= 0x11) {
                         DrawStageSprite(rec, 0, 0x76, 0, 0x15, 0xc8);
@@ -1489,7 +1496,7 @@ void UpdateStageMap(void) {
     UpdateStageMoveObj();
     GetMapEntryPosById(0, &view.mPos);
     SetDrawParams(&view, view.mPos.x, view.mPos.y, view.mPos.z, 0x1000, 0, 0, 0, 0x100);
-    UpdateAndDrawModel(&gGameWork.mUnk_9c64, &view, 0);
+    UpdateAndDrawModel(&gGameWork.mMapEntry0Model, &view, 0);
     DrawPercentObjects();
     DrawMap(gMapState.mCamera.mLookAt.x, gMapState.mCamera.mLookAt.z);
     if (gGameWork.mPrevSelectedStageIndex != gGameWork.mSelectedStageIndex) {
@@ -1498,39 +1505,41 @@ void UpdateStageMap(void) {
         } else if (gGameWork.mPrevSelectedStageIndex == -1) {
             gGameWork.mPanelState = 1;
         }
-        gGameWork.mUnk_a14b = 1;
+        gGameWork.mImageLoadRequested = TRUE;
         gGameWork.mPanelLevel = 0;
         gGameWork.mPrevSelectedStageIndex = gGameWork.mSelectedStageIndex;
         panel->mPanelButtonOffsetX = 0x28;
         StopStageMoveObjAndClearObjSlots();
     }
     UpdateTextAndStageInfo();
-    if (gGameWork.mUnk_a14b == 1) {
+    if (gGameWork.mImageLoadRequested == TRUE) {
         LoadStageOrTextImage(gGameWork.mSelectedStageIndex, 2);
-        gGameWork.mUnk_a14b = 0;
+        gGameWork.mImageLoadRequested = FALSE;
     }
     if (gGameWork.mPanelState == 0 && gGameWork.mButtonsEnabled == 0) {
         if (gSystemState.mTouchPressed) {
-            gGameWork.mUnk_a574.mCameraEaseDivisor = 4;
-            gGameWork.mUnk_a574.mTouchPressX = gSystemState.mTouchX;
-            gGameWork.mUnk_a574.mTouchPressY = gSystemState.mTouchY;
-            gGameWork.mUnk_a574.mDragStartPos = gGameWork.mUnk_a574.mUnk_0c;
+            gGameWork.mStageMapView.mCameraEaseDivisor = 4;
+            gGameWork.mStageMapView.mTouchPressX = gSystemState.mTouchX;
+            gGameWork.mStageMapView.mTouchPressY = gSystemState.mTouchY;
+            gGameWork.mStageMapView.mDragStartPos = gGameWork.mStageMapView.mLookAt;
         }
         if (gSystemState.mTouchDown) {
-            gGameWork.mUnk_a574.mUnk_0c.x = gGameWork.mUnk_a574.mDragStartPos.x +
-                                            (gGameWork.mUnk_a574.mTouchPressX - gSystemState.mTouchX) * (0xe << 10);
-            gGameWork.mUnk_a574.mUnk_0c.z = gGameWork.mUnk_a574.mDragStartPos.z +
-                                            (gGameWork.mUnk_a574.mTouchPressY - gSystemState.mTouchY) * (0xe << 10);
-            dist = Length2d((gGameWork.mUnk_a574.mUnk_0c.x - camPos.x) / 512,
-                            (gGameWork.mUnk_a574.mUnk_0c.z - camPos.z) / 512);
+            gGameWork.mStageMapView.mLookAt.x =
+                gGameWork.mStageMapView.mDragStartPos.x +
+                (gGameWork.mStageMapView.mTouchPressX - gSystemState.mTouchX) * (0xe << 10);
+            gGameWork.mStageMapView.mLookAt.z =
+                gGameWork.mStageMapView.mDragStartPos.z +
+                (gGameWork.mStageMapView.mTouchPressY - gSystemState.mTouchY) * (0xe << 10);
+            dist = Length2d((gGameWork.mStageMapView.mLookAt.x - camPos.x) / 512,
+                            (gGameWork.mStageMapView.mLookAt.z - camPos.z) / 512);
             if (dist > 0x3200) {
                 s32 scale = (0x3200 << 9) / dist;
-                s32 dx = (gGameWork.mUnk_a574.mUnk_0c.x - camPos.x) / 512;
-                s32 dz = (gGameWork.mUnk_a574.mUnk_0c.z - camPos.z) / 512;
+                s32 dx = (gGameWork.mStageMapView.mLookAt.x - camPos.x) / 512;
+                s32 dz = (gGameWork.mStageMapView.mLookAt.z - camPos.z) / 512;
                 dx *= scale;
                 dz *= scale;
-                gGameWork.mUnk_a574.mUnk_0c.x = camPos.x + dx;
-                gGameWork.mUnk_a574.mUnk_0c.z = camPos.z + dz;
+                gGameWork.mStageMapView.mLookAt.x = camPos.x + dx;
+                gGameWork.mStageMapView.mLookAt.z = camPos.z + dz;
             }
         }
     }
@@ -1630,9 +1639,9 @@ void FindStagePolygonGroup(int stage) {
 // selected one, moving or out of view, or the panel is in state 2, it may start a random turn or move or change its
 // mUnk_22e. About one call in 0x40 / mStageCount + 8 then updates that stage's polygon group. It adds 2 percent when
 // the group equals mInfo.mKind, or -2 when it is another group and mProgressState is 99 or more. While
-// mUnk_a149 < 4, one call in 512 also runs AddRandomPercentObject.
+// mPercentObjectCount < 4, one call in 512 also runs AddRandomPercentObject.
 void UpdateRandomStage(void) {
-    s32 *counts = gGameWork.mUnk_9ddc;
+    s32 *counts = gGameWork.mStageCounts;
     int result = 0;
     int stageIndex;
     StageRec *rec;
@@ -1646,7 +1655,7 @@ void UpdateRandomStage(void) {
         OS_Terminate();
     }
     rec = &gStages[stageIndex];
-    if (gGameWork.mUnk_a149 < 4 && !(NextRandom() & 0x1ff)) {
+    if (gGameWork.mPercentObjectCount < 4 && !(NextRandom() & 0x1ff)) {
         AddRandomPercentObject();
     }
     if (stageIndex != gGameWork.mSelectedStageIndex && rec->mDistancePerFrame == 0 && rec->mVisible != 0 &&
@@ -1688,9 +1697,9 @@ void UpdateRandomStage(void) {
     }
     if (stageIndex == gGameWork.mSelectedStageIndex) {
         if (result == 2) {
-            gGameWork.mUnk_8e60.mModel.mSignals |= 1;
+            gGameWork.mSelectedStageModel.mModel.mSignals |= 1;
         } else if (result == -2) {
-            gGameWork.mUnk_8e60.mModel.mSignals |= 4;
+            gGameWork.mSelectedStageModel.mModel.mSignals |= 4;
         }
     }
     AddPercent(rec, result, 0, stageIndex == gGameWork.mSelectedStageIndex ? 1 : 0);
@@ -1699,9 +1708,9 @@ void UpdateRandomStage(void) {
 void ClearPercentObjects(void) {
     int i;
 
-    gGameWork.mUnk_a149 = 0;
+    gGameWork.mPercentObjectCount = 0;
     for (i = 0; i < 8; i++) {
-        gGameWork.mUnk_9024[i].mKind = 0;
+        gGameWork.mPercentObjects[i].mKind = 0;
     }
 }
 
@@ -1712,13 +1721,13 @@ int AddPercentObject(int kind) {
         OS_Terminate();
     }
     for (i = 0; i < 8; i++) {
-        if (gGameWork.mUnk_9024[i].mKind == 0) {
-            PercentObject *entry = &gGameWork.mUnk_9024[i];
+        if (gGameWork.mPercentObjects[i].mKind == 0) {
+            PercentObject *entry = &gGameWork.mPercentObjects[i];
             entry->mKind = kind;
             if (entry->mKind == 1) {
                 InitModel(&entry->mModel, 0, 0, 2, gStageCameraModelScripts[4]);
             }
-            gGameWork.mUnk_a149++;
+            gGameWork.mPercentObjectCount++;
             return i;
         }
     }
@@ -1729,20 +1738,20 @@ void RemovePercentObject(u32 index) {
     if (index >= 8) {
         OS_Terminate();
     }
-    if (gGameWork.mUnk_9024[index].mKind == 0) {
+    if (gGameWork.mPercentObjects[index].mKind == 0) {
         OS_Terminate();
     }
-    gGameWork.mUnk_9024[index].mKind = 0;
-    gGameWork.mUnk_a149--;
+    gGameWork.mPercentObjects[index].mKind = 0;
+    gGameWork.mPercentObjectCount--;
 }
 
 void DrawPercentObjects(void) {
     DrawParams params;
-    PercentObject *entries = gGameWork.mUnk_9024;
+    PercentObject *entries = gGameWork.mPercentObjects;
     int i;
 
     for (i = 0; i < 8; i++) {
-        if (gGameWork.mUnk_9024[i].mKind != 0 && entries[i].mKind == 1) {
+        if (gGameWork.mPercentObjects[i].mKind != 0 && entries[i].mKind == 1) {
             SetDrawParams(&params, entries[i].mPos.x, entries[i].mPos.y, entries[i].mPos.z, 0x100000, 0, 2, 0, 0x100);
             UpdateAndDrawModel(&entries[i], &params, 0);
         }
@@ -1750,31 +1759,31 @@ void DrawPercentObjects(void) {
 }
 
 // Finds the percent object within range of the record (FindPercentObjectNear). If it is kind 1: removes it, starts
-// the move object from the record's screen point, plays sound 0xe0 (PlayWaveKeepAlive) and sets mUnk_a570.
+// the move object from the record's screen point, plays sound 0xe0 (PlayWaveKeepAlive) and sets mPercentObjectRemoved.
 // UpdateStageMoveObj adds 10 percent to the record when the move ends. Called for the selected stage in panel states
 // 0..2 and 5.
 void StartPercentObjectMove(StageRec *rec) {
     int index = FindPercentObjectNear(&rec->mPos);
 
     if (index != -1) {
-        PercentObject *entry = &gGameWork.mUnk_9024[index];
+        PercentObject *entry = &gGameWork.mPercentObjects[index];
 
         if (entry->mKind == 1) {
             RemovePercentObject(index);
             StartStageMoveObj(rec, rec->mScreenX, rec->mScreenY, 0x3e, 0x5e, 1);
             PlayWaveKeepAlive(0xe0, 0x64, 0, 0x40, 0xffff, 0);
-            gGameWork.mUnk_a570 = 1;
+            gGameWork.mPercentObjectRemoved = TRUE;
         }
     }
 }
 
-// Index of the first used (kind not 0) mUnk_9024 entry with (|dx| + |dz|) / 0xc800 < 8 from pos, or -1.
+// Index of the first used (kind not 0) mPercentObjects entry with (|dx| + |dz|) / 0xc800 < 8 from pos, or -1.
 int FindPercentObjectNear(Vec3 *pos) {
-    PercentObject *entries = gGameWork.mUnk_9024;
+    PercentObject *entries = gGameWork.mPercentObjects;
     int i;
 
     for (i = 0; i < 8; i++) {
-        if (gGameWork.mUnk_9024[i].mKind != 0) {
+        if (gGameWork.mPercentObjects[i].mKind != 0) {
             s32 dx = entries[i].mPos.x - pos->x;
             s32 dz = entries[i].mPos.z - pos->z;
             u8 inRange = (abs(dx) + abs(dz)) / 0xc800 < 8;
@@ -1787,8 +1796,8 @@ int FindPercentObjectNear(Vec3 *pos) {
     return -1;
 }
 
-// Adds a kind-1 mUnk_9024 entry at a random point around map entry 0 (x and z moved by -0x3f..0x40 steps of 0xc800,
-// y raised by 0x19000), unless an entry already lies near that point (FindPercentObjectNear) or all 8 are used.
+// Adds a kind-1 mPercentObjects entry at a random point around map entry 0 (x and z moved by -0x3f..0x40 steps of
+// 0xc800, y raised by 0x19000), unless an entry already lies near that point (FindPercentObjectNear) or all 8 are used.
 void AddRandomPercentObject(void) {
     Vec3 pos;
     int index;
@@ -1800,7 +1809,7 @@ void AddRandomPercentObject(void) {
     if (FindPercentObjectNear(&pos) == -1) {
         index = AddPercentObject(1);
         if (index != -1) {
-            PercentObject *entry = &gGameWork.mUnk_9024[index];
+            PercentObject *entry = &gGameWork.mPercentObjects[index];
 
             entry->mPos = pos;
         }
@@ -1901,26 +1910,28 @@ void UpdateMapCursorAndCamera(Vec3 *lookAt, Vec3 *cameraPos) {
     s32 cursorScreenForTouch[2];
 
     GetMapEntryPosById(0, &entryPos);
-    gGameWork.mUnk_a574.mUnk_0c.x = lookAt->x;
-    gGameWork.mUnk_a574.mUnk_0c.y = lookAt->y;
-    gGameWork.mUnk_a574.mUnk_0c.z = lookAt->z;
-    gGameWork.mUnk_a574.mUnk_00.x = cameraPos->x;
-    gGameWork.mUnk_a574.mUnk_00.y = cameraPos->y;
-    gGameWork.mUnk_a574.mUnk_00.z = cameraPos->z;
+    gGameWork.mStageMapView.mLookAt.x = lookAt->x;
+    gGameWork.mStageMapView.mLookAt.y = lookAt->y;
+    gGameWork.mStageMapView.mLookAt.z = lookAt->z;
+    gGameWork.mStageMapView.mCameraPos.x = cameraPos->x;
+    gGameWork.mStageMapView.mCameraPos.y = cameraPos->y;
+    gGameWork.mStageMapView.mCameraPos.z = cameraPos->z;
     EaseToward(&mapMenu->mBlend, mapMenu->mTargetBlend, 0x20);
     if (mapMenu->mBlend != 0x200) {
-        gGameWork.mUnk_a574.mUnk_00.x =
-            (gGameWork.mUnk_a574.mUnk_0c.x - gGameWork.mUnk_a574.mUnk_00.x) * mapMenu->mBlend / 512;
-        gGameWork.mUnk_a574.mUnk_00.y =
-            (gGameWork.mUnk_a574.mUnk_0c.y - gGameWork.mUnk_a574.mUnk_00.y) * mapMenu->mBlend / 512;
-        gGameWork.mUnk_a574.mUnk_00.z =
-            (gGameWork.mUnk_a574.mUnk_0c.z - gGameWork.mUnk_a574.mUnk_00.z) * mapMenu->mBlend / 512;
-        gGameWork.mUnk_a574.mUnk_00.x = gGameWork.mUnk_a574.mUnk_0c.x - gGameWork.mUnk_a574.mUnk_00.x;
-        gGameWork.mUnk_a574.mUnk_00.y = gGameWork.mUnk_a574.mUnk_0c.y - gGameWork.mUnk_a574.mUnk_00.y;
-        gGameWork.mUnk_a574.mUnk_00.z = gGameWork.mUnk_a574.mUnk_0c.z - gGameWork.mUnk_a574.mUnk_00.z;
+        gGameWork.mStageMapView.mCameraPos.x =
+            (gGameWork.mStageMapView.mLookAt.x - gGameWork.mStageMapView.mCameraPos.x) * mapMenu->mBlend / 512;
+        gGameWork.mStageMapView.mCameraPos.y =
+            (gGameWork.mStageMapView.mLookAt.y - gGameWork.mStageMapView.mCameraPos.y) * mapMenu->mBlend / 512;
+        gGameWork.mStageMapView.mCameraPos.z =
+            (gGameWork.mStageMapView.mLookAt.z - gGameWork.mStageMapView.mCameraPos.z) * mapMenu->mBlend / 512;
+        gGameWork.mStageMapView.mCameraPos.x = gGameWork.mStageMapView.mLookAt.x - gGameWork.mStageMapView.mCameraPos.x;
+        gGameWork.mStageMapView.mCameraPos.y = gGameWork.mStageMapView.mLookAt.y - gGameWork.mStageMapView.mCameraPos.y;
+        gGameWork.mStageMapView.mCameraPos.z = gGameWork.mStageMapView.mLookAt.z - gGameWork.mStageMapView.mCameraPos.z;
     }
-    EaseVecToward(&gMapState.mCamera.mPos, gGameWork.mUnk_a574.mUnk_00, gGameWork.mUnk_a574.mCameraEaseDivisor);
-    EaseVecToward(&gMapState.mCamera.mLookAt, gGameWork.mUnk_a574.mUnk_0c, gGameWork.mUnk_a574.mCameraEaseDivisor);
+    EaseVecToward(&gMapState.mCamera.mPos, gGameWork.mStageMapView.mCameraPos,
+                  gGameWork.mStageMapView.mCameraEaseDivisor);
+    EaseVecToward(&gMapState.mCamera.mLookAt, gGameWork.mStageMapView.mLookAt,
+                  gGameWork.mStageMapView.mCameraEaseDivisor);
     UpdateCameraFieldOfView();
     SetupCameraView();
     ProjectToScreen(mapMenu, cursorScreen);
@@ -2000,7 +2011,7 @@ void SetupMapMenu(void) {
     GetMapEntryPosById(0, &gMapState.mCamera.mLookAt);
     gMapState.mCamera.mPos.z += 0x352000;
     gMapState.mCamera.mLookAt.y += 0x32000;
-    gGameWork.mUnk_a574.mCameraEaseDivisor = 0x80;
+    gGameWork.mStageMapView.mCameraEaseDivisor = 0x80;
     SetCameraFieldOfViewDegrees(8);
     memset(mapMenu, 0, 0x44);
     mapMenu->mCursor.mUnk_43 = 2;
@@ -2012,7 +2023,7 @@ void SetupMapMenu(void) {
     gGameWork.mButtonsEnabled = 1;
     mapMenu->mTargetBlend = 0x200;
     mapMenu->mBlend = mapMenu->mTargetBlend;
-    gGameWork.mUnk_a574.mMapButtonOffsetX = 0x28;
+    gGameWork.mStageMapView.mMapButtonOffsetX = 0x28;
     mapMenu->mCursorXPerFrame = 0;
     mapMenu->mCursorZPerFrame = 0;
     mapMenu->mDelayTimer = 0xb4;

@@ -17,8 +17,8 @@ typedef struct ResultState {
     // Cleared on a frame on which an amount moves, so mStateFrames does not advance on the next frame.
     s32 mStateFramesEnabled;
     s32 mStageIndex;
-    // Amount still to add to the stage's mValue, in 1/256 units (only while gModeInfo.mUnk_0c is 1). From frame
-    // 54 it falls by a sixtieth of mValueGainTotal per frame, and the whole units go to AddValue. 0 once mValue
+    // Amount still to add to the stage's mValue, in 1/256 units (only while gModeInfo.mScoreThresholdMet is 1). From
+    // frame 54 it falls by a sixtieth of mValueGainTotal per frame, and the whole units go to AddValue. 0 once mValue
     // reaches its upper bound.
     s32 mValueGain;
     // Start amount (file 488, value 5), never changed.
@@ -28,14 +28,14 @@ typedef struct ResultState {
     s32 mNewBestValueGainTotal;
     // Set from frame 90 when the score is above the mode's best score, which is then replaced by it.
     s32 mNewBestSet;
-    // Amount added to the stage's mPercent, in 1/256 units (file 488, value 9; only while gModeInfo.mUnk_0c is
-    // 0). Only a negative value moves (from frame 36, 128 per frame toward 0), and button 0x101 appears only at 0. So
-    // a positive value would neither move nor show it.
+    // Amount added to the stage's mPercent, in 1/256 units (file 488, value 9; only while gModeInfo.mScoreThresholdMet
+    // is 0). Only a negative value moves (from frame 36, 128 per frame toward 0), and button 0x101 appears only at 0.
+    // So a positive value would neither move nor show it.
     s32 mPercentChange;
     // Button 0x101 is added and drawn while set. It starts RESULT_STATE_TABLE_ENTRY, or leaves the screen
     // (RunSaveScreenAndCloseResultScreen) when no table entry was picked.
     s32 mNextButtonVisible;
-    // -1: none (always while gModeInfo.mUnk_0c is not 1).
+    // -1: none (always while gModeInfo.mScoreThresholdMet is not 1).
     s32 mPickedTableEntryId;
     // Set by button 0x200 (the picked id replaces an entry) or 0x201 (the entries stay), cleared by 0x102.
     s32 mEntryDecided;

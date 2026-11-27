@@ -40,7 +40,7 @@ void UpdateMapMenu(void) {
     u32 i;
     u32 j;
     MapMenu *mapMenu = &gGameWork.mMapMenu;
-    StageMapView *q = &gGameWork.mUnk_a574;
+    StageMapView *q = &gGameWork.mStageMapView;
 
     UpdateMapCursorAndCamera(&gMapMenuLookAt, &gMapMenuCameraPos);
     DrawMap(gMapState.mCamera.mLookAt.x, gMapState.mCamera.mLookAt.z);
@@ -134,7 +134,7 @@ void LeaveMapMenu(void) {
 
 void UpdateMapMenuInput(void) {
     MapMenu *mapMenu = &gGameWork.mMapMenu;
-    StageMapView *q = &gGameWork.mUnk_a574;
+    StageMapView *q = &gGameWork.mStageMapView;
     if (TestButton(0x20000000, 0x101)) {
         mapMenu->mNodeInfoHidden = 1;
         mapMenu->mTargetBlend = 0x200;
@@ -153,7 +153,7 @@ void UpdateMapMenuInput(void) {
     }
     if (gSystemState.mTouchPressed == 1) {
         if (TestButton(0x80000000, 0x101) == 0 && TestButton(0x80000000, 0x102) == 0) {
-            gGameWork.mUnk_a574.mCameraEaseDivisor = 0x10;
+            gGameWork.mStageMapView.mCameraEaseDivisor = 0x10;
             gGameWork.mButtonsEnabled = 0;
             mapMenu->mDelayTimer = 0;
         }

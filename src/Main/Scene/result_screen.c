@@ -46,7 +46,7 @@ void SetupResultScreen(void) {
     int imageId;
     int stageIndex;
     s32 amount;
-    imageId = gModeInfo.mUnk_0c == 1 ? 0x1d1 : 0x1ca;
+    imageId = gModeInfo.mScoreThresholdMet == 1 ? 0x1d1 : 0x1ca;
     stageIndex = gGameWork.mSelectedStageIndex;
     if (stageIndex < 0) {
         stageIndex = 0;
@@ -68,7 +68,7 @@ void SetupResultScreen(void) {
     gResultState.mPercentChange = GetFileValue(488, 9) << 8;
     gResultState.mNextButtonVisible = 0;
     gResultState.mPickedTableEntryId =
-        gModeInfo.mUnk_0c == 1 ? PickWeightedTableEntry(&gStages[gResultState.mStageIndex].mInfo) : -1;
+        gModeInfo.mScoreThresholdMet == 1 ? PickWeightedTableEntry(&gStages[gResultState.mStageIndex].mInfo) : -1;
     gResultState.mEntryDecided = 0;
     gResultState.mPrevEntryDecided = 0;
     gResultState.mEntryCursor = 5;
@@ -76,10 +76,10 @@ void SetupResultScreen(void) {
     for (i = 0; i < 8; i++) {
         gResultState.mSlideOffsets[i] = 0;
     }
-    SetupSharedModel(sResultSharedModelIndices[gModeInfo.mUnk_0c], 0);
+    SetupSharedModel(sResultSharedModelIndices[gModeInfo.mScoreThresholdMet], 0);
     StartSprite(&gResultState.mUnk_68, gSpriteScripts[3]);
     StartSprite(&gResultState.mUnk_16c, gSpriteScripts[4]);
-    RequestTrack(gModeInfo.mUnk_0c == 1 ? 7 : 8, 102);
+    RequestTrack(gModeInfo.mScoreThresholdMet == 1 ? 7 : 8, 102);
 }
 
 void DrawResultScreenAndHandleButtons(void) {
@@ -110,7 +110,7 @@ void DrawResultScreenAndHandleButtons(void) {
     if (gResultState.mState == RESULT_STATE_SCORE) {
         DrawText(51, 21, gFont02f6, GetText(gModeInfo.mMode + 31), 0, 200, 16, 1);
         DrawSprite(sModeSpriteIds[gModeInfo.mMode], 25, 22, 130, 1);
-        switch (gModeInfo.mUnk_0c) {
+        switch (gModeInfo.mScoreThresholdMet) {
             case 1:
                 DrawText(89, 66, gFont0751, GetText(44), 2, 200, 16, 1);
                 if (gResultState.mStateFrames >= 18) {
@@ -292,7 +292,7 @@ void UpdateResultScreen(void) {
             gResultState.mStateFrames++;
         }
         gResultState.mStateFramesEnabled = 1;
-        switch (gModeInfo.mUnk_0c) {
+        switch (gModeInfo.mScoreThresholdMet) {
             case 1:
                 if (gResultState.mStateFrames >= 54 && gResultState.mValueGain > 0) {
                     old = gResultState.mValueGain;

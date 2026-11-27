@@ -149,7 +149,7 @@ void LeaveModeSelect(void) {
 }
 
 void StartResultScreen(int scoreThresholdMet, u32 score) {
-    gModeInfo.mUnk_0c = scoreThresholdMet;
+    gModeInfo.mScoreThresholdMet = scoreThresholdMet;
     gModeInfo.mScore = score;
     PushState(18);
     PopState();
