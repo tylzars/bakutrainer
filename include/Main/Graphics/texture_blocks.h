@@ -27,12 +27,22 @@ typedef struct TexInfo {
     u8 mUnk_16[2];
 } TexInfo;
 
+// Bits above the low 16 (the block number) of a sprite id given to DrawSprite and DrawSpriteEx.
+#define SPRITE_ID_FLIP_X 0x10000
+#define SPRITE_ID_FLIP_Y 0x20000
+#define SPRITE_ID_FLIP_MASK 0x30000
+#define SPRITE_ID_SEMI_TRANSPARENT 0x40000
+#define SPRITE_ID_DOUBLE_SIZE 0x80000
+#define SPRITE_ID_TO_BG 0x100000
+#define SPRITE_ID_KEEP_TILE 0x200000
+#define SPRITE_ID_ATTR2_BIT11 0x400000
+#define SPRITE_ID_POLYGONS 0x800000
 // Width and height in pixels of each texture size code (index = size code, [0] = width, [1] = height).
 extern const u16 gSizeCodeBlockCounts[16];
 extern const u8 gSizeCodeDimensions[16][2];
 
-// One texture record of a block: a packed word (two signed 9-bit values, a 3-bit and a 4-bit code, a 7-bit
-// value) and a second word whose low 24 bits are an offset and whose high byte holds two 4-bit values.
+// One texture record of a block: a packed word (two signed 9-bit values, a 3-bit and a 4-bit code, a 7-bit value)
+// and a second word whose low 24 bits are an offset and whose high byte holds two 4-bit values.
 typedef struct TexRec {
     s32 mX : 9;
     s32 mY : 9;

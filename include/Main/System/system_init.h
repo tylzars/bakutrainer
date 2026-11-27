@@ -63,6 +63,8 @@ typedef struct VramBank {
     u8 mUnk_9[3];
 } VramBank;
 
+// Bit of SystemState.mFlags that InitGxPool sets and ReleaseGxPool clears: the 3D pool is set up.
+#define POOL_FLAG 0x80
 typedef struct SystemState {
     void *mFileTable;
     // Per key: 0x10 while held, then counts down after the release. Pressing the same key again within those 16 calls
@@ -321,6 +323,10 @@ u32 GetPaletteFileKeyEnd(void);
 
 // Objects of the per-frame system code.
 
+// Values of a hash slot's mKey that are not a key: never used (the search stops there), or removed (the search goes
+// on).
+#define HASH_KEY_UNUSED -1
+#define HASH_KEY_REMOVED -2
 // Set in mUnk_0 (the run length) of a block heap entry while the run is allocated.
 #define POOL_BLOCK_USED 0x8000
 
@@ -337,6 +343,7 @@ typedef struct Unk_PoolRange {
     u16 mUnk_6;
 } Unk_PoolRange;
 
+#define PALETTE_LIST_UNUSED 0xffff
 // An entry of a layer's palette slot list (mPaletteSlots): a palette key (0xffff = unused) and the palette index it is
 // loaded into.
 typedef struct PaletteListEntry {
@@ -356,6 +363,13 @@ typedef struct TextureSlot {
     u16 mPathCount;
 } TextureSlot;
 
+// Values of a chain entry's mKey that are not a key: free, or a later entry of a chain.
+#define CHAIN_KEY_FREE 0xfffe
+#define CHAIN_KEY_NOT_HEAD 0xffff
+// Chain table: the link value that means no entry (also the empty first-entry value of a key), and the list anchor
+// entry.
+#define CHAIN_NONE 0xff
+#define CHAIN_ANCHOR 255
 // An entry of a layer's chain table (8 bytes).
 typedef struct PaletteChainEntry {
     // Held by the first entry of a key's chain; 0xffff in the later entries, 0xfffe = free.
@@ -513,6 +527,8 @@ typedef struct AnimTrack {
     u8 mUnk_0e[2];
 } AnimTrack;
 
+// A pose node number that names no node: no child, no sibling, no stop node, no node position to store.
+#define POSE_NODE_NONE 0xff
 // A node of a model's pose tree: child and sibling links (0xff = none), scale (s8), angles (s8, << 8), position
 // (s16, << 5), its matrix stack slot (-1 = none) and flags.
 typedef struct PoseNode {

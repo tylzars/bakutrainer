@@ -16,12 +16,11 @@ extern "C" {
 #define MAP_FLOOR_INDEX 0x3fff
 #define MAP_FLOOR_LAST 0x8000
 
-// mAttrOrOffset of a region: with MAP_FLOOR_SINGLE set, the low byte is the region's attribute and its height data
-// follows
+// mAttrOrOffset of a region: with MAP_FLOOR_SINGLE set, the low byte is its attribute and the height data follows
 // mAttrOrOffset directly; otherwise the low 15 bits are the offset of the height data from mAttrOrOffset and
-// mShapeCount outlines
-// (MapFloorShape) follow it, each with its own attribute.
+// mShapeCount outlines (MapFloorShape) follow it, each with its own attribute.
 #define MAP_FLOOR_SINGLE 0x8000
+#define MAP_FLOOR_OFFSET 0x7fff
 // The first halfword of the height data: the number of samples per side in the low byte, MAP_FLOOR_WIDE when the
 // samples are halfwords instead of bytes.
 #define MAP_FLOOR_WIDE 0x100

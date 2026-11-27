@@ -18,6 +18,23 @@
 #include <Main/Map/map_entries.h>
 #include <Main/System/align_util.h>
 
+// Script registers 0x16 to 0x1f of a model are not plain storage: each reads or writes a member of the model (0x16 one
+// of gSystemState; 0x1f reads a random number).
+#define MODEL_REG_RANDOM 0x1f
+#define MODEL_REG_EVENT_KEY 0x1e
+#define MODEL_REG_MODEL_ID 0x1d
+#define MODEL_REG_EVENT_MASK 0x1c
+#define MODEL_REG_NODE_INDEX 0x1b
+#define MODEL_REG_BLOCKED_SIGNALS 0x1a
+#define MODEL_REG_SIGNALS 0x19
+#define MODEL_REG_FLAGS 0x18
+#define MODEL_REG_ANIM_ID 0x17
+#define MODEL_REG_SYSTEM_STATE 0x16
+// Bits of a model script's mFlags set by MC_COMPARE and the bit tests: the values were equal, or the register was less.
+#define MODEL_COMPARE_EQUAL 1
+#define MODEL_COMPARE_LESS 2
+#define MODEL_COMPARE_MASK 3
+
 // This file's .bss, in ascending size order as one file's.
 // Matching: objects without an initialiser join the compiler's size order of this file's data after the others, in
 // reverse definition order. This order, with sTexSizeCodes defined below before its users, puts the vector
@@ -229,10 +246,10 @@ void ComputePoseMatrices(int from, int node) {
     if (from != -1) {
         MI_Copy48B(&gPoseNodeMatrices[from], &gCurrentMtx);
     }
-    if (poseNode->mNextSibling != 0xff) {
+    if (poseNode->mNextSibling != POSE_NODE_NONE) {
         MI_Copy48B(&gCurrentMtx, &gPoseNodeMatrices[poseNode->mNextSibling]);
     }
-    if (poseNode->mFirstChild == 0xff && poseNode->mMtxStoreIndex == -1 && gGxState.mUnk_47 != 0) {
+    if (poseNode->mFirstChild == POSE_NODE_NONE && poseNode->mMtxStoreIndex == -1 && gGxState.mUnk_47 != 0) {
         goto sibling;
     }
     if (gGxState.mTrackFillCount == 0) {
@@ -246,10 +263,10 @@ void ComputePoseMatrices(int from, int node) {
         scale[1] = poseNode->mScaleY << 4;
         scale[2] = poseNode->mScaleZ << 4;
     } else {
-        done = 0;
+        done = FALSE;
         ApplyAnimTrack(0, rot, pos, scale, node, &done, poseNode);
         if (gGxState.mTrack1Blend != 0) {
-            done = 0;
+            done = FALSE;
             ApplyAnimTrack(1, tmpRot, tmpPos, tmpScale, node, &done, poseNode);
             BlendAngles(gGxState.mTrack1Blend, 4, rot, tmpRot);
             BlendVec3(gGxState.mTrack1Blend, 4, scale, tmpScale);
@@ -323,7 +340,7 @@ void ComputePoseMatrices(int from, int node) {
         gGxState.mHighestNodeIndex = node;
     }
     if (node == gGxState.mStopNodeIndex) {
-        gGxState.mStopNodeIndex = 0xff;
+        gGxState.mStopNodeIndex = POSE_NODE_NONE;
         return;
     }
     if (poseNode->mMtxStoreIndex != -1) {
@@ -333,11 +350,11 @@ void ComputePoseMatrices(int from, int node) {
         G3_LoadMtx43(&gCurrentMtx);
         reg_G3X_MTX_STORE = poseNode->mMtxStoreIndex;
     }
-    if (poseNode->mFirstChild != 0xff) {
+    if (poseNode->mFirstChild != POSE_NODE_NONE) {
         ComputePoseMatrices(-1, poseNode->mFirstChild);
     }
 sibling:
-    if (poseNode->mNextSibling != 0xff) {
+    if (poseNode->mNextSibling != POSE_NODE_NONE) {
         ComputePoseMatrices(poseNode->mNextSibling, poseNode->mNextSibling);
     }
 }
@@ -381,11 +398,8 @@ void SetDrawParams(DrawParams *drawParams, int x, int y, int z, int scale, u16 a
 }
 
 // Unless mViewKind is already VIEW_KIND_ORTHO_MODEL: loads a view matrix looking from (0, 0, 0x1000) at the origin
-// (kept in gMapState.mViewMtx, with mViewDerivedMtx derived from it), and the orthographic projection over 0x4000 x
-// 0x3000
-// (kept in gMapState.mProjectionMtx). That is the 0x100 x 0xc0 sprite space shifted left by 6, as draw mode 4 places
-// models at
-// positions << 6.
+// (kept in gMapState.mViewMtx and mViewDerivedMtx), and the orthographic projection over 0x4000 x 0x3000 (kept in
+// gMapState.mProjectionMtx): the 0x100 x 0xc0 sprite space << 6, as draw mode 4 places models at positions << 6.
 void SetupOrthoModelView(void) {
     if (gMapState.mCamera.mView.mViewKind != VIEW_KIND_ORTHO_MODEL) {
         Vec3 pos = {0, 0, 0x1000};
@@ -406,8 +420,7 @@ void SetupOrthoModelView(void) {
 // Unless mViewKind is already VIEW_KIND_ORTHO_SPRITE: loads a view matrix looking from (0, 0, 0x1000) at the origin,
 // and the orthographic projection over the 0x100 x 0xc0 sprite space that DrawSpritePolygons draws in (kept in
 // gMapState.mProjectionMtx). Then writes the POLYGON_ATTR (alpha 0x1f and id 0, recorded in mPolygonAlpha and
-// mPolygonId),
-// TEXIMAGE_PARAM, DIF_AMB, SPE_EMI and LIGHT_COLOR registers.
+// mPolygonId), TEXIMAGE_PARAM, DIF_AMB, SPE_EMI and LIGHT_COLOR registers.
 void SetupOrthoSpriteView(void) {
     if (gMapState.mCamera.mView.mViewKind != VIEW_KIND_ORTHO_SPRITE) {
         Vec3 pos = {0, 0, 0x1000};
@@ -525,10 +538,10 @@ void DrawSpritePolygons(int id, fx32 x, fx32 y, fx32 z, u16 angle, fx32 sx, fx32
     pal = (u16 *) (hdr - paletteListCount / 2);
     idx = (u16) -angle >> 4;
     MTX_RotZ33_(&rot, FX_SinCosTable_[idx * 2], FX_SinCosTable_[idx * 2 + 1]);
-    if (id & 0x10000) {
+    if (id & SPRITE_ID_FLIP_X) {
         sx = -sx;
     }
-    if (id & 0x20000) {
+    if (id & SPRITE_ID_FLIP_Y) {
         sy = -sy;
     }
     reg_G3X_MTX_MODE = 1;
@@ -784,7 +797,7 @@ void DrawModelFileEx(u32 id, void *params, void *obj, u32 flags) {
         }
         angOfs = 0x8000;
     } else if (gMapState.mCamera.mView.mViewKind != VIEW_KIND_CAMERA) {
-        SetupCameraViewEx(0);
+        SetupCameraViewEx(FALSE);
     }
     mode = drawParams->mDrawMode;
     if (mode != 3 && mode != 5) {
@@ -864,7 +877,7 @@ void DrawModelFileEx(u32 id, void *params, void *obj, u32 flags) {
         if (model != NULL) {
             gGxState.mUnk_45 = model->mPlacePending | model->mUnk_172_7;
             gGxState.mUnk_47 = model->mUnk_172_8;
-            if (model->mPlacePending == 1) {
+            if (model->mPlacePending == TRUE) {
                 if (gGxState.mPlaceEntryId == 0xffff) {
                     gGxState.mStopNodeIndex = model->mNodeIndex;
                     ComputePoseMatrices(-1, 0);
@@ -882,10 +895,10 @@ void DrawModelFileEx(u32 id, void *params, void *obj, u32 flags) {
                 if (gMapState.mCamera.mView.mViewKind == VIEW_KIND_ORTHO_MODEL) {
                     MTX_ScaleApply43(&gCurrentMtx, &gCurrentMtx, 0x80, 0x80, 0x80);
                 }
-                model->mPlacePending = 0;
-                model->mUnk_172_7 = 1;
+                model->mPlacePending = FALSE;
+                model->mUnk_172_7 = TRUE;
             }
-            if (model->mUsePosPerFrame == 1) {
+            if (model->mUsePosPerFrame == TRUE) {
                 drawParams->mPos.x += model->mPosPerFrame.x;
                 drawParams->mPos.y += model->mPosPerFrame.y;
                 drawParams->mPos.z += model->mPosPerFrame.z;
@@ -894,11 +907,11 @@ void DrawModelFileEx(u32 id, void *params, void *obj, u32 flags) {
             gGxState.mUnk_45 = 0;
             gGxState.mUnk_47 = 0;
         }
-        if (model != NULL && (model->mIdChanged | model->mClearBlend) == 1) {
+        if (model != NULL && (model->mIdChanged | model->mClearBlend) == TRUE) {
             gGxState.mTrack1Blend = 0;
         }
         ComputePoseMatrices(-1, 0);
-        if (model != NULL && model->mStoreNodePos == 1) {
+        if (model != NULL && model->mStoreNodePos == TRUE) {
             GetPoseNodePos(&ofs, 0);
             model->mNodePos.x = ofs.x;
             model->mNodePos.y = ofs.y;
@@ -916,7 +929,7 @@ void DrawModelFileEx(u32 id, void *params, void *obj, u32 flags) {
     partCountPtr = (u8 *) matAnim + (matAnim->mCount * 2 + 2);
     count = partCountPtr[0];
     cur = AlignPtrUp4(partCountPtr + 1);
-    if (model != NULL && model->mHideParts == 1) {
+    if (model != NULL && model->mHideParts == TRUE) {
         count = 0;
     }
     part = 0;
@@ -953,7 +966,7 @@ void DrawModelFileEx(u32 id, void *params, void *obj, u32 flags) {
             height = 8 << sizeT;
             texMask = drawParams->mTexAnimMask & mesh->mTexAnimMask;
             srtMask = drawParams->mSrtAnimMask & mesh->mSrtAnimMask;
-            if (texMask != 0 && (model == NULL || model->mStopAnim == 0)) {
+            if (texMask != 0 && (model == NULL || model->mStopAnim == FALSE)) {
                 sc = 31 - LeadingZeroCount(texMask);
                 anim = (const ModelFrameAnim *) ((u32) texAnim + 2 + texAnim->mEntries[sc].mOffset * 2);
                 if (flags & 0x20) {
@@ -961,7 +974,7 @@ void DrawModelFileEx(u32 id, void *params, void *obj, u32 flags) {
                 } else {
                     if ((flags & 0x200) && drawParams->mTexAnimFrame != 0xff) {
                         frame = drawParams->mTexAnimFrame;
-                    } else if (model != NULL && (model->mFirstAnim.mId != 0 || model->mStepTexAnim == 1)) {
+                    } else if (model != NULL && (model->mFirstAnim.mId != 0 || model->mStepTexAnim == TRUE)) {
                         frame = model->mFirstAnim.mPlayFrames / model->mFirstAnim.mFramesPerAnimFrame;
                     } else {
                         frame = GetDrawFrame(drawParams);
@@ -989,7 +1002,7 @@ void DrawModelFileEx(u32 id, void *params, void *obj, u32 flags) {
             }
             reg_G3X_MTX_MODE = 3;
             reg_G3X_MTX_IDENTITY = 0;
-            if (srtMask != 0 && (model == NULL || model->mStopAnim == 0)) {
+            if (srtMask != 0 && (model == NULL || model->mStopAnim == FALSE)) {
                 k = 31 - LeadingZeroCount(srtMask);
                 track = (const ModelKeyTrack *) ((u32) srtAnim + 2 + srtAnim->mOffsets[k] * 2);
                 keyCursor = (const u16 *) ((const u8 *) track + track->mKeyOffset + 4);
@@ -1047,7 +1060,7 @@ void DrawModelFileEx(u32 id, void *params, void *obj, u32 flags) {
         } else {
             reg_G3X_TEXIMAGE_PARAM = 0;
         }
-        if (visMask != 0 && (model == NULL || model->mStopAnim == 0)) {
+        if (visMask != 0 && (model == NULL || model->mStopAnim == FALSE)) {
             k = 31 - LeadingZeroCount(visMask);
             track = (const ModelKeyTrack *) ((u32) matAnim + 2 + matAnim->mOffsets[k] * 2);
             keyCursor = (const u16 *) ((const u8 *) track + track->mKeyOffset + 4);
@@ -1269,8 +1282,8 @@ BOOL FillAnimTrack(Model *model, u32 track) {
                 anim->mPlayFrames++;
             }
             if (model->mBlendRemaining == 0) {
-                model->mIdChanged = 0;
-                model->mUnk_172_7 = 0;
+                model->mIdChanged = FALSE;
+                model->mUnk_172_7 = FALSE;
             }
             if (anim->mPlayFrames == GetTrackFrameCount(model, track) * anim->mFramesPerAnimFrame - 1) {
                 if (model->mHoldAtEnd == TRUE) {
@@ -1285,8 +1298,8 @@ BOOL FillAnimTrack(Model *model, u32 track) {
         }
     } else {
         animTrack->mData = NULL;
-        if (model->mStepTexAnim == 1) {
-            if (model->mReachedStep == 0) {
+        if (model->mStepTexAnim == TRUE) {
+            if (model->mReachedStep == FALSE) {
                 model->mFirstAnim.mPlayFrames++;
             }
             return WrapOrHoldModelTexAnim(model);
@@ -1348,17 +1361,17 @@ void StartModelAnim(Model *model, s32 *slot, int id, int framesPerAnimFrame, int
         frameIndex = GetModelFrameIndex(model);
         ClearAnimTracks();
         ClearFirstAnimId(model);
-        if (model->mMovePending == 1) {
+        if (model->mMovePending == TRUE) {
             u16 *hdr = FindOrLoadCachedFile(id);
             Vec3 target;
             GetMapEntryPosById(gGxState.mMoveEntryId, &target);
             model->mPosPerFrame.x = (target.x - model->mNodePos.x) / (hdr[1] * framesPerAnimFrame);
             model->mPosPerFrame.y = (target.y - model->mNodePos.y) / (hdr[1] * framesPerAnimFrame);
             model->mPosPerFrame.z = (target.z - model->mNodePos.z) / (hdr[1] * framesPerAnimFrame);
-            model->mUsePosPerFrame = 1;
-            model->mMovePending = 0;
+            model->mUsePosPerFrame = TRUE;
+            model->mMovePending = FALSE;
         } else {
-            model->mUsePosPerFrame = 0;
+            model->mUsePosPerFrame = FALSE;
         }
         if (id != model->mPrevAnim.mId && model->mPrevAnim.mId != 0) {
             if (flags & 0x20) {
@@ -1414,7 +1427,7 @@ int GetModelScriptReg(Model *model, u16 id) {
         }
         if (id == 0x18) {
             return (model->mHideParts << 4) +
-                   (((model->mFlags & 3) << 2) + (model->mClearBlend + (model->mUnk_172_7 << 1)));
+                   (((model->mFlags & MODEL_COMPARE_MASK) << 2) + (model->mClearBlend + (model->mUnk_172_7 << 1)));
         }
         if (id == 0x16) {
             return gSystemState.mModelScriptReg;
@@ -1445,7 +1458,7 @@ void SetModelScriptReg(Model *model, u16 id, u32 value) {
         }
         if (id == 0x1d) {
             if (model->mId != value) {
-                model->mIdChanged = 1;
+                model->mIdChanged = TRUE;
                 model->mId = value;
             }
             return;
@@ -1519,9 +1532,9 @@ BOOL ExecModelScript(Model *scriptModel) {
     } else {
         cont = TRUE;
         slot = 0;
-        scriptModel->mReachedStep = 0;
+        scriptModel->mReachedStep = FALSE;
         scriptModel->mHoldAtEnd = FALSE;
-        scriptModel->mPlacePending = 0;
+        scriptModel->mPlacePending = FALSE;
         do {
             u16 commandWord = scriptModel->mCommand[0];
             s8 arg = commandWord;
@@ -1552,7 +1565,7 @@ BOOL ExecModelScript(Model *scriptModel) {
                         step = 1;
                         val = arg;
                     }
-                    if (scriptModel->mFlags & 1) {
+                    if (scriptModel->mFlags & MODEL_COMPARE_EQUAL) {
                         scriptModel->mCommand += val;
                     } else {
                         scriptModel->mCommand += step;
@@ -1564,7 +1577,7 @@ BOOL ExecModelScript(Model *scriptModel) {
                         step = 1;
                         val = arg;
                     }
-                    if (!(scriptModel->mFlags & 2)) {
+                    if (!(scriptModel->mFlags & MODEL_COMPARE_LESS)) {
                         scriptModel->mCommand += val;
                     } else {
                         scriptModel->mCommand += step;
@@ -1576,7 +1589,7 @@ BOOL ExecModelScript(Model *scriptModel) {
                         step = 1;
                         val = arg;
                     }
-                    if (!(scriptModel->mFlags & 2) || (scriptModel->mFlags & 1)) {
+                    if (!(scriptModel->mFlags & MODEL_COMPARE_LESS) || (scriptModel->mFlags & MODEL_COMPARE_EQUAL)) {
                         scriptModel->mCommand += val;
                     } else {
                         scriptModel->mCommand += step;
@@ -1588,7 +1601,7 @@ BOOL ExecModelScript(Model *scriptModel) {
                         step = 1;
                         val = arg;
                     }
-                    if (scriptModel->mFlags & 2) {
+                    if (scriptModel->mFlags & MODEL_COMPARE_LESS) {
                         scriptModel->mCommand += val;
                     } else {
                         scriptModel->mCommand += step;
@@ -1600,7 +1613,7 @@ BOOL ExecModelScript(Model *scriptModel) {
                         step = 1;
                         val = arg;
                     }
-                    if (scriptModel->mFlags & 3) {
+                    if (scriptModel->mFlags & MODEL_COMPARE_MASK) {
                         scriptModel->mCommand += val;
                     } else {
                         scriptModel->mCommand += step;
@@ -1612,7 +1625,7 @@ BOOL ExecModelScript(Model *scriptModel) {
                         step = 1;
                         val = arg;
                     }
-                    if (!(scriptModel->mFlags & 1)) {
+                    if (!(scriptModel->mFlags & MODEL_COMPARE_EQUAL)) {
                         scriptModel->mCommand += val;
                     } else {
                         scriptModel->mCommand += step;
@@ -1620,7 +1633,7 @@ BOOL ExecModelScript(Model *scriptModel) {
                     break;
                 // Test a bit of a register: the equal flag is set when the bit is set.
                 case MC_TEST_BIT:
-                    scriptModel->mFlags &= ~3;
+                    scriptModel->mFlags &= ~MODEL_COMPARE_MASK;
                     if (mode == MM_REG) {
                         val = GetModelScriptReg(scriptModel, val);
                     } else if (mode == MM_BITS) {
@@ -1628,13 +1641,13 @@ BOOL ExecModelScript(Model *scriptModel) {
                         step = 1;
                     }
                     if (GetModelScriptReg(scriptModel, arg) & (1 << val)) {
-                        scriptModel->mFlags |= 1;
+                        scriptModel->mFlags |= MODEL_COMPARE_EQUAL;
                     }
                     scriptModel->mCommand += step;
                     break;
                 // Test a bit of a register, then clear it.
                 case MC_TEST_CLEAR_BIT: {
-                    scriptModel->mFlags &= ~3;
+                    scriptModel->mFlags &= ~MODEL_COMPARE_MASK;
                     if (mode == MM_REG) {
                         val = GetModelScriptReg(scriptModel, val);
                     } else if (mode == MM_BITS) {
@@ -1643,7 +1656,7 @@ BOOL ExecModelScript(Model *scriptModel) {
                     }
                     regValue = GetModelScriptReg(scriptModel, arg);
                     if (regValue & (1 << val)) {
-                        scriptModel->mFlags |= 1;
+                        scriptModel->mFlags |= MODEL_COMPARE_EQUAL;
                     }
                     regValue &= ~(1 << val);
                     SetModelScriptReg(scriptModel, arg, regValue);
@@ -1652,7 +1665,7 @@ BOOL ExecModelScript(Model *scriptModel) {
                 }
                 // Test a bit of a register, then set it.
                 case MC_TEST_SET_BIT: {
-                    scriptModel->mFlags &= ~3;
+                    scriptModel->mFlags &= ~MODEL_COMPARE_MASK;
                     if (mode == MM_REG) {
                         val = GetModelScriptReg(scriptModel, val);
                     } else if (mode == MM_BITS) {
@@ -1661,7 +1674,7 @@ BOOL ExecModelScript(Model *scriptModel) {
                     }
                     regValue = GetModelScriptReg(scriptModel, arg);
                     if (regValue & (1 << val)) {
-                        scriptModel->mFlags |= 1;
+                        scriptModel->mFlags |= MODEL_COMPARE_EQUAL;
                     }
                     regValue |= 1 << val;
                     SetModelScriptReg(scriptModel, arg, regValue);
@@ -1741,7 +1754,7 @@ BOOL ExecModelScript(Model *scriptModel) {
                     break;
                 // Compare a register with the operand: less flag if smaller, equal flag if equal.
                 case MC_COMPARE:
-                    scriptModel->mFlags &= ~3;
+                    scriptModel->mFlags &= ~MODEL_COMPARE_MASK;
                     if (mode == MM_REG) {
                         val = GetModelScriptReg(scriptModel, val);
                     } else if (mode == MM_BITS) {
@@ -1749,9 +1762,9 @@ BOOL ExecModelScript(Model *scriptModel) {
                         step = 1;
                     }
                     if (GetModelScriptReg(scriptModel, arg) < val) {
-                        scriptModel->mFlags |= 2;
+                        scriptModel->mFlags |= MODEL_COMPARE_LESS;
                     } else if (val == GetModelScriptReg(scriptModel, arg)) {
-                        scriptModel->mFlags |= 1;
+                        scriptModel->mFlags |= MODEL_COMPARE_EQUAL;
                     }
                     scriptModel->mCommand += step;
                     break;
@@ -1779,7 +1792,7 @@ BOOL ExecModelScript(Model *scriptModel) {
                         gGxState.mPlaceEntryId = ((arg & 0xf0) << 4) + (arg & 0xf);
                         scriptModel->mCommand += 1;
                     }
-                    scriptModel->mPlacePending = 1;
+                    scriptModel->mPlacePending = TRUE;
                     break;
                 // Set mPosLookAtTrack.mOrigin from entry `id` (GetMapEntry), or clear it for id -1.
                 // UpdateCamera's modes 10 and 11 add this point to both the position and the look-at point.
@@ -1826,8 +1839,8 @@ BOOL ExecModelScript(Model *scriptModel) {
                         scriptModel->mCommand += 1;
                     }
                     gGxState.mPlaceEntryId = 0xffff;
-                    scriptModel->mPlacePending = 1;
-                    scriptModel->mMovePending = 1;
+                    scriptModel->mPlacePending = TRUE;
+                    scriptModel->mMovePending = TRUE;
                     break;
                 // Set flag bit 2 from the argument.
                 case MC_FLAG:
@@ -1867,7 +1880,7 @@ BOOL ExecModelScript(Model *scriptModel) {
                     scriptModel->mId = val;
                     StartModelAnim(scriptModel, &slot, 0, arg & 0x7f, 0, 0);
                     slot++;
-                    scriptModel->mStepTexAnim = 1;
+                    scriptModel->mStepTexAnim = TRUE;
                     if (arg & 0x80) {
                         scriptModel->mFirstAnim.mPlayFrames =
                             (scriptModel->mPrevAnim.mPlayFrames * scriptModel->mFirstAnim.mFramesPerAnimFrame) /
@@ -1875,7 +1888,7 @@ BOOL ExecModelScript(Model *scriptModel) {
                         WrapOrHoldModelTexAnim(scriptModel);
                     }
                     scriptModel->mCommand += 2;
-                    scriptModel->mSkipWait = 0;
+                    scriptModel->mSkipWait = FALSE;
                     break;
                 // Start an animation.
                 case MC_ANIM:
@@ -1885,7 +1898,7 @@ BOOL ExecModelScript(Model *scriptModel) {
                     StartModelAnim(scriptModel, &slot, val, arg & 0x7f, (arg >> 7) << 5, 0);
                     slot++;
                     scriptModel->mCommand += 2;
-                    scriptModel->mSkipWait = 0;
+                    scriptModel->mSkipWait = FALSE;
                     break;
                 // Clear mEventKey, set bit `arg` of mSignals and return 0.
                 case MC_SIGNAL:
@@ -1895,12 +1908,12 @@ BOOL ExecModelScript(Model *scriptModel) {
                 // Advance the animation and return 1: with mSkipWait set, clear it and step past, else set
                 // mReachedStep and mUnk_172_7.
                 case MC_STEP:
-                    if (scriptModel->mSkipWait == 1) {
-                        scriptModel->mSkipWait = 0;
+                    if (scriptModel->mSkipWait == TRUE) {
+                        scriptModel->mSkipWait = FALSE;
                         scriptModel->mCommand += 1;
                     } else {
-                        scriptModel->mReachedStep = 1;
-                        scriptModel->mUnk_172_7 = 1;
+                        scriptModel->mReachedStep = TRUE;
+                        scriptModel->mUnk_172_7 = TRUE;
                     }
                     StepModelAnims(scriptModel, &slot);
                     return TRUE;
@@ -1924,9 +1937,9 @@ BOOL ExecModelScript(Model *scriptModel) {
                         mask = 1 << GetModelScriptReg(scriptModel, arg);
                     }
                     if ((mask != (scriptModel->mSignals & mask & ~scriptModel->mBlockedSignals) ||
-                         scriptModel->mSkipWait == 1) &&
-                        scriptModel->mStopAnim == 0) {
-                        scriptModel->mSkipWait = 0;
+                         scriptModel->mSkipWait == TRUE) &&
+                        scriptModel->mStopAnim == FALSE) {
+                        scriptModel->mSkipWait = FALSE;
                         scriptModel->mCommand += 1;
                         CopyAnimToTrack1AndClearAnimIndex(scriptModel, &slot);
                     } else {
@@ -1977,20 +1990,20 @@ void StartModelEx(Model *model, int id, int anim, int framesPerAnimFrame, int mo
             memset(model, 0, sizeof(Model));
         }
         model->mId = id;
-        model->mIdChanged = 1;
+        model->mIdChanged = TRUE;
     } else {
-        model->mIdChanged = 0;
+        model->mIdChanged = FALSE;
     }
-    model->mStopAnim = 0;
+    model->mStopAnim = FALSE;
     model->mCommand = (s16 *) script;
     model->mSignals = 0;
     model->mBlockedSignals = 0;
     model->mUnk_148 = 0;
     model->mClearBlend = 0;
-    model->mPlacePending = 0;
+    model->mPlacePending = FALSE;
     model->mNodeIndex = 0xff;
-    model->mUnk_172_8 = 1;
-    model->mStepTexAnim = 0;
+    model->mUnk_172_8 = TRUE;
+    model->mStepTexAnim = FALSE;
     // Clear the return position, the registers and the flags (everything before the events).
     MIi_CpuClear16(0, model, 0x28);
     if (script != 0) {

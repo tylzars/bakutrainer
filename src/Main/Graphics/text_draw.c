@@ -16,7 +16,7 @@ u16 ReadTextChar(const u8 **text) {
     const u8 *cursor;
     u16 acc;
     count = 0;
-    if (gSystemState.mUseTextEscapes == 1 && **text == '$') {
+    if (gSystemState.mUseTextEscapes == TRUE && **text == '$') {
         cursor = *text;
         num = 0;
         for (;;) {
@@ -82,8 +82,8 @@ void WriteTextChar(u8 **out, u32 code) {
 }
 
 u32 NormalizeSpace(u32 code) {
-    if (code == 0x20 || code == 0xa0) {
-        code = 0x20;
+    if (code == TEXT_CHAR_SPACE || code == TEXT_CHAR_NO_BREAK_SPACE) {
+        code = TEXT_CHAR_SPACE;
     }
     return code;
 }
@@ -151,7 +151,7 @@ int DrawTextEx(int x, int y, const FontRange *const *fonts, u8 fontIndex, const 
 
     ok = TRUE;
     if (flags & TEXT_ROTATE) {
-        if ((gSystemState.mFlags & 0x80) == 0) {
+        if ((gSystemState.mFlags & POOL_FLAG) == 0) {
             ok = FALSE;
         }
     }
@@ -190,7 +190,7 @@ int DrawTextEx(int x, int y, const FontRange *const *fonts, u8 fontIndex, const 
             y = t;
         }
     }
-    gSystemState.mUseTextEscapes = (flags & TEXT_ESCAPES) ? 1 : 0;
+    gSystemState.mUseTextEscapes = (flags & TEXT_ESCAPES) ? TRUE : FALSE;
 
     k = 0;
     do {
@@ -239,7 +239,7 @@ int DrawTextEx(int x, int y, const FontRange *const *fonts, u8 fontIndex, const 
             continue;
         }
         range = font;
-        if (NormalizeSpace(*charPtr) != 0x20) {
+        if (NormalizeSpace(*charPtr) != TEXT_CHAR_SPACE) {
             code = *(const u16 *) charPtr;
             for (;;) {
                 if (code >= range->mFirst && code <= range->mLast) {
@@ -247,8 +247,8 @@ int DrawTextEx(int x, int y, const FontRange *const *fonts, u8 fontIndex, const 
                     break;
                 }
                 if (range->mLast == 0 || range->mFirst > code) {
-                    if (gSystemState.mTextReplacementChar == 0x20) {
-                        chars[charIndex] = 0x20;
+                    if (gSystemState.mTextReplacementChar == TEXT_CHAR_SPACE) {
+                        chars[charIndex] = TEXT_CHAR_SPACE;
                         glyphs[charIndex] = range->mGlyph + (chars[charIndex] - range->mFirst);
                     } else {
                         *charPtr = gSystemState.mTextReplacementChar;
@@ -269,7 +269,7 @@ int DrawTextEx(int x, int y, const FontRange *const *fonts, u8 fontIndex, const 
     }
     while (chars[k] != 0 && maxW > result) {
         spaceW = lineH;
-        if (NormalizeSpace(chars[k]) > 0x20) {
+        if (NormalizeSpace(chars[k]) > TEXT_CHAR_SPACE) {
             GetSpriteRect(glyphs[k], 0, rect);
             if (dirMode) {
                 widths[k] = rect[3];
@@ -304,21 +304,21 @@ int DrawTextEx(int x, int y, const FontRange *const *fonts, u8 fontIndex, const 
             breakW = maxW;
             lineBreakChar = gSystemState.mTextLineBreakChar;
             while ((code = chars[i + maxW]) > 1 && lineW < width) {
-                brk = 0;
-                if (code == 0x20) {
+                brk = FALSE;
+                if (code == TEXT_CHAR_SPACE) {
                     if (punct) {
                         u32 next = chars[i + maxW + 1];
                         if (next != '?' && next != '!' && next != ':' && next != ';') {
-                            brk = 1;
+                            brk = TRUE;
                         }
                     } else {
-                        brk = 1;
+                        brk = TRUE;
                     }
                 }
                 if (lineBreakChar == code) {
                     break;
                 }
-                if (brk == 1 || (maxW != 0 && chars[i + maxW - 1] == '-')) {
+                if (brk == TRUE || (maxW != 0 && chars[i + maxW - 1] == '-')) {
                     breakW = lineW;
                     lineW += widths[i + maxW];
                 } else {
@@ -351,7 +351,8 @@ int DrawTextEx(int x, int y, const FontRange *const *fonts, u8 fontIndex, const 
                 if (chars[i] == 0) {
                     break;
                 }
-                if (NormalizeSpace(chars[i]) != 0x20 && gSystemState.mTextLineBreakChar != chars[i] && !nodraw) {
+                if (NormalizeSpace(chars[i]) != TEXT_CHAR_SPACE && gSystemState.mTextLineBreakChar != chars[i] &&
+                    !nodraw) {
                     if (!(window &&
                           (lineNo < gSystemState.mTextWindowLineIndex ||
                            lineNo >= gSystemState.mTextWindowLineIndex + gSystemState.mTextWindowLineCount))) {
@@ -387,9 +388,10 @@ int DrawTextEx(int x, int y, const FontRange *const *fonts, u8 fontIndex, const 
                                 if (dirMode != TEXT_DIR_HORIZONTAL) {
                                     OS_Terminate();
                                 }
-                                DrawSprite((glyphHigh + 0x100000) | glyphs[i], px, py, 0, layer);
+                                DrawSprite((glyphHigh + SPRITE_ID_TO_BG) | glyphs[i], px, py, 0, layer);
                             } else {
-                                DrawSprite(glyphHigh + (glyphs[i] + (hilite ? 0x40000 : 0)), px, py, pal + odd, layer);
+                                DrawSprite(glyphHigh + (glyphs[i] + (hilite ? SPRITE_ID_SEMI_TRANSPARENT : 0)), px, py,
+                                           pal + odd, layer);
                             }
                             if (flags & TEXT_BOUNDS) {
                                 GetSpriteRect(glyphHigh + glyphs[i], 0, rect);
@@ -417,7 +419,8 @@ int DrawTextEx(int x, int y, const FontRange *const *fonts, u8 fontIndex, const 
                 lineW += widths[i];
                 i++;
             }
-            while (NormalizeSpace(chars[i]) == 0x20 || chars[i] == 1 || chars[i] == gSystemState.mTextLineBreakChar) {
+            while (NormalizeSpace(chars[i]) == TEXT_CHAR_SPACE || chars[i] == 1 ||
+                   chars[i] == gSystemState.mTextLineBreakChar) {
                 i++;
                 spaces++;
             }
@@ -472,7 +475,7 @@ int GetFileValueType(u16 id, int index) {
 const u8 *GetFileString(u16 id, int index) {
     const u8 *entry = GetFileValueEntry(id, index);
     BOOL ok = TRUE;
-    if (entry[0] != 4 && entry[0] != 1) {
+    if (entry[0] != FILE_VALUE_BYTE_STRING && entry[0] != FILE_VALUE_ENCODED_STRING) {
         ok = FALSE;
     }
     if (ok == FALSE) {
@@ -485,14 +488,14 @@ int GetFileValue(u16 id, int index) {
     const u8 *entry = GetFileValueEntry(id, index);
     const u8 *data;
     BOOL ok = TRUE;
-    if (entry[0] != 2 && entry[0] != 3) {
+    if (entry[0] != FILE_VALUE_NUMBER16 && entry[0] != FILE_VALUE_NUMBER32) {
         ok = FALSE;
     }
     if (ok == FALSE) {
         OS_Terminate();
     }
     data = GetFileValueData(id, entry);
-    if (entry[0] == 2) {
+    if (entry[0] == FILE_VALUE_NUMBER16) {
         return (s16) (data[0] + (data[1] << 8));
     }
     return data[0] + ((data[1] << 8) + ((data[3] << 24) + (data[2] << 16)));
@@ -500,9 +503,9 @@ int GetFileValue(u16 id, int index) {
 
 void CopyFileString(int id, int index, u8 *dst, int flags, ...) {
     const u8 *src = GetFileString(id, index);
-    if (flags & 1) {
+    if (flags & TEXT_FILE_ESCAPES) {
         u8 saved = gSystemState.mUseTextEscapes;
-        gSystemState.mUseTextEscapes = 1;
+        gSystemState.mUseTextEscapes = TRUE;
         while (*src != 0) {
             WriteTextChar(&dst, ReadTextChar(&src));
         }
@@ -520,18 +523,18 @@ int CountFileStringChars(u16 id, int index, int flags) {
     const u8 *cursor;
     int count = 0;
     int type = GetFileValueType(id, index);
-    if (type == 4 || type == 1) {
-        if (flags & 2) {
+    if (type == FILE_VALUE_BYTE_STRING || type == FILE_VALUE_ENCODED_STRING) {
+        if (flags & TEXT_COUNT_ESCAPES) {
             cursor = buf;
-            CopyFileString(id, index, buf, 1);
+            CopyFileString(id, index, buf, TEXT_FILE_ESCAPES);
         } else {
             cursor = GetFileString(id, index);
         }
-        if (type == 4) {
+        if (type == FILE_VALUE_BYTE_STRING) {
             u32 ch = *cursor++;
             if (ch != 0) {
                 do {
-                    if ((flags & 1) == 0 || NormalizeSpace(ch) != 0x20) {
+                    if ((flags & TEXT_COUNT_NO_SPACES) == 0 || NormalizeSpace(ch) != TEXT_CHAR_SPACE) {
                         count++;
                     }
                     ch = *cursor++;
@@ -541,7 +544,7 @@ int CountFileStringChars(u16 id, int index, int flags) {
             u16 ch = ReadTextChar(&cursor);
             if (ch != 0) {
                 do {
-                    if ((flags & 1) == 0 || NormalizeSpace(ch) != 0x20) {
+                    if ((flags & TEXT_COUNT_NO_SPACES) == 0 || NormalizeSpace(ch) != TEXT_CHAR_SPACE) {
                         count++;
                     }
                     ch = ReadTextChar(&cursor);

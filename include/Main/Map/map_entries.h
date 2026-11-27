@@ -87,9 +87,8 @@ typedef struct MapCell {
 // An entry of the table at MapState.mMarkers. WalkMapArea adds one for an area cell that names an object,
 // CollectMapCellBlocks for a visible cell block.
 typedef struct MapMarker {
-    // The model file DrawMap draws: mMarkerFileBase - 1 + key. Bit 15 is set when ClassifyMapRectLodCode added a
-    // MAP_LOD code to the key; DrawMap masks it off for the draw, but compares the whole value in its mMarkerFilter
-    // test.
+    // The model file DrawMap draws: mMarkerFileBase - 1 + key. Bit 15 is set when ClassifyMapRectLodCode adds a MAP_LOD
+    // code to the key; DrawMap masks it off for the draw but compares the whole value in its mMarkerFilter test.
     u16 mModelFile;
     u16 mUnk_02;
     s32 mX;
@@ -265,9 +264,8 @@ typedef struct CameraState {
     CameraView mView;
 } CameraState;
 
-// The map object (0x2368 bytes of .bss, up to gScriptWork). MapState.mBlockMarks and MapState.mAreaMarks are bit sets,
-// indexed by cell number
-// and by position in a rectangle. It also holds the squared distance limits and the pair table's search step.
+// The map object (0x2368 bytes of .bss, up to gScriptWork). mBlockMarks and mAreaMarks are bit sets, indexed by cell
+// number and by position in a rectangle. It also holds the squared distance limits and the pair table's search step.
 // mViewDerivedMtx is computed from mViewMtx and has its translation at 0x90; mProjectionMtx is the projection.
 // Matching: every file reaches the camera as part of this object. The compiler then counts each camera access as
 // lying past the declared end (pool anchor offset plus member offset exceeds the object's size), which keeps those

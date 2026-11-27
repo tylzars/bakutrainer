@@ -29,6 +29,20 @@ extern "C" {
 #define TEXT_VERTICAL_FLIP 0x10000
 
 // A font maps character codes to glyph ids through a list of ranges that ends with a range whose last code is 0.
+// Types of a value of an indexed file (GetFileValueType): strings counted in encoded characters or in bytes, 16 and
+// 32-bit numbers.
+#define FILE_VALUE_ENCODED_STRING 1
+#define FILE_VALUE_NUMBER16 2
+#define FILE_VALUE_NUMBER32 3
+#define FILE_VALUE_BYTE_STRING 4
+// Character codes ReadTextChar returns that DrawTextEx treats as blanks.
+#define TEXT_CHAR_SPACE 0x20
+#define TEXT_CHAR_NO_BREAK_SPACE 0xa0
+// Flags of CopyFileString and CountFileStringChars: decode the $ escapes; do not count spaces; copy through
+// CopyFileString first.
+#define TEXT_FILE_ESCAPES 1
+#define TEXT_COUNT_NO_SPACES 1
+#define TEXT_COUNT_ESCAPES 2
 typedef struct FontRange {
     u16 mFirst;
     u16 mLast;

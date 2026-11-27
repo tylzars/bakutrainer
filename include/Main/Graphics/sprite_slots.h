@@ -55,6 +55,9 @@ typedef struct ObjSlot {
     s32 mDrawOrder;
     s32 mLayer;
 } ObjSlot;
+// Kinds of an AnimSlot (0 = free); kinds 1 and 2 draw the slot's model with UpdateAndDrawModel and
+// UpdateAndDrawModelAlways.
+#define ANIM_KIND_FREE 0
 
 // A running animation object.
 typedef struct AnimSlot {

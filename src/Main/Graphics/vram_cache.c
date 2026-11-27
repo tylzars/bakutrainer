@@ -69,7 +69,7 @@ u32 RemoveLeastRecentTexCacheEntry(u32 node) {
     u32 result;
 
     gGxState.mTexEntryCount--;
-    gGxState.mTexSlots[gGxState.mTexNodes[node].mSlotIndex].mKey = -2;
+    gGxState.mTexSlots[gGxState.mTexNodes[node].mSlotIndex].mKey = HASH_KEY_REMOVED;
     result = FreeTexBlock(gGxState.mTexNodes[node].mOffset >> 9);
     gGxState.mTexNodes[1].mNext = gGxState.mTexNodes[node].mNext;
     gGxState.mTexNodes[gGxState.mTexNodes[node].mNext].mPrev = 1;
@@ -155,9 +155,10 @@ u32 FindOrLoadTex(u32 kind, u32 key, u32 size, u32 srcSize) {
             MoveIndexNode16ToEnd((IndexNode16 *) gGxState.mTexNodes, node);
             return gGxState.mTexNodes[node].mOffset;
         }
-        if (gGxState.mTexSlots[idx].mKey == -2 && first == -1) {
+        if (gGxState.mTexSlots[idx].mKey == HASH_KEY_REMOVED && first == -1) {
             first = idx;
-        } else if (gGxState.mTexSlots[idx].mKey == -1 || (gGxState.mTexSlots[idx].mKey == -2 && idx == first)) {
+        } else if (gGxState.mTexSlots[idx].mKey == HASH_KEY_UNUSED ||
+                   (gGxState.mTexSlots[idx].mKey == HASH_KEY_REMOVED && idx == first)) {
             u16 count = gGxState.mTexEntryCount + 1;
 
             gGxState.mTexEntryCount = count;
@@ -267,7 +268,7 @@ u32 RemoveLeastRecentPlttCacheEntry(u32 node) {
     u32 result;
 
     gGxState.mPlttEntryCount--;
-    gGxState.mPlttSlots[gGxState.mPlttNodes[node].mSlotIndex].mKey = -2;
+    gGxState.mPlttSlots[gGxState.mPlttNodes[node].mSlotIndex].mKey = HASH_KEY_REMOVED;
     result = FreePlttBlock(gGxState.mPlttNodes[node].mOffset >> 5);
     gGxState.mPlttNodes[1].mNext = gGxState.mPlttNodes[node].mNext;
     gGxState.mPlttNodes[gGxState.mPlttNodes[node].mNext].mPrev = 1;
@@ -347,9 +348,9 @@ u32 FindOrLoadPltt(u32 kind, u32 key, u32 size) {
             MoveIndexNode16ToEnd((IndexNode16 *) gGxState.mPlttNodes, node);
             return gGxState.mPlttNodes[node].mOffset;
         }
-        if (gGxState.mPlttSlots[idx].mKey == -2 && first == -1) {
+        if (gGxState.mPlttSlots[idx].mKey == HASH_KEY_REMOVED && first == -1) {
             first = idx;
-        } else if (gGxState.mPlttSlots[idx].mKey == -1) {
+        } else if (gGxState.mPlttSlots[idx].mKey == HASH_KEY_UNUSED) {
             gGxState.mPlttEntryCount++;
             if (gGxState.mPlttEntryCount > 200) {
                 RemoveLeastRecentPlttCacheEntry(gGxState.mPlttNodes[1].mNext);
@@ -398,9 +399,9 @@ void ApplyAnimTrack(u32 track, u16 *out, s32 *pos, s32 *scale, u32 nodeIndex, in
     if (gGxState.mAnimTracks[track].mData == NULL) {
         return;
     }
-    if (*done == 0) {
+    if (*done == FALSE) {
         ReadAnimTrackNode(out, pos, scale, nodeIndex, track);
-        *done = 1;
+        *done = TRUE;
         return;
     }
     ReadAnimTrackNode(readRot, readPos, readScale, nodeIndex, track);

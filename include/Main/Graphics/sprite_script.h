@@ -30,7 +30,7 @@ int UpdateSprite(void *obj);
 void StartSprite(void *obj, void *script);
 
 // Queues the frame `spriteId` of a sprite at (x, y) with priority `prio`; `unused` is not used.
-int DrawSpriteReturnOne(int spriteId, int x, int y, int prio, int unused, int layer);
+BOOL DrawSpriteReturnOne(int spriteId, int x, int y, int prio, int unused, int layer);
 
 #ifdef __cplusplus
 }

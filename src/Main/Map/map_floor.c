@@ -113,11 +113,11 @@ int GetFloorHeightEx(fx32 x, fx32 z, fx32 y, int allowedBelow, u32 mask, u8 *out
             region->mMinX <= cx && region->mMaxX >= cx && region->mMinZ <= cz && region->mMaxZ >= cz) {
             head = &region->mAttrOrOffset;
             rec = (MapFloorShape *) (head + 2);
-            miss = 0;
+            miss = FALSE;
             if (!(*head & MAP_FLOOR_SINGLE)) {
-                off = *head & 0x7fff;
+                off = *head & MAP_FLOOR_OFFSET;
                 for (k = 0; k < region->mShapeCount; k++) {
-                    miss = 1;
+                    miss = TRUE;
                     px = region->mMinX + rec->mPoints[0].mX;
                     pz = region->mMinZ + rec->mPoints[0].mZ;
                     id = rec->mAttr;
@@ -138,7 +138,7 @@ int GetFloorHeightEx(fx32 x, fx32 z, fx32 y, int allowedBelow, u32 mask, u8 *out
                         rec = (MapFloorShape *) ((u8 *) rec + rec->mPointCount * 4 + 2);
                         continue;
                     }
-                    miss = 0;
+                    miss = FALSE;
                     attr = id;
                     break;
                 }
@@ -256,7 +256,7 @@ int GetFloorHeightEx(fx32 x, fx32 z, fx32 y, int allowedBelow, u32 mask, u8 *out
                         sum += (s64) h10 * ((s64) dz * (cw - dx));
                         sum += (s64) h11 * ((s64) dx * dz);
                         if (sum < cw * ch) {
-                            miss = 1;
+                            miss = TRUE;
                         } else {
                             sample = sum / (cw * ch);
                         }
@@ -266,7 +266,7 @@ int GetFloorHeightEx(fx32 x, fx32 z, fx32 y, int allowedBelow, u32 mask, u8 *out
                         sample += h10 * (dz * (cw - dx));
                         sample += h11 * (dx * dz);
                         if (sample < cw * ch) {
-                            miss = 1;
+                            miss = TRUE;
                         } else {
                             sample /= cw * ch;
                         }

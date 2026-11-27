@@ -53,7 +53,7 @@ void InitGxPool(int texFile, int plttFile, int texVramSizeKb, int plttVramSizeKb
         v = ((GxFileHeader *) v)->mKeysOffset;
     }
     gGxState.mPlttFileKeyCount = (GetStoredFileSize(plttFile) - v) >> 2;
-    gGxState.mStopNodeIndex = 0xff;
+    gGxState.mStopNodeIndex = POSE_NODE_NONE;
     ResetTexCache();
     ResetPlttCache();
     gSystemState.mFlags |= POOL_FLAG;
@@ -80,10 +80,9 @@ void CopyFileChunkToFixedAddress(int fileId) {
     MIi_CpuCopy16(cursor + 2, (void *) 0x04000380, 0x40);
 }
 
-// Frees (once the pool is set up) and reallocates the texture cache's slots, nodes and block heap, and empties them:
-// all slots unused, every node but the two list ends on the free chain, one free run over the whole heap of 512-byte
-// VRAM blocks, lookup counters zeroed. Also zeroes gSystemState.mUnk_2bc and mUnk_2b8, which FindOrLoadTex raises by
-// the bytes it queues.
+// Reallocates the texture cache's slots, nodes and block heap (freeing the old ones once the pool is set up) and
+// empties them: slots unused, nodes on the free chain, one free run over the 512-byte VRAM blocks, lookup counters
+// zeroed. Also zeroes mUnk_2bc and mUnk_2b8 of gSystemState, which FindOrLoadTex raises by the bytes it queues.
 void ResetTexCache(void) {
     int i;
     if (gSystemState.mFlags & POOL_FLAG) {
@@ -104,7 +103,7 @@ void ResetTexCache(void) {
     }
     gGxState.mTexNodes[i].mPrev = gGxState.mTexNodes[1].mPrev;
     for (i = 0; i < 0x400; i++) {
-        gGxState.mTexSlots[i].mKey = -1;
+        gGxState.mTexSlots[i].mKey = HASH_KEY_UNUSED;
     }
     gGxState.mTexBlocks = Alloc((gGxState.mTexBlockCount + 2) * 8);
     gGxState.mTexBlocks[0].mUnk_0 = (gSystemState.mTexVramGroup.mSize16Kb << 14) / 512;
@@ -121,8 +120,7 @@ void ResetTexCache(void) {
     gGxState.mTexProbeCount = 0;
 }
 
-// The same for the palette cache (32-byte VRAM blocks, no lookup counters). Zeroes gSystemState.mUnk_2c4 and
-// mUnk_2c0.
+// The same for the palette cache (32-byte VRAM blocks, no lookup counters); zeroes gSystemState.mUnk_2c4 and mUnk_2c0.
 void ResetPlttCache(void) {
     int i;
     if (gSystemState.mFlags & POOL_FLAG) {
@@ -143,7 +141,7 @@ void ResetPlttCache(void) {
     }
     gGxState.mPlttNodes[i].mPrev = gGxState.mPlttNodes[1].mPrev;
     for (i = 0; i < 0x100; i++) {
-        gGxState.mPlttSlots[i].mKey = -1;
+        gGxState.mPlttSlots[i].mKey = HASH_KEY_UNUSED;
     }
     gGxState.mPlttBlocks = Alloc((gGxState.mPlttBlockCount + 2) * 8);
     gGxState.mPlttBlocks[0].mUnk_0 = (gSystemState.mPlttVramGroup.mSize16Kb << 14) / 32;
@@ -158,9 +156,8 @@ void ResetPlttCache(void) {
     gGxState.mPlttBlocks[gGxState.mPlttBlocks[0].mUnk_0 + 1].mPrev = 0;
 }
 
-// Undoes InitGxPool, if it ran. Clears POOL_FLAG, frees both caches' tables and the VRAM banks of uses 10 and 11, sets
-// the camera's mViewKind to VIEW_KIND_NONE, and clears the bits InitGxPool set at 0x04000304 (not those at
-// 0x04000060).
+// Undoes InitGxPool, if it ran: clears POOL_FLAG, frees both caches and the VRAM banks of uses 10 and 11, sets the
+// camera's mViewKind to VIEW_KIND_NONE and clears the bits InitGxPool set at 0x04000304 (not those at 0x04000060).
 void ReleaseGxPool(void) {
     if (gSystemState.mFlags & POOL_FLAG) {
         gSystemState.mFlags &= ~POOL_FLAG;

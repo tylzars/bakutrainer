@@ -206,7 +206,7 @@ void UpdateObjSlots(void) {
 void ClearAnimSlots(void) {
     u32 i;
     for (i = 0; i < ANIM_SLOT_COUNT; i++) {
-        gAnimSlots[i].mKind = 0;
+        gAnimSlots[i].mKind = ANIM_KIND_FREE;
     }
     ClearAnimSlotCounter();
 }
@@ -232,12 +232,12 @@ void UpdateAnimSlots(void) {
             if (gSlotCounters.mUnk_04 == 0 && !(slot->mUnk_15d & 0x20)) {
                 if (slot->mTimer == 0) {
                     if (slot->mUnk_158 == 0) {
-                        slot->mKind = 0;
+                        slot->mKind = ANIM_KIND_FREE;
                     }
                 } else {
                     slot->mTimer--;
                     if (slot->mTimer == 0) {
-                        slot->mKind = 0;
+                        slot->mKind = ANIM_KIND_FREE;
                     }
                 }
             }

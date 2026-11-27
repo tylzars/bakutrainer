@@ -201,9 +201,9 @@ void RemoveLayerKey(int layer, u32 key) {
         slot = &textureLayer->mSlots[idx];
         if (key == slot->mKey) {
             if (slot->mPathCount == 0) {
-                slot->mKey = -1;
+                slot->mKey = HASH_KEY_UNUSED;
             } else {
-                slot->mKey = -2;
+                slot->mKey = HASH_KEY_REMOVED;
             }
             break;
         }
@@ -212,8 +212,8 @@ void RemoveLayerKey(int layer, u32 key) {
         }
         textureLayer->mSlots[idx].mPathCount--;
         slot = &textureLayer->mSlots[idx];
-        if (slot->mPathCount == 0 && slot->mKey == -2) {
-            slot->mKey = -1;
+        if (slot->mPathCount == 0 && slot->mKey == HASH_KEY_REMOVED) {
+            slot->mKey = HASH_KEY_UNUSED;
         }
         idx = (idx + step) & 0x3ff;
     }
@@ -279,14 +279,14 @@ u16 FindOrLoadLayerBlock(u32 code, u32 key, u32 sub, u32 mode, u32 count, int la
     u32 before;
     u32 next;
     u32 *packed;
-    int loaded = 0;
+    int loaded = FALSE;
     s32 freePos = -1;
     u32 k;
 
-    if (gTextureBlocks.mPreloadValid != 0 && gTextureBlocks.mPreloadUnused == 1) {
+    if (gTextureBlocks.mPreloadValid != 0 && gTextureBlocks.mPreloadUnused == TRUE) {
         if (gTextureBlocks.mPreloadOffset == ((key << 2) | (sub << 25))) {
-            gTextureBlocks.mPreloadUnused = 0;
-            loaded = 1;
+            gTextureBlocks.mPreloadUnused = FALSE;
+            loaded = TRUE;
         }
     }
     if (gTextureBlocks.mBlockFileKind == BLOCK_FILE_EZ10) {
@@ -307,8 +307,8 @@ u16 FindOrLoadLayerBlock(u32 code, u32 key, u32 sub, u32 mode, u32 count, int la
                     n = (n - step) & 0x3ff;
                     textureLayer->mSlots[n].mPathCount--;
                     hashSlot = &textureLayer->mSlots[n];
-                    if (hashSlot->mPathCount == 0 && hashSlot->mKey == -2) {
-                        hashSlot->mKey = -1;
+                    if (hashSlot->mPathCount == 0 && hashSlot->mKey == HASH_KEY_REMOVED) {
+                        hashSlot->mKey = HASH_KEY_UNUSED;
                     }
                 }
                 textureLayer->mSlots[freePos].mPalettePositions[0] = textureLayer->mSlots[pos].mPalettePositions[0];
@@ -316,13 +316,13 @@ u16 FindOrLoadLayerBlock(u32 code, u32 key, u32 sub, u32 mode, u32 count, int la
                 textureLayer->mSlots[freePos].mKey = textureLayer->mSlots[pos].mKey;
                 textureLayer->mSlots[freePos].mNodeIndex = textureLayer->mSlots[pos].mNodeIndex;
                 hashSlot = &textureLayer->mSlots[pos];
-                hashSlot->mKey = hashSlot->mPathCount == 0 ? -1 : -2;
+                hashSlot->mKey = hashSlot->mPathCount == 0 ? HASH_KEY_UNUSED : HASH_KEY_REMOVED;
                 pos = freePos;
             }
             entry = textureLayer->mSlots[pos].mNodeIndex;
             textureLayer->mNodes[entry].mUnk_0 = pos;
             MoveIndexNodeToEnd((IndexNode *) textureLayer->mNodes, entry);
-            if (loaded == 1) {
+            if (loaded == TRUE) {
                 u32 addr = (layer == 1 ? 0x6400000 : 0x6600000) +
                            ((textureLayer->mNodes[entry].mUnk_6 * (1 << textureLayer->mUnitShift)) << 5);
 
@@ -362,9 +362,9 @@ u16 FindOrLoadLayerBlock(u32 code, u32 key, u32 sub, u32 mode, u32 count, int la
             }
             return textureLayer->mNodes[entry].mUnk_6;
         }
-        if (stored == -2 && freePos == -1) {
+        if (stored == HASH_KEY_REMOVED && freePos == -1) {
             freePos = pos;
-        } else if (stored == -1 || freePos == pos) {
+        } else if (stored == HASH_KEY_UNUSED || freePos == pos) {
             textureLayer->mEntryCount++;
             entry = textureLayer->mNodes[1].mPrev;
             textureLayer->mNodes[1].mPrev = textureLayer->mNodes[entry].mPrev;
@@ -486,7 +486,7 @@ void ResetTextureLayer(int layer) {
         textureLayer->mNodes[i].mUnk_0 = 0xffff;
     }
     for (i = 0; i < 0x400; i++) {
-        textureLayer->mSlots[i].mKey = -1;
+        textureLayer->mSlots[i].mKey = HASH_KEY_UNUSED;
         textureLayer->mSlots[i].mPathCount = 0;
     }
     if (gSystemState.mFlags & layer) {
@@ -506,19 +506,19 @@ void ResetTextureLayer(int layer) {
     textureLayer->mBlocks[textureLayer->mUnitCount + 1].mNext = 0xffff;
     textureLayer->mBlocks[textureLayer->mUnitCount + 1].mPrev = 0;
     for (i = 0; i < 0x10; i++) {
-        textureLayer->mPaletteSlots[i].mKey = 0xffff;
+        textureLayer->mPaletteSlots[i].mKey = PALETTE_LIST_UNUSED;
         textureLayer->mPaletteSlots[i].mPaletteIndex = i;
     }
     textureLayer->mTransferRunCount = 1;
     textureLayer->mPalettePositionCount = 1;
     gSystemState.mCommFileWork.mIndicatorTimer[0] = 0;
     textureLayer->mLongSearch = FALSE;
-    if (textureLayer->mHasChainTable == 1) {
+    if (textureLayer->mHasChainTable == TRUE) {
         for (i = 0; i < 0x100; i++) {
-            textureLayer->mChainTable[i].mKey = 0xfffe;
+            textureLayer->mChainTable[i].mKey = CHAIN_KEY_FREE;
             textureLayer->mChainTable[i].mPalettePosition = i;
-            textureLayer->mChainTable[i].mChainPrev = 0xff;
-            textureLayer->mChainTable[i].mChainNext = 0xff;
+            textureLayer->mChainTable[i].mChainPrev = CHAIN_NONE;
+            textureLayer->mChainTable[i].mChainNext = CHAIN_NONE;
             textureLayer->mChainTable[i].mPrev = i - 1;
             textureLayer->mChainTable[i].mNext = i + 1;
         }
@@ -599,7 +599,7 @@ void SetupTextureLayer(int tableFile, int blockFile, int paletteFile, u32 mode, 
             gTextureBlocks.mPaletteCount = GetStoredFileSize(paletteFile) >> 5;
             if (gTextureBlocks.mPreloadValid != 0) {
                 Free(&gTextureBlocks.mPreloadData);
-                gTextureBlocks.mPreloadValid = 0;
+                gTextureBlocks.mPreloadValid = FALSE;
             }
             gTextureBlocks.mUnk_016 = 0;
             gTextureBlocks.mPreloadPaletteKey = gTextureBlocks.mPaletteCount;
@@ -627,7 +627,7 @@ void SetupTextureLayer(int tableFile, int blockFile, int paletteFile, u32 mode, 
     if (sub == 1) {
         textureLayer->mChainTable = Alloc(0x800);
         textureLayer->mChainHeads = Alloc(gTextureBlocks.mPaletteCount + 0x200);
-        memset(textureLayer->mChainHeads, 0xff, gTextureBlocks.mPaletteCount + 0x200);
+        memset(textureLayer->mChainHeads, CHAIN_NONE, gTextureBlocks.mPaletteCount + 0x200);
     }
     gSystemState.mFlags |= mask;
     ResetTextureLayer(layer);
@@ -635,7 +635,7 @@ void SetupTextureLayer(int tableFile, int blockFile, int paletteFile, u32 mode, 
 
 // Frees the tables of all set-up layers, leaving the loaded file's table.
 void ReleaseTextureLayers(void) {
-    ReleaseTextureLayersEx(0);
+    ReleaseTextureLayersEx(FALSE);
 }
 
 // Frees the tables of the layers in use, their VRAM banks and the PACK offsets (but not mChainHeads); with
@@ -659,7 +659,7 @@ void ReleaseTextureLayersEx(int freeBlockTable) {
             FreeVramBanks(i == 0 ? 3 : 7);
         }
     }
-    if (freeBlockTable == 1) {
+    if (freeBlockTable == TRUE) {
         Free(&gTextureBlocks.mBlockTable);
     }
     gSystemState.mFlags &= ~3;
@@ -763,9 +763,9 @@ void ExpandRowsToColors(Transfer *entry, const void *src, u32 tilesWide) {
 void MoveChainEntryToListEnd(u32 index, TextureLayer *textureLayer) {
     textureLayer->mChainTable[textureLayer->mChainTable[index].mPrev].mNext = textureLayer->mChainTable[index].mNext;
     textureLayer->mChainTable[textureLayer->mChainTable[index].mNext].mPrev = textureLayer->mChainTable[index].mPrev;
-    textureLayer->mChainTable[index].mPrev = textureLayer->mChainTable[255].mPrev;
-    textureLayer->mChainTable[index].mNext = 0xff;
-    textureLayer->mChainTable[255].mPrev = index;
+    textureLayer->mChainTable[index].mPrev = textureLayer->mChainTable[CHAIN_ANCHOR].mPrev;
+    textureLayer->mChainTable[index].mNext = CHAIN_ANCHOR;
+    textureLayer->mChainTable[CHAIN_ANCHOR].mPrev = index;
     textureLayer->mChainTable[textureLayer->mChainTable[index].mPrev].mNext = index;
 }
 
@@ -774,23 +774,23 @@ void MoveChainEntryToListEnd(u32 index, TextureLayer *textureLayer) {
 u32 FindChainEntry(u32 key, u32 slot, TextureLayer *textureLayer) {
     u32 entry = textureLayer->mChainHeads[key];
 
-    if (entry == 0xff) {
-        return 0xff;
+    if (entry == CHAIN_NONE) {
+        return CHAIN_NONE;
     }
     do {
         if (slot == textureLayer->mChainTable[entry].mPalettePosition >> 4) {
             return entry;
         }
         entry = textureLayer->mChainTable[entry].mChainNext;
-    } while (entry != 0xff);
-    return 0xff;
+    } while (entry != CHAIN_NONE);
+    return CHAIN_NONE;
 }
 
 // Takes the oldest entry of slot `slot` from the list and loads block `key` into the 32 bytes that entry names: from
 // the file when `key` is below the file's block count, else from the preloaded block at
 // gTextureBlocks.mUnk_008 + index * 32. Chains the entry at the end of key `key`'s chain and returns its number.
 u32 LoadChainEntry(u32 index, u32 key, u32 slot, TextureLayer *textureLayer) {
-    u32 entry = textureLayer->mChainTable[255].mNext;
+    u32 entry = textureLayer->mChainTable[CHAIN_ANCHOR].mNext;
     u32 sel;
     PaletteChainEntry *chainTable;
     u32 prev;
@@ -810,21 +810,21 @@ u32 LoadChainEntry(u32 index, u32 key, u32 slot, TextureLayer *textureLayer) {
                       (textureLayer->mChainTable[entry].mPalettePosition << 5) + (sel << 28), 0x20);
     }
     prev = textureLayer->mChainHeads[key];
-    if (prev == 0xff) {
+    if (prev == CHAIN_NONE) {
         textureLayer->mChainHeads[key] = entry;
         textureLayer->mChainTable[entry].mKey = key;
-        textureLayer->mChainTable[entry].mChainPrev = 0xff;
-        textureLayer->mChainTable[entry].mChainNext = 0xff;
+        textureLayer->mChainTable[entry].mChainPrev = CHAIN_NONE;
+        textureLayer->mChainTable[entry].mChainNext = CHAIN_NONE;
     } else {
         chainTable = textureLayer->mChainTable;
         next = chainTable[prev].mChainNext;
-        while (next != 0xff) {
+        while (next != CHAIN_NONE) {
             prev = next;
             next = chainTable[next].mChainNext;
         }
         chainTable[prev].mChainNext = entry;
         textureLayer->mChainTable[entry].mChainPrev = prev;
-        textureLayer->mChainTable[entry].mKey = 0xffff;
+        textureLayer->mChainTable[entry].mKey = CHAIN_KEY_NOT_HEAD;
     }
     return textureLayer->mChainTable[entry].mPalettePosition;
 }
@@ -860,7 +860,7 @@ s32 FindOrLoadChainPalettes(u16 *keys, int unused, u32 keyCount, int layer) {
         key = list[i];
         node = textureLayer->mChainHeads[key];
         avail = 0;
-        while (node != 0xff) {
+        while (node != CHAIN_NONE) {
             avail |= 1 << (textureLayer->mChainTable[node].mPalettePosition >> 4);
             node = textureLayer->mChainTable[node].mChainNext;
         }
@@ -872,7 +872,7 @@ s32 FindOrLoadChainPalettes(u16 *keys, int unused, u32 keyCount, int layer) {
         MI_CpuClear32(count, 16);
         for (i = 0; i < keyCount; i++) {
             node = textureLayer->mChainHeads[list[i]];
-            while (node != 0xff) {
+            while (node != CHAIN_NONE) {
                 count[textureLayer->mChainTable[node].mPalettePosition >> 4]++;
                 node = textureLayer->mChainTable[node].mChainNext;
             }
@@ -892,23 +892,23 @@ s32 FindOrLoadChainPalettes(u16 *keys, int unused, u32 keyCount, int layer) {
             if (slot != -1) {
                 break;
             }
-            node = textureLayer->mChainTable[255].mNext;
-            while (textureLayer->mChainTable[node].mKey == 0xfffe) {
+            node = textureLayer->mChainTable[CHAIN_ANCHOR].mNext;
+            while (textureLayer->mChainTable[node].mKey == CHAIN_KEY_FREE) {
                 node = textureLayer->mChainTable[node].mNext;
             }
-            if (textureLayer->mChainTable[node].mKey != 0xffff) {
+            if (textureLayer->mChainTable[node].mKey != CHAIN_KEY_NOT_HEAD) {
                 textureLayer->mChainHeads[textureLayer->mChainTable[node].mKey] =
                     textureLayer->mChainTable[node].mChainNext;
             }
-            textureLayer->mChainTable[node].mChainPrev = 0xff;
-            textureLayer->mChainTable[node].mChainNext = 0xff;
-            textureLayer->mChainTable[node].mKey = 0xfffe;
+            textureLayer->mChainTable[node].mChainPrev = CHAIN_NONE;
+            textureLayer->mChainTable[node].mChainNext = CHAIN_NONE;
+            textureLayer->mChainTable[node].mKey = CHAIN_KEY_FREE;
             textureLayer->mChainFreeCounts[textureLayer->mChainTable[node].mPalettePosition >> 4]++;
         }
     }
     for (i = 0; i < keyCount; i++) {
         entry = FindChainEntry(list[i], slot, textureLayer);
-        if (entry == 0xff) {
+        if (entry == CHAIN_NONE) {
             entry = LoadChainEntry(i, list[i], slot, textureLayer);
         }
         if (textureLayer->mPalettePositionCount >= 0x400) {
@@ -962,14 +962,14 @@ s32 FindOrLoadLayerPalettes(u16 *ids, int flag, u32 count, int layer) {
             } else {
                 key = (u16) (key + i);
             }
-            miss = 1;
+            miss = TRUE;
             for (slotIndex = 0; slotIndex < 16; slotIndex++) {
                 u32 slotKey = textureLayer->mPaletteSlots[slotIndex].mKey;
                 if (key == slotKey) {
-                    miss = 0;
+                    miss = FALSE;
                     break;
                 }
-                if (slotKey == 0xffff) {
+                if (slotKey == PALETTE_LIST_UNUSED) {
                     break;
                 }
             }
@@ -988,7 +988,7 @@ s32 FindOrLoadLayerPalettes(u16 *ids, int flag, u32 count, int layer) {
                 slotIndex = 0;
             }
             textureLayer->mPaletteSlots[slotIndex].mKey = key;
-            if (miss == 1) {
+            if (miss == TRUE) {
                 u32 layerOffset = (layer == 2) ? 0x400 : 0;
                 if (key < gTextureBlocks.mPaletteCount) {
                     QueueTransfer(
@@ -1127,13 +1127,13 @@ void DrawSpriteEx(u32 id, int x, int y, int drawOrder, int angle, int sx, int sy
     layerBit = layer == 1 ? 1 : 2;
     textureLayer = &gTextureBlocks.mLayers[layer == 2];
     matIndex = -1;
-    (void) ((gSystemState.mFlags & layerBit) || (id & 0x800000) || (OS_Terminate(), 0));
+    (void) ((gSystemState.mFlags & layerBit) || (id & SPRITE_ID_POLYGONS) || (OS_Terminate(), 0));
     if (id == -1 || key == 0xffff) {
         return;
     }
     gTextureBlocks.mSpriteTile = -1;
     gTextureBlocks.mSpritePalette = -1;
-    if (id & 0x800000) {
+    if (id & SPRITE_ID_POLYGONS) {
         u32 alpha = id >> 27;
 
         (void) (layer == 1 || (OS_Terminate(), 0));
@@ -1164,18 +1164,18 @@ void DrawSpriteEx(u32 id, int x, int y, int drawOrder, int angle, int sx, int sy
         sxv = sx;
         syv = sy;
         (void) ((sx >= 0 && sy >= 0) || (OS_Terminate(), 0));
-        if (flags & 0x10000) {
+        if (flags & SPRITE_ID_FLIP_X) {
             angle = (u8) -angle;
             sxv = -sx;
-            flags &= ~0x10000;
+            flags &= ~SPRITE_ID_FLIP_X;
         }
-        if (flags & 0x20000) {
+        if (flags & SPRITE_ID_FLIP_Y) {
             angle = (u8) -angle;
             syv = -sy;
-            flags &= ~0x20000;
+            flags &= ~SPRITE_ID_FLIP_Y;
         }
         GetSpriteRecordInfo(key, *cursor, rect);
-        doubleSize = ((flags & 0x80000) && (angle != 0 || sx > 0x100 || sy > 0x100)) ? 1 : 0;
+        doubleSize = ((flags & SPRITE_ID_DOUBLE_SIZE) && (angle != 0 || sx > 0x100 || sy > 0x100)) ? 1 : 0;
         matIndex = FindOrAddMat(angle, sxv, syv, layer);
         // Offset from the first record's centre to the object's point, scaled and turned by the matrix.
         centerOffsetX = (-(rect[2] + (rect[4] / 2 - rect[0])) * ((s16) sx * (s16) sx)) >> 8;
@@ -1216,11 +1216,11 @@ void DrawSpriteEx(u32 id, int x, int y, int drawOrder, int angle, int sx, int sy
         pixelWidth = gSizeCodeDimensions[size][0];
         pixelHeight = gSizeCodeDimensions[size][1];
         cursor += 2;
-        if (flags & 0x10000) {
+        if (flags & SPRITE_ID_FLIP_X) {
             px = -px - pixelWidth;
         }
         px += x;
-        if (flags & 0x20000) {
+        if (flags & SPRITE_ID_FLIP_Y) {
             py = -py - pixelHeight;
         }
         py += y;
@@ -1228,7 +1228,7 @@ void DrawSpriteEx(u32 id, int x, int y, int drawOrder, int angle, int sx, int sy
             continue;
         }
         pal = FindOrLoadLayerPalettes(&ids[paletteListIndex], shape, paletteCount, layer);
-        if (flags & 0x100000) {
+        if (flags & SPRITE_ID_TO_BG) {
             u32 base;
             u32 dst;
             u32 src;
@@ -1238,8 +1238,8 @@ void DrawSpriteEx(u32 id, int x, int y, int drawOrder, int angle, int sx, int sy
             u32 bits;
 
             (void) (GetLayerColorCount(layer) == 0x8000 || (OS_Terminate(), 0));
-            (void) (shape == 1 || textureLayer->mHasChainTable == 0 || (OS_Terminate(), 0));
-            (void) ((flags & 0x30000) == 0 || (OS_Terminate(), 0));
+            (void) (shape == 1 || textureLayer->mHasChainTable == FALSE || (OS_Terminate(), 0));
+            (void) ((flags & SPRITE_ID_FLIP_MASK) == 0 || (OS_Terminate(), 0));
             (void) (matIndex == -1 || (OS_Terminate(), 0));
             base = layer == 1 ? 0x6000000 : 0x6200000;
             dst = base + (py * GetLayerWidth(layer) + px) * 2;
@@ -1265,22 +1265,23 @@ void DrawSpriteEx(u32 id, int x, int y, int drawOrder, int angle, int sx, int sy
             continue;
         }
         tile = FindOrLoadLayerBlock(size, off, sub, shape, paletteCount, layer);
-        if (flags & 0x200000) {
+        if (flags & SPRITE_ID_KEEP_TILE) {
             gTextureBlocks.mSpriteTile = tile;
             gTextureBlocks.mSpritePalette = pal;
             return;
         }
         if (matIndex == -1) {
-            a0 = (u8) py | ((size >> 2) << 14) | ((shape == 0) << 13) | ((flags & 0x40000) >> 8);
-            a1 = (px & 0x1ff) | ((size & 3) << 14) | ((flags & 0x30000) >> 4);
+            a0 = (u8) py | ((size >> 2) << 14) | ((shape == 0) << 13) | ((flags & SPRITE_ID_SEMI_TRANSPARENT) >> 8);
+            a1 = (px & 0x1ff) | ((size & 3) << 14) | ((flags & SPRITE_ID_FLIP_MASK) >> 4);
         } else {
             a0 = (u8) (py + dy) | ((size >> 2) << 14) | ((shape == 0) << 13) | 0x100 | (doubleSize << 9) |
-                 ((flags & 0x40000) >> 8);
+                 ((flags & SPRITE_ID_SEMI_TRANSPARENT) >> 8);
             a1 = ((px + dx) & 0x1ff) | ((size & 3) << 14) | (matIndex << 9);
         }
         ((Oam *) textureLayer->mOam)[oamCount].mAttr0 = a0;
         ((Oam *) textureLayer->mOam)[oamCount].mAttr1 = a1;
-        ((Oam *) textureLayer->mOam)[oamCount].mAttr2 = tile | (pal << 12) | (prio << 10) | ((flags & 0x400000) >> 11);
+        ((Oam *) textureLayer->mOam)[oamCount].mAttr2 =
+            tile | (pal << 12) | (prio << 10) | ((flags & SPRITE_ID_ATTR2_BIT11) >> 11);
         textureLayer->mSortKeys[oamCount] = drawOrder;
         oamCount++;
     }
@@ -1300,10 +1301,10 @@ BOOL GetSpritePoint(u16 spriteId, int index, s32 *out) {
         if (index == (word >> 18)) {
             out[0] = (word << 23) >> 23;
             out[1] = (word << 14) >> 23;
-            if (spriteId & 0x10000) {
+            if (spriteId & SPRITE_ID_FLIP_X) {
                 out[0] = -out[0];
             }
-            if (spriteId & 0x20000) {
+            if (spriteId & SPRITE_ID_FLIP_Y) {
                 out[1] = -out[1];
             }
             return TRUE;
@@ -1329,14 +1330,14 @@ BOOL GetSpriteRect(int obj, int type, s32 *rect) {
             s32 temp;
             rect[0] = (lo << 23) >> 23;
             rect[2] = (hi << 23) >> 23;
-            if (obj & 0x10000) {
+            if (obj & SPRITE_ID_FLIP_X) {
                 temp = rect[0];
                 rect[0] = -rect[2];
                 rect[2] = -temp;
             }
             rect[1] = (lo << 14) >> 23;
             rect[3] = (hi << 14) >> 23;
-            if (obj & 0x20000) {
+            if (obj & SPRITE_ID_FLIP_Y) {
                 temp = rect[1];
                 rect[1] = -rect[3];
                 rect[3] = -temp;

@@ -295,10 +295,10 @@ u32 FindNearestRingSegment(Vec3 *pos, int radius, int top, int bottom, u16 any, 
 
     hits = 0;
     limit = radius * radius / 4;
-    tie = 0;
+    tie = FALSE;
     result = 0;
     best = -1;
-    atEnd = 0;
+    atEnd = FALSE;
     counts[0] = 0;
     ReadMapRings(pos, pts, counts, keys, rings, 9);
     i = 0;
@@ -326,7 +326,7 @@ u32 FindNearestRingSegment(Vec3 *pos, int radius, int top, int bottom, u16 any, 
                 int j;
 
                 j = base + k;
-                end = 0;
+                end = FALSE;
                 cur = &pts[j];
                 next = &pts[j + 1];
                 dx = next->x - cur->x;
@@ -342,7 +342,7 @@ u32 FindNearestRingSegment(Vec3 *pos, int radius, int top, int bottom, u16 any, 
                     nearest.z = cur->z;
                     nearest.mBottomY = cur->mBottomY;
                     nearest.mTopY = cur->mTopY;
-                    end = 1;
+                    end = TRUE;
                 } else {
                     len2 = dx * dx + dz * dz;
                     if (len2 <= along) {
@@ -350,7 +350,7 @@ u32 FindNearestRingSegment(Vec3 *pos, int radius, int top, int bottom, u16 any, 
                         nearest.mBottomY = next->mBottomY;
                         nearest.z = next->z;
                         nearest.mTopY = next->mTopY;
-                        end = 1;
+                        end = TRUE;
                     } else {
                         shift = LeadingZeroCount(along) - 1;
                         if (shift < 9) {
@@ -380,7 +380,7 @@ u32 FindNearestRingSegment(Vec3 *pos, int radius, int top, int bottom, u16 any, 
                             gMapState.mCamera.mNearestSegmentEnd = *next;
                             gMapState.mCamera.mNearestPoint = nearest;
                         } else if (dist == best) {
-                            tie = 1;
+                            tie = TRUE;
                         }
                     }
                 }
@@ -455,7 +455,7 @@ BOOL IsBoxInView(Vec3 *pos, int scaleX, int scaleY, int scaleZ) {
         return FALSE;
     }
     if (gMapState.mCamera.mView.mViewKind != VIEW_KIND_CAMERA) {
-        SetupCameraViewEx(0);
+        SetupCameraViewEx(FALSE);
     }
     reg_G3X_MTX_MODE = 2;
     G3_LoadMtx43(&gMapState.mViewMtx);
@@ -551,7 +551,7 @@ u16 *GetMapChunk(u32 id) {
     }
     if (gMapState.mCamera.mSeenMapData != gMapState.mCamera.mMapData) {
         gMapState.mCamera.mSeenMapData = gMapState.mCamera.mMapData;
-        ClearMapRecords(0);
+        ClearMapRecords(FALSE);
     }
     if (cursor[0] != MAP_FILE_MAGIC) {
         OS_Terminate();
@@ -1013,15 +1013,15 @@ void ResetMap(u16 mapFile, u16 cameraModelFile, u16 markerFileBase, u16 count) {
     gMapState.mLodScale = 0x80;
     gMapState.mCamera.mActionCallback = NULL;
     AllocMapPairs(count);
-    gMapState.mCamera.mView.mMarkerAnimOff = 0;
-    gMapState.mCamera.mView.mSkipObjects = 0;
+    gMapState.mCamera.mView.mMarkerAnimOff = FALSE;
+    gMapState.mCamera.mView.mSkipObjects = FALSE;
     gMapState.mCamera.mUnk_5b_1 = 0;
     gSystemState.mFlags &= ~0x10000;
 }
 
 void ReleaseMap(void) {
     gMapState.mPairCount = 0;
-    ClearMapRecords(1);
+    ClearMapRecords(TRUE);
     Free(&gMapState.mPairs);
     Free(&gMapState.mBlockMarks);
     Free(&gMapState.mAreaMarks);
@@ -1077,8 +1077,8 @@ void RunMapRecordActions(MapRecord *rec) {
         switch (kind) {
             case 1:
                 rec->mAnimPlayFrames--;
-                rec->mReachedStep = 1;
-                rec->mUnk_176_7 = 1;
+                rec->mReachedStep = TRUE;
+                rec->mUnk_176_7 = TRUE;
                 break;
             case 2:
                 rec->mHidden = TRUE;
@@ -1124,9 +1124,9 @@ void PlaceAndDrawMapObjList(u8 *objs) {
             fresh->mDef = def;
             fresh->mModelFile = def->mModelFile + gMapState.mCamera.mModelFileBase;
             fresh->mAnimEnded = FALSE;
-            fresh->mHideParts = 0;
-            fresh->mReachedStep = 0;
-            fresh->mStopAnim = 0;
+            fresh->mHideParts = FALSE;
+            fresh->mReachedStep = FALSE;
+            fresh->mStopAnim = FALSE;
             rec = fresh;
             off = fresh->mDef->mEntryIndex * 16;
             fresh->mPos.x = GetMapEntryX((MapEntry *) (entries + off));
@@ -1171,7 +1171,7 @@ void ClearMapRecords(int resetBases) {
     for (i = 0; i < MAP_RECORDS; i++) {
         gMapState.mRecords[i].mDef = NULL;
     }
-    if (resetBases == 1) {
+    if (resetBases == TRUE) {
         gMapState.mCamera.mModelFileBase = 0;
         gMapState.mCamera.mAnimIdBase = 0;
     }
@@ -1616,7 +1616,7 @@ void SetupCameraViewEx(int scaleViewDistance) {
     s32 saved = gMapState.mCamera.mView.mViewDistance;
     int distanceShift;
 
-    if (scaleViewDistance == 1) {
+    if (scaleViewDistance == TRUE) {
         distanceShift = 3;
     } else {
         distanceShift = 0;
@@ -1696,7 +1696,7 @@ void DrawMap(s32 x, s32 z) {
     }
     gMapState.mCamera.mStartCellKind = (gMapState.mCamera.mAreaWalk << 1) + gMapState.mCamera.mHasBlock;
     gMapState.mCamera.mView.mObjectsDrawn = 0;
-    if (gMapState.mCamera.mView.mSkipObjects == 0) {
+    if (gMapState.mCamera.mView.mSkipObjects == FALSE) {
         for (i = 0; i < gMapState.mCamera.mObjListCount; i++) {
             PlaceAndDrawMapObjList(gMapState.mCamera.mObjLists[i]);
         }
@@ -1711,7 +1711,7 @@ void DrawMap(s32 x, s32 z) {
     marker.mThirdAngle = 0;
     marker.mDrawFrame = 0xff;
     {
-        s32 animOnMask = -(gMapState.mCamera.mView.mMarkerAnimOff == 0);
+        s32 animOnMask = -(gMapState.mCamera.mView.mMarkerAnimOff == FALSE);
         marker.mTexAnimMask = animOnMask;
         marker.mSrtAnimMask = animOnMask;
         marker.mMatAnimMask = animOnMask;
@@ -1733,7 +1733,7 @@ void DrawMap(s32 x, s32 z) {
         return;
     }
     GetCameraFieldOfViewAngle();
-    SetupCameraViewEx(1);
+    SetupCameraViewEx(TRUE);
     camera.mPos.x = gMapState.mCamera.mPos.x;
     camera.mPos.y = gMapState.mCamera.mPos.y;
     camera.mPos.z = gMapState.mCamera.mPos.z;
@@ -1745,7 +1745,7 @@ void DrawMap(s32 x, s32 z) {
     camera.mScale = 0x1000;
     camera.mDrawMode = 0;
     DrawModelFile(gMapState.mCamera.mCameraModelFile, &camera, gMapState.mCamera.mUnk_5b_1 == 0);
-    SetupCameraViewEx(0);
+    SetupCameraViewEx(FALSE);
 }
 
 // Moves the look-at point. With mLookAtEaseDivisor set: 1 / mLookAtEaseDivisor of the way to mLookAtBlendPoint.

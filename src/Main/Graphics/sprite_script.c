@@ -3,6 +3,8 @@
 #include <Main/Graphics/texture_blocks.h>
 #include <Main/Graphics/sprite_script.h>
 #include <Main/System/system_init.h>
+// Bit 0 of the sprite's compare flags: the last SPRITE_CMD_COMPARE_REG found its two values equal.
+#define SPRITE_COMPARE_EQUAL 1
 
 int UpdateSprite(void *obj) {
     Sprite *sprite = obj;
@@ -82,7 +84,7 @@ int UpdateSprite(void *obj) {
                         sprite->mSpriteIdHigh = 0;
                         break;
                     case SPRITE_CMD_END:
-                        sprite->mEnded = 1;
+                        sprite->mEnded = TRUE;
                         return sprite->mSpriteId;
                     case SPRITE_CMD_RESET:
                         sprite->mCommand = command + 1;
@@ -129,22 +131,22 @@ int UpdateSprite(void *obj) {
                         sprite->mCommand += 2;
                         break;
                     case SPRITE_CMD_COMPARE_REG:
-                        sprite->mCompareFlags &= ~1;
+                        sprite->mCompareFlags &= ~SPRITE_COMPARE_EQUAL;
                         if (sprite->mCommand[2] == sprite->mRegs[sprite->mCommand[1]]) {
-                            sprite->mCompareFlags |= 1;
+                            sprite->mCompareFlags |= SPRITE_COMPARE_EQUAL;
                         }
                         sprite->mCommand += 3;
                         break;
                     case SPRITE_CMD_JUMP_IF_EQUAL:
-                        if (sprite->mCompareFlags & 1) {
+                        if (sprite->mCompareFlags & SPRITE_COMPARE_EQUAL) {
                             sprite->mCommand = (const u16 *) ((u8 *) command + (s16) command[1] + 2);
                         } else {
                             sprite->mCommand = command + 2;
                         }
                         break;
                     case SPRITE_CMD_JUMP_IF_NOT_EQUAL:
-                        if (!(sprite->mCompareFlags & 1)) {
-                            sprite->mCommand = (const u16 *) ((u8 *) command + (s16) command[1] + 2);
+                        if (!(sprite->mCompareFlags & SPRITE_COMPARE_EQUAL)) {
+                            sprite->mCommand = (const u16 *) ((u8 *) command + (s16) command[SPRITE_COMPARE_EQUAL] + 2);
                         } else {
                             sprite->mCommand = command + 2;
                         }
@@ -171,7 +173,7 @@ void StartSprite(void *obj, void *script) {
 }
 
 // Queues the frame `spriteId` of a sprite at (x, y) with priority `prio`; `unused` is not used.
-int DrawSpriteReturnOne(int spriteId, int x, int y, int prio, int unused, int layer) {
+BOOL DrawSpriteReturnOne(int spriteId, int x, int y, int prio, int unused, int layer) {
     DrawSprite(spriteId, x, y, prio, layer);
-    return 1;
+    return TRUE;
 }
