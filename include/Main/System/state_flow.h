@@ -60,7 +60,7 @@ typedef struct Unk_020b1084 {
     // Mic setting: SetupMic's second argument.
     u32 mUnk_04;
     // Mic setting, at most 7. UpdateMicBandsAndGetLevel tests the mic against the level (8 - mUnk_08) * 25. It also
-    // picks the entries of data_0204ff50 and data_0204ff70.
+    // picks the entries of sMicGaugeMinPerFrame and sMicGaugeMaxPerFrame.
     u32 mUnk_08;
     s32 mSaveSlot;
 } Unk_020b1084;

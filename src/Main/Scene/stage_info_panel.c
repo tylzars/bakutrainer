@@ -38,7 +38,7 @@
 
 // Slot screen (state 9) state. The first three fields are used only by the model viewers, mSignalBit and mStageId by
 // state 22, and mSharedModelIndex by state 21.
-typedef struct Unk_020b13b0 {
+typedef struct SlotAndViewerState {
     u8 mSignalBit;
     u8 mStageId;
     u8 mSharedModelIndex;
@@ -48,9 +48,9 @@ typedef struct Unk_020b13b0 {
     s32 mUnslottedStageIndex;
     // Highlighted entry of the selected stage's row of five (0..4 into mInfo.mTableEntryIds), -1 for none.
     s32 mEntryCursor;
-} Unk_020b13b0;
+} SlotAndViewerState;
 
-Unk_020b13b0 data_020b13b0;
+SlotAndViewerState gSlotAndViewerState;
 
 // The three stage indices of mSlotStages as they were when the screen was entered; button 0x102 writes them back.
 s32 gSavedSlotStages[3];
@@ -84,27 +84,28 @@ void LoadStageOrTextImage(int stage, int layer) {
 }
 
 void FormatFrameTime(int frames, char *buf) {
-    int t;
+    int milliseconds;
 
     if (frames < 0) {
         frames = 0;
     }
-    t = frames * 1000 / 60;
-    sprintf(buf, "%d%d:%d%d", t / 10000 % 10, t / 1000 % 10, t / 100 % 10, t / 10 % 10);
+    milliseconds = frames * 1000 / 60;
+    sprintf(buf, "%d%d:%d%d", milliseconds / 10000 % 10, milliseconds / 1000 % 10, milliseconds / 100 % 10,
+            milliseconds / 10 % 10);
 }
 
 // Formats frames as whole seconds, rounded up, with a sign: "+n" when frames > 0, else "-n" (0 gives "-0").
 void FormatSignedSeconds(int frames, char *buf) {
-    int t;
+    int milliseconds;
 
-    t = (frames >= 0 ? frames : -frames) * 1000 / 60;
-    if (t % 1000 != 0) {
-        t += 1000;
+    milliseconds = (frames >= 0 ? frames : -frames) * 1000 / 60;
+    if (milliseconds % 1000 != 0) {
+        milliseconds += 1000;
     }
     if (frames > 0) {
-        sprintf(buf, "+%d", t / 1000);
+        sprintf(buf, "+%d", milliseconds / 1000);
     } else {
-        sprintf(buf, "-%d", t / 1000);
+        sprintf(buf, "-%d", milliseconds / 1000);
     }
 }
 
@@ -163,23 +164,23 @@ void DrawPercentGauge(int stage, int layer) {
     }
 }
 
-// Draws the info of the stage at index level (nothing when it is negative) and eases mPanelLevel. Always sets
+// Draws the info of the stage (nothing when its index is negative) and eases mPanelLevel. Always sets
 // mTextOffsetY to 0x100 (the offset DrawTextPanel eases to 0), even for a negative index.
-void DrawStageInfo(int level, int layer) {
+void DrawStageInfo(int stage, int layer) {
     StageRec *rec;
     int total;
     char label[8];
     char number[8];
 
-    if (level >= 0) {
-        rec = &gStages[level];
+    if (stage >= 0) {
+        rec = &gStages[stage];
         total = GetFileValue(0x1e8, 0x13);
-        if (!(level >= 0 && level < STAGE_MAX)) {
+        if (!(stage >= 0 && stage < STAGE_MAX)) {
             OS_Terminate();
         }
         EaseLevel(&data_020b6ee0.mPanelLevel, 4);
         MapRange(data_020b6ee0.mPanelLevel, 0, 0x4000, 0x100, 0);
-        DrawPercentGauge(level, layer);
+        DrawPercentGauge(stage, layer);
         DrawSprite(0xf8d, 0, 0x79, 0xfa, layer);
         DrawText(0x25, 0x83, gFont02f6, GetText(0xd), 2, 0xfa, 0, layer);
         DrawSprite(0xf4a, 0x27, 0xa3, 0xfa, layer);
@@ -200,7 +201,8 @@ void DrawStageInfo(int level, int layer) {
     data_020b6ee0.mTextOffsetY = 0x100;
 }
 
-void func_02011a94(int stage, int layer) {
+// Draws the percent gauge, an animated sprite and two texts of the stage panel.
+void DrawPercentGaugeAndText(int stage, int layer) {
     if (stage >= 0) {
         if (!(stage >= 0 && stage < STAGE_MAX)) {
             OS_Terminate();
@@ -220,7 +222,8 @@ void func_02011a94(int stage, int layer) {
     data_020b6ee0.mTextOffsetY = 0x100;
 }
 
-void func_02011b70(int stage, int layer) {
+// Draws the percent gauge and the text of the selected gauge type.
+void DrawPercentGaugeAndGaugeTypeText(int stage, int layer) {
     if (stage >= 0) {
         if (!(stage >= 0 && stage < STAGE_MAX)) {
             OS_Terminate();
@@ -231,39 +234,39 @@ void func_02011b70(int stage, int layer) {
     data_020b6ee0.mTextOffsetY = 0x100;
 }
 
-// a = -1 clears the shown text id, image index and timer and their saved copies; -2 clears only the shown ones; -3
-// restores the saved copies. Any other a shows text a with image index b for c frames and saves them. Always resets
-// mTextOffsetY to 0x100 and mTextButtonOffsetY to 0x28.
-void SetTextAndImage(int a, int b, int c) {
-    Unk_020c1454 *p = &data_020b6ee0.mUnk_a574;
+// textId -1 clears the shown text id, image index and timer and their saved copies; -2 clears only the shown ones; -3
+// restores the saved copies. Any other textId shows that text with imageIndex for timer frames and saves them. Always
+// resets mTextOffsetY to 0x100 and mTextButtonOffsetY to 0x28.
+void SetTextAndImage(int textId, int imageIndex, int timer) {
+    Unk_020c1454 *panel = &data_020b6ee0.mUnk_a574;
 
-    if (a == -1) {
+    if (textId == -1) {
         data_020b6ee0.mSavedTextId = -1;
         data_020b6ee0.mTextId = -1;
         data_020b6ee0.mSavedTextImageIndex = 0;
         data_020b6ee0.mTextImageIndex = 0;
         data_020b6ee0.mSavedTextTimer = 0;
         data_020b6ee0.mTextTimer = 0;
-    } else if (a == -2) {
+    } else if (textId == -2) {
         data_020b6ee0.mTextId = -1;
         data_020b6ee0.mTextImageIndex = 0;
         data_020b6ee0.mTextTimer = 0;
-    } else if (a == -3) {
+    } else if (textId == -3) {
         data_020b6ee0.mTextId = data_020b6ee0.mSavedTextId;
         data_020b6ee0.mTextImageIndex = data_020b6ee0.mSavedTextImageIndex;
         data_020b6ee0.mTextTimer = data_020b6ee0.mSavedTextTimer;
     } else {
-        data_020b6ee0.mSavedTextId = a;
-        data_020b6ee0.mTextId = a;
-        data_020b6ee0.mSavedTextImageIndex = b;
-        data_020b6ee0.mTextImageIndex = b;
-        data_020b6ee0.mSavedTextTimer = c;
-        data_020b6ee0.mTextTimer = c;
+        data_020b6ee0.mSavedTextId = textId;
+        data_020b6ee0.mTextId = textId;
+        data_020b6ee0.mSavedTextImageIndex = imageIndex;
+        data_020b6ee0.mTextImageIndex = imageIndex;
+        data_020b6ee0.mSavedTextTimer = timer;
+        data_020b6ee0.mTextTimer = timer;
     }
     data_020b6ee0.mTextOffsetY = 0x100;
     data_020b6ee0.mUnk_a13c = 1;
     data_020b6ee0.mUnk_a14b = 1;
-    p->mTextButtonOffsetY = 0x28;
+    panel->mTextButtonOffsetY = 0x28;
     if (data_020b6ee0.mTextImageIndex < 0) {
         OS_Terminate();
     }
@@ -273,22 +276,22 @@ void SetTextAndImage(int a, int b, int c) {
 }
 
 // Matching: the compiler sorts the file's objects by size, and equal sizes by the whole definition list. Defining
-// data_0204ff08 first and data_0204fee2 after data_0204fefc gives the original .rodata layout.
-static const s32 data_0204ff08[3] = {1, 1, 1};
-static const u16 data_0204fee8[3] = {0xdac, 0xdad, 0xdae};
-static const u32 data_0204fef0[3] = {0x25, 0x2c, 0x2e};
-static const s32 data_0204fefc[3] = {1, 1, 0x3c};
-static const u16 data_0204fee2[3] = {0xdab, 0xdad, 0xdaf};
-static const u16 data_0204ff14[7] = {0xe, 0x13, 0x18, 0x1d, 0x22, 0x27, 0x2c};
-static const u16 data_0204ff22[7] = {8, 7, 6, 5, 4, 4, 4};
-static const s32 data_0204ff30[4] = {10, 10, 10, 20};
-static const s32 data_0204ff40[4] = {5, 5, 5, 10};
-static const s32 data_0204ff50[8] = {32, 32, 32, 32, 32, 32, 32, 32};
-static const s32 data_0204ff70[8] = {128, 158, 188, 218, 248, 278, 308, 338};
-static const s32 data_0204ff90[12] = {0, 0, 0, 0, 9, 9, 9, 9, 18, 18, 18, 18};
-static const u32 data_0204ffc0[12] = {9, 9, 9, 9, 9, 9, 9, 9, 8, 8, 8, 8};
+// sGaugeHitCounts first and sAmountAnimIdsEven after sGaugeTypeFrameCounts gives the original .rodata layout.
+static const s32 sGaugeHitCounts[3] = {1, 1, 1};
+static const u16 sAmountAnimIdsOdd[3] = {0xdac, 0xdad, 0xdae};
+static const u32 sAmountWaveIds[3] = {0x25, 0x2c, 0x2e};
+static const s32 sGaugeTypeFrameCounts[3] = {1, 1, 0x3c};
+static const u16 sAmountAnimIdsEven[3] = {0xdab, 0xdad, 0xdaf};
+static const u16 sGaugeTargetCenters[7] = {0xe, 0x13, 0x18, 0x1d, 0x22, 0x27, 0x2c};
+static const u16 sGaugeTargetHalfWidths[7] = {8, 7, 6, 5, 4, 4, 4};
+static const s32 sGaugeMatchPercents[4] = {10, 10, 10, 20};
+static const s32 sGaugePercents[4] = {5, 5, 5, 10};
+static const s32 sMicGaugeMinPerFrame[8] = {32, 32, 32, 32, 32, 32, 32, 32};
+static const s32 sMicGaugeMaxPerFrame[8] = {128, 158, 188, 218, 248, 278, 308, 338};
+static const s32 sGradeTextStarts[12] = {0, 0, 0, 0, 9, 9, 9, 9, 18, 18, 18, 18};
+static const u32 sGradeTextCounts[12] = {9, 9, 9, 9, 9, 9, 9, 9, 8, 8, 8, 8};
 static const s32 sPermutationsOf3[6][3] = {{0, 1, 2}, {0, 2, 1}, {1, 0, 2}, {1, 2, 0}, {2, 0, 1}, {2, 1, 0}};
-static const s32 data_02050038[STAGE_MAX] = {
+static const s32 sStageModelFrameLimits[STAGE_MAX] = {
     0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x10, 0x11, 0x11, 0x11, 0x11,
     0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x1d,
     0x11, 0x11, 0x11, 0x10, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x10, 0x10, 0x10,
@@ -298,13 +301,13 @@ static const s32 data_02050038[STAGE_MAX] = {
 // 2 < mProgressState < 99 (stage 0's before 11, then the selected stage's), and, when mTextId is not -1, that text at
 // mTextOffsetY + 0xa0. UpdateTextAndStageInfo draws it in panel state 0 even when no text is set.
 void DrawTextPanel(void) {
-    u32 v;
+    u32 progressState;
 
     EaseToward(&data_020b6ee0.mTextOffsetY, 0, 4);
     DrawText(0x30, 0x11, gFont02f6, GetText(0x4b), 0, 0xf0, 0xa, 2);
-    v = data_020b6ee0.mProgressState;
-    if (v > 2 && v < 99) {
-        if (v >= 11) {
+    progressState = data_020b6ee0.mProgressState;
+    if (progressState > 2 && progressState < 99) {
+        if (progressState >= 11) {
             DrawPercentGauge(data_020b6ee0.mSelectedStageIndex, 2);
         } else {
             DrawPercentGauge(0, 2);
@@ -317,11 +320,11 @@ void DrawTextPanel(void) {
 }
 
 // Counts the text timer down (SetTextAndImage(-2) when it runs out), then draws by mPanelState. State 0: the text
-// panel. Otherwise the text panel while a text is set, else, for the selected stage, func_02011a94 (states 3 and 4),
-// func_02011b70 (6 to 8) or DrawStageInfo (the rest). In panel states 0 and 1 it also shows button 0x112, which
-// clears the text, or, when only a saved text is left, button 0x111, which restores it.
+// panel. Otherwise the text panel while a text is set, else, for the selected stage, DrawPercentGaugeAndText (states 3
+// and 4), DrawPercentGaugeAndGaugeTypeText (6 to 8) or DrawStageInfo (the rest). In panel states 0 and 1 it also shows
+// button 0x112, which clears the text, or, when only a saved text is left, button 0x111, which restores it.
 void UpdateTextAndStageInfo(void) {
-    Unk_020c1454 *p = &data_020b6ee0.mUnk_a574;
+    Unk_020c1454 *panel = &data_020b6ee0.mUnk_a574;
 
     if (data_020b6ee0.mTextId == -1) {
         if (data_020b6ee0.mTextTimer > 0) {
@@ -341,7 +344,7 @@ void UpdateTextAndStageInfo(void) {
             if (data_020b6ee0.mTextId != -1) {
                 DrawTextPanel();
             } else {
-                func_02011a94(data_020b6ee0.mSelectedStageIndex, 2);
+                DrawPercentGaugeAndText(data_020b6ee0.mSelectedStageIndex, 2);
             }
             break;
         case 6:
@@ -350,7 +353,7 @@ void UpdateTextAndStageInfo(void) {
             if (data_020b6ee0.mTextId != -1) {
                 DrawTextPanel();
             } else {
-                func_02011b70(data_020b6ee0.mSelectedStageIndex, 2);
+                DrawPercentGaugeAndGaugeTypeText(data_020b6ee0.mSelectedStageIndex, 2);
             }
             break;
         default:
@@ -363,14 +366,16 @@ void UpdateTextAndStageInfo(void) {
     }
     if (data_020b6ee0.mPanelState <= 1) {
         if (data_020b6ee0.mTextId != -1) {
-            EaseToward(&p->mTextButtonOffsetY, 0, 4);
-            DrawButtonEx(0x80, p->mTextButtonOffsetY + 0xc0, 0, 0, 0x8c, 0x112, 0xd1, 0, 0, 0, 0, 0x167, 1, 0, 0, 0);
+            EaseToward(&panel->mTextButtonOffsetY, 0, 4);
+            DrawButtonEx(0x80, panel->mTextButtonOffsetY + 0xc0, 0, 0, 0x8c, 0x112, 0xd1, 0, 0, 0, 0, 0x167, 1, 0, 0,
+                         0);
             if (TestButton(0x20000000, 0x112)) {
                 SetTextAndImage(-2, 0, 0);
             }
         } else if (data_020b6ee0.mSavedTextId != -1) {
-            EaseToward(&p->mTextButtonOffsetY, 0, 4);
-            DrawButtonEx(0x80, p->mTextButtonOffsetY + 0xc0, 0, 0, 0x8c, 0x111, 0xd3, 0, 0, 0, 0, 0x167, 1, 0, 0, 0);
+            EaseToward(&panel->mTextButtonOffsetY, 0, 4);
+            DrawButtonEx(0x80, panel->mTextButtonOffsetY + 0xc0, 0, 0, 0x8c, 0x111, 0xd3, 0, 0, 0, 0, 0x167, 1, 0, 0,
+                         0);
             if (TestButton(0x20000000, 0x111)) {
                 SetTextAndImage(-3, 0, 0);
             }
@@ -378,11 +383,12 @@ void UpdateTextAndStageInfo(void) {
     }
 }
 
-void func_02011ebc(StageRec *rec, u8 index, u32 flags) {
+// Stores the animation file id and wave picked by index (0 to 2) for the stage record and zeroes the record's motion.
+void StartAmountAnimAndWave(StageRec *rec, u8 index, u32 flags) {
     if (index >= 3) {
         OS_Terminate();
     }
-    data_020b6ee0.mUnk_ca8 = !(gSystemState.mElapsedFrames & 1) ? data_0204fee2[index] : data_0204fee8[index];
+    data_020b6ee0.mUnk_ca8 = !(gSystemState.mElapsedFrames & 1) ? sAmountAnimIdsEven[index] : sAmountAnimIdsOdd[index];
     data_020b6ee0.mUnk_ca6 = 0;
     data_020b6ee0.mUnk_c94 = 0;
     data_020b6ee0.mUnk_c98 = 0;
@@ -392,7 +398,7 @@ void func_02011ebc(StageRec *rec, u8 index, u32 flags) {
     rec->mDistancePerFrame = 0;
     rec->mPosYPerFrame = 0;
     rec->mSignals |= flags;
-    PlayWaveKeepAlive(data_0204fef0[index], 100, 0, 0x40, 0xffff, 0);
+    PlayWaveKeepAlive(sAmountWaveIds[index], 100, 0, 0x40, 0xffff, 0);
 }
 
 int MapRangeToIndex(int value, int low, int high, int steps) {
@@ -416,7 +422,8 @@ void AddAmountObjSlots(int kind, int x, int y, int delta) {
     AddTextObjSlot(text, 2, gFont02f6, 0x78, x, y + 6, 0, 0, 0x96, 1, 0);
 }
 
-void DrawGauge(int a, int b, int c, u8 d, u8 e, int x, int y, int z, u8 *state, s32 *position) {
+void DrawGauge(int value, int minValue, int maxValue, u8 targetIndex, u8 widthIndex, int x, int y, int layer, u8 *state,
+               s32 *position) {
     int hi3;
     int lo3;
     int lo4;
@@ -428,71 +435,71 @@ void DrawGauge(int a, int b, int c, u8 d, u8 e, int x, int y, int z, u8 *state, 
     int mid2;
     int mid4;
     int half;
-    int v0;
+    int halfWidth;
     int base;
     int lo;
     int hi;
     int rem;
     char text[12];
 
-    if (d >= 7) {
+    if (targetIndex >= 7) {
         OS_Terminate();
     }
-    if (e >= 7) {
+    if (widthIndex >= 7) {
         OS_Terminate();
     }
-    v0 = data_0204ff22[e];
-    base = data_0204ff14[d];
-    lo = base - v0;
+    halfWidth = sGaugeTargetHalfWidths[widthIndex];
+    base = sGaugeTargetCenters[targetIndex];
+    lo = base - halfWidth;
     lo = (lo < GAUGE_MAX ? lo : GAUGE_MAX) < 0 ? 0 : (lo >= GAUGE_MAX ? GAUGE_MAX : lo);
-    hi = base + v0;
+    hi = base + halfWidth;
     hi = (hi < GAUGE_MAX ? hi : GAUGE_MAX) < 0 ? 0 : (hi >= GAUGE_MAX ? GAUGE_MAX : hi);
     mid = (lo + hi) / 2;
     lo2 = lo * 2 - 1;
     hi2 = hi * 2 + 3;
     mid2 = (lo2 + hi2) / 2;
-    if ((a < c ? a : c) < b) {
-        a = b;
-    } else if (a >= c) {
-        a = c;
+    if ((value < maxValue ? value : maxValue) < minValue) {
+        value = minValue;
+    } else if (value >= maxValue) {
+        value = maxValue;
     }
-    pos = MapRange(a, b, c, 0, GAUGE_MAX);
+    pos = MapRange(value, minValue, maxValue, 0, GAUGE_MAX);
     *position = pos;
-    DrawSprite(0xad, x, y, 0xa4, z);
-    DrawSprite(pos + 0x78, x, y, 0xa3, z);
-    DrawSprite(data_020b6ee0.mUnk_a13d + 0xaa, x, y, 0xa2, z);
+    DrawSprite(0xad, x, y, 0xa4, layer);
+    DrawSprite(pos + 0x78, x, y, 0xa3, layer);
+    DrawSprite(data_020b6ee0.mUnk_a13d + 0xaa, x, y, 0xa2, layer);
     sprintf(text, "+ %d", data_020b6ee0.mUnk_a100);
     if (data_020b6ee0.mUnk_a145 == -1) {
         if (data_020b6ee0.mUnk_a13d == 0) {
-            DrawSprite(0xaf, x - 7, y - mid2, 0xa2, z);
+            DrawSprite(0xaf, x - 7, y - mid2, 0xa2, layer);
         } else {
-            DrawSprite(0xb4, x - 7, y - lo2, 0xa2, z);
-            DrawSprite(0xaf, x - 7, y - hi2, 0xa2, z);
+            DrawSprite(0xb4, x - 7, y - lo2, 0xa2, layer);
+            DrawSprite(0xaf, x - 7, y - hi2, 0xa2, layer);
         }
-        DrawText(x - 0x19, y - mid2 + 3, gFont0217, text, 2, 200, 0x10, z);
+        DrawText(x - 0x19, y - mid2 + 3, gFont0217, text, 2, 200, 0x10, layer);
     } else {
         half = data_020b6ee0.mUnk_a145 / 2;
         data_020b6ee0.mUnk_a145 = (data_020b6ee0.mUnk_a145 == 0x13) ? -1 : data_020b6ee0.mUnk_a145 + 1;
         if (data_020b6ee0.mUnk_a140 >= 7) {
             OS_Terminate();
         }
-        base = data_0204ff14[data_020b6ee0.mUnk_a140];
-        lo3 = base - v0;
+        base = sGaugeTargetCenters[data_020b6ee0.mUnk_a140];
+        lo3 = base - halfWidth;
         lo3 = (lo3 < GAUGE_MAX ? lo3 : GAUGE_MAX) < 0 ? 0 : (lo3 >= GAUGE_MAX ? GAUGE_MAX : lo3);
-        hi3 = base + v0;
+        hi3 = base + halfWidth;
         hi3 = (hi3 < GAUGE_MAX ? hi3 : GAUGE_MAX) < 0 ? 0 : (hi3 >= GAUGE_MAX ? GAUGE_MAX : hi3);
         lo4 = lo3 * 2 - 1;
         hi4 = hi3 * 2 + 3;
         mid4 = (lo4 + hi4) / 2;
         if (data_020b6ee0.mUnk_a13d == 0) {
             rem = (u32) half % 5;
-            DrawSprite(rem + 0xaf, x - 7, y - mid4, 0xa2, z);
+            DrawSprite(rem + 0xaf, x - 7, y - mid4, 0xa2, layer);
         } else {
             rem = (u32) half % 5;
-            DrawSprite(rem + 0xb4, x - 7, y - lo4, 0xa2, z);
-            DrawSprite(rem + 0xaf, x - 7, y - hi4, 0xa2, z);
+            DrawSprite(rem + 0xb4, x - 7, y - lo4, 0xa2, layer);
+            DrawSprite(rem + 0xaf, x - 7, y - hi4, 0xa2, layer);
         }
-        DrawText(x - 0x19, y - mid4 + 3, gFont0217, text, 2, 200, 0x10, z);
+        DrawText(x - 0x19, y - mid4 + 3, gFont0217, text, 2, 200, 0x10, layer);
     }
     if (data_020b6ee0.mUnk_a13d == 0) {
         if (pos < mid) {
@@ -518,12 +525,12 @@ void StartGauge(u8 type) {
         OS_Terminate();
     }
     rec = &gStages[data_020b6ee0.mSelectedStageIndex];
-    ok = 0;
+    ok = FALSE;
     grade = rec->mInfo.mGrade;
     if (grade >= 1 && grade <= 12) {
-        ok = 1;
+        ok = TRUE;
     }
-    if (ok == 0) {
+    if (ok == FALSE) {
         OS_Terminate();
     }
     data_020b6ee0.mUnk_a13d = type;
@@ -553,7 +560,7 @@ void StartGauge(u8 type) {
 
 // Ends the gauge of the selected stage: moves the panel to state 5, adds the amount ObjSlots for mUnk_a100, stops the
 // stage, and releases the microphone when mUnk_a13d is 0.
-void StopGauge(int a) {
+void StopGauge(int gained) {
     StageRec *rec;
     int step;
 
@@ -561,13 +568,13 @@ void StopGauge(int a) {
         OS_Terminate();
     }
     rec = &gStages[data_020b6ee0.mSelectedStageIndex];
-    data_020b6ee0.mUnk_a13e = a;
+    data_020b6ee0.mUnk_a13e = gained;
     data_020b6ee0.mPanelState = 5;
     data_020b6ee0.mUnk_a148 = 1;
     data_020b6ee0.mUnk_a10c = -1;
     data_020b6ee0.mPanelLevel = 0;
     step = MapRangeToIndex(data_020b6ee0.mUnk_a100, 0, 20, 3);
-    func_02011ebc(rec, MapRangeToIndex(data_020b6ee0.mUnk_a100, 0, 20, 3), 1);
+    StartAmountAnimAndWave(rec, MapRangeToIndex(data_020b6ee0.mUnk_a100, 0, 20, 3), 1);
     AddAmountObjSlots(step + 0x1b, 0x80, 0x60, data_020b6ee0.mUnk_a100);
     if (data_020b6ee0.mUnk_a13d >= 3) {
         OS_Terminate();
@@ -585,7 +592,7 @@ void StopGauge(int a) {
     }
 }
 
-void UpdateGauge(u8 a, int b) {
+void UpdateGauge(u8 zone, int position) {
     StageRec *rec;
     int level;
     int type;
@@ -601,22 +608,22 @@ void UpdateGauge(u8 a, int b) {
     if (rec->mInfo.mStageId >= STAGE_MAX) {
         OS_Terminate();
     }
-    level = data_02050038[rec->mInfo.mStageId] - 6;
+    level = sStageModelFrameLimits[rec->mInfo.mStageId] - 6;
     if (level <= 8) {
         OS_Terminate();
     }
-    if ((b < GAUGE_MAX ? b : GAUGE_MAX) < 0) {
-        b = 0;
-    } else if (b >= GAUGE_MAX) {
-        b = GAUGE_MAX;
+    if ((position < GAUGE_MAX ? position : GAUGE_MAX) < 0) {
+        position = 0;
+    } else if (position >= GAUGE_MAX) {
+        position = GAUGE_MAX;
     }
-    data_020b6ee0.mUnk_a10c = MapRange(b, 0, GAUGE_MAX, 0, level);
+    data_020b6ee0.mUnk_a10c = MapRange(position, 0, GAUGE_MAX, 0, level);
     rec->mSignals |= 8;
-    if (data_020b6ee0.mUnk_a144 == 1 && a == 0) {
+    if (data_020b6ee0.mUnk_a144 == 1 && zone == 0) {
         data_020b6ee0.mUnk_a144 = 0;
     }
-    if (data_020b6ee0.mUnk_a144 == 0 && a > data_020b6ee0.mUnk_a142) {
-        data_020b6ee0.mUnk_a142 = a;
+    if (data_020b6ee0.mUnk_a144 == 0 && zone > data_020b6ee0.mUnk_a142) {
+        data_020b6ee0.mUnk_a142 = zone;
     }
     data_020b6ee0.mUnk_a143 = 0;
     type = data_020b6ee0.mUnk_a13d;
@@ -629,7 +636,7 @@ void UpdateGauge(u8 a, int b) {
             }
             break;
         case 1:
-            if (a == 0) {
+            if (zone == 0) {
                 if (data_020b6ee0.mUnk_a142 != 0) {
                     if (data_020b6ee0.mUnk_a142 == 1) {
                         data_020b6ee0.mUnk_a143 = 1;
@@ -640,9 +647,9 @@ void UpdateGauge(u8 a, int b) {
             }
             break;
         case 2:
-            if (a == 1) {
+            if (zone == 1) {
                 data_020b6ee0.mUnk_a104++;
-                if (data_020b6ee0.mUnk_a104 >= data_0204fefc[type]) {
+                if (data_020b6ee0.mUnk_a104 >= sGaugeTypeFrameCounts[type]) {
                     data_020b6ee0.mUnk_a143 = 1;
                 }
             } else if (data_020b6ee0.mUnk_a104 != 0) {
@@ -657,14 +664,14 @@ void UpdateGauge(u8 a, int b) {
             data_020b6ee0.mUnk_a140 = data_020b6ee0.mUnk_a13f;
             data_020b6ee0.mUnk_a14d = 1;
             if (rec->mUnk_22e == 1 && rec->mInfo.mUnk_1a == data_020b6ee0.mUnk_a13d) {
-                amount = data_0204ff30[data_020b6ee0.mUnk_a13d];
+                amount = sGaugeMatchPercents[data_020b6ee0.mUnk_a13d];
             } else {
-                amount = data_0204ff40[data_020b6ee0.mUnk_a13d];
+                amount = sGaugePercents[data_020b6ee0.mUnk_a13d];
             }
             AddPercent(rec, amount, 0, 1);
             data_020b6ee0.mUnk_a100 += amount;
             data_020b6ee0.mUnk_a0fc++;
-            if (data_020b6ee0.mUnk_a0fc >= data_0204ff08[data_020b6ee0.mUnk_a13d]) {
+            if (data_020b6ee0.mUnk_a0fc >= sGaugeHitCounts[data_020b6ee0.mUnk_a13d]) {
                 data_020b6ee0.mUnk_a13f = NextRandom() % 7;
                 data_020b6ee0.mUnk_a0fc = 0;
                 data_020b6ee0.mUnk_a144 = 1;
@@ -823,8 +830,8 @@ void UpdatePanel(int stage) {
             if (data_020b1084.mUnk_08 > 7) {
                 OS_Terminate();
             }
-            id = MapRange(data_020b6ee0.mUnk_a8e8, 0, 3000, data_0204ff50[data_020b1084.mUnk_08],
-                          data_0204ff70[data_020b1084.mUnk_08]);
+            id = MapRange(data_020b6ee0.mUnk_a8e8, 0, 3000, sMicGaugeMinPerFrame[data_020b1084.mUnk_08],
+                          sMicGaugeMaxPerFrame[data_020b1084.mUnk_08]);
             if (data_020b6ee0.mUnk_a114 == 0) {
                 id = 0;
             }
@@ -964,11 +971,11 @@ void UpdatePanel(int stage) {
                 fade->mPanelButtonOffsetX = 0x28;
                 break;
             case 0xf: {
-                int r;
+                int permutationIndex;
                 int base;
                 int first;
                 int ok;
-                int k;
+                int groupIndex;
                 int idx;
 
                 data_020b6ee0.mPanelState = 3;
@@ -977,28 +984,28 @@ void UpdatePanel(int stage) {
                 data_020b6ee0.mUnk_a110 = 0;
                 data_020b6ee0.mPanelLevel = 0;
                 SetTextAndImage(-2, 0, 0);
-                r = NextRandom() % 6;
-                if (!(r * 3 + 2 < 18)) {
+                permutationIndex = NextRandom() % 6;
+                if (!(permutationIndex * 3 + 2 < 18)) {
                     OS_Terminate();
                 }
-                data_020b6ee0.mUnk_1000[0] = sPermutationsOf3[r][0];
-                data_020b6ee0.mUnk_1000[1] = sPermutationsOf3[r][1];
-                data_020b6ee0.mUnk_1000[2] = sPermutationsOf3[r][2];
+                data_020b6ee0.mUnk_1000[0] = sPermutationsOf3[permutationIndex][0];
+                data_020b6ee0.mUnk_1000[1] = sPermutationsOf3[permutationIndex][1];
+                data_020b6ee0.mUnk_1000[2] = sPermutationsOf3[permutationIndex][2];
                 base = rec->mInfo.mKind * 0x68;
                 first = base + 0x1a;
-                ok = 0;
+                ok = FALSE;
                 if (rec->mInfo.mGrade != 0 && rec->mInfo.mGrade - 1 < 12) {
-                    ok = 1;
+                    ok = TRUE;
                 }
                 if (!ok) {
                     OS_Terminate();
                 }
                 idx = rec->mInfo.mGrade - 1;
-                k = NextRandom() % data_0204ffc0[idx];
-                k += data_0204ff90[idx];
-                data_020b6ee0.mUnk_100c = base + k;
+                groupIndex = NextRandom() % sGradeTextCounts[idx];
+                groupIndex += sGradeTextStarts[idx];
+                data_020b6ee0.mUnk_100c = base + groupIndex;
                 for (i = 0; i < 3; i++) {
-                    data_020b6ee0.mUnk_100e[i] = first + (k * 3 + i);
+                    data_020b6ee0.mUnk_100e[i] = first + (groupIndex * 3 + i);
                 }
                 break;
             }
@@ -1029,9 +1036,9 @@ void UpdatePanel(int stage) {
                         OS_Terminate();
                     }
                     if (rec->mUnk_22e == 1 && rec->mInfo.mUnk_1a == data_020b6ee0.mUnk_a13d) {
-                        id = data_0204ff30[data_020b6ee0.mUnk_a13d];
+                        id = sGaugeMatchPercents[data_020b6ee0.mUnk_a13d];
                     } else {
-                        id = data_0204ff40[data_020b6ee0.mUnk_a13d];
+                        id = sGaugePercents[data_020b6ee0.mUnk_a13d];
                     }
                     data_020b6ee0.mUnk_a13e = 1;
                     data_020b6ee0.mUnk_a100 = id;
@@ -1041,7 +1048,7 @@ void UpdatePanel(int stage) {
                     data_020b6ee0.mUnk_a100 = 0;
                 }
                 got = data_020b6ee0.mUnk_a100 == 0 ? 0 : 2;
-                func_02011ebc(rec, data_020b6ee0.mUnk_a100 == 0 ? 0 : 2, 1);
+                StartAmountAnimAndWave(rec, data_020b6ee0.mUnk_a100 == 0 ? 0 : 2, 1);
                 AddAmountObjSlots(got + 0x1b, 0x80, 0x60, data_020b6ee0.mUnk_a100);
                 if (data_020b6ee0.mUnk_a13d >= 4) {
                     OS_Terminate();
@@ -1113,10 +1120,10 @@ void SetupSlotScreen(void) {
     SetupTextureLayer(0x10cb, 0x10ca, 0x10cc, 0x82, 1);
     SetupTextureLayer(0x10cb, 0x10ca, 0x10cc, 0x82, 2);
     SetupGxDisplay();
-    data_020b13b0.mSlotChanged = 0;
-    data_020b13b0.mUnslottedStageIndex = data_020b6ee0.mSelectedStageIndex;
+    gSlotAndViewerState.mSlotChanged = 0;
+    gSlotAndViewerState.mUnslottedStageIndex = data_020b6ee0.mSelectedStageIndex;
     memcpy(gSavedSlotStages, data_020b6ee0.mSlotStages, 0xc);
-    data_020b13b0.mEntryCursor = -1;
+    gSlotAndViewerState.mEntryCursor = -1;
     data_020b6ee0.mSelectedSlotIndex = 1;
     if (data_020b6ee0.mStageCount <= 3) {
         data_020b6ee0.mUnslottedVisible = 0;
@@ -1125,11 +1132,11 @@ void SetupSlotScreen(void) {
         if (data_020b6ee0.mSelectedStageIndex != -1) {
             int slot = FindStageSlot(data_020b6ee0.mSelectedStageIndex);
             if (slot != -1) {
-                data_020b13b0.mUnslottedStageIndex = FindFirstUnslottedStage();
+                gSlotAndViewerState.mUnslottedStageIndex = FindFirstUnslottedStage();
                 data_020b6ee0.mSelectedSlotIndex = slot;
             }
         } else {
-            data_020b13b0.mUnslottedStageIndex = FindFirstUnslottedStage();
+            gSlotAndViewerState.mUnslottedStageIndex = FindFirstUnslottedStage();
         }
     }
     stage = data_020b6ee0.mSelectedStageIndex;
@@ -1147,13 +1154,13 @@ void UpdateSlotScreen(void) {
     int ox;
     int oy;
     int i;
-    int s;
+    int stageIndex;
     int x;
     int y;
     int sub;
 
-    if (data_020b13b0.mUnslottedStageIndex != -1) {
-        sel = &gStages[data_020b13b0.mUnslottedStageIndex];
+    if (gSlotAndViewerState.mUnslottedStageIndex != -1) {
+        sel = &gStages[gSlotAndViewerState.mUnslottedStageIndex];
     } else {
         sel = NULL;
     }
@@ -1164,8 +1171,9 @@ void UpdateSlotScreen(void) {
     } else if (data_020b6ee0.mSelectedStageIndex == -1 && data_020b6ee0.mUnk_a13c == 1) {
         LoadStageOrTextImage(data_020b6ee0.mSelectedStageIndex, 1);
     }
-    DrawTableEntryRowAndHandleButtons(data_020b6ee0.mSelectedStageIndex, &data_020b13b0.mEntryCursor, 0x80, 0xa1, 2, 0);
-    if (data_020b13b0.mEntryCursor == -1) {
+    DrawTableEntryRowAndHandleButtons(data_020b6ee0.mSelectedStageIndex, &gSlotAndViewerState.mEntryCursor, 0x80, 0xa1,
+                                      2, 0);
+    if (gSlotAndViewerState.mEntryCursor == -1) {
         DrawStageInfo(data_020b6ee0.mSelectedStageIndex, 1);
     }
     if (data_020b6ee0.mUnslottedVisible == 1) {
@@ -1181,19 +1189,19 @@ void UpdateSlotScreen(void) {
     y = oy + 0x4e;
     x = ox + 0x80;
     for (; i < 3; i++) {
-        s = data_020b6ee0.mSlotStages[i];
-        if (s != -1) {
-            if (s >= STAGE_MAX) {
+        stageIndex = data_020b6ee0.mSlotStages[i];
+        if (stageIndex != -1) {
+            if (stageIndex >= STAGE_MAX) {
                 OS_Terminate();
             }
-            DrawSprite(gStages[s].mInfo.mStageId + 0x1089, x, y, 0x64, 2);
+            DrawSprite(gStages[stageIndex].mInfo.mStageId + 0x1089, x, y, 0x64, 2);
             DrawSprite(0x1088, x, y, 0x66, 2);
-            if (s == data_020b6ee0.mSelectedStageIndex) {
+            if (stageIndex == data_020b6ee0.mSelectedStageIndex) {
                 sub = (gSystemState.mElapsedFrames >> 1) & 7;
             } else {
                 sub = 0;
             }
-            if (s == data_020b6ee0.mSelectedStageIndex ||
+            if (stageIndex == data_020b6ee0.mSelectedStageIndex ||
                 (data_020b6ee0.mUnslottedVisible == 1 && i == data_020b6ee0.mSelectedSlotIndex)) {
                 DrawSprite(0x11c6 + sub, x, y, 0x65, 2);
             }
@@ -1201,32 +1209,32 @@ void UpdateSlotScreen(void) {
             DrawSprite(0x1088, x, y, 0x66, 2);
         }
         if (gSystemState.mTouchDown == 1 && Length2d(gSystemState.mTouchX - x, gSystemState.mTouchY - y + 0xc) < 0x10 &&
-            data_020b6ee0.mSelectedStageIndex != s) {
-            if (s != -1) {
-                data_020b6ee0.mSelectedStageIndex = s;
+            data_020b6ee0.mSelectedStageIndex != stageIndex) {
+            if (stageIndex != -1) {
+                data_020b6ee0.mSelectedStageIndex = stageIndex;
             }
             data_020b6ee0.mSelectedSlotIndex = i;
-            data_020b13b0.mEntryCursor = -1;
+            gSlotAndViewerState.mEntryCursor = -1;
             PlayWaveKeepAlive(0x167, 0x64, 0, 0x40, 0xffff, 0);
         }
         x += 0x2d;
     }
     if (data_020b6ee0.mUnslottedVisible == 1) {
-        s = data_020b13b0.mUnslottedStageIndex;
+        stageIndex = gSlotAndViewerState.mUnslottedStageIndex;
         DrawSprite(sel->mInfo.mStageId + 0x1089, 0x32, 0x4e, 0x64, 2);
         DrawSprite(0x1088, 0x32, 0x4e, 0x66, 2);
-        if (data_020b13b0.mUnslottedStageIndex == data_020b6ee0.mSelectedStageIndex) {
+        if (gSlotAndViewerState.mUnslottedStageIndex == data_020b6ee0.mSelectedStageIndex) {
             sub = (gSystemState.mElapsedFrames >> 1) & 7;
         } else {
             sub = 0;
         }
         DrawSprite(0x11be + sub, 0x32, 0x4e, 0x65, 2);
         if (gSystemState.mTouchDown == 1 && Length2d(gSystemState.mTouchX - 0x32, gSystemState.mTouchY - 0x42) < 0x10 &&
-            data_020b6ee0.mSelectedStageIndex != s) {
-            if (s != -1) {
-                data_020b6ee0.mSelectedStageIndex = s;
+            data_020b6ee0.mSelectedStageIndex != stageIndex) {
+            if (stageIndex != -1) {
+                data_020b6ee0.mSelectedStageIndex = stageIndex;
             }
-            data_020b13b0.mEntryCursor = -1;
+            gSlotAndViewerState.mEntryCursor = -1;
             PlayWaveKeepAlive(0x167, 0x64, 0, 0x40, 0xffff, 0);
         }
         DrawButtonEx(0x38, 0x77, 0, 0, 0xc8, 0x200, 0x11d2, GetText(0x29), gFont02f6, 2, 0, 0x17d, 1, 0, 0, 0);
@@ -1239,7 +1247,7 @@ void UpdateSlotScreen(void) {
         DrawButton(0x4e, 0x29, 0x109, 0x10, 0, 0x10, 0, 1);
     }
     DrawButton(0, 0xa1, 0x102, 0xe, 0, 0, 0x5a, 1);
-    if (data_020b6ee0.mUnslottedVisible == 1 && data_020b13b0.mSlotChanged == 1) {
+    if (data_020b6ee0.mUnslottedVisible == 1 && gSlotAndViewerState.mSlotChanged == 1) {
         DrawButton(0xff, 0xa1, 0x101, 0x15, 0, 0, 0x17d, 1);
     }
 }
@@ -1252,19 +1260,19 @@ void UpdateSlotScreenInput(void) {
     int i;
 
     if (TestButton(0x20000000, 0x109) && data_020b6ee0.mUnslottedVisible == 1) {
-        data_020b13b0.mUnslottedStageIndex = data_020b6ee0.mSelectedStageIndex =
-            FindNextUnslottedStage(data_020b13b0.mUnslottedStageIndex);
+        gSlotAndViewerState.mUnslottedStageIndex = data_020b6ee0.mSelectedStageIndex =
+            FindNextUnslottedStage(gSlotAndViewerState.mUnslottedStageIndex);
         PlayWaveKeepAlive(0x167, 0x64, 0, 0x40, 0xffff, 0);
     }
     if (TestButton(0x20000000, 0x110) && data_020b6ee0.mUnslottedVisible == 1) {
-        data_020b13b0.mUnslottedStageIndex = data_020b6ee0.mSelectedStageIndex =
-            FindPrevUnslottedStage(data_020b13b0.mUnslottedStageIndex);
+        gSlotAndViewerState.mUnslottedStageIndex = data_020b6ee0.mSelectedStageIndex =
+            FindPrevUnslottedStage(gSlotAndViewerState.mUnslottedStageIndex);
         PlayWaveKeepAlive(0x167, 0x64, 0, 0x40, 0xffff, 0);
     }
     if (TestButton(0x20000000, 0x200)) {
-        data_020b13b0.mUnslottedStageIndex =
-            SetSlotStage(data_020b6ee0.mSelectedSlotIndex, data_020b13b0.mUnslottedStageIndex);
-        data_020b13b0.mSlotChanged = 1;
+        gSlotAndViewerState.mUnslottedStageIndex =
+            SetSlotStage(data_020b6ee0.mSelectedSlotIndex, gSlotAndViewerState.mUnslottedStageIndex);
+        gSlotAndViewerState.mSlotChanged = 1;
     }
     if (TestButton(0x20000000, 0x101)) {
         data_020b6ee0.mUnk_a147 = 1;
@@ -1281,95 +1289,97 @@ void UpdateSlotScreenInput(void) {
     }
 }
 
-void GetTableEntrySpriteIds(StageInfo *info, int tableEntryId, int *a, int *b) {
+void GetTableEntrySpriteIds(StageInfo *info, int tableEntryId, int *iconId, int *amountSpriteId) {
     int index;
     int base;
-    int v4;
-    int v5;
+    int amount;
+    int requiredKind;
 
     index = FindTableEntryIndexUnbounded(tableEntryId);
     base = index * 0x14;
-    v4 = GetFileValue(0x1d9, base + 4);
-    v5 = GetFileValue(0x1d9, base + 5);
+    amount = GetFileValue(0x1d9, base + 4);
+    requiredKind = GetFileValue(0x1d9, base + 5);
     if (tableEntryId < 100) {
-        *a = index + 0x10b4;
-        *b = -1;
+        *iconId = index + 0x10b4;
+        *amountSpriteId = -1;
     } else if (tableEntryId < 200) {
-        *a = 0x10c1;
-        *b = v4 / 10 + 0x113f;
+        *iconId = 0x10c1;
+        *amountSpriteId = amount / 10 + 0x113f;
     } else if (tableEntryId < 300) {
-        *a = info->mKind + 0x10c2;
-        *b = v4 / 10 + 0x113f;
+        *iconId = info->mKind + 0x10c2;
+        *amountSpriteId = amount / 10 + 0x113f;
     } else if (tableEntryId < 400) {
-        *a = v5 + 0x10c8;
-        *b = v4 / 10 + 0x113f;
+        *iconId = requiredKind + 0x10c8;
+        *amountSpriteId = amount / 10 + 0x113f;
     } else if (tableEntryId < 500) {
-        *a = 0x10ce;
-        *b = v4 / 10 + 0x113f;
+        *iconId = 0x10ce;
+        *amountSpriteId = amount / 10 + 0x113f;
     }
 }
 
-void GetTableEntryInfoIds(StageInfo *info, int tableEntryId, int *a, int *b, int *c, int *d, int *e, int *f) {
+void GetTableEntryInfoIds(StageInfo *info, int tableEntryId, int *textIndex, int *frameId, int *iconId,
+                          int *amountSpriteId, int *kind, int *kindId) {
     int index;
-    int v4;
-    int v5;
+    int amount;
+    int requiredKind;
     int base;
 
     index = FindTableEntryIndexUnbounded(tableEntryId);
     base = index * 0x14;
-    v4 = GetFileValue(0x1d9, base + 4);
-    v5 = GetFileValue(0x1d9, base + 5);
-    if (e != NULL) {
-        *e = GetFileValue(0x1d9, base + 3);
+    amount = GetFileValue(0x1d9, base + 4);
+    requiredKind = GetFileValue(0x1d9, base + 5);
+    if (kind != NULL) {
+        *kind = GetFileValue(0x1d9, base + 3);
     }
-    if (f != NULL) {
-        *f = v5;
+    if (kindId != NULL) {
+        *kindId = requiredKind;
     }
     if (tableEntryId < 100) {
-        *a = index;
-        *b = 0x10ea;
-        *c = index + 0x10cf;
-        *d = -1;
+        *textIndex = index;
+        *frameId = 0x10ea;
+        *iconId = index + 0x10cf;
+        *amountSpriteId = -1;
         return;
     }
-    *a = tableEntryId / 100 + 0xc;
+    *textIndex = tableEntryId / 100 + 0xc;
     if (tableEntryId < 200) {
-        *b = 0x10eb;
-        *c = 0x10dc;
-        *d = v4 / 10 + 0x10ee;
+        *frameId = 0x10eb;
+        *iconId = 0x10dc;
+        *amountSpriteId = amount / 10 + 0x10ee;
     } else if (tableEntryId < 300) {
-        *b = 0x10ec;
-        *c = info->mKind + 0x10dd;
-        *d = v4 / 10 + 0x10ee;
+        *frameId = 0x10ec;
+        *iconId = info->mKind + 0x10dd;
+        *amountSpriteId = amount / 10 + 0x10ee;
     } else if (tableEntryId < 400) {
-        *b = 0x10ed;
-        *c = v5 + 0x10dd;
-        *d = v4 / 10 + 0x10ee;
+        *frameId = 0x10ed;
+        *iconId = requiredKind + 0x10dd;
+        *amountSpriteId = amount / 10 + 0x10ee;
     } else if (tableEntryId < 500) {
-        *b = 0x10ee;
-        *c = 0x10e9;
-        *d = v4 / 10 + 0x10ee;
+        *frameId = 0x10ee;
+        *iconId = 0x10e9;
+        *amountSpriteId = amount / 10 + 0x10ee;
     }
 }
 
-void DrawTableEntryButton(StageInfo *info, s16 tableEntryId, u8 flag, int a, int b, int c, int d, int e) {
+void DrawTableEntryButton(StageInfo *info, s16 tableEntryId, u8 flag, int buttonId, int buttonX, int buttonY, int layer,
+                          int flags) {
     int icon;
     int name;
 
     GetTableEntrySpriteIds(info, tableEntryId, &icon, &name);
     if (flag == 1) {
-        DrawSprite(UpdateSprite(&data_020b6ee0.mSelectionSprite), b, c, 0x93, d);
+        DrawSprite(UpdateSprite(&data_020b6ee0.mSelectionSprite), buttonX, buttonY, 0x93, layer);
     }
-    if (!(e & 4)) {
-        AddTouchButtonWithSounds(a, b, c, 0, 0, 0x10b4, 0, 0x167);
+    if (!(flags & 4)) {
+        AddTouchButtonWithSounds(buttonId, buttonX, buttonY, 0, 0, 0x10b4, 0, 0x167);
     }
-    DrawSprite(icon, b, c, 0x94, d);
-    DrawSprite(name, b + 8, c - 4, 0x92, d);
+    DrawSprite(icon, buttonX, buttonY, 0x94, layer);
+    DrawSprite(name, buttonX + 8, buttonY - 4, 0x92, layer);
 }
 
 // Draws the table entry's three sprites on layer a (and sprite 0x80113f when b bit 0 is set), and its two texts. The
 // texts depend on its kind (below 14, 14, 15 or 16; other kinds draw none) and always go to layer 1.
-void DrawTableEntryInfo(StageInfo *info, s16 tableEntryId, int a, int b) {
+void DrawTableEntryInfo(StageInfo *info, s16 tableEntryId, int layer, int flags) {
     int frame;
     int icon;
     int level;
@@ -1378,11 +1388,11 @@ void DrawTableEntryInfo(StageInfo *info, s16 tableEntryId, int a, int b) {
     int kindId;
 
     GetTableEntryInfoIds(info, tableEntryId, &index, &frame, &icon, &level, &kind, &kindId);
-    DrawSprite(frame, 0x35, 0x85, 0x96, a);
-    DrawSprite(icon, 0x35, 0x85, 0x8c, a);
-    DrawSprite(level, 0x4e, 0x7b, 0x82, a);
-    if (b & 1) {
-        DrawSprite(0x80113f, 5, 0xbf, 0xfa, a);
+    DrawSprite(frame, 0x35, 0x85, 0x96, layer);
+    DrawSprite(icon, 0x35, 0x85, 0x8c, layer);
+    DrawSprite(level, 0x4e, 0x7b, 0x82, layer);
+    if (flags & 1) {
+        DrawSprite(0x80113f, 5, 0xbf, 0xfa, layer);
     }
     if (kind < 0xe) {
         DrawText(0x5f, 0x93, gFont02f6, GetText(index + 0x8a), 0, 0xf0, 0x10, 1);
@@ -1455,7 +1465,7 @@ void SetupSharedModelViewer(void) {
     InitGxPool(0x1c7, 0x1c6, 0x100, 0x10);
     SetLcdSwap(1);
     SetupGxDisplay();
-    data_020b13b0.mSharedModelIndex = 0;
+    gSlotAndViewerState.mSharedModelIndex = 0;
     SetupSharedModel(0, 1);
 }
 
@@ -1464,19 +1474,19 @@ void UpdateSharedModelViewer(void) {
 
     DrawSharedModel();
     if (gSystemState.mKeysPressed & 0x100) {
-        sel = data_020b13b0.mSharedModelIndex + 1;
+        sel = gSlotAndViewerState.mSharedModelIndex + 1;
         if (sel >= CountSharedModels() - 1) {
             sel = CountSharedModels() - 1;
         }
-        data_020b13b0.mSharedModelIndex = sel;
-        SetupSharedModel(data_020b13b0.mSharedModelIndex, 1);
+        gSlotAndViewerState.mSharedModelIndex = sel;
+        SetupSharedModel(gSlotAndViewerState.mSharedModelIndex, 1);
     } else if (gSystemState.mKeysPressed & 0x200) {
-        int prev = data_020b13b0.mSharedModelIndex - 1;
+        int prev = gSlotAndViewerState.mSharedModelIndex - 1;
         if (prev < 0) {
             prev = 0;
         }
-        data_020b13b0.mSharedModelIndex = prev;
-        SetupSharedModel(data_020b13b0.mSharedModelIndex, 1);
+        gSlotAndViewerState.mSharedModelIndex = prev;
+        SetupSharedModel(gSlotAndViewerState.mSharedModelIndex, 1);
     }
 }
 
@@ -1484,7 +1494,7 @@ void LeaveSharedModelViewer(void) {
     func_020102f8();
 }
 
-void func_0201418c(void) {}
+void BattleModelViewerCameraActionNop(void) {}
 
 void SetupBattleModelViewer(void) {
     ResetVramBanks();
@@ -1495,15 +1505,15 @@ void SetupBattleModelViewer(void) {
     SetLcdSwap(1);
     CopyFileChunkToFixedAddress(0x10d0);
     SetupMap(0xf87, 0, 0xf88, 0, 0, 0);
-    gMapState.mCamera.mActionCallback = func_0201418c;
+    gMapState.mCamera.mActionCallback = BattleModelViewerCameraActionNop;
     gMapState.mCamera.mView.mDrawLimit = 0x640;
     gMapState.mCamera.mView.mViewDistance = 0x128e000;
     memset(&data_020b6ee0.mModelPos, 0, 0x44);
     GetMapEntryPosById(0, &data_020b6ee0.mModelPos);
     data_020b6ee0.mUnk_fdf &= ~7;
     InitModel(&data_020b6ee0.mModel[0], 0, 0, 0, gModelAndSpriteScripts[0]);
-    data_020b13b0.mStageId = 0;
-    data_020b13b0.mSignalBit = 0;
+    gSlotAndViewerState.mStageId = 0;
+    gSlotAndViewerState.mSignalBit = 0;
 }
 
 void UpdateBattleModelViewer(void) {
@@ -1513,34 +1523,34 @@ void UpdateBattleModelViewer(void) {
     SetCameraFromModel();
     DrawMap(gMapState.mCamera.mPosGoal.x, gMapState.mCamera.mPosGoal.z);
     DrawBattleModels();
-    DrawFormattedTextOnLayer1(10, 10, "t:%i a:%i", data_020b13b0.mSignalBit, data_020b13b0.mStageId);
+    DrawFormattedTextOnLayer1(10, 10, "t:%i a:%i", gSlotAndViewerState.mSignalBit, gSlotAndViewerState.mStageId);
     keys = gSystemState.mKeysPressed;
     if (keys & 0x10) {
-        if (data_020b13b0.mSignalBit < 4) {
-            data_020b13b0.mSignalBit++;
+        if (gSlotAndViewerState.mSignalBit < 4) {
+            gSlotAndViewerState.mSignalBit++;
             data_020b6ee0.mModel[0].mEventKey = 0;
-            data_020b6ee0.mModel[0].mSignals |= 1 << order[data_020b13b0.mSignalBit];
+            data_020b6ee0.mModel[0].mSignals |= 1 << order[gSlotAndViewerState.mSignalBit];
         }
     } else if (keys & 0x20) {
-        if (data_020b13b0.mSignalBit != 0) {
-            data_020b13b0.mSignalBit--;
+        if (gSlotAndViewerState.mSignalBit != 0) {
+            gSlotAndViewerState.mSignalBit--;
             data_020b6ee0.mModel[0].mEventKey = 0;
-            data_020b6ee0.mModel[0].mSignals |= 1 << order[data_020b13b0.mSignalBit];
+            data_020b6ee0.mModel[0].mSignals |= 1 << order[gSlotAndViewerState.mSignalBit];
         }
     }
     if (keys & 0x40) {
-        if (data_020b13b0.mStageId < 0x26) {
-            data_020b13b0.mStageId++;
-            SetupStageModels(data_020b13b0.mStageId);
+        if (gSlotAndViewerState.mStageId < 0x26) {
+            gSlotAndViewerState.mStageId++;
+            SetupStageModels(gSlotAndViewerState.mStageId);
             data_020b6ee0.mModel[0].mEventKey = 0;
-            data_020b6ee0.mModel[0].mSignals |= 1 << order[data_020b13b0.mSignalBit];
+            data_020b6ee0.mModel[0].mSignals |= 1 << order[gSlotAndViewerState.mSignalBit];
         }
     } else if (keys & 0x80) {
-        if (data_020b13b0.mStageId != 0) {
-            data_020b13b0.mStageId--;
-            SetupStageModels(data_020b13b0.mStageId);
+        if (gSlotAndViewerState.mStageId != 0) {
+            gSlotAndViewerState.mStageId--;
+            SetupStageModels(gSlotAndViewerState.mStageId);
             data_020b6ee0.mModel[0].mEventKey = 0;
-            data_020b6ee0.mModel[0].mSignals |= 1 << order[data_020b13b0.mSignalBit];
+            data_020b6ee0.mModel[0].mSignals |= 1 << order[gSlotAndViewerState.mSignalBit];
         }
     }
 }
@@ -1587,9 +1597,9 @@ void ResetAndReadSaveSlot(void) {
 }
 
 // Only when OpenPromptScreen returns 1 (else nothing is saved): runs a 0x78-frame loop with the volume faded down.
-// Once IsFadeState(3, FADE_STATE_CLEAR), it stores the stage offsets and writes the save: a = 0 the slot mSaveSlot
-// (WriteSaveSlot), a = 1 every slot through WriteLanguageAndMic. Then closes the prompt screen.
-void RunSaveScreen(int a) {
+// Once IsFadeState(3, FADE_STATE_CLEAR), it stores the stage offsets and writes the save: mode 0 the slot mSaveSlot
+// (WriteSaveSlot), mode 1 every slot through WriteLanguageAndMic. Then closes the prompt screen.
+void RunSaveScreen(int mode) {
     int local;
     int timer;
     int fired;
@@ -1597,7 +1607,7 @@ void RunSaveScreen(int a) {
 
     if (OpenPromptScreen(&local, 0) == 1) {
         timer = 0x78;
-        fired = 0;
+        fired = FALSE;
         StopAllWaves();
         // running is 1 here: VOLUME_FADE_DOWN.
         StartVolumeFade(running);
@@ -1606,10 +1616,10 @@ void RunSaveScreen(int a) {
             if (timer == 0) {
                 running = 0;
             }
-            if (IsFadeState(3, FADE_STATE_CLEAR) != 0 && fired == 0) {
-                fired = 1;
+            if (IsFadeState(3, FADE_STATE_CLEAR) != 0 && fired == FALSE) {
+                fired = TRUE;
                 StoreStageOffsets();
-                switch (a) {
+                switch (mode) {
                     case 0:
                         WriteSaveSlot(data_020b1084.mSaveSlot);
                         break;
@@ -1676,19 +1686,19 @@ int GetNodeValue(int node, int column) {
     return -1;
 }
 
-int GetSelectedNodeStageId(int a) {
+int GetSelectedNodeStageId(int index) {
     int result;
     int other;
 
-    if ((u32) a >= 3) {
+    if ((u32) index >= 3) {
         OS_Terminate();
     }
     if (data_020b6ee0.mSelectedNodeIndex == -1) {
         OS_Terminate();
     }
-    result = GetNodeValue(data_020b6ee0.mSelectedNodeIndex, a + 8);
+    result = GetNodeValue(data_020b6ee0.mSelectedNodeIndex, index + 8);
     if (IsReachedNodeSelected() == 0) {
-        other = GetNodeValue(data_020b6ee0.mSelectedNodeIndex, a + 11);
+        other = GetNodeValue(data_020b6ee0.mSelectedNodeIndex, index + 11);
         if (other != -1) {
             result = other;
         }

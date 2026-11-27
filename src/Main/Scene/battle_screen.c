@@ -47,9 +47,11 @@ StageRec gBattleSlotStages[3];
 const u8 battle_unused0[8] = {0};
 const u8 battle_unused1[8] = {0};
 
-void func_020071a8(void) {}
+void BattleScreenCameraActionNop(void) {}
 
-void func_020071ac(void) {
+// Adds touch button 0x190 and draws its sprite; the callers test its release like the end of the stage model's
+// animation.
+void DrawAnimEndButton(void) {
     AddTouchButtonWithSounds(0x190, 0, 0xa2, 0, 0, 0xd5, 0, 0x17d);
     DrawSprite((gTouchInput.mTrail.mTouchState.mButtonState == 0x40000190) + 0xd5, 0, 0xa2, 0x8e, 2);
 }
@@ -59,14 +61,14 @@ void DrawConfirmButton(void) {
     DrawSprite((gTouchInput.mTrail.mTouchState.mButtonState == 0x400000c8) + 0x15, 0xff, 0xa2, 0x8e, 2);
 }
 
-void SetupStageModels(int a) {
-    s32 v;
+void SetupStageModels(int stageId) {
+    s32 secondModelId;
     StopBattleViewModel();
-    StartModel(&data_020b6ee0.mModel[0], 0, 0, 0, gModelAndSpriteScripts[a]);
+    StartModel(&data_020b6ee0.mModel[0], 0, 0, 0, gModelAndSpriteScripts[stageId]);
     data_020b6ee0.mModel[0].mNodeIndex = 1;
-    v = data_020b6ee0.mModel[0].mUnk_010;
-    if (v != 0) {
-        InitModel(&data_020b6ee0.mModel[1], v, v + 1, 4, 0);
+    secondModelId = data_020b6ee0.mModel[0].mUnk_010;
+    if (secondModelId != 0) {
+        InitModel(&data_020b6ee0.mModel[1], secondModelId, secondModelId + 1, 4, 0);
     } else {
         data_020b6ee0.mModel[1].mId = 0;
     }
@@ -117,34 +119,34 @@ void SetCameraFromMapEntries0And2(void) {
 
 void SetCameraFromModel(void) {
     VecFx32 pos;
-    s32 a, b, c;
-    u16 v[4];
-    v[0] = 0;
+    s32 wholeFrame, nextFrame, rest;
+    u16 animValues[4];
+    animValues[0] = 0;
     {
         u8 table[17] = {0, 0, 1, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0};
-        SplitAnimFrameAndAdvance(data_020b6ee0.mModel[0].mUnk_004,
-                                 table[data_020b6ee0.mModel[0].mEventKey & 0x1f] == 0
-                                     ? &data_020b6ee0.mModel[0].mUnk_14c.mPlayFrames
-                                     : &v[0],
-                                 data_020b6ee0.mModel[0].mUnk_14c.mFramesPerAnimFrame, 0, &a, &b, &c, 1);
+        SplitAnimFrameAndAdvance(
+            data_020b6ee0.mModel[0].mUnk_004,
+            table[data_020b6ee0.mModel[0].mEventKey & 0x1f] == 0 ? &data_020b6ee0.mModel[0].mUnk_14c.mPlayFrames
+                                                                 : &animValues[0],
+            data_020b6ee0.mModel[0].mUnk_14c.mFramesPerAnimFrame, 0, &wholeFrame, &nextFrame, &rest, 1);
     }
-    ReadAnimFileNode(data_020b6ee0.mModel[0].mUnk_004, NULL, &pos, 0, a, b, c, 2);
+    ReadAnimFileNode(data_020b6ee0.mModel[0].mUnk_004, NULL, &pos, 0, wholeFrame, nextFrame, rest, 2);
     gMapState.mCamera.mLookAtGoal.x = pos.x + data_020b6ee0.mModelPos.x;
     gMapState.mCamera.mLookAtGoal.z = pos.z + data_020b6ee0.mModelPos.z;
     gMapState.mCamera.mLookAtGoal.y = pos.y + data_020b6ee0.mModelPos.y;
-    ReadAnimFileNode(data_020b6ee0.mModel[0].mUnk_004, &v[1], &pos, 0, a, b, c, 1);
+    ReadAnimFileNode(data_020b6ee0.mModel[0].mUnk_004, &animValues[1], &pos, 0, wholeFrame, nextFrame, rest, 1);
     gMapState.mCamera.mPosGoal.x = pos.x + data_020b6ee0.mModelPos.x;
     gMapState.mCamera.mPosGoal.z = pos.z + data_020b6ee0.mModelPos.z;
     gMapState.mCamera.mPosGoal.y = pos.y + data_020b6ee0.mModelPos.y;
     EaseCameraToGoals();
-    if ((v[1] >> 9) > 5 && (v[1] >> 9) < 0x78) {
-        StartFieldOfViewBlend(v[1] >> 9);
+    if ((animValues[1] >> 9) > 5 && (animValues[1] >> 9) < 0x78) {
+        StartFieldOfViewBlend(animValues[1] >> 9);
     }
 }
 
 void SetupBattleScreen(void) {
-    u16 a[6] = {0xf87, 0xf49, 0xf98, 0xf76, 0xf65, 0xfa8};
-    u16 b[6] = {0xf88, 0xf4a, 0xf99, 0xf77, 0xf66, 0xfa9};
+    u16 mapFiles[6] = {0xf87, 0xf49, 0xf98, 0xf76, 0xf65, 0xfa8};
+    u16 markerFileBases[6] = {0xf88, 0xf4a, 0xf99, 0xf77, 0xf66, 0xfa9};
     int sel;
     u32 i;
     ResetVramBanks();
@@ -155,11 +157,11 @@ void SetupBattleScreen(void) {
     InitGxPool(0x1c7, 0x1c6, 0x100, 16);
     SetLcdSwap(1);
     {
-        BOOL ok = 0;
+        BOOL ok = FALSE;
         if (data_020b6ee0.mSelectedNodeIndex >= 0 && data_020b6ee0.mSelectedNodeIndex < MAP_NODE_COUNT) {
-            ok = 1;
+            ok = TRUE;
         }
-        if (ok == 0) {
+        if (ok == FALSE) {
             OS_Terminate();
         }
     }
@@ -199,8 +201,8 @@ void SetupBattleScreen(void) {
         data_020b6ee0.mBattleSlotFlags[i] = BATTLE_SLOT_NOT_PICKED;
     }
     CopyFileChunkToFixedAddress(0x10d0);
-    SetupMap(a[sel], 0, b[sel], 0, 0, 0);
-    gMapState.mCamera.mActionCallback = func_020071a8;
+    SetupMap(mapFiles[sel], 0, markerFileBases[sel], 0, 0, 0);
+    gMapState.mCamera.mActionCallback = BattleScreenCameraActionNop;
     gMapState.mCamera.mView.mDrawLimit = 25 << 6;
     gMapState.mCamera.mView.mViewDistance = 0x128e000;
     gMapState.mCamera.mEaseShift = 1;
@@ -236,11 +238,11 @@ void LeaveBattleScreen(void) {
     func_020102f8();
 }
 
-int IsStageInfosOutClear(void) {
+BOOL IsStageInfosOutClear(void) {
     if ((data_020b6ee0.mBattleSlotFlags[0] & BATTLE_STAGE_INFOS_OUT) == 0) {
-        return 1;
+        return TRUE;
     }
-    return 0;
+    return FALSE;
 }
 
 // Stores column kind + 3 of the battle's row of table 0x1e7 as each record's mKindValue. Restarts mKindValueLevel,
@@ -278,9 +280,9 @@ void SetupBattleSides(int slotIndex, int stageInfoIndex) {
             gBattleView.mSide[0].mOthersHalfSum += GetValuePlusKindValue(&gBattleSlotStages[i].mInfo) / 2;
         }
         {
-            StageInfo *p = &gStageInfos[i];
-            if (i != stageInfoIndex && p->mValue > -5000) {
-                gBattleView.mSide[1].mOthersHalfSum += GetValuePlusKindValue(p) / 2;
+            StageInfo *info = &gStageInfos[i];
+            if (i != stageInfoIndex && info->mValue > -5000) {
+                gBattleView.mSide[1].mOthersHalfSum += GetValuePlusKindValue(info) / 2;
             }
         }
     }
@@ -288,11 +290,12 @@ void SetupBattleSides(int slotIndex, int stageInfoIndex) {
     gBattleView.mSide[i].mSubtracted = 0;
 }
 
-int func_020078f8(void) {
+// Returns the kind of the side whose total is subtracted from the other side's, or -1 for none.
+int FindSubtractingKind(void) {
     int i;
     for (i = 0; i < 2; i++) {
-        u8 v = GetFileValue(0x10d5, gBattleView.mSide[i].mKind * 2 + 2);
-        if (v == gBattleView.mSide[i ^ 1].mKind) {
+        u8 listedKind = GetFileValue(0x10d5, gBattleView.mSide[i].mKind * 2 + 2);
+        if (listedKind == gBattleView.mSide[i ^ 1].mKind) {
             return gBattleView.mSide[i ^ 1].mKind;
         }
     }
@@ -302,8 +305,8 @@ int func_020078f8(void) {
 void SetSidesSubtracted(void) {
     int i;
     for (i = 0; i < 2; i++) {
-        u8 v = GetFileValue(0x10d5, gBattleView.mSide[i].mKind * 2 + 2);
-        if (v == gBattleView.mSide[i ^ 1].mKind) {
+        u8 listedKind = GetFileValue(0x10d5, gBattleView.mSide[i].mKind * 2 + 2);
+        if (listedKind == gBattleView.mSide[i ^ 1].mKind) {
             gBattleView.mSide[i].mSubtracted = GetPercentOfBattleTotal(&gBattleView.mSide[i ^ 1]);
         } else {
             gBattleView.mSide[i].mSubtracted = 0;
@@ -343,23 +346,23 @@ int FindTableEntryIndexUnbounded(int id) {
     return row;
 }
 
-void StartBattleViewModel(int a) {
-    switch (a) {
+void StartBattleViewModel(int variant) {
+    switch (variant) {
         case 0:
             InitModel(&gBattleView.mModel[1], 0x239, 0x238, 2, 0);
-            gBattleView.mState.mUnk_0a = 0;
+            gBattleView.mState.mDrawAtModelPos = 0;
             break;
         case 1:
             InitModel(&gBattleView.mModel[1], 0x23f, 0x23e, 1, 0);
-            gBattleView.mState.mUnk_0a = 1;
+            gBattleView.mState.mDrawAtModelPos = 1;
             break;
         case 2:
             InitModel(&gBattleView.mModel[1], 0x23d, 0x23c, 1, 0);
-            gBattleView.mState.mUnk_0a = 0;
+            gBattleView.mState.mDrawAtModelPos = 0;
             break;
         case 3:
             InitModel(&gBattleView.mModel[1], 0x23b, 0x23a, 1, 0);
-            gBattleView.mState.mUnk_0a = 0;
+            gBattleView.mState.mDrawAtModelPos = 0;
             break;
     }
 }
@@ -370,7 +373,7 @@ void StopBattleViewModel(void) {
 
 void UpdateBattleViewModel(void) {
     if (gBattleView.mModel[1].mId != 0) {
-        if (gBattleView.mState.mUnk_0a == 0) {
+        if (gBattleView.mState.mDrawAtModelPos == 0) {
             UpdateAndDrawModelOrtho(&gBattleView.mModel[1], 0x80, 0x60, 0x1000, 0, 0x100);
         } else {
             UpdateAndDrawModel(&gBattleView.mModel[1], &data_020b6ee0.mModelPos, 0);
@@ -389,8 +392,8 @@ int GetTableEntryTotalDiff(int side, int row) {
     StageInfo *other = &gBattleView.mSide[side ^ 1];
     int base = row * 20;
     int kind = GetFileValue(0x1d9, base + 3);
-    int p1 = GetFileValue(0x1d9, base + 4);
-    int p2 = GetFileValue(0x1d9, base + 5);
+    int amount = GetFileValue(0x1d9, base + 4);
+    int requiredKind = GetFileValue(0x1d9, base + 5);
     int myPower = GetBattleTotal(mine);
     int result = myPower;
     int otherPower = GetBattleTotal(other);
@@ -437,27 +440,27 @@ int GetTableEntryTotalDiff(int side, int row) {
             break;
         case 13:
             if (mine->mTriplePending == 1) {
-                p1 *= 3;
+                amount *= 3;
             }
-            result += p1;
+            result += amount;
             break;
         case 14:
             if (mine->mTriplePending == 1) {
-                p1 *= 3;
+                amount *= 3;
             }
-            result += p1;
+            result += amount;
             if (other->mKind == mine->mKind) {
-                otherPower += p1;
+                otherPower += amount;
             }
             break;
         case 15:
-            if (other->mKind == p2) {
-                result = myPower + p1;
+            if (other->mKind == requiredKind) {
+                result = myPower + amount;
             }
             break;
         case 16:
-            result = myPower + p1;
-            otherPower -= p1;
+            result = myPower + amount;
+            otherPower -= amount;
             break;
     }
     return result - otherPower;
@@ -469,12 +472,12 @@ void ApplyTableEntry(void) {
     StageInfo *other = &gBattleView.mSide[side ^ 1];
     int base = gBattleView.mState.mTableEntryIndex * 20;
     int kind;
-    int p1;
-    int p2;
+    int amount;
+    int requiredKind;
     int done = 0;
     kind = GetFileValue(0x1d9, base + 3);
-    p1 = GetFileValue(0x1d9, base + 4);
-    p2 = GetFileValue(0x1d9, base + 5);
+    amount = GetFileValue(0x1d9, base + 4);
+    requiredKind = GetFileValue(0x1d9, base + 5);
     switch (kind) {
         case 0:
         case 1:
@@ -529,48 +532,48 @@ void ApplyTableEntry(void) {
             break;
         case 13:
             if (mine->mTriplePending == 1) {
-                p1 *= 3;
+                amount *= 3;
                 mine->mTriplePending = 0;
             }
-            mine->mValue += p1;
-            PlayWaveKeepAlive(p1 > 0 ? 0xe2 : 0xe1, 100, 0, 64, 0xffff, 0);
+            mine->mValue += amount;
+            PlayWaveKeepAlive(amount > 0 ? 0xe2 : 0xe1, 100, 0, 64, 0xffff, 0);
             done = 1;
             break;
         case 14:
             if (mine->mTriplePending == 1) {
-                p1 *= 3;
+                amount *= 3;
                 mine->mTriplePending = 0;
             }
-            mine->mValue += p1;
-            PlayWaveKeepAlive(p1 > 0 ? 0xe2 : 0xe1, 100, 0, 64, 0xffff, 0);
+            mine->mValue += amount;
+            PlayWaveKeepAlive(amount > 0 ? 0xe2 : 0xe1, 100, 0, 64, 0xffff, 0);
             if (other->mKind == mine->mKind) {
-                other->mValue += p1;
+                other->mValue += amount;
             }
             done = 1;
             break;
         case 15:
-            if (other->mKind == p2) {
+            if (other->mKind == requiredKind) {
                 if (mine->mTriplePending == 1) {
-                    p1 *= 3;
+                    amount *= 3;
                     mine->mTriplePending = 0;
                 }
-                mine->mValue += p1;
-                PlayWaveKeepAlive(p1 > 0 ? 0xe1 : 0xe2, 100, 0, 64, 0xffff, 0);
+                mine->mValue += amount;
+                PlayWaveKeepAlive(amount > 0 ? 0xe1 : 0xe2, 100, 0, 64, 0xffff, 0);
                 done = 1;
             }
             break;
         case 16:
             if (mine->mTriplePending == 1) {
-                p1 *= 3;
+                amount *= 3;
                 mine->mTriplePending = 0;
             }
             if (mine->mStageIndex != -1) {
-                PlayWaveKeepAlive(p1 > 0 ? 0xe2 : 0xe1, 100, 0, 64, 0xffff, 0);
+                PlayWaveKeepAlive(amount > 0 ? 0xe2 : 0xe1, 100, 0, 64, 0xffff, 0);
             } else if (other->mStageIndex != -1) {
-                PlayWaveKeepAlive(p1 > 0 ? 0xe1 : 0xe2, 100, 0, 64, 0xffff, 0);
+                PlayWaveKeepAlive(amount > 0 ? 0xe1 : 0xe2, 100, 0, 64, 0xffff, 0);
             }
-            other->mValue -= p1;
-            mine->mValue += p1;
+            other->mValue -= amount;
+            mine->mValue += amount;
             done = 1;
             break;
     }
@@ -590,10 +593,10 @@ int ComparePickIndicesWithBestPair(void) {
     for (; i < 3; own++, i++) {
         StageRec *rec = gBattleSlotStages;
         for (j = 0; j < 3; j++, rec++) {
-            int a = GetValuePlusKindValue(own);
-            int b = GetValuePlusKindValue(&rec->mInfo);
-            if (a > -5000 && b > -5000 && a - b > bestDiff) {
-                bestDiff = a - b;
+            int infoValue = GetValuePlusKindValue(own);
+            int slotValue = GetValuePlusKindValue(&rec->mInfo);
+            if (infoValue > -5000 && slotValue > -5000 && infoValue - slotValue > bestDiff) {
+                bestDiff = infoValue - slotValue;
                 bestOther = j;
                 bestOwn = i;
             }
@@ -633,23 +636,25 @@ void SubtractHalfFromList(int which, int flag) {
     int i;
     if (flag == 1) {
         for (i = 0; i < 3; i++) {
-            StageInfo *p = (which == 0) ? &gBattleSlotStages[i].mInfo : &gStageInfos[i];
-            if (p->mValue > -5000) {
-                p->mValue -= (p->mValue + p->mKindValue) / 2;
+            StageInfo *info = (which == 0) ? &gBattleSlotStages[i].mInfo : &gStageInfos[i];
+            if (info->mValue > -5000) {
+                info->mValue -= (info->mValue + info->mKindValue) / 2;
             }
         }
     }
 }
 
-void func_02007ffc(u16 *a, u16 *b) {
-    int x = MapRangeFromZero(*a, 0x4000, 150, 0);
-    int y = MapRangeFromZero(*b, 0x4000, 150, 0);
-    int z = GetNodeValue(data_020b6ee0.mSelectedNodeIndex, 7);
-    DrawSprite(0x1195, x + 255, 44, 150, 2);
-    DrawSprite(0x1196, x + 255, 55, 150, 2);
-    y = -y;
-    DrawSprite(z + 0x11b6, y, 44, 150, 2);
-    DrawSprite(z + 0x11ba, y, 55, 150, 2);
+// Draws two sprite pairs at y 44 and 55: the first at x 255 plus MapRangeFromZero(*a, 0x4000, 150, 0), the second at
+// the negated value for *b.
+void DrawLevelSpritePairs(u16 *rightLevel, u16 *leftLevel) {
+    int rightOffset = MapRangeFromZero(*rightLevel, 0x4000, 150, 0);
+    int leftOffset = MapRangeFromZero(*leftLevel, 0x4000, 150, 0);
+    int nodeValue = GetNodeValue(data_020b6ee0.mSelectedNodeIndex, 7);
+    DrawSprite(0x1195, rightOffset + 255, 44, 150, 2);
+    DrawSprite(0x1196, rightOffset + 255, 55, 150, 2);
+    leftOffset = -leftOffset;
+    DrawSprite(nodeValue + 0x11b6, leftOffset, 44, 150, 2);
+    DrawSprite(nodeValue + 0x11ba, leftOffset, 55, 150, 2);
 }
 
 void DrawBattleStageInfo(StageInfo *info) {
@@ -696,7 +701,7 @@ void UpdateBattleCompare(void) {
     StageInfo *pb = &gBattleView.mSide[1];
     hp[0] = GetBattleTotal(pa);
     hp[1] = GetBattleTotal(pb);
-    func_02007ffc(&data_020b6ee0.mUnk_fe2, &data_020b6ee0.mUnk_fe4);
+    DrawLevelSpritePairs(&data_020b6ee0.mUnk_fe2, &data_020b6ee0.mUnk_fe4);
     if (data_020b6ee0.mUnk_fee == 0x4000) {
         AddLevel(&data_020b6ee0.mUnk_ff0, 400);
     } else if (data_020b6ee0.mUnk_fee != 0) {
@@ -753,13 +758,13 @@ void UpdateBattleCompare(void) {
                     DrawSprite(gBattleView.mState.mChangeFrames[i]++ / 3 + 0x11a7, x - 10, y - 40, 100, 2);
                 }
             } else {
-                int r = MapRangeFromZero(data_020b6ee0.mUnk_fee, 0x4000, 0, 20);
+                int frame = MapRangeFromZero(data_020b6ee0.mUnk_fee, 0x4000, 0, 20);
                 if (data_020b6ee0.mUnk_fee < 0x4000) {
-                    DrawSprite(r + 0xfec + info->mKind * 21, startX[i], startY[i], 100, 2);
-                    if (r == 1 && sWavePlayed == 0) {
+                    DrawSprite(frame + 0xfec + info->mKind * 21, startX[i], startY[i], 100, 2);
+                    if (frame == 1 && sWavePlayed == 0) {
                         sWavePlayed = 1;
                         PlayWaveKeepAlive(42, 100, 0, 64, 0xffff, 0);
-                    } else if (r > 1) {
+                    } else if (frame > 1) {
                         sWavePlayed = 0;
                     }
                 }
@@ -770,19 +775,19 @@ void UpdateBattleCompare(void) {
         if (cur[0] > 0 && cur[1] > 0) {
             u16 tick = data_020b6ee0.mUnk_ff6++;
             if (tick & 1) {
-                s32 a = cur[0];
-                s32 b = cur[1];
-                if (a > 10) {
-                    a = 10;
+                s32 amount = cur[0];
+                s32 otherAmount = cur[1];
+                if (amount > 10) {
+                    amount = 10;
                 }
-                if (b > 10) {
-                    b = 10;
+                if (otherAmount > 10) {
+                    otherAmount = 10;
                 }
-                if (a >= b) {
-                    a = b;
+                if (amount >= otherAmount) {
+                    amount = otherAmount;
                 }
-                gBattleView.mSide[0].mSubtracted += a;
-                gBattleView.mSide[1].mSubtracted += a;
+                gBattleView.mSide[0].mSubtracted += amount;
+                gBattleView.mSide[1].mSubtracted += amount;
             }
         } else {
             gBattleView.mState.mChangeFrames[1] = 0;
@@ -818,7 +823,7 @@ void UpdateBattleCompare(void) {
         if (data_020b6ee0.mModel[0].mUnk_00c != 2 || data_020b6ee0.mModel[0].mAnimEnded != 1) {
             SetCameraFromModel();
             DrawMap(gMapState.mCamera.mPosGoal.x, gMapState.mCamera.mPosGoal.z);
-            func_020071ac();
+            DrawAnimEndButton();
             DrawBattleModels();
         } else {
             DrawSharedModel();
@@ -847,12 +852,12 @@ void UpdateBattleCompare(void) {
 
 // mode is the side. Side 0 is done on key bit 1; side 1 once data_020b6ee0.mEntryFrames, which this counts up, passes
 // 90. Either side is done when it skips (mSkipEntry) or on touch state 0x200000c8 (button 200).
-int IsEntryPickDone(StageInfo *info, int mode) {
+BOOL IsEntryPickDone(StageInfo *info, int mode) {
     if (info->mSkipEntry == 1 || (mode == 0 && (gSystemState.mKeysPressed & 1)) ||
         gTouchInput.mTrail.mTouchState.mButtonState == 0x200000c8 || (mode == 1 && data_020b6ee0.mEntryFrames++ > 90)) {
-        return 1;
+        return TRUE;
     }
-    return 0;
+    return FALSE;
 }
 
 int GetEntryStartSharedModelIndex(int order) {
@@ -888,7 +893,7 @@ void UpdateBattleEntryPick(int side) {
     int kind;
     int kindId;
     int active;
-    int i, j, k;
+    int i, j, otherIndex;
     int x, y;
     int flags;
     StageInfo *info;
@@ -897,19 +902,19 @@ void UpdateBattleEntryPick(int side) {
     AddLevel(&data_020b6ee0.mUnk_fee, 400);
     active = 0;
     if (data_020b6ee0.mUnk_fee == 0x4000) {
-        func_02007ffc(&data_020b6ee0.mUnk_fe2, &data_020b6ee0.mUnk_fe4);
+        DrawLevelSpritePairs(&data_020b6ee0.mUnk_fe2, &data_020b6ee0.mUnk_fe4);
         if (data_020b6ee0.mUnk_ff6 == 0x4000) {
             AddLevel(&data_020b6ee0.mUnk_ff0, 400);
             if (data_020b6ee0.mUnk_ff0 < 0x4000) {
                 *(vu16 *) 0x04001052 = MapRangeFromZero(data_020b6ee0.mUnk_ff0, 0x4000, 0, 16);
             } else if (data_020b6ee0.mUnk_ff8 == 0x4000) {
-                int a;
+                int blendLevel;
                 EaseLevel(&data_020b6ee0.mUnk_ff2, 4);
-                a = MapRangeFromZero(data_020b6ee0.mUnk_ff2, 0x4000, 0, 8);
+                blendLevel = MapRangeFromZero(data_020b6ee0.mUnk_ff2, 0x4000, 0, 8);
                 *(vu16 *) 0x04001050 = 0x2840;
-                *(vu16 *) 0x04001052 = (a << 8) + 16 - a;
+                *(vu16 *) 0x04001052 = (blendLevel << 8) + 16 - blendLevel;
             } else if (data_020b6ee0.mUnk_ff8 == 0) {
-                j = func_020078f8();
+                j = FindSubtractingKind();
                 if (j != -1) {
                     SetFaded(1);
                     ResetTexCache();
@@ -925,13 +930,13 @@ void UpdateBattleEntryPick(int side) {
             } else if (data_020b6ee0.mUnk_ff8 == 1) {
                 DrawSharedModel();
                 if (GetSharedModelPlayFrames() > 50) {
-                    int t =
+                    int slideOffset =
                         MapRange(GetSharedModelPlayFrames() < 100 ? GetSharedModelPlayFrames() : 100, 50, 100, 100, 0);
                     *FormatDecimal(GetBattleTotal(&gBattleView.mSide[gBattleView.mState.mSubtractedSide & 0x7f]),
                                    valueText) = 0;
-                    DrawSprite(gBattleView.mSide[gBattleView.mState.mSubtractedSide & 0x7f].mKind + 0xf42, 106, t + 168,
-                               200, 1);
-                    DrawText(106, t + 168, gNumberFont0a3e, valueText, 0, 96, 0, 1);
+                    DrawSprite(gBattleView.mSide[gBattleView.mState.mSubtractedSide & 0x7f].mKind + 0xf42, 106,
+                               slideOffset + 168, 200, 1);
+                    DrawText(106, slideOffset + 168, gNumberFont0a3e, valueText, 0, 96, 0, 1);
                     if (GetSharedModelPlayFrames() >= 100) {
                         if (GetSharedModelPlayFrames() <= 250) {
                             gBattleView.mSide[gBattleView.mState.mSubtractedSide & 0x7f].mSubtracted =
@@ -966,7 +971,7 @@ void UpdateBattleEntryPick(int side) {
                     }
                     break;
                 case 2:
-                    func_020071ac();
+                    DrawAnimEndButton();
                     active = 1;
                     data_020b6ee0.mModel[0].mSignals |= 1;
                     DrawBattleModels();
@@ -987,7 +992,7 @@ void UpdateBattleEntryPick(int side) {
                     }
                     break;
                 case 4:
-                    func_020071ac();
+                    DrawAnimEndButton();
                     active = 1;
                     data_020b6ee0.mModel[0].mSignals |= 1;
                     DrawBattleModels();
@@ -1008,7 +1013,7 @@ void UpdateBattleEntryPick(int side) {
         *(vu16 *) 0x04001052 = active;
     }
 
-    k = 0;
+    otherIndex = 0;
     for (i = 0; i < 2; i++) {
         for (j = 0; j < 3; j++) {
             flags = 0;
@@ -1023,15 +1028,15 @@ void UpdateBattleEntryPick(int side) {
             } else {
                 info = (i == 0) ? &gBattleSlotStages[j].mInfo : &gStageInfos[j];
                 if (gBattleView.mSide[i].mOthersHalfSumAdded == 0) {
-                    x = otherX0[k];
-                    y = otherY0[k];
+                    x = otherX0[otherIndex];
+                    y = otherY0[otherIndex];
                     flags = (data_020b6ee0.mUnk_ff6 == 0x4000) ? 0x40000 : -1;
                 } else {
-                    x = otherX1[k];
-                    y = otherY1[k];
+                    x = otherX1[otherIndex];
+                    y = otherY1[otherIndex];
                     flags = 0;
                 }
-                k++;
+                otherIndex++;
             }
             if (info->mValue > -5000) {
                 DrawSprite(flags | (((i == 1) ? 0x10000 : 0) + 0x1089 + info->mStageId), x, y, 250, 2);
@@ -1242,7 +1247,7 @@ void UpdateBattleStagePick(void) {
     u8 ys[6] = {177, 152, 127, 129, 104, 79};
     char text[8];
     int a;
-    int selecting = 0;
+    int selecting = FALSE;
     int i;
     int j;
     int move;
@@ -1276,7 +1281,7 @@ void UpdateBattleStagePick(void) {
             AddLevel(&data_020b6ee0.mUnk_fea, 800);
         }
     }
-    func_02007ffc(&data_020b6ee0.mUnk_fe2, &data_020b6ee0.mUnk_fe4);
+    DrawLevelSpritePairs(&data_020b6ee0.mUnk_fe2, &data_020b6ee0.mUnk_fe4);
     if (data_020b6ee0.mUnk_fe2 == 0x4000) {
         for (i = 0; i < 2; i++) {
             if (i != 0 && data_020b6ee0.mUnk_fe4 != 0x4000) {
@@ -1288,13 +1293,13 @@ void UpdateBattleStagePick(void) {
                 if (GetValuePlusKindValue(info) > -5000) {
                     int x = xs[i * 3 + j];
                     int y = ys[i * 3 + j];
-                    int d = (2 - j) * 1920;
+                    int levelTrim = (2 - j) * 1920;
                     if (data_020b6ee0.mSideListLevels[0] >= j * 1920) {
                         int hit;
-                        a = MapRangeFromZero(data_020b6ee0.mSideListLevels[i] < 0x4000 - d
+                        a = MapRangeFromZero(data_020b6ee0.mSideListLevels[i] < 0x4000 - levelTrim
                                                  ? data_020b6ee0.mSideListLevels[i]
-                                                 : 0x4000 - d,
-                                             0x4000 - d, 0, 23);
+                                                 : 0x4000 - levelTrim,
+                                             0x4000 - levelTrim, 0, 23);
                         if (data_020b6ee0.mSideListLevels[i] < 0x4000) {
                             DrawSprite(a + 0x106a, x, y, 248, 2);
                         }
@@ -1308,19 +1313,19 @@ void UpdateBattleStagePick(void) {
                             DrawSprite(0x41088, x, y, 252, 2);
                             info->mBattleX = x;
                             info->mBattleY = y;
-                            hit = 0;
+                            hit = FALSE;
                             if (i == 0) {
                                 if (data_020b6ee0.mBattleSlotFlags[j] & BATTLE_SLOT_GRADE_UP) {
-                                    hit = 1;
+                                    hit = TRUE;
                                 }
                             } else {
-                                int s = gBattleView.mState.mPickIndices[0];
-                                if (!(data_020b6ee0.mBattleSlotFlags[s] & BATTLE_SLOT_GRADE_UP) &&
-                                    gBattleSlotStages[s].mInfo.mGrade < gStageInfos[j].mGrade) {
-                                    hit = 1;
+                                int pickIndex = gBattleView.mState.mPickIndices[0];
+                                if (!(data_020b6ee0.mBattleSlotFlags[pickIndex] & BATTLE_SLOT_GRADE_UP) &&
+                                    gBattleSlotStages[pickIndex].mInfo.mGrade < gStageInfos[j].mGrade) {
+                                    hit = TRUE;
                                 }
                             }
-                            if (hit == 1) {
+                            if (hit == TRUE) {
                                 DrawSprite(MapRangeFromZero(gSystemState.mElapsedFrames & 31, 31, 0, 8) + 0x11ad,
                                            x + 22, y - 5, 230, 2);
                             }
@@ -1336,14 +1341,14 @@ void UpdateBattleStagePick(void) {
     AddLevel(&gBattleView.mState.mKindValueLevel, 150);
     for (j = 0; j < 2; j++) {
         for (i = 0; i < 3; i++) {
-            int v;
+            int shownValue;
             info = j == 0 ? &gBattleSlotStages[i].mInfo : &gStageInfos[i];
-            v = GetValuePlusKindValue(info);
-            v -= MapRangeFromZero(gBattleView.mState.mKindValueLevel, 0x4000, info->mKindValue, 0);
-            if (v > -5000) {
+            shownValue = GetValuePlusKindValue(info);
+            shownValue -= MapRangeFromZero(gBattleView.mState.mKindValueLevel, 0x4000, info->mKindValue, 0);
+            if (shownValue > -5000) {
                 int x = MapRangeFromZero(data_020b6ee0.mUnk_fee, 0x4000, info->mBattleX, xs[j * 3 + i]) - 10;
                 int y = MapRangeFromZero(data_020b6ee0.mUnk_fee, 0x4000, info->mBattleY, ys[j * 3 + i]) - 40;
-                *FormatDecimal(v, text) = 0;
+                *FormatDecimal(shownValue, text) = 0;
                 DrawText(x, y, gNumberFont0a82, text, 0, 96, 0, 2);
                 DrawSprite(info->mKind + 0x11a1, x, y, 240, 2);
                 if (gBattleView.mState.mChangeFrames[0] < 18 && info->mKindValue != 0) {
@@ -1360,14 +1365,14 @@ void UpdateBattleStagePick(void) {
         DrawBattleStageInfo(gBattleView.mState.mPickSide == 0
                                 ? &gBattleSlotStages[gBattleView.mState.mPickIndices[0]].mInfo
                                 : &gStageInfos[gBattleView.mState.mPickIndices[1]]);
-        selecting = 1;
+        selecting = TRUE;
         if (gBattleView.mState.mFirstSide == 0) {
             u32 pick = gTouchInput.mTrail.mTouchState.mButtonState;
             u16 keys;
             if ((pick & 0x40000000) && (u16) pick != 0xffff) {
-                int n = (u16) pick - 16;
-                int col = n % 4;
-                int row = n / 4;
+                int buttonIndex = (u16) pick - 16;
+                int col = buttonIndex % 4;
+                int row = buttonIndex / 4;
                 if (row < 2) {
                     gBattleView.mState.mPickSide = row;
                     gBattleView.mState.mPickIndices[gBattleView.mState.mPickSide] = col;
@@ -1393,11 +1398,11 @@ void UpdateBattleStagePick(void) {
         } else if (data_020b6ee0.mUnk_ff8 < 60) {
             data_020b6ee0.mUnk_ff8++;
         } else {
-            int r = ComparePickIndicesWithBestPair();
+            int pickResult = ComparePickIndicesWithBestPair();
             move = 1;
-            if (r & 1) {
+            if (pickResult & 1) {
                 gBattleView.mState.mPickSide = 0;
-            } else if (r & 2) {
+            } else if (pickResult & 2) {
                 gBattleView.mState.mPickSide = 1;
             } else {
                 move = SELECT_CONFIRM;
@@ -1407,7 +1412,7 @@ void UpdateBattleStagePick(void) {
     }
     if (move != 0 && move != SELECT_CONFIRM) {
         do {
-            int s;
+            int pickIndex;
             j = gBattleView.mState.mPickSide;
             gBattleView.mState.mPickIndices[j] = move + gBattleView.mState.mPickIndices[j];
             if (gBattleView.mState.mPickIndices[j] > 2) {
@@ -1415,18 +1420,19 @@ void UpdateBattleStagePick(void) {
             } else if (gBattleView.mState.mPickIndices[j] < 0) {
                 gBattleView.mState.mPickIndices[j] = 2;
             }
-            s = gBattleView.mState.mPickIndices[j];
-            info = j == 0 ? &gBattleSlotStages[s].mInfo : &gStageInfos[s];
+            pickIndex = gBattleView.mState.mPickIndices[j];
+            info = j == 0 ? &gBattleSlotStages[pickIndex].mInfo : &gStageInfos[pickIndex];
         } while (GetValuePlusKindValue(info) <= -5000);
     }
     if (data_020b6ee0.mSideListLevels[1] == 0x4000) {
         for (j = 0; j < 2; j++) {
-            int s;
+            int pickIndex;
             int yi;
             int hi;
             for (;;) {
-                s = gBattleView.mState.mPickIndices[j];
-                if (GetValuePlusKindValue(j == 0 ? &gBattleSlotStages[s].mInfo : &gStageInfos[s]) > -5000) {
+                pickIndex = gBattleView.mState.mPickIndices[j];
+                if (GetValuePlusKindValue(j == 0 ? &gBattleSlotStages[pickIndex].mInfo : &gStageInfos[pickIndex]) >
+                    -5000) {
                     break;
                 }
                 gBattleView.mState.mPickIndices[j]++;
@@ -1435,9 +1441,9 @@ void UpdateBattleStagePick(void) {
                 }
             }
             a = j == gBattleView.mState.mPickSide ? (gSystemState.mElapsedFrames >> 2) & 7 : 0;
-            yi = j == 0 ? s : s + 3;
+            yi = j == 0 ? pickIndex : pickIndex + 3;
             hi = j == 1 ? 1 : 0;
-            DrawSprite(a + (hi * 8 + 0x11be), xs[j == 0 ? s : s + 3], ys[yi], 251, 2);
+            DrawSprite(a + (hi * 8 + 0x11be), xs[j == 0 ? pickIndex : pickIndex + 3], ys[yi], 251, 2);
         }
         if (move == SELECT_CONFIRM || gTouchInput.mTrail.mTouchState.mButtonState == 0x200000c8) {
             if (gBattleSlotStages[gBattleView.mState.mPickIndices[0]].mInfo.mValue > -5000 &&
@@ -1468,8 +1474,8 @@ void UpdateBattleStagePick(void) {
     }
     {
         int cur = gBattleView.mState.mPickSide;
-        int s = gBattleView.mState.mPickIndices[cur];
-        u8 id = cur == 1 ? gStageInfos[s].mStageId : gBattleSlotStages[s].mInfo.mStageId;
+        int pickIndex = gBattleView.mState.mPickIndices[cur];
+        u8 id = cur == 1 ? gStageInfos[pickIndex].mStageId : gBattleSlotStages[pickIndex].mInfo.mStageId;
         if (gBattleView.mState.mUnk_1b != id) {
             SetupStageModels(id);
             data_020b6ee0.mModel[0].mUnk_172 |= 0x80;
@@ -1480,7 +1486,7 @@ void UpdateBattleStagePick(void) {
             gBattleView.mState.mUnk_1b = id;
         }
     }
-    if (selecting == 0) {
+    if (selecting == FALSE) {
         SetCameraFromMapEntries0And2();
         gMapState.mCamera.mEaseShift = 4;
         UpdateBattleViewModel();
@@ -1498,10 +1504,10 @@ void UpdateBattleKindValues(void) {
     int side;
     int from;
     int base = gBattleView.mState.mKindValueRow * 7;
-    int k;
-    int o;
+    int kind;
+    int otherSide;
     int value;
-    func_02007ffc(&data_020b6ee0.mUnk_fe2, &data_020b6ee0.mUnk_fe4);
+    DrawLevelSpritePairs(&data_020b6ee0.mUnk_fe2, &data_020b6ee0.mUnk_fe4);
     if (data_020b6ee0.mUnk_fe2 == 0) {
         gBattleView.mState.mChangeFrames[0] = 0xff;
     }
@@ -1510,10 +1516,10 @@ void UpdateBattleKindValues(void) {
         DrawText(128, 36, gFont02f6, GetText(68), 2, 240, 16, 1);
         for (j = 0; j < 3; j++) {
             for (i = 0; i < 2; i++) {
-                k = j * 2 + i;
-                value = GetFileValue(0x1e7, k + 3 + base);
+                kind = j * 2 + i;
+                value = GetFileValue(0x1e7, kind + 3 + base);
                 DrawSprite(0x11ce, i * 110 + 67, j * 34 + 76, 210, 1);
-                DrawSprite(k + 0xebe, i * 110 + 46, j * 34 + 71, 200, 1);
+                DrawSprite(kind + 0xebe, i * 110 + 46, j * 34 + 71, 200, 1);
                 *FormatDecimal(value, text) = 0;
                 DrawText(i * 110 + 67, j * 34 + 76, gFont0751, text, 0, 250, 100, 1);
             }
@@ -1538,12 +1544,12 @@ void UpdateBattleKindValues(void) {
         u8 end[2] = {39, 196};
         s8 step[2] = {10, -10};
         for (; side < 2; side++) {
-            o = 1 - side;
-            from = start[o];
+            otherSide = 1 - side;
+            from = start[otherSide];
             for (i = 0; i < 3; i++) {
                 StageInfo *info = (side == 0) ? &gBattleSlotStages[2 - i].mInfo : &gStageInfos[2 - i];
                 if (GetValuePlusKindValue(info) > -5000) {
-                    int x = MapRange(data_020b6ee0.mUnk_ff0, 0, 0x4000, from, end[o] + i * step[o]);
+                    int x = MapRange(data_020b6ee0.mUnk_ff0, 0, 0x4000, from, end[otherSide] + i * step[otherSide]);
                     int y = i * 20 + 70;
                     info->mBattleX = x + 10;
                     info->mBattleY = y + 40;
