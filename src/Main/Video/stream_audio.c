@@ -56,7 +56,8 @@ void *GetImageLayerAddr(u32 layer) {
 void StartVideo(const char *path, int layer) {
     u32 itcmSize;
     u32 dtcmSize;
-    u32 lo;
+    u8 *lo;
+    u8 *hi;
     u32 audioRate;
     u32 playerRate;
     u32 entryLength;
@@ -71,10 +72,12 @@ void StartVideo(const char *path, int layer) {
     if (GetLayerColorCount(layer) != 0x8000 || GetLayerRowSize(layer) != 0x200) {
         SetupImageLayer(layer, 1, 0x100, 0xc0);
     }
-    lo = (u32) OS_GetArenaLo(MEM_REGION_ITCM);
-    itcmSize = (u32) OS_GetArenaHi(MEM_REGION_ITCM) - lo;
-    lo = (u32) OS_GetArenaLo(MEM_REGION_DTCM);
-    dtcmSize = (u32) OS_GetArenaHi(MEM_REGION_DTCM) - lo;
+    lo = OS_GetArenaLo(MEM_REGION_ITCM);
+    hi = OS_GetArenaHi(MEM_REGION_ITCM);
+    itcmSize = hi - lo;
+    lo = OS_GetArenaLo(MEM_REGION_DTCM);
+    hi = OS_GetArenaHi(MEM_REGION_DTCM);
+    dtcmSize = hi - lo;
     if (itcmSize >= func_0203b528()) {
         itcmSize = func_0203b528();
     }
