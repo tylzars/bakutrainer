@@ -98,7 +98,7 @@ typedef struct ModelFrameAnim {
 // Texture animations of a model: per animation, its offset (in halfwords from mEntries) and its speed.
 typedef struct ModelTexAnims {
     u8 mCount;
-    u8 mUnk_1;
+    u8 mUnk_01;
     struct {
         u16 mOffset;
         u16 mDiv;
@@ -115,7 +115,7 @@ typedef struct ModelKeyTrack {
 // Texture-matrix or material animations of a model: per animation, its offset in halfwords from mOffsets.
 typedef struct ModelTracks {
     u8 mCount;
-    u8 mUnk_1;
+    u8 mUnk_01;
     u16 mOffsets[1];
 } ModelTracks;
 

@@ -850,7 +850,7 @@ int func_0203a800(Player *p) {
         p->mUnk_80[old] = p->mReader->StartAlignedRead(p->mBuf[old], p->mUnk_78[old] + 4);
     }
     for (int i = 0; i < 6; i++) {
-        p->mCtx->mUnk_c[i] = p->mPlaneY[p->mUnk_ac[i]];
+        p->mCtx->mUnk_0c[i] = p->mPlaneY[p->mUnk_ac[i]];
         p->mCtx->mUnk_24[i] = p->mPlaneC[p->mUnk_ac[i]];
     }
     p->mUnk_c8 = p->mChannels * p->mUnk_88[p->mCur];
@@ -966,12 +966,12 @@ int func_0203abf0(Player *p, void *buffer) {
         return 0;
     }
     if (t == 1) {
-        CHANNEL(p)->mUnk_0 = p->mCtx->ptr;
-        CHANNEL(p)->mUnk_4 = (u32) buffer;
+        CHANNEL(p)->mUnk_00 = p->mCtx->ptr;
+        CHANNEL(p)->mUnk_04 = (u32) buffer;
         p->mCtx->ptr += func_02052468(CHANNEL(p));
     } else if (t == 2) {
-        CHANNEL(p)->mUnk_0 = p->mCtx->ptr;
-        CHANNEL(p)->mUnk_4 = (u32) buffer;
+        CHANNEL(p)->mUnk_00 = p->mCtx->ptr;
+        CHANNEL(p)->mUnk_04 = (u32) buffer;
         func_02052e28(CHANNEL(p));
         p->mCtx->ptr += 0x28;
     } else if (t == 3) {
@@ -1005,7 +1005,7 @@ void Reader::operator delete(void *p) {
 // Binds the reader to an open file; the position is kept relative to the start of the file.
 int func_0203adb8(Reader *r, FSFile *file) {
     r->file = file;
-    r->mUnk_4 = file->prop.file.bottom - file->prop.file.top;
+    r->mUnk_04 = file->prop.file.bottom - file->prop.file.top;
     r->mPos = r->file->prop.file.pos - r->file->prop.file.top;
     r->flag = 0;
     return 1;

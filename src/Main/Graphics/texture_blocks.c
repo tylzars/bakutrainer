@@ -147,27 +147,27 @@ u16 FreeLayerBlock(u32 index, int layer) {
     u32 prev;
     u32 size;
 
-    blocks[index].mUnk_0 &= ~POOL_BLOCK_USED;
-    next = index + blocks[index].mUnk_0;
-    if (next < textureLayer->mUnitCount && (blocks[next].mUnk_0 & POOL_BLOCK_USED) == 0) {
-        blocks[index].mUnk_0 += blocks[next].mUnk_0;
-        blocks[index + blocks[index].mUnk_0].mUnk_6 = index;
+    blocks[index].mUnk_00 &= ~POOL_BLOCK_USED;
+    next = index + blocks[index].mUnk_00;
+    if (next < textureLayer->mUnitCount && (blocks[next].mUnk_00 & POOL_BLOCK_USED) == 0) {
+        blocks[index].mUnk_00 += blocks[next].mUnk_00;
+        blocks[index + blocks[index].mUnk_00].mUnk_06 = index;
         blocks[blocks[next].mNext].mPrev = blocks[next].mPrev;
         blocks[blocks[next].mPrev].mNext = blocks[next].mNext;
     }
-    prev = blocks[index].mUnk_6;
-    if (prev < textureLayer->mUnitCount && (blocks[prev].mUnk_0 & POOL_BLOCK_USED) == 0) {
-        blocks[prev].mUnk_0 += blocks[index].mUnk_0;
+    prev = blocks[index].mUnk_06;
+    if (prev < textureLayer->mUnitCount && (blocks[prev].mUnk_00 & POOL_BLOCK_USED) == 0) {
+        blocks[prev].mUnk_00 += blocks[index].mUnk_00;
         index = prev;
-        blocks[index + blocks[index].mUnk_0].mUnk_6 = index;
+        blocks[index + blocks[index].mUnk_00].mUnk_06 = index;
         blocks[blocks[prev].mNext].mPrev = blocks[prev].mPrev;
         blocks[blocks[prev].mPrev].mNext = blocks[prev].mNext;
     }
-    size = blocks[index].mUnk_0;
+    size = blocks[index].mUnk_00;
     if (size < 4) {
         prev = textureLayer->mUnitCount + 1;
         next = blocks[prev].mPrev;
-        while (size > blocks[next].mUnk_0) {
+        while (size > blocks[next].mUnk_00) {
             prev = next;
             next = blocks[next].mPrev;
         }
@@ -178,7 +178,7 @@ u16 FreeLayerBlock(u32 index, int layer) {
     } else {
         u32 neighbor = textureLayer->mUnitCount;
         u32 candidate = blocks[neighbor].mNext;
-        while (size < blocks[candidate].mUnk_0) {
+        while (size < blocks[candidate].mUnk_00) {
             neighbor = candidate;
             candidate = blocks[candidate].mNext;
         }
@@ -187,7 +187,7 @@ u16 FreeLayerBlock(u32 index, int layer) {
         blocks[neighbor].mNext = index;
         blocks[candidate].mPrev = index;
     }
-    return blocks[index].mUnk_0;
+    return blocks[index].mUnk_00;
 }
 
 // Removes `key` from a layer's hash table of cached blocks. The search starts at the key's low 10 bits and steps by
@@ -226,7 +226,7 @@ void RemoveLayerKey(int layer, u32 key) {
 // after the list's sentinel (entry 1). Returns the length FreeLayerBlock reports.
 u16 RemoveLeastRecentLayerCacheEntry(u32 index, int layer) {
     TextureLayer *textureLayer = &gTextureBlocks.mLayers[layer == 2];
-    s32 key = textureLayer->mSlots[textureLayer->mNodes[index].mUnk_0].mKey;
+    s32 key = textureLayer->mSlots[textureLayer->mNodes[index].mUnk_00].mKey;
     u16 size;
 
     if (key < 0) {
@@ -234,7 +234,7 @@ u16 RemoveLeastRecentLayerCacheEntry(u32 index, int layer) {
     }
     textureLayer->mEntryCount--;
     RemoveLayerKey(layer, key);
-    size = FreeLayerBlock(textureLayer->mNodes[index].mUnk_6, layer);
+    size = FreeLayerBlock(textureLayer->mNodes[index].mUnk_06, layer);
     textureLayer->mNodes[1].mNext = textureLayer->mNodes[index].mNext;
     textureLayer->mNodes[textureLayer->mNodes[index].mNext].mPrev = 1;
     textureLayer->mNodes[index].mPrev = textureLayer->mNodes[1].mPrev;
@@ -323,11 +323,11 @@ u16 FindOrLoadLayerBlock(u32 code, u32 key, u32 sub, u32 mode, u32 count, int la
                 pos = freePos;
             }
             entry = textureLayer->mSlots[pos].mNodeIndex;
-            textureLayer->mNodes[entry].mUnk_0 = pos;
+            textureLayer->mNodes[entry].mUnk_00 = pos;
             MoveIndexNodeToEnd((IndexNode *) textureLayer->mNodes, entry);
             if (loaded == TRUE) {
                 u32 addr = (layer == 1 ? 0x6400000 : 0x6600000) +
-                           ((textureLayer->mNodes[entry].mUnk_6 * (1 << textureLayer->mUnitShift)) << 5);
+                           ((textureLayer->mNodes[entry].mUnk_06 * (1 << textureLayer->mUnitShift)) << 5);
 
                 MIi_CpuCopy32(gTextureBlocks.mPreloadData, (void *) addr, GetSizeCodeBytes(code, mode));
                 textureLayer->mSlots[pos].mPalettePositions[0] = 0x76543210;
@@ -347,7 +347,7 @@ u16 FindOrLoadLayerBlock(u32 code, u32 key, u32 sub, u32 mode, u32 count, int la
                     if (nibble != *cur++) {
                         u8 buf[16];
                         u32 addr = (layer == 1 ? 0x6400000 : 0x6600000) +
-                                   ((textureLayer->mNodes[entry].mUnk_6 * (1 << textureLayer->mUnitShift)) << 5);
+                                   ((textureLayer->mNodes[entry].mUnk_06 * (1 << textureLayer->mUnitShift)) << 5);
                         int size = GetSizeCodeBytes(code, mode);
 
                         cur = &textureLayer->mPalettePositions[textureLayer->mPalettePositionCount - count];
@@ -363,7 +363,7 @@ u16 FindOrLoadLayerBlock(u32 code, u32 key, u32 sub, u32 mode, u32 count, int la
                     }
                 }
             }
-            return textureLayer->mNodes[entry].mUnk_6;
+            return textureLayer->mNodes[entry].mUnk_06;
         }
         if (stored == HASH_KEY_REMOVED && freePos == -1) {
             freePos = pos;
@@ -377,7 +377,7 @@ u16 FindOrLoadLayerBlock(u32 code, u32 key, u32 sub, u32 mode, u32 count, int la
             textureLayer->mNodes[textureLayer->mNodes[entry].mPrev].mNext = entry;
             textureLayer->mSlots[pos].mKey = key;
             textureLayer->mSlots[pos].mNodeIndex = entry;
-            textureLayer->mNodes[entry].mUnk_0 = pos;
+            textureLayer->mNodes[entry].mUnk_00 = pos;
 // blockUnitCount is reused here: a hash slot index walked back along the search path.
             blockUnitCount = pos;
             while (blockUnitCount != home) {
@@ -411,7 +411,7 @@ u16 FindOrLoadLayerBlock(u32 code, u32 key, u32 sub, u32 mode, u32 count, int la
     for (;;) {
         blk = -1;
         next = heap[textureLayer->mUnitCount].mNext;
-        while (blockUnitCount <= heap[next].mUnk_0) {
+        while (blockUnitCount <= heap[next].mUnk_00) {
             blk = next;
             next = heap[next].mNext;
         }
@@ -427,9 +427,9 @@ u16 FindOrLoadLayerBlock(u32 code, u32 key, u32 sub, u32 mode, u32 count, int la
         } while (RemoveLeastRecentLayerCacheEntry(i, layer) < blockUnitCount);
     }
     {
-        u32 rest = heap[blk].mUnk_0;
+        u32 rest = heap[blk].mUnk_00;
 
-        heap[blk].mUnk_0 = blockUnitCount + POOL_BLOCK_USED;
+        heap[blk].mUnk_00 = blockUnitCount + POOL_BLOCK_USED;
         rest -= blockUnitCount;
         if (mode == 0) {
             textureLayer->mTransferRunStarts[textureLayer->mTransferRunCount] =
@@ -443,17 +443,17 @@ u16 FindOrLoadLayerBlock(u32 code, u32 key, u32 sub, u32 mode, u32 count, int la
                           (layer == 1 ? 0x6400000 : 0x6600000) + ((blk * (1 << textureLayer->mUnitShift)) << 5),
                           (blockUnitCount * (1 << textureLayer->mUnitShift)) << 5);
         }
-        textureLayer->mNodes[entry].mUnk_6 = blk;
+        textureLayer->mNodes[entry].mUnk_06 = blk;
         node = &heap[blk];
         before = node->mPrev;
         heap[node->mNext].mPrev = before;
         heap[node->mPrev].mNext = node->mNext;
         if (rest != 0) {
             split = blk + blockUnitCount;
-            heap[split].mUnk_0 = rest;
-            heap[split].mUnk_6 = blk;
-            heap[split + rest].mUnk_6 = split;
-            while (rest < heap[next].mUnk_0) {
+            heap[split].mUnk_00 = rest;
+            heap[split].mUnk_06 = blk;
+            heap[split + rest].mUnk_06 = split;
+            while (rest < heap[next].mUnk_00) {
                 before = next;
                 next = heap[next].mNext;
             }
@@ -477,17 +477,17 @@ void ResetTextureLayer(int layer) {
     u32 unitCount;
 
     ResetOam(layer);
-    textureLayer->mNodes[0].mUnk_0 = 0x55aa;
-    textureLayer->mNodes[0].mUnk_6 = 0x55aa;
-    textureLayer->mNodes[1].mUnk_0 = 0x55aa;
-    textureLayer->mNodes[1].mUnk_6 = 0x55aa;
+    textureLayer->mNodes[0].mUnk_00 = 0x55aa;
+    textureLayer->mNodes[0].mUnk_06 = 0x55aa;
+    textureLayer->mNodes[1].mUnk_00 = 0x55aa;
+    textureLayer->mNodes[1].mUnk_06 = 0x55aa;
     textureLayer->mNodes[0].mPrev = 1;
     textureLayer->mNodes[1].mNext = 0;
     textureLayer->mNodes[1].mPrev = 2;
     textureLayer->mEntryCount = 0;
     for (i = textureLayer->mNodes[1].mPrev; i < 0x302; i++) {
         textureLayer->mNodes[i].mPrev = i + 1;
-        textureLayer->mNodes[i].mUnk_0 = 0xffff;
+        textureLayer->mNodes[i].mUnk_00 = 0xffff;
     }
     for (i = 0; i < 0x400; i++) {
         textureLayer->mSlots[i].mKey = HASH_KEY_UNUSED;
@@ -499,14 +499,14 @@ void ResetTextureLayer(int layer) {
     textureLayer->mBlocks = Alloc((textureLayer->mUnitCount + 2) << 3);
     unitCount = textureLayer->mUnitCount;
     blocks = textureLayer->mBlocks;
-    blocks[0].mUnk_0 = unitCount;
-    textureLayer->mBlocks[0].mUnk_6 = 0xffff;
+    blocks[0].mUnk_00 = unitCount;
+    textureLayer->mBlocks[0].mUnk_06 = 0xffff;
     textureLayer->mBlocks[0].mPrev = textureLayer->mUnitCount;
     textureLayer->mBlocks[0].mNext = textureLayer->mUnitCount + 1;
-    textureLayer->mBlocks[textureLayer->mUnitCount].mUnk_0 = 0xffff;
+    textureLayer->mBlocks[textureLayer->mUnitCount].mUnk_00 = 0xffff;
     textureLayer->mBlocks[textureLayer->mUnitCount].mNext = 0;
     textureLayer->mBlocks[textureLayer->mUnitCount].mPrev = 0xffff;
-    textureLayer->mBlocks[textureLayer->mUnitCount + 1].mUnk_0 = 0;
+    textureLayer->mBlocks[textureLayer->mUnitCount + 1].mUnk_00 = 0;
     textureLayer->mBlocks[textureLayer->mUnitCount + 1].mNext = 0xffff;
     textureLayer->mBlocks[textureLayer->mUnitCount + 1].mPrev = 0;
     for (i = 0; i < 0x10; i++) {
@@ -932,14 +932,14 @@ typedef struct Oam {
     u16 mAttr0;
     u16 mAttr1;
     u16 mAttr2;
-    u16 mUnk_6;
+    u16 mUnk_06;
 } Oam;
 
 typedef struct Mat4 {
-    s16 mUnk_0;
-    s16 mUnk_2;
-    s16 mUnk_4;
-    s16 mUnk_6;
+    s16 mUnk_00;
+    s16 mUnk_02;
+    s16 mUnk_04;
+    s16 mUnk_06;
 } Mat4;
 
 // The layer's slot list holds the keys of the palettes in VRAM, most recently used first. Finds or loads the palette
@@ -1187,11 +1187,11 @@ void DrawSpriteEx(u32 id, int x, int y, int drawOrder, int angle, int sx, int sy
         centerOffsetY = (-(rect[3] + (rect[5] / 2 - rect[1])) * ((s16) sy * (s16) sy)) >> 8;
         centerOffsetX = sxv < 0 ? -centerOffsetX : centerOffsetX;
         centerOffsetY = syv < 0 ? -centerOffsetY : centerOffsetY;
-        dx = (centerOffsetX * -((Mat4 *) textureLayer->mMats)[matIndex].mUnk_0 +
-              centerOffsetY * ((Mat4 *) textureLayer->mMats)[matIndex].mUnk_2) >>
+        dx = (centerOffsetX * -((Mat4 *) textureLayer->mMats)[matIndex].mUnk_00 +
+              centerOffsetY * ((Mat4 *) textureLayer->mMats)[matIndex].mUnk_02) >>
              16;
-        dy = (centerOffsetX * ((Mat4 *) textureLayer->mMats)[matIndex].mUnk_4 -
-              centerOffsetY * ((Mat4 *) textureLayer->mMats)[matIndex].mUnk_6) >>
+        dy = (centerOffsetX * ((Mat4 *) textureLayer->mMats)[matIndex].mUnk_04 -
+              centerOffsetY * ((Mat4 *) textureLayer->mMats)[matIndex].mUnk_06) >>
              16;
         dx = sxv < 0 ? -dx : dx;
         dy = syv < 0 ? -dy : dy;
@@ -1401,10 +1401,10 @@ void WriteOam(int layer) {
     }
     affine = (layer == 1) ? (u16 *) 0x7000006 : (u16 *) 0x7000406;
     for (i = 0; i < textureLayer->mMatCount; i++) {
-        affine[0] = ((Mat4 *) textureLayer->mMats)[i].mUnk_0;
-        affine[4] = ((Mat4 *) textureLayer->mMats)[i].mUnk_2;
-        affine[8] = ((Mat4 *) textureLayer->mMats)[i].mUnk_4;
-        affine[12] = ((Mat4 *) textureLayer->mMats)[i].mUnk_6;
+        affine[0] = ((Mat4 *) textureLayer->mMats)[i].mUnk_00;
+        affine[4] = ((Mat4 *) textureLayer->mMats)[i].mUnk_02;
+        affine[8] = ((Mat4 *) textureLayer->mMats)[i].mUnk_04;
+        affine[12] = ((Mat4 *) textureLayer->mMats)[i].mUnk_06;
         affine += 16;
     }
     textureLayer->mOamCount = 0;

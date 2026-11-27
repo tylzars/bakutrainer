@@ -60,7 +60,7 @@ typedef struct VramBank {
     vu8 *mCtrl;
     u32 mAddr;
     u8 mCtrlValue;
-    u8 mUnk_9[3];
+    u8 mUnk_09[3];
 } VramBank;
 
 // Bit of SystemState.mFlags that InitGxPool sets and ReleaseGxPool clears: the 3D pool is set up.
@@ -346,20 +346,20 @@ u32 GetPaletteFileKeyEnd(void);
 // on).
 #define HASH_KEY_UNUSED -1
 #define HASH_KEY_REMOVED -2
-// Set in mUnk_0 (the run length) of a block heap entry while the run is allocated.
+// Set in mUnk_00 (the run length) of a block heap entry while the run is allocated.
 #define POOL_BLOCK_USED 0x8000
 
 // An entry of a block heap (8 bytes). There is one per 512-byte (or 32-byte) VRAM block of a VRAM cache, or per unit
-// of a texture layer, plus two sentinels. At the first entry of a run: mUnk_0 is the run's length (plus
-// POOL_BLOCK_USED while it is allocated), mPrev/mNext link the free runs in order of size, and mUnk_6 is the start of
+// of a texture layer, plus two sentinels. At the first entry of a run: mUnk_00 is the run's length (plus
+// POOL_BLOCK_USED while it is allocated), mPrev/mNext link the free runs in order of size, and mUnk_06 is the start of
 // the previous run in memory.
-// A texture layer's cache list (TextureLayer.mNodes) uses the same type: mPrev/mNext are the list links, mUnk_0 the
-// entry's hash slot and mUnk_6 the first unit of its run.
+// A texture layer's cache list (TextureLayer.mNodes) uses the same type: mPrev/mNext are the list links, mUnk_00 the
+// entry's hash slot and mUnk_06 the first unit of its run.
 typedef struct Unk_PoolRange {
-    u16 mUnk_0;
+    u16 mUnk_00;
     u16 mPrev;
     u16 mNext;
-    u16 mUnk_6;
+    u16 mUnk_06;
 } Unk_PoolRange;
 
 #define PALETTE_LIST_UNUSED 0xffff
@@ -402,7 +402,7 @@ typedef struct PaletteChainEntry {
     u8 mNext;
     // The palette position: high nibble the slot, low nibble the index in it.
     u8 mPalettePosition;
-    u8 mUnk_7;
+    u8 mUnk_07;
 } PaletteChainEntry;
 
 // The tables of one texture layer (0x580 bytes), one per display engine: gTextureBlocks.mLayers[layer - 1].
@@ -496,11 +496,11 @@ typedef struct VramBankRecord {
     u8 mBank;
     u8 mSizeKb;
     u8 mUse;
-    u8 mUnk_3;
+    u8 mUnk_03;
     u32 mAddr;
     u8 mMst;
     u8 mOfs;
-    u8 mUnk_a[2];
+    u8 mUnk_0a[2];
 } VramBankRecord;
 
 // Load statistics: bytes read and blocks unpacked by the transfer code.

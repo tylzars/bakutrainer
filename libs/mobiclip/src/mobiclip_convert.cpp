@@ -413,10 +413,10 @@ pixel_block:
 // Run-time copies of the decoder's tables and the buffers that hold them. A table is duplicated once, on first
 // use, into the buffer given by the setters below; when the buffer is too small the table in place is used.
 struct {
-    u32 mUnk_0;
-    u32 mUnk_4;
-    u32 mUnk_8;
-    u32 mUnk_c;
+    u32 mUnk_00;
+    u32 mUnk_04;
+    u32 mUnk_08;
+    u32 mUnk_0c;
     u8 *mUnk_10;
     u32 mUnk_14;
     u8 *mUnk_18;
@@ -437,21 +437,21 @@ u32 func_0203b534() {
 void func_0203b53c(u8 *p, u32 n) {
     data_020ca680.mUnk_18 = p;
     data_020ca680.mUnk_14 = n & ~3;
-    data_020ca680.mUnk_8 = 0;
+    data_020ca680.mUnk_08 = 0;
 }
 
 void func_0203b55c(u8 *p, u32 n) {
     data_020ca680.mUnk_10 = p;
-    data_020ca680.mUnk_c = n & ~3;
-    data_020ca680.mUnk_4 = 0;
-    data_020ca680.mUnk_0 = 0;
+    data_020ca680.mUnk_0c = n & ~3;
+    data_020ca680.mUnk_04 = 0;
+    data_020ca680.mUnk_00 = 0;
     data_020ca680.mUnk_20 = 0;
 }
 
 void *func_0203b584() {
-    if (data_020ca680.mUnk_8 == 0) {
+    if (data_020ca680.mUnk_08 == 0) {
         if (data_020ca680.mUnk_14 >= 0x659c) {
-            data_020ca680.mUnk_8 = (u32) data_020ca680.mUnk_18;
+            data_020ca680.mUnk_08 = (u32) data_020ca680.mUnk_18;
             MIi_CpuCopyFast((void *) func_020583d4, data_020ca680.mUnk_18, 0x659c);
             data_020ca680.mUnk_18 += 0x659c;
             data_020ca680.mUnk_14 -= 0x659c;
@@ -459,44 +459,44 @@ void *func_0203b584() {
             return (void *) func_020583d4;
         }
     }
-    return (void *) data_020ca680.mUnk_8;
+    return (void *) data_020ca680.mUnk_08;
 }
 
 void *func_0203b600() {
-    if (data_020ca680.mUnk_4 == 0) {
-        if (data_020ca680.mUnk_c >= 0x2100) {
-            data_020ca680.mUnk_4 = (u32) data_020ca680.mUnk_10;
+    if (data_020ca680.mUnk_04 == 0) {
+        if (data_020ca680.mUnk_0c >= 0x2100) {
+            data_020ca680.mUnk_04 = (u32) data_020ca680.mUnk_10;
             MIi_CpuCopyFast(&data_020562d4, data_020ca680.mUnk_10, 0x2100);
             data_020ca680.mUnk_10 += 0x2100;
-            data_020ca680.mUnk_c -= 0x2100;
+            data_020ca680.mUnk_0c -= 0x2100;
         } else {
             return (void *) &data_020562d4;
         }
     }
-    return (void *) data_020ca680.mUnk_4;
+    return (void *) data_020ca680.mUnk_04;
 }
 
 void *func_0203b670() {
-    if (data_020ca680.mUnk_0 == 0) {
-        if (data_020ca680.mUnk_c >= 0x300) {
-            data_020ca680.mUnk_0 = (u32) data_020ca680.mUnk_10;
+    if (data_020ca680.mUnk_00 == 0) {
+        if (data_020ca680.mUnk_0c >= 0x300) {
+            data_020ca680.mUnk_00 = (u32) data_020ca680.mUnk_10;
             MIi_CpuCopyFast(data_0205f03c, data_020ca680.mUnk_10, 0x300);
             data_020ca680.mUnk_10 += 0x300;
-            data_020ca680.mUnk_c -= 0x300;
+            data_020ca680.mUnk_0c -= 0x300;
         } else {
             return (void *) data_0205f03c;
         }
     }
-    return (void *) data_020ca680.mUnk_0;
+    return (void *) data_020ca680.mUnk_00;
 }
 
 void *func_0203b6e0() {
     if (data_020ca680.mUnk_20 == 0) {
-        if (data_020ca680.mUnk_c >= 0x180) {
+        if (data_020ca680.mUnk_0c >= 0x180) {
             data_020ca680.mUnk_20 = (u32) data_020ca680.mUnk_10;
             MIi_CpuCopyFast(data_0205eebc, data_020ca680.mUnk_10, 0x180);
             data_020ca680.mUnk_10 += 0x180;
-            data_020ca680.mUnk_c -= 0x180;
+            data_020ca680.mUnk_0c -= 0x180;
         } else {
             return (void *) data_0205eebc;
         }

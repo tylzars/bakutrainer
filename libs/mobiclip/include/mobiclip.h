@@ -18,7 +18,7 @@
 // Source of the video data. Every slot but the destructor is pure here.
 struct ReaderBase {
     ReaderBase() {
-        mUnk_4 = 0;
+        mUnk_04 = 0;
         mPos = 0;
     }
     virtual ~ReaderBase() {}
@@ -27,7 +27,7 @@ struct ReaderBase {
     virtual int StartAlignedRead(u8 *dst, u32 size) = 0;
     virtual void WaitForRead() = 0;
     virtual void Close() = 0;
-    s32 mUnk_4;
+    s32 mUnk_04;
     s32 mPos;
 };
 
@@ -50,7 +50,7 @@ struct Ctx {
     u8 *ptr;
     u32 mWidth;
     u32 mHeight;
-    void *mUnk_c[6];
+    void *mUnk_0c[6];
     void *mUnk_24[6];
     void *mUnk_3c;
     void *mUnk_40;
@@ -68,8 +68,8 @@ struct AdSt {
 
 // Decoder state of one audio channel; the first two words depend on the audio type.
 struct Chan {
-    u8 *mUnk_0;
-    u32 mUnk_4;
+    u8 *mUnk_00;
+    u32 mUnk_04;
     u8 mPad8[MOBICLIP_AUDIO_STRIDE - 8];
 };
 

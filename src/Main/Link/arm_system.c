@@ -28,7 +28,7 @@ void ReleaseComm(void) {
     memset(gCommRecords, 0, sizeof(gCommRecords));
     memset(gCommRecordReceived, 0, sizeof(gCommRecordReceived));
     memset(gCommConnectData, 0, sizeof(gCommConnectData));
-    gCommWork->mUnk_4 = 0;
+    gCommWork->mUnk_04 = 0;
 }
 
 // Waits up to `timeout` frames for the comm link state to read 0, running the frame update meanwhile; FALSE on timeout.
@@ -68,7 +68,7 @@ void ShutDownComm(void) {
 void UpdateCommParent(void) {
     switch (WhGetSysState()) {
         case WH_SYSSTATE_IDLE:
-            WhConnectAsParent(WH_CONNECT_MODE_PARENT_DATASHARING, gSystemState.mUnk_294 + 1, gCommWork->mUnk_0);
+            WhConnectAsParent(WH_CONNECT_MODE_PARENT_DATASHARING, gSystemState.mUnk_294 + 1, gCommWork->mUnk_00);
             break;
         case WH_SYSSTATE_CONNECTED:
         case WH_SYSSTATE_DATASHARING:

@@ -47,7 +47,7 @@ typedef struct {
     vu16 mAttr0;
     vu16 mAttr1;
     vu16 mAttr2;
-    vu16 mUnk_6;
+    vu16 mUnk_06;
 } OamEntry;
 
 // Sets up one object of layer `layer`. Calls DrawSprite for the picture `id`, then writes object attribute entry
@@ -71,10 +71,10 @@ void WriteIndicatorOam(int id, u32 shift, u32 index, u32 attr1, u32 attr0, int r
         u32 group = GetMatCount(layer);
         int tableIndex = (angle >> 4) * 2;
 
-        (oam + group * 4)[0].mUnk_6 = FX_SinCosTable_[tableIndex + 1] >> 4;
-        (oam + group * 4)[3].mUnk_6 = (oam + group * 4)[0].mUnk_6;
-        (oam + group * 4)[1].mUnk_6 = FX_SinCosTable_[tableIndex] >> 4;
-        (oam + group * 4)[2].mUnk_6 = -(oam + group * 4)[1].mUnk_6;
+        (oam + group * 4)[0].mUnk_06 = FX_SinCosTable_[tableIndex + 1] >> 4;
+        (oam + group * 4)[3].mUnk_06 = (oam + group * 4)[0].mUnk_06;
+        (oam + group * 4)[1].mUnk_06 = FX_SinCosTable_[tableIndex] >> 4;
+        (oam + group * 4)[2].mUnk_06 = -(oam + group * 4)[1].mUnk_06;
         oam[index].mAttr0 = 0x300 | attr0;
         oam[index].mAttr1 = attr1 + 0x8000 + group * 512;
     }

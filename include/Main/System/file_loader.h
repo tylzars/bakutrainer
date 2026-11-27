@@ -24,7 +24,7 @@ typedef struct FileCacheNode {
     u16 mSlotIndex;
     // Only ever written 0 in this build, so a cache hit always moves its node to the front.
     u8 mSkipMoveToFront;
-    u8 mUnk_f;
+    u8 mUnk_0f;
 } FileCacheNode;
 
 // Keeps the low `bits` bits of `value`.

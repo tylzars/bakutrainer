@@ -15,10 +15,10 @@ extern "C" {
 
 // Entry of a circular doubly linked list of 16-bit indices; entry 0 is the list head.
 typedef struct IndexNode16 {
-    u8 mUnk_0[0xa];
+    u8 mUnk_00[0xa];
     u16 mPrev;
     u16 mNext;
-    u8 mUnk_e[2];
+    u8 mUnk_0e[2];
 } IndexNode16;
 
 void SetupImageLayer(int layers, int colorMode, u32 width, u32 height);
@@ -38,10 +38,10 @@ void RunImage(int imageId, int minFrames, int maxFrames, int fadeMode, int layer
 void MoveIndexNode16ToEnd(IndexNode16 *list, u32 index);
 
 typedef struct IndexNode {
-    u16 mUnk_0;
+    u16 mUnk_00;
     u16 mPrev;
     u16 mNext;
-    u16 mUnk_6;
+    u16 mUnk_06;
 } IndexNode;
 void MoveIndexNodeToEnd(IndexNode *list, u32 index);
 #ifdef __cplusplus

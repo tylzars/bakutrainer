@@ -8,9 +8,9 @@ extern "C" {
 
 // The link's message state and its 32-byte aligned buffers.
 typedef struct StateC {
-    u16 mUnk_0;
-    u16 mUnk_2;
-    u16 *mUnk_4;
+    u16 mUnk_00;
+    u16 mUnk_02;
+    u16 *mUnk_04;
     // Buffer of the packet ServeCommFiles sends; never assigned in this build (only freed), so it stays NULL.
     u8 *mPacket;
 } StateC;

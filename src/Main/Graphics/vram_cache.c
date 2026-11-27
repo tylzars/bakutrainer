@@ -19,27 +19,27 @@ u32 FreeTexBlock(u32 index) {
     u32 previous;
     u32 size;
 
-    blocks[index].mUnk_0 &= ~POOL_BLOCK_USED;
-    neighbor = index + blocks[index].mUnk_0;
-    if (neighbor < gGxState.mTexBlockCount && !(blocks[neighbor].mUnk_0 & POOL_BLOCK_USED)) {
-        blocks[index].mUnk_0 += blocks[neighbor].mUnk_0;
-        blocks[index + blocks[index].mUnk_0].mUnk_6 = index;
+    blocks[index].mUnk_00 &= ~POOL_BLOCK_USED;
+    neighbor = index + blocks[index].mUnk_00;
+    if (neighbor < gGxState.mTexBlockCount && !(blocks[neighbor].mUnk_00 & POOL_BLOCK_USED)) {
+        blocks[index].mUnk_00 += blocks[neighbor].mUnk_00;
+        blocks[index + blocks[index].mUnk_00].mUnk_06 = index;
         blocks[blocks[neighbor].mNext].mPrev = blocks[neighbor].mPrev;
         blocks[blocks[neighbor].mPrev].mNext = blocks[neighbor].mNext;
     }
-    previous = blocks[index].mUnk_6;
-    if (previous < gGxState.mTexBlockCount && !(blocks[previous].mUnk_0 & POOL_BLOCK_USED)) {
-        blocks[previous].mUnk_0 += blocks[index].mUnk_0;
-        blocks[previous + blocks[previous].mUnk_0].mUnk_6 = previous;
+    previous = blocks[index].mUnk_06;
+    if (previous < gGxState.mTexBlockCount && !(blocks[previous].mUnk_00 & POOL_BLOCK_USED)) {
+        blocks[previous].mUnk_00 += blocks[index].mUnk_00;
+        blocks[previous + blocks[previous].mUnk_00].mUnk_06 = previous;
         blocks[blocks[previous].mNext].mPrev = blocks[previous].mPrev;
         blocks[blocks[previous].mPrev].mNext = blocks[previous].mNext;
         index = previous;
     }
-    size = blocks[index].mUnk_0;
+    size = blocks[index].mUnk_00;
     if (size < 4) {
         neighbor = gGxState.mTexBlockCount + 1;
         candidate = blocks[neighbor].mPrev;
-        while (size > blocks[candidate].mUnk_0) {
+        while (size > blocks[candidate].mUnk_00) {
             neighbor = candidate;
             candidate = blocks[candidate].mPrev;
         }
@@ -50,7 +50,7 @@ u32 FreeTexBlock(u32 index) {
     } else {
         neighbor = gGxState.mTexBlockCount;
         candidate = blocks[neighbor].mNext;
-        while (size < blocks[candidate].mUnk_0) {
+        while (size < blocks[candidate].mUnk_00) {
             neighbor = candidate;
             candidate = blocks[candidate].mNext;
         }
@@ -59,7 +59,7 @@ u32 FreeTexBlock(u32 index) {
         blocks[neighbor].mNext = index;
         blocks[candidate].mPrev = index;
     }
-    return blocks[index].mUnk_0;
+    return blocks[index].mUnk_00;
 }
 
 // Removes the least recently used entry of the texture cache, `node`. It must be node 1's mNext, as at both callers
@@ -94,7 +94,7 @@ u32 AllocTexBlock(Unk_PoolRange *blocks, u32 size, u32 node) {
     for (;;) {
         candidate = blocks[(gSystemState.mTexVramGroup.mSize16Kb << 14) / 512].mNext;
         found = -1;
-        while (size <= blocks[candidate].mUnk_0) {
+        while (size <= blocks[candidate].mUnk_00) {
             found = candidate;
             candidate = blocks[candidate].mNext;
         }
@@ -106,8 +106,8 @@ u32 AllocTexBlock(Unk_PoolRange *blocks, u32 size, u32 node) {
             victim = gGxState.mTexNodes[victim].mNext;
         } while (RemoveLeastRecentTexCacheEntry(victim) < size);
     }
-    spare = blocks[found].mUnk_0;
-    blocks[found].mUnk_0 = size + POOL_BLOCK_USED;
+    spare = blocks[found].mUnk_00;
+    blocks[found].mUnk_00 = size + POOL_BLOCK_USED;
     addr = found << 9;
     gGxState.mTexNodes[node].mOffset = addr;
     before = blocks[found].mPrev;
@@ -117,10 +117,10 @@ u32 AllocTexBlock(Unk_PoolRange *blocks, u32 size, u32 node) {
         return addr;
     }
     next = found + size;
-    blocks[next].mUnk_0 = spare - size;
-    blocks[next].mUnk_6 = found;
-    blocks[next + (spare - size)].mUnk_6 = next;
-    while (spare - size < blocks[candidate].mUnk_0) {
+    blocks[next].mUnk_00 = spare - size;
+    blocks[next].mUnk_06 = found;
+    blocks[next + (spare - size)].mUnk_06 = next;
+    while (spare - size < blocks[candidate].mUnk_00) {
         before = candidate;
         candidate = blocks[candidate].mNext;
     }
@@ -221,27 +221,27 @@ u32 FreePlttBlock(u32 index) {
     u32 previous;
     u32 size;
 
-    blocks[index].mUnk_0 &= ~POOL_BLOCK_USED;
-    neighbor = index + blocks[index].mUnk_0;
-    if (neighbor < gGxState.mPlttBlockCount && !(blocks[neighbor].mUnk_0 & POOL_BLOCK_USED)) {
-        blocks[index].mUnk_0 += blocks[neighbor].mUnk_0;
-        blocks[index + blocks[index].mUnk_0].mUnk_6 = index;
+    blocks[index].mUnk_00 &= ~POOL_BLOCK_USED;
+    neighbor = index + blocks[index].mUnk_00;
+    if (neighbor < gGxState.mPlttBlockCount && !(blocks[neighbor].mUnk_00 & POOL_BLOCK_USED)) {
+        blocks[index].mUnk_00 += blocks[neighbor].mUnk_00;
+        blocks[index + blocks[index].mUnk_00].mUnk_06 = index;
         blocks[blocks[neighbor].mNext].mPrev = blocks[neighbor].mPrev;
         blocks[blocks[neighbor].mPrev].mNext = blocks[neighbor].mNext;
     }
-    previous = blocks[index].mUnk_6;
-    if (previous < gGxState.mPlttBlockCount && !(blocks[previous].mUnk_0 & POOL_BLOCK_USED)) {
-        blocks[previous].mUnk_0 += blocks[index].mUnk_0;
-        blocks[previous + blocks[previous].mUnk_0].mUnk_6 = previous;
+    previous = blocks[index].mUnk_06;
+    if (previous < gGxState.mPlttBlockCount && !(blocks[previous].mUnk_00 & POOL_BLOCK_USED)) {
+        blocks[previous].mUnk_00 += blocks[index].mUnk_00;
+        blocks[previous + blocks[previous].mUnk_00].mUnk_06 = previous;
         blocks[blocks[previous].mNext].mPrev = blocks[previous].mPrev;
         blocks[blocks[previous].mPrev].mNext = blocks[previous].mNext;
         index = previous;
     }
-    size = blocks[index].mUnk_0;
+    size = blocks[index].mUnk_00;
     if (size < 4) {
         neighbor = gGxState.mPlttBlockCount + 1;
         candidate = blocks[neighbor].mPrev;
-        while (size > blocks[candidate].mUnk_0) {
+        while (size > blocks[candidate].mUnk_00) {
             neighbor = candidate;
             candidate = blocks[candidate].mPrev;
         }
@@ -252,7 +252,7 @@ u32 FreePlttBlock(u32 index) {
     } else {
         neighbor = gGxState.mPlttBlockCount;
         candidate = blocks[neighbor].mNext;
-        while (size < blocks[candidate].mUnk_0) {
+        while (size < blocks[candidate].mUnk_00) {
             neighbor = candidate;
             candidate = blocks[candidate].mNext;
         }
@@ -261,7 +261,7 @@ u32 FreePlttBlock(u32 index) {
         blocks[neighbor].mNext = index;
         blocks[candidate].mPrev = index;
     }
-    return blocks[index].mUnk_0;
+    return blocks[index].mUnk_00;
 }
 
 u32 RemoveLeastRecentPlttCacheEntry(u32 node) {
@@ -291,7 +291,7 @@ u32 AllocPlttBlock(Unk_PoolRange *blocks, u32 size, u32 node) {
     for (;;) {
         candidate = blocks[(gSystemState.mPlttVramGroup.mSize16Kb << 14) / 32].mNext;
         found = -1;
-        while (size <= blocks[candidate].mUnk_0) {
+        while (size <= blocks[candidate].mUnk_00) {
             found = candidate;
             candidate = blocks[candidate].mNext;
         }
@@ -303,8 +303,8 @@ u32 AllocPlttBlock(Unk_PoolRange *blocks, u32 size, u32 node) {
             victim = gGxState.mPlttNodes[victim].mNext;
         } while (RemoveLeastRecentPlttCacheEntry(victim) < size);
     }
-    spare = blocks[found].mUnk_0;
-    blocks[found].mUnk_0 = size + POOL_BLOCK_USED;
+    spare = blocks[found].mUnk_00;
+    blocks[found].mUnk_00 = size + POOL_BLOCK_USED;
     addr = found << 5;
     gGxState.mPlttNodes[node].mOffset = addr;
     before = blocks[found].mPrev;
@@ -314,10 +314,10 @@ u32 AllocPlttBlock(Unk_PoolRange *blocks, u32 size, u32 node) {
         return addr;
     }
     next = found + size;
-    blocks[next].mUnk_0 = spare - size;
-    blocks[next].mUnk_6 = found;
-    blocks[next + (spare - size)].mUnk_6 = next;
-    while (spare - size < blocks[candidate].mUnk_0) {
+    blocks[next].mUnk_00 = spare - size;
+    blocks[next].mUnk_06 = found;
+    blocks[next + (spare - size)].mUnk_06 = next;
+    while (spare - size < blocks[candidate].mUnk_00) {
         before = candidate;
         candidate = blocks[candidate].mNext;
     }

@@ -25,7 +25,7 @@ typedef struct ModelAnim {
 typedef struct ModelEvent {
     s16 *mCommand;
     u16 mKey;
-    u8 mUnk_6[2];
+    u8 mUnk_06[2];
 } ModelEvent;
 
 // Model.mFlagBits: animation 0 has ended (Model.mAnimEnded).

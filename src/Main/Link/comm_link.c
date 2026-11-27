@@ -47,9 +47,9 @@ CommLinkState gCommLinkState;
 // carries its start at 6 and its length at 2, both unaligned.
 typedef struct CommRecord {
     u16 mKind;
-    u16 mUnk_2;
+    u16 mUnk_02;
     u16 mFileIndex;
-    u8 mUnk_6[COMM_RECORD_SIZE - 6];
+    u8 mUnk_06[COMM_RECORD_SIZE - 6];
 } CommRecord;
 
 #pragma thumb off
@@ -66,7 +66,7 @@ void ExchangeCommRecords(void) {
     if (WhUpdateDataSharing(gCommSendData) == FALSE) {
         return;
     }
-    *gCommWork->mUnk_4 = 0;
+    *gCommWork->mUnk_04 = 0;
     gSystemState.mLinkSlotMask = 0;
     for (i = 0; i < COMM_SLOTS; i++) {
         void *src = WhGetSharedData(i);
@@ -283,8 +283,8 @@ void ServeCommFiles(void) {
                 break;
             }
             case COMM_RANGE:
-                rangeStart = ReadU32FromHalfwords(rec->mUnk_6);
-                rangeLength = ReadU32FromHalfwords(&rec->mUnk_2);
+                rangeStart = ReadU32FromHalfwords(rec->mUnk_06);
+                rangeLength = ReadU32FromHalfwords(&rec->mUnk_02);
                 rec->mKind = 0;
                 state = COMM_PENDING;
                 for (otherSlot = 1; otherSlot < 2; otherSlot++) {

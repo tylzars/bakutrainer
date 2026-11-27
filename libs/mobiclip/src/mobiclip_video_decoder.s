@@ -9,7 +9,7 @@
 ; A block takes its pixels either from one of five earlier pictures along a vector (in half pixels), split into
 ; halves down to 2x2 as its mode codes say, or from its neighbours in the picture itself (the fill routines); then
 ; the coefficients the stream gives for its 8x8 or 4x4 parts are transformed and added.
-; Decoder state (Ctx): ptr the stream, mWidth and mHeight, mUnk_c and mUnk_24 the luma and chroma planes of six
+; Decoder state (Ctx): ptr the stream, mWidth and mHeight, mUnk_0c and mUnk_24 the luma and chroma planes of six
 ; pictures (0 the one being decoded, 1-5 the earlier ones), mUnk_3c and mUnk_40 the two code tables (VideoCodeTable),
 ; mUnk_44 the clamp table's entry for 0 (64 bytes in), mUnk_3b4 the coefficient scale. Further state words (byte
 ; offsets): 72 a bit of filled pictures that no code reads, 76 the prediction modes of the 4x4 parts of a 16x16 block
