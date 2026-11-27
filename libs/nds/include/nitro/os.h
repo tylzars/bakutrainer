@@ -2,6 +2,14 @@
 
 #include "types.h"
 
+// Registers this module reads and writes.
+#define reg_OS_TM0CNT_L (*(vu16 *) 0x04000100)
+#define reg_OS_TM0CNT_H (*(vu16 *) 0x04000102)
+#define reg_OS_TM1CNT_L (*(vu16 *) 0x04000104)
+#define reg_OS_TM1CNT_H (*(vu16 *) 0x04000106)
+#define reg_OS_IME (*(vu16 *) 0x04000208)
+#define reg_OS_IF (*(vu32 *) 0x04000214)
+
 #ifdef __cplusplus
 extern "C" {
 #endif

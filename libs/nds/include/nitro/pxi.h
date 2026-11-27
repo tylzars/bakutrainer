@@ -2,6 +2,12 @@
 
 #include "types.h"
 
+// Registers this module reads and writes.
+#define reg_PXI_SUBPINTF (*(vu16 *) 0x04000180)
+#define reg_PXI_SUBP_FIFO_CNT (*(vu16 *) 0x04000184)
+#define reg_PXI_SEND_FIFO (*(vu32 *) 0x04000188)
+#define reg_PXI_RECV_FIFO (*(vu32 *) 0x04100000)
+
 #ifdef __cplusplus
 extern "C" {
 #endif

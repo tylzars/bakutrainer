@@ -62,8 +62,8 @@ void CTRDGi_InitModuleInfo(void) {
         return;
     }
     savedIrqMask = OS_SetIrqMask(0x40000);
-    ime = *(vu16 *) 0x04000208;
-    *(vu16 *) 0x04000208 = 1;
+    ime = reg_OS_IME;
+    reg_OS_IME = 1;
     CTRDGi_LockByProcessor(gCartridgeWork.id, &procLock);
     savedBit15 = (REG_EXMEMCNT & 0x8000) >> 15;
     CTRDGi_ChangeLatestAccessCycle(&timing);
@@ -95,8 +95,8 @@ void CTRDGi_InitModuleInfo(void) {
     while (gCartridgeWork.flag != 1) {
         WaitByLoop(1);
     }
-    imeold = *(vu16 *) 0x04000208;
-    *(vu16 *) 0x04000208 = ime;
+    imeold = reg_OS_IME;
+    reg_OS_IME = ime;
     OS_SetIrqMask(savedIrqMask);
 }
 

@@ -1,10 +1,10 @@
 #include <nitro/os.h>
 #include <nitro/pxi.h>
 
-#define REG_IPCSYNC (*(vu16 *) 0x4000180)
-#define REG_IPCFIFOCNT (*(vu16 *) 0x4000184)
-#define REG_IPCFIFOSEND (*(vu32 *) 0x4000188)
-#define REG_IPCFIFORECV (*(vu32 *) 0x4100000)
+#define REG_IPCSYNC (reg_PXI_SUBPINTF)
+#define REG_IPCFIFOCNT (reg_PXI_SUBP_FIFO_CNT)
+#define REG_IPCFIFOSEND (reg_PXI_SEND_FIFO)
+#define REG_IPCFIFORECV (reg_PXI_RECV_FIFO)
 
 #define IPCFIFOCNT_SEND_FULL 0x0002
 #define IPCFIFOCNT_SEND_CLEAR 0x0008

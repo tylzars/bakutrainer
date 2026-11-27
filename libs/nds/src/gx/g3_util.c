@@ -48,7 +48,7 @@ void G3i_LookAt_(const Vec3 *camPos, const Vec3 *camUp, const Vec3 *target, BOOL
 
 // Multiplies the current matrix by a rotation about the Z axis.
 void G3_RotZ(fx32 sin, fx32 cos) {
-    vu32 *fifo = (vu32 *) 0x04000468;
+    vu32 *fifo = &reg_G3_MTX_MULT_3x3;
     *fifo = cos;
     *fifo = sin;
     *fifo = 0;

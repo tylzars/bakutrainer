@@ -4,12 +4,13 @@
 #include <nitro/svc.h>
 #include <nitro/pm.h>
 #include <nitro/ctrdg.h>
+#include <nitro/gx.h>
 
 #define PM_PXI_TAG 8
 
-#define REG_POWCNT (*(vu16 *) 0x04000304)
-#define REG_DISPCNT_A ((vu32 *) 0x04000000)
-#define REG_DISPCNT_B ((vu32 *) 0x04001000)
+#define REG_POWCNT (reg_GX_POWCNT)
+#define REG_DISPCNT_A (&reg_GX_DISPCNT)
+#define REG_DISPCNT_B (&reg_GXS_DB_DISPCNT)
 
 // Words in shared memory: a frame counter the other processor advances, and a status word.
 #define PM_SHARED_FRAME_COUNT ((vu32 *) 0x027ffc3c)

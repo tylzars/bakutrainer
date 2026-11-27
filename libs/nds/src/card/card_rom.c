@@ -35,7 +35,7 @@ int CARDi_ReadFromCache(CARDRomStat *romStat) {
 // Waits for the card to be idle, then writes the 8 command bytes of a ROM operation, high byte first.
 void CARDi_SetRomOp(u32 cmd1, u32 cmd2) {
     volatile u8 *p;
-    while (*(vu32 *) 0x40001a4 & CARD_ROMCNT_BUSY) {
+    while (reg_MI_MCCNT1 & CARD_ROMCNT_BUSY) {
     }
     p = (volatile u8 *) 0x40001a1;
     p[0] = 0xc0;
@@ -55,7 +55,7 @@ void CARDi_SetCardDma(void) {
     CARDRomStat *r = (CARDRomStat *) data_020ccec0;
     MIi_CardDmaCopy32(common->dma, (const void *) CARD_ROMDATA_ADDR, (void *) common->dst, 0x200);
     CARDi_SetRomOp((common->src >> 8) | 0xb7000000, common->src << 24);
-    *(vu32 *) 0x40001a4 = r->ctrl;
+    reg_MI_MCCNT1 = r->ctrl;
 }
 
 // Card DMA interrupt handler: advances one page, then starts the next page or finishes the transfer.
@@ -178,10 +178,10 @@ void CARDi_ReadCard(CARDRomStat *romStat) {
         }
         CARDi_SetRomOp((page >> 8) | 0xb7000000, page << 24);
         i = 0;
-        *(vu32 *) 0x40001a4 = romStat->ctrl;
+        reg_MI_MCCNT1 = romStat->ctrl;
         n = 0;
         do {
-            st = *(vu32 *) 0x40001a4;
+            st = reg_MI_MCCNT1;
             if (st & CARD_ROMCNT_DATA_READY) {
                 u32 data = *(vu32 *) CARD_ROMDATA_ADDR;
                 if (n < 0x200) {
@@ -213,8 +213,8 @@ u32 CARDi_ReadRomIDCore(void) {
     u32 ctrl;
     CARDi_SetRomOp(0xb8000000, 0);
     ctrl = (data_020644c8->romctrl & ~0x7000000) | 0xa7000000;
-    *(vu32 *) 0x40001a4 = ctrl & ~0x1fff;
-    while (!(*(vu32 *) 0x40001a4 & CARD_ROMCNT_DATA_READY)) {
+    reg_MI_MCCNT1 = ctrl & ~0x1fff;
+    while (!(reg_MI_MCCNT1 & CARD_ROMCNT_DATA_READY)) {
     }
     return *(vu32 *) CARD_ROMDATA_ADDR;
 }

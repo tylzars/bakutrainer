@@ -1,6 +1,7 @@
 #include <nitro/os.h>
 #include <nitro/pxi.h>
 #include <nitro/tp.h>
+#include <nitro/cp.h>
 
 #define TP_PXI_TAG 6
 
@@ -10,10 +11,6 @@
 // Calibration data in the user settings copy.
 #define TP_USER_DATA 0x027ffc80
 
-#define REG_DIVCNT (*(vu16 *) 0x04000280)
-#define REG_DIV_NUMER (*(vu32 *) 0x04000290)
-#define REG_DIV_DENOM64 (*(vu64 *) 0x04000298)
-#define REG_DIV_RESULT (*(vu32 *) 0x040002a0)
 #define REG_CP_DIVCNT_BUSY_MASK 0x8000
 
 #define TP_REQUEST_COMMAND_AUTO_SAMPLING 0x10
@@ -192,14 +189,14 @@ void TP_SetCalibrateParam(const TPCalibrateParam *param) {
     enabled = OS_DisableInterrupts();
     xd = param->xDotSize;
     if (xd != 0) {
-        REG_DIVCNT = 0;
-        REG_DIV_NUMER = 0x10000000;
-        REG_DIV_DENOM64 = (u32) xd;
+        reg_CP_DIVCNT = 0;
+        reg_CP_DIV_NUMER_L = 0x10000000;
+        reg_CP_DIV_DENOM = (u32) xd;
         gTouchPanelState.cal.x0 = param->x0;
         gTouchPanelState.cal.dx = param->xDotSize;
-        while (REG_DIVCNT & REG_CP_DIVCNT_BUSY_MASK) {
+        while (reg_CP_DIVCNT & REG_CP_DIVCNT_BUSY_MASK) {
         }
-        gTouchPanelState.cal.xs = REG_DIV_RESULT;
+        gTouchPanelState.cal.xs = reg_CP_DIV_RESULT_L;
     } else {
         gTouchPanelState.cal.x0 = 0;
         gTouchPanelState.cal.dx = 0;
@@ -207,14 +204,14 @@ void TP_SetCalibrateParam(const TPCalibrateParam *param) {
     }
     yd = param->yDotSize;
     if (yd != 0) {
-        REG_DIVCNT = 0;
-        REG_DIV_NUMER = 0x10000000;
-        REG_DIV_DENOM64 = (u32) yd;
+        reg_CP_DIVCNT = 0;
+        reg_CP_DIV_NUMER_L = 0x10000000;
+        reg_CP_DIV_DENOM = (u32) yd;
         gTouchPanelState.cal.y0 = param->y0;
         gTouchPanelState.cal.dy = param->yDotSize;
-        while (REG_DIVCNT & REG_CP_DIVCNT_BUSY_MASK) {
+        while (reg_CP_DIVCNT & REG_CP_DIVCNT_BUSY_MASK) {
         }
-        gTouchPanelState.cal.ys = REG_DIV_RESULT;
+        gTouchPanelState.cal.ys = reg_CP_DIV_RESULT_L;
     } else {
         gTouchPanelState.cal.y0 = 0;
         gTouchPanelState.cal.dy = 0;
@@ -279,16 +276,16 @@ int TP_CalcCalibrateParam(TPCalibrateParam *calibrate, u16 rawX1, u16 rawY1, u16
     lpy2 = dy2;
     lpy1 = dy1;
     ly2 = rawY2;
-    REG_DIVCNT = 0;
-    REG_DIV_NUMER = (rawX1 - lx2) << 8;
-    REG_DIV_DENOM64 = (u32) (dx1 - lpx2);
+    reg_CP_DIVCNT = 0;
+    reg_CP_DIV_NUMER_L = (rawX1 - lx2) << 8;
+    reg_CP_DIV_DENOM = (u32) (dx1 - lpx2);
     ty = rawY1 - ly2;
     dy = lpy1 - lpy2;
-    while (REG_DIVCNT & REG_CP_DIVCNT_BUSY_MASK) {
+    while (reg_CP_DIVCNT & REG_CP_DIVCNT_BUSY_MASK) {
     }
-    r = REG_DIV_RESULT;
-    REG_DIVCNT = 0;
-    REG_DIV_NUMER = ty << 8;
+    r = reg_CP_DIV_RESULT_L;
+    reg_CP_DIVCNT = 0;
+    reg_CP_DIV_NUMER_L = ty << 8;
     *(u64 *) 0x04000298 = (u32) dy;
     if (r >= 0x8000 || r < -0x8000) {
         OS_RestoreInterrupts(e);
@@ -304,9 +301,9 @@ int TP_CalcCalibrateParam(TPCalibrateParam *calibrate, u16 rawX1, u16 rawY1, u16
         }
         calibrate->x0 = value;
     }
-    while (REG_DIVCNT & REG_CP_DIVCNT_BUSY_MASK) {
+    while (reg_CP_DIVCNT & REG_CP_DIVCNT_BUSY_MASK) {
     }
-    r = REG_DIV_RESULT;
+    r = reg_CP_DIV_RESULT_L;
     OS_RestoreInterrupts(e);
     if (r >= 0x8000 || r < -0x8000) {
         return 1;

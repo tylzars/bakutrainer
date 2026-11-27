@@ -32,9 +32,9 @@ void G3X_Init(void) {
     reg_G3X_FOG_OFFSET = 0;
     reg_G2_BG0CNT &= ~3;
     G3X_InitTable();
-    *(vu32 *) 0x040004a4 = 0x1f0080;
-    *(vu32 *) 0x040004a8 = 0;
-    *(vu32 *) 0x040004ac = 0;
+    reg_G3_POLYGON_ATTR = 0x1f0080;
+    reg_G3_TEXIMAGE_PARAM = 0;
+    reg_G3_TEXPLTT_BASE = 0;
 }
 
 // Waits for the geometry engine, resets the matrix stacks and sets the default polygon attributes, texture
@@ -46,9 +46,9 @@ void G3X_Reset(void) {
     reg_GX_DISP3DCNT |= 0x2000;
     reg_GX_DISP3DCNT |= 0x1000;
     G3X_ResetMtxStack();
-    *(vu32 *) 0x040004a4 = 0x1f0080;
-    *(vu32 *) 0x040004a8 = 0;
-    *(vu32 *) 0x040004ac = 0;
+    reg_G3_POLYGON_ATTR = 0x1f0080;
+    reg_G3_TEXIMAGE_PARAM = 0;
+    reg_G3_TEXPLTT_BASE = 0;
 }
 
 // Writes 128 zero words to the geometry FIFO, then waits for the geometry engine.
@@ -141,7 +141,7 @@ void G3X_InitTable(void) {
         MIi_CpuClear32(0, (void *) 0x04000360, 0x60);
     }
     for (writeIndex = 0; writeIndex < 32; writeIndex++) {
-        *(vu32 *) 0x040004d0 = 0;
+        reg_G3_SHININESS = 0;
     }
 }
 

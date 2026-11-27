@@ -2,6 +2,7 @@
 #pragma once
 
 #include "types.h"
+#include <nitro/cp.h>
 
 #define reg_GX_VCOUNT (*(vu16 *) 0x04000006)
 #define reg_G2_BG3PA (*(vu16 *) 0x04000030)
@@ -13,20 +14,9 @@
 #define reg_G2_BLDCNT (*(vu16 *) 0x04000050)
 #define reg_G2_BLDALPHA (*(vu16 *) 0x04000052)
 #define reg_GX_MASTER_BRIGHT (*(vu16 *) 0x0400006c)
-#define reg_CP_DIVCNT (*(vu16 *) 0x04000280)
-#define reg_CP_DIV_NUMER_L (*(vu32 *) 0x04000290)
-#define reg_CP_DIV_DENOM (*(vu64 *) 0x04000298)
-#define reg_CP_DIV_RESULT_L (*(vu32 *) 0x040002a0)
-#define reg_CP_DIVREM_RESULT_L (*(vu32 *) 0x040002a8)
-#define reg_CP_SQRTCNT (*(vu16 *) 0x040002b0)
-#define reg_CP_SQRT_RESULT (*(vu32 *) 0x040002b4)
-#define reg_CP_SQRT_PARAM_L (*(vu32 *) 0x040002b8)
-#define reg_CP_SQRT_PARAM (*(vu64 *) 0x040002b8)
-#define reg_GX_POWCNT (*(vu16 *) 0x04000304)
 #define reg_G3_MTX_RESTORE (*(vu32 *) 0x04000450)
 #define reg_G3_LIGHT_VECTOR (*(vu32 *) 0x040004c8)
 #define reg_G3_SWAP_BUFFERS (*(vu32 *) 0x04000540)
-#define reg_GXS_DB_DISPCNT (*(vu32 *) 0x04001000)
 #define reg_G2S_DB_BG3CNT (*(vu16 *) 0x0400100e)
 #define reg_G2S_DB_BG3PA (*(vu16 *) 0x04001030)
 #define reg_G2S_DB_BG3PB (*(vu16 *) 0x04001032)

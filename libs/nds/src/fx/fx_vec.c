@@ -1,10 +1,11 @@
 #include <nitro/fx.h>
+#include <nitro/cp.h>
 
-#define REG_DIVCNT (*(vu16 *) 0x04000280)
+#define REG_DIVCNT (reg_CP_DIVCNT)
 #define REG_DIV_NUMER (*(vs64 *) 0x04000290)
 #define REG_DIV_DENOM (*(vs64 *) 0x04000298)
 #define REG_DIV_RESULT (*(s64 *) 0x040002a0)
-#define REG_SQRTCNT (*(vu16 *) 0x040002b0)
+#define REG_SQRTCNT (reg_CP_SQRTCNT)
 #define REG_SQRT_RESULT (*(s32 *) 0x040002b4)
 #define REG_SQRT_PARAM (*(s64 *) 0x040002b8)
 

@@ -125,7 +125,7 @@ void MI_StopAllDma(void) {
 
 void MIi_CheckAnotherAutoDMA(u32 dmaNo, u32 dmaType) {
     int channel;
-    vu32 *cntp = (vu32 *) 0x40000b8;
+    vu32 *cntp = &reg_MI_DMA0CNT;
     for (channel = 0; channel < 3; channel++, cntp += 3) {
         u32 cnt;
         if (channel == dmaNo) {

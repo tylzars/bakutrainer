@@ -2,6 +2,10 @@
 
 #include "types.h"
 
+// Registers this module reads and writes.
+#define reg_MI_DMA0CNT (*(vu32 *) 0x040000b8)
+#define reg_MI_MCCNT1 (*(vu32 *) 0x040001a4)
+
 #ifdef __cplusplus
 extern "C" {
 #endif

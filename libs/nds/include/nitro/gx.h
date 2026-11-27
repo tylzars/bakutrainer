@@ -47,6 +47,14 @@
 #define reg_G3X_BOX_TEST (*(vu32 *) 0x040005c0)
 #define reg_G3X_POS_TEST (*(vu32 *) 0x040005c4)
 #define reg_G3X_GXSTAT (*(vu32 *) 0x04000600)
+#define reg_GX_VRAMCNT_WRAM (*(vu8 *) 0x04000247)
+#define reg_GX_POWCNT (*(vu16 *) 0x04000304)
+#define reg_G3_MTX_MULT_3x3 (*(vu32 *) 0x04000468)
+#define reg_G3_POLYGON_ATTR (*(vu32 *) 0x040004a4)
+#define reg_G3_TEXIMAGE_PARAM (*(vu32 *) 0x040004a8)
+#define reg_G3_TEXPLTT_BASE (*(vu32 *) 0x040004ac)
+#define reg_G3_SHININESS (*(vu32 *) 0x040004d0)
+#define reg_GXS_DB_DISPCNT (*(vu32 *) 0x04001000)
 
 #ifdef __cplusplus
 extern "C" {

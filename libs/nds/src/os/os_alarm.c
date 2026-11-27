@@ -10,7 +10,7 @@ void OSi_SetTimer(OSAlarm *alarm) {
     OSTick tick = OS_GetTick();
     s64 delta;
     u16 timer;
-    *(vu16 *) 0x4000106 = 0;
+    reg_OS_TM1CNT_H = 0;
     delta = (s64) (alarm->fire - tick);
     OSi_EnterTimerCallback(1, AlarmTimerEntry, NULL);
     if (delta < 0) {
@@ -20,8 +20,8 @@ void OSi_SetTimer(OSAlarm *alarm) {
     } else {
         timer = 0;
     }
-    *(vu16 *) 0x4000104 = timer;
-    *(vu16 *) 0x4000106 = 0xc1;
+    reg_OS_TM1CNT_L = timer;
+    reg_OS_TM1CNT_H = 0xc1;
     OS_EnableIrqMask(0x10);
 }
 
@@ -145,7 +145,7 @@ void OSi_AlarmHandler(void) {
     OSAlarm *alarm;
     void (*handler)(void *);
     OSTick tick;
-    *(vu16 *) 0x4000106 = 0;
+    reg_OS_TM1CNT_H = 0;
     OS_DisableIrqMask(0x10);
     *(vu32 *) (HW_DTCM + 0x3ff8) |= 0x10;
     tick = OS_GetTick();
