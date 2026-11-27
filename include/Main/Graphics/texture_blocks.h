@@ -12,7 +12,7 @@ typedef struct TexInfo {
     // The offset of the block's data in the block file: 128-byte units plus mDataOffsetBytes when mBlockFileKind is 2,
     // else in 32-byte units.
     u32 mDataOffset;
-    u32 mUnk_04;
+    u32 *mUnk_04;
     s16 mX;
     s16 mY;
     s16 mWidth;

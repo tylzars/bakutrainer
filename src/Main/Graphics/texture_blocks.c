@@ -114,7 +114,7 @@ void GetTexInfo(u32 index, TexInfo *out, u32 sub) {
     TexRec *records;
 
     if (count == 0) {
-        memset(out, 0, 0x18);
+        memset(out, 0, sizeof(TexInfo));
         out->mFormat = -1;
         return;
     }
@@ -122,7 +122,7 @@ void GetTexInfo(u32 index, TexInfo *out, u32 sub) {
         OS_Terminate();
     }
     records = (TexRec *) (hdr + (pointCount + 1 + rectCount * 2 + paletteListCount / 2));
-    out->mUnk_04 = (u32) ((u32 *) &records[sub] - paletteListCount / 2);
+    out->mUnk_04 = (u32 *) &records[sub] - paletteListCount / 2;
     out->mRecordCount = count;
     out->mX = records[sub].mX;
     out->mY = records[sub].mY;
@@ -1113,6 +1113,7 @@ void DrawSpriteEx(u32 id, int x, int y, int drawOrder, int angle, int sx, int sy
     int paletteListCount;
     u8 recordCount;
     u32 *cursor;
+    TexRec *rec;
     u16 key;
     int dx;
     int dy;
@@ -1196,13 +1197,14 @@ void DrawSpriteEx(u32 id, int x, int y, int drawOrder, int angle, int sx, int sy
     (void) (drawOrder < 0x400 || (OS_Terminate(), 0));
     oamCount = textureLayer->mOamCount;
     prio = drawOrder >> 8;
+    rec = (TexRec *) cursor;
     while (recordCount-- != 0 && oamCount < 0x80) {
-        int px = ((TexRec *) cursor)->mX;
-        int py = ((TexRec *) cursor)->mY;
-        u32 shape = ((TexRec *) cursor)->mFormat;
-        u32 size = ((TexRec *) cursor)->mSizeCode;
-        u32 sub = ((TexRec *) cursor)->mDataOffsetBytes;
-        u32 secondWord = ((TexRec *) cursor)->mSecondWord;
+        int px = rec->mX;
+        int py = rec->mY;
+        u32 shape = rec->mFormat;
+        u32 size = rec->mSizeCode;
+        u32 sub = rec->mDataOffsetBytes;
+        u32 secondWord = rec->mSecondWord;
         u32 off = (secondWord << 8) >> 8;
         u32 paletteListIndex = (secondWord << 4) >> 28;
         int paletteCount = shape == 1 ? 1 : (secondWord >> 28) + 1;
@@ -1215,7 +1217,7 @@ void DrawSpriteEx(u32 id, int x, int y, int drawOrder, int angle, int sx, int sy
 
         pixelWidth = gSizeCodeDimensions[size][0];
         pixelHeight = gSizeCodeDimensions[size][1];
-        cursor += 2;
+        rec++;
         if (flags & SPRITE_ID_FLIP_X) {
             px = -px - pixelWidth;
         }
@@ -1369,7 +1371,7 @@ void WriteOam(int layer) {
     if (textureLayer->mOamCount != 0) {
         u16 *src = textureLayer->mOam;
 
-        MI_CpuClearFast(hist, 0x100);
+        MI_CpuClearFast(hist, sizeof(hist));
         n = textureLayer->mOamCount;
         for (i = 0; i < n; i++) {
             hist[textureLayer->mSortKeys[i]]++;
