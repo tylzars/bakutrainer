@@ -52,7 +52,7 @@ int EaseToward(s32 *value, s32 target, int steps) {
 }
 
 // EaseToward for each component; returns how many components are still moving.
-int EaseVecToward(VecFx32 *vec, VecFx32 target, int steps) {
+int EaseVecToward(Vec3 *vec, Vec3 target, int steps) {
     int moving = 0;
     moving += EaseToward(&vec->x, target.x, steps);
     moving += EaseToward(&vec->y, target.y, steps);
@@ -90,7 +90,7 @@ int MoveTowardZero(s32 *value, int delta) {
     return *value;
 }
 
-void DrawModelFileAtPos(u32 modelFileId, const VecFx32 *pos, u32 framePlusOne, u32 angle, int scale, int flags) {
+void DrawModelFileAtPos(u32 modelFileId, const Vec3 *pos, u32 framePlusOne, u32 angle, int scale, int flags) {
     DrawParams drawParams;
     memset(&drawParams, 0, sizeof(drawParams));
     drawParams.mPos.x = pos->x;
@@ -112,14 +112,14 @@ void DrawModelFileAtPos(u32 modelFileId, const VecFx32 *pos, u32 framePlusOne, u
 
 // `index` is a map entry id (group in the high byte, key in the low byte).
 void DrawModelFileAtMapEntry(u32 modelFileId, int index, int framePlusOne, int angle, int scale, int flags) {
-    VecFx32 entryPos;
+    Vec3 entryPos;
     GetMapEntryPosById(index, &entryPos);
     DrawModelFileAtPos(modelFileId, &entryPos, framePlusOne, angle, scale, flags);
 }
 
 // Draws model file 0x1c5 at *src with y lowered by dy, at the scale given.
-void DrawModelFileBelowPos(const VecFx32 *src, int dy, int scale) {
-    VecFx32 loweredPos = *src;
+void DrawModelFileBelowPos(const Vec3 *src, int dy, int scale) {
+    Vec3 loweredPos = *src;
     loweredPos.y -= dy;
     DrawModelFileAtPos(0x1c5, &loweredPos, 0, 0, scale, 0x38000006);
 }
@@ -131,7 +131,7 @@ u32 MaxAbs3(int valueX, int valueY, int valueZ) {
     return (absX < absZ ? absZ : absX) < absY ? absY : (absX < absZ ? absZ : absX);
 }
 
-u32 MaxAbsDeltaXz(const VecFx32 *start, const VecFx32 *end) {
+u32 MaxAbsDeltaXz(const Vec3 *start, const Vec3 *end) {
     return MaxAbs3(end->x - start->x, 0, end->z - start->z);
 }
 
@@ -248,7 +248,7 @@ u16 PackColor(u32 red, u32 green, u32 blue) {
 }
 
 void SetLightFromAngles(u32 num, int verticalAngle, int horizontalAngle, u16 color) {
-    VecFx32 direction;
+    Vec3 direction;
     VecFromAngles(&direction, verticalAngle, horizontalAngle, 127);
     SetLight(num, direction.x, direction.y, direction.z, color);
 }
@@ -272,7 +272,7 @@ void SetLight(u32 num, s8 dirX, s8 dirY, s8 dirZ, u32 color) {
     gMapState.mCamera.mView.mLightMask |= 1 << num;
 }
 
-void VecFromAngles(VecFx32 *out, int verticalAngle, int horizontalAngle, int scale) {
+void VecFromAngles(Vec3 *out, int verticalAngle, int horizontalAngle, int scale) {
     int horizontalIndex = (horizontalAngle >> 4) * 2;
     int verticalIndex = (verticalAngle >> 4) * 2;
     out->x = (FX_SinCosTable_[verticalIndex + 1] * FX_SinCosTable_[horizontalIndex + 1]) / 4096;

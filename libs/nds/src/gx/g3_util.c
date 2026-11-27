@@ -31,7 +31,7 @@ void G3i_OrthoW_(fx32 t, fx32 b, fx32 l, fx32 r, fx32 n, fx32 f, fx32 scaleW, BO
 }
 
 // Builds a view matrix and optionally loads it as the position matrix.
-void G3i_LookAt_(const VecFx32 *camPos, const VecFx32 *camUp, const VecFx32 *target, BOOL draw, MtxFx43 *mtx) {
+void G3i_LookAt_(const Vec3 *camPos, const Vec3 *camUp, const Vec3 *target, BOOL draw, MtxFx43 *mtx) {
     MtxFx43 tmp;
     if (mtx == 0) {
         mtx = &tmp;

@@ -48,7 +48,7 @@ const s32 gKind3TouchPositions[3][2] = {{28, 90}, {48, 90}, {68, 90}};
 Scene gSceneObject;
 Scene *gScene = &gSceneObject;
 
-void GetMapEntryPos(int entryId, VecFx32 *out) {
+void GetMapEntryPos(int entryId, Vec3 *out) {
     void *entry = GetMapEntry(entryId, 0);
     if (entry == NULL) {
         OS_Terminate();
@@ -88,8 +88,8 @@ void SetupSceneCamera(void) {
 
 void UpdateSceneCamera(void) {
     CameraMotion *cam = &gMapState.mCamera.mMotion;
-    VecFx32 posTarget;
-    VecFx32 lookAtTarget;
+    Vec3 posTarget;
+    Vec3 lookAtTarget;
     posTarget.x =
         MapRange(gScene->mEndTimer, 0, gScene->mEndTimerMax, gScene->mMapEntry2Pos.x >> 8, gScene->mMapEntry1Pos.x >> 8)
         << 8;

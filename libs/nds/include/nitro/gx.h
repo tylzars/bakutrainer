@@ -80,12 +80,12 @@ void G3X_InitTable(void);
 int G3X_GetMtxStackLevelPV(u32 *level);
 int G3X_GetMtxStackLevelPJ(u32 *level);
 int G3X_GetBoxTestResult(u32 *result);
-int G3X_GetPositionTestResult(VecFx32 *vec, fx32 *w);
+int G3X_GetPositionTestResult(Vec3 *vec, fx32 *w);
 void GXi_NopClearFifo128_(volatile void *fifo);
 
 void G3i_PerspectiveW_(fx32 fovySin, fx32 fovyCos, fx32 aspect, fx32 n, fx32 f, fx32 scaleW, BOOL draw, MtxFx44 *mtx);
 void G3i_OrthoW_(fx32 t, fx32 b, fx32 l, fx32 r, fx32 n, fx32 f, fx32 scaleW, BOOL draw, MtxFx44 *mtx);
-void G3i_LookAt_(const VecFx32 *camPos, const VecFx32 *camUp, const VecFx32 *target, BOOL draw, MtxFx43 *mtx);
+void G3i_LookAt_(const Vec3 *camPos, const Vec3 *camUp, const Vec3 *target, BOOL draw, MtxFx43 *mtx);
 void G3_RotZ(fx32 sin, fx32 cos);
 
 #ifdef __cplusplus

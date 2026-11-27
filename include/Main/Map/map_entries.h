@@ -58,7 +58,7 @@ typedef struct MapRecord {
     u16 mUnk_176_12 : 1;
     u16 mUnk_176_13 : 3;
     u8 mUnk_178[4];
-    VecFx32 mPos;
+    Vec3 mPos;
     u16 mAngle;
     u8 mHidden;
     u8 mSkipped;
@@ -114,7 +114,7 @@ typedef struct CameraTarget {
 // An animation track of the camera: a base position, a timestamp at 0xc, the model id, frame and frame
 // count, and flags.
 typedef struct CameraTrack {
-    VecFx32 mOrigin;
+    Vec3 mOrigin;
     u32 mLastFrame;
     u16 mAnimId;
     u16 mPlayFrames;
@@ -136,11 +136,11 @@ typedef struct CameraMotion {
     CameraTrack mPosTrack;
     CameraTrack mLookAtTrack;
     CameraTrack mPosLookAtTrack;
-    VecFx32 mPosBlendPoint;
+    Vec3 mPosBlendPoint;
     u8 mUnk_210[0x21c - 0x210];
-    VecFx32 mPosBlendStart;
-    VecFx32 mLookAtBlendPoint;
-    VecFx32 mLookAtBlendStart;
+    Vec3 mPosBlendStart;
+    Vec3 mLookAtBlendPoint;
+    Vec3 mLookAtBlendStart;
 } CameraMotion;
 
 // Values of mViewKind (CameraView), the view set up last. Code that needs a view sets it up again when another one
@@ -156,7 +156,7 @@ typedef struct CameraMotion {
 
 // Camera view settings at 0x2dc of the camera: 0x14/0x16/0x18 are angles, 0x30 and 0x38/0x3c are flags.
 typedef struct CameraView {
-    VecFx32 mLookAtBlendEnd;
+    Vec3 mLookAtBlendEnd;
     u8 mLookAtFrames;
     u8 mLookAtFrameCount;
     u8 mPosFrames;
@@ -252,13 +252,13 @@ typedef struct CameraState {
     u8 mAreaWalk : 1;
     u8 mHasBlock : 1;
     u8 mUnk_5b_5 : 3;
-    VecFx32 mPos;
+    Vec3 mPos;
     s32 mUpX;
     s32 mUpY;
     s32 mUpZ;
-    VecFx32 mLookAt;
-    VecFx32 mPosGoal;
-    VecFx32 mLookAtGoal;
+    Vec3 mLookAt;
+    Vec3 mPosGoal;
+    Vec3 mLookAtGoal;
     u8 mEaseShift;
     u8 mUnk_99[3];
     CameraMotion mMotion;
@@ -324,19 +324,19 @@ u16 *GetMapChunk(u32 id);
 #define MAP_RING_AT_END 0x20000000 // a nearest point was a segment end
 #define MAP_RING_TIE 0x10000000 // another segment was as near as the nearest
 
-u32 FindNearestRingSegment(VecFx32 *pos, int radius, int top, int bottom, u16 any, u16 none);
+u32 FindNearestRingSegment(Vec3 *pos, int radius, int top, int bottom, u16 any, u16 none);
 void *GetFirstLinkedRing(void *ringNode);
 int SetLinkedRingKeys(u16 *entry, u16 mask, u16 bits);
-int IsBoxInView(VecFx32 *pos, int scaleX, int scaleY, int scaleZ);
+int IsBoxInView(Vec3 *pos, int scaleX, int scaleY, int scaleZ);
 BOOL IsMapCellMarkedInViewDistance(s32 x, s32 z);
 s32 GetMapEntryX(MapEntry *entry);
 s32 GetMapEntryY(MapEntry *entry);
 s32 GetMapEntryZ(MapEntry *entry);
 u16 GetMapEntryAngle(MapEntry *entry);
-void GetMapEntryPosById(u32 id, VecFx32 *out);
-void GetMapEntryPosByIndex(u32 index, VecFx32 *pos, u8 *flags);
+void GetMapEntryPosById(u32 id, Vec3 *out);
+void GetMapEntryPosByIndex(u32 index, Vec3 *pos, u8 *flags);
 MapEntry *GetMapEntry(u32 entryId, u8 *count);
-int IsPosInMapPoly(int group, int key, VecFx32 *pos);
+int IsPosInMapPoly(int group, int key, Vec3 *pos);
 
 // Defined further on in this file.
 // The cell table of chunk 0x5510: per map cell, the number of its cell block record (low 15 bits, 0 = none) and a
@@ -389,9 +389,9 @@ void UpdateCameraHeading(void);
 // One step of the view angle blend.
 void UpdateCameraFieldOfView(void);
 // Moves the look-at point towards pos.
-void UpdateCameraLookAt(VecFx32 *pos);
+void UpdateCameraLookAt(Vec3 *pos);
 // Moves the camera position towards pos.
-void UpdateCameraPosAndFieldOfView(VecFx32 *pos);
+void UpdateCameraPosAndFieldOfView(Vec3 *pos);
 // Starts the view angle blend over a degrees.
 void StartFieldOfViewBlend(int degrees);
 // Sets the point the position or look-at blend moves towards.

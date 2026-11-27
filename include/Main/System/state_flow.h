@@ -79,15 +79,15 @@ extern LanguageMicAndSaveSlot gLanguageMicAndSaveSlot;
 // the selected stage comes within range of.
 typedef struct PercentObject {
     Model mModel;
-    VecFx32 mPos;
+    Vec3 mPos;
     // 0 = free. Kind 1 gets a model and is drawn; only kind 1 is ever added in this build.
     s32 mKind;
 } PercentObject;
 
 typedef struct StageMapView {
-    VecFx32 mUnk_00;
-    VecFx32 mUnk_0c;
-    VecFx32 mDragStartPos;
+    Vec3 mUnk_00;
+    Vec3 mUnk_0c;
+    Vec3 mDragStartPos;
     s32 mTouchPressX;
     s32 mTouchPressY;
     // Touch position on the previous frame of the gauge drag in panel state 8 (UpdatePanel).
@@ -175,8 +175,8 @@ typedef struct GameWork {
     u8 mUnslottedVisible;
     u8 mSelectedSlotIndex;
     u8 mUnk_c7a[2];
-    VecFx32 mUnk_c7c;
-    VecFx32 mUnk_c88;
+    Vec3 mUnk_c7c;
+    Vec3 mUnk_c88;
     s32 mUnk_c94;
     s32 mUnk_c98;
     s32 mUnk_c9c;
@@ -186,9 +186,9 @@ typedef struct GameWork {
     u8 mUnk_caa[2];
     Model mModel[2];
     // First member of a 0x44-byte block (up to mUnk_fdf) laid out as DrawParams: the battle models' draw parameters.
-    VecFx32 mModelPos;
+    Vec3 mModelPos;
     u8 mUnk_fa8[0xfc8 - 0xfa8];
-    VecFx32 mUnk_fc8;
+    Vec3 mUnk_fc8;
     u8 mUnk_fd4[0xfdf - 0xfd4];
     u8 mUnk_fdf;
     u8 mBattleState;

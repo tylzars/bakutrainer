@@ -111,7 +111,7 @@ extern FollowerGroup gFollowerGroup;
 // One record per map entry of type 5 (SetupMapObjects); UpdateFollowers copies the present ones in range into
 // gFollowerGroup and writes their positions back.
 typedef struct FollowerEntry {
-    VecFx32 mPos;
+    Vec3 mPos;
     s32 mScreenPos[2];
     u8 mUnk_14[4];
     // 0: drawn as sprite 0xe24; a ring-test hit while the fixed target runs (and its object's mUnk_186 is above 0)
@@ -166,12 +166,12 @@ void DrawPercentObjects(void);
 // The points the map menu's camera eases toward (map entry ids 1 and 0 at set-up), moved with the cursor. The look-at
 // eases toward gMapMenuLookAt; the position toward gMapMenuCameraPos blended toward gMapMenuLookAt by mBlend
 // (0x200 = gMapMenuCameraPos itself). Neither is the camera's own position or look-at.
-extern VecFx32 gMapMenuCameraPos;
-extern VecFx32 gMapMenuLookAt;
-int FindPercentObjectNear(VecFx32 *pos);
+extern Vec3 gMapMenuCameraPos;
+extern Vec3 gMapMenuLookAt;
+int FindPercentObjectNear(Vec3 *pos);
 void StartStageMoveObj(StageRec *rec, int x, int y, int c, int d, int mode);
 void MapMenuCameraActionNop(void);
-void UpdateMapCursorAndCamera(VecFx32 *lookAt, VecFx32 *cameraPos);
+void UpdateMapCursorAndCamera(Vec3 *lookAt, Vec3 *cameraPos);
 void SetupMapMenu(void);
 void StartPercentObjectMove(StageRec *rec);
 void AddRandomPercentObject(void);

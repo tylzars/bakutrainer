@@ -9,7 +9,7 @@ extern "C" {
 
 // Parameter block for creating a sprite or a model effect.
 typedef struct DrawParams {
-    VecFx32 mPos;
+    Vec3 mPos;
     u16 mUnk_0c[8];
     s8 mUnk_1c[8];
     u8 mUnk_24;
@@ -36,14 +36,14 @@ void DrawFormattedTextOnLayer2(int textX, int textY, const char *format, ...);
 void DrawFormattedTextOnLayer1(int textX, int textY, const char *format, ...);
 void LangMenuFormatNop(int line, const char *format, ...);
 int EaseToward(s32 *value, s32 target, int steps);
-int EaseVecToward(VecFx32 *vec, VecFx32 target, int steps);
+int EaseVecToward(Vec3 *vec, Vec3 target, int steps);
 int EaseAngleToward(s32 *angle, s32 target, int steps);
 int MoveTowardZero(s32 *value, int delta);
-void DrawModelFileAtPos(u32 modelFileId, const VecFx32 *pos, u32 framePlusOne, u32 angle, int scale, int flags);
+void DrawModelFileAtPos(u32 modelFileId, const Vec3 *pos, u32 framePlusOne, u32 angle, int scale, int flags);
 void DrawModelFileAtMapEntry(u32 modelFileId, int index, int framePlusOne, int angle, int scale, int flags);
-void DrawModelFileBelowPos(const VecFx32 *src, int dy, int scale);
+void DrawModelFileBelowPos(const Vec3 *src, int dy, int scale);
 u32 MaxAbs3(int valueX, int valueY, int valueZ);
-u32 MaxAbsDeltaXz(const VecFx32 *start, const VecFx32 *end);
+u32 MaxAbsDeltaXz(const Vec3 *start, const Vec3 *end);
 void DrawButton(int screenX, int screenY, int buttonId, int spriteId, int textId, int keyMask, int waveId,
                 int touchEnabled);
 void DrawButtonHeldWhenSelected(int screenX, int screenY, int halfWidth, int halfHeight, int prio, int buttonId,
@@ -61,7 +61,7 @@ void SetScreenWeightRegisters(int screenMask, int weight);
 u16 PackColor(u32 red, u32 green, u32 blue);
 void SetLightFromAngles(u32 num, int verticalAngle, int horizontalAngle, u16 color);
 void SetLight(u32 num, s8 dirX, s8 dirY, s8 dirZ, u32 color);
-void VecFromAngles(VecFx32 *out, int verticalAngle, int horizontalAngle, int scale);
+void VecFromAngles(Vec3 *out, int verticalAngle, int horizontalAngle, int scale);
 void SetCameraFieldOfViewDegrees(u32 degrees);
 u32 GetHighBitsMask(int bitIndex);
 int TakeRandomClearBit(u32 *usedMask);

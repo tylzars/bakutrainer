@@ -40,7 +40,7 @@ typedef struct ObjSlot {
     u8 mUnk_10e;
     u8 mUnk_10f[0x134 - 0x10f];
     // While mUsePos is set, the slot is drawn at mPos projected to the screen (ProjectToScreen) plus (mX, mY) >> 8.
-    VecFx32 mPos;
+    Vec3 mPos;
     u8 mUsePos;
     u8 mUnk_141[3];
     // The position in 1/256 pixels, moved by mVx and mVy each update. Drawn at (mX, mY) >> 8, or that far from the

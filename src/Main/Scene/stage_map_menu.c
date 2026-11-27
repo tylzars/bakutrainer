@@ -28,14 +28,14 @@
 
 // Matching: gMapMenuLookAt is defined before gMapMenuCameraPos, so the compiler's size sort places gMapMenuCameraPos
 // at the lower address, as in the original.
-VecFx32 gMapMenuLookAt;
-VecFx32 gMapMenuCameraPos;
+Vec3 gMapMenuLookAt;
+Vec3 gMapMenuCameraPos;
 s32 gRecapFrameIndex;
 
 void UpdateMapMenu(void) {
     static int prevSel = -1;
     DrawParams dp;
-    VecFx32 pos;
+    Vec3 pos;
     char buf[0x20];
     u32 i;
     u32 j;

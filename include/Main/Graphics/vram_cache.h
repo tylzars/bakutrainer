@@ -17,7 +17,7 @@ u32 RemoveLeastRecentPlttCacheEntry(u32 node);
 u32 AllocPlttBlock(Unk_PoolRange *blocks, u32 size, u32 node);
 u32 FindOrLoadPltt(u32 kind, u32 key, u32 size);
 void ApplyAnimTrack(u32 track, u16 *out, s32 *pos, s32 *vec, u32 nodeIndex, int *done, const PoseNode *node);
-void ReadAnimFileNode(u16 file, u16 *rot, VecFx32 *pos, VecFx32 *vec, int frame, int nextFrame, int weight, int node);
+void ReadAnimFileNode(u16 file, u16 *rot, Vec3 *pos, Vec3 *vec, int frame, int nextFrame, int weight, int node);
 
 #ifdef __cplusplus
 }

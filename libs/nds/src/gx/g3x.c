@@ -157,7 +157,7 @@ int G3X_GetBoxTestResult(u32 *result) {
 }
 
 // Reads the vertex position test result; -1 while the test is running.
-int G3X_GetPositionTestResult(VecFx32 *vec, fx32 *w) {
+int G3X_GetPositionTestResult(Vec3 *vec, fx32 *w) {
     if (reg_G3X_GXSTAT & 1) {
         return -1;
     }

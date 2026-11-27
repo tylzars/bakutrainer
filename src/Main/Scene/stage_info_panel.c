@@ -702,7 +702,7 @@ void UpdatePanel(int stage) {
     const u8 *font;
     u8 kind;
     int value;
-    VecFx32 normal;
+    Vec3 normal;
     u32 key;
     int gauge;
     StageMapView *fade = &gGameWork.mUnk_a574;

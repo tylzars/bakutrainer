@@ -15,8 +15,8 @@ typedef struct Pos2 {
 // Extent of the playing field in 8 x 8 cells.
 typedef struct FieldInfo {
     // Position of map entry id 2 (SetupFieldCameraAndInfo), from which mGridShiftDistance is measured.
-    VecFx32 mMapEntry2Pos;
-    VecFx32 mUnk_0c;
+    Vec3 mMapEntry2Pos;
+    Vec3 mUnk_0c;
     s32 mScrolledDistance;
     s32 mGridStartX;
     s32 mGridY;
@@ -59,7 +59,7 @@ typedef struct FieldObjects {
     u8 mUnk_148[0x40];
     StageInfo mStage;
     u8 mPad_1ae[2];
-    VecFx32 mStagePos;
+    Vec3 mStagePos;
     u8 mUnk_1bc[0x1c];
     u32 mUnk_1d8;
     u8 mUnk_1dc[0xc];
@@ -86,7 +86,7 @@ typedef struct FieldObjects {
     // the scroll passes it.
     s32 mGridShiftDistance;
     s32 mScrollSpeed;
-    VecFx32 mScrollOrigin;
+    Vec3 mScrollOrigin;
     FieldInfo mInfo;
     FieldObject mGrid[4][8][8];
     FieldObject mList[128];

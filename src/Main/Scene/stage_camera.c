@@ -135,7 +135,7 @@ void ApplyAndDrawContactMapObjects(int stage) {
     int dx;
     int dz;
     DrawParams params;
-    VecFx32 pos;
+    Vec3 pos;
 
     if (stage < 0 || stage >= STAGE_MAX) {
         OS_Terminate();
@@ -273,7 +273,7 @@ void DrawMapObjectsAndAddTimeOrScore(int stage) {
     s32 stageX = rec->mPos.x / 512;
     s32 stageZ = rec->mPos.z / 512;
     DrawParams params;
-    VecFx32 pos;
+    Vec3 pos;
     int i;
     TimeOrScoreMapObject *obj = gGameWork.mUnk_5a58;
     int found;
@@ -331,7 +331,7 @@ void SetupMapObjects(void) {
     int timeOrScoreObjectCount = 0;
     u16 entryCount;
     u16 *entry;
-    VecFx32 pos;
+    Vec3 pos;
     u8 flags;
 
     memset(gGameWork.mFollowerEntries, 0, 0x384);
@@ -535,7 +535,7 @@ void UpdateFollower(FollowerGroup *followers, int index, u16 angle) {
         follower->mSectorDistances[j] = 30000;
     }
     if (followers->mUseRingTest == TRUE) {
-        VecFx32 pos;
+        Vec3 pos;
         pos.x = 512.0f * follower->mPos.x;
         pos.y = 512.0f * follower->mPos.y;
         pos.z = 512.0f * follower->mPos.z;
@@ -750,8 +750,8 @@ void UpdateStageMotion(int index, int *selectedStage, int flags) {
     s32 x;
     s32 z;
     s32 ground;
-    VecFx32 old;
-    VecFx32 push;
+    Vec3 old;
+    Vec3 push;
     u32 segmentAngle;
     int ringHit;
     s32 turn;
@@ -1117,7 +1117,7 @@ void UpdateMapObjectMode(void) {
     int stage = gGameWork.mSelectedStageIndex;
     SelectedStageModel *modeState = &gGameWork.mUnk_8e60;
     StageRec *rec = &gStages[stage];
-    VecFx32 pos;
+    Vec3 pos;
     u8 slideState;
     int busy;
 
@@ -1262,7 +1262,7 @@ void AddMapObjectTimeOrScore(StageRec *rec, int kind, int index) {
 void SetupStageMap(void) {
     StageMapView *panel = &gGameWork.mUnk_a574;
     DrawParams params;
-    VecFx32 offset;
+    Vec3 offset;
     int i;
     StageRec *rec;
     int dx;
@@ -1375,8 +1375,8 @@ void UpdateStageMap(void) {
     DrawParams view;
     SortEntry order[64];
     DrawParams params;
-    VecFx32 camPos;
-    VecFx32 marker;
+    Vec3 camPos;
+    Vec3 marker;
     s32 dist;
     StageMapView *panel = &gGameWork.mUnk_a574;
     int flags;
@@ -1590,7 +1590,7 @@ void LeaveStageMap(void) {
 
 void StoreStageOffsets(void) {
     if (GetState() == 10) {
-        VecFx32 pos;
+        Vec3 pos;
         StageRec *rec;
         int i;
 
@@ -1769,7 +1769,7 @@ void StartPercentObjectMove(StageRec *rec) {
 }
 
 // Index of the first used (kind not 0) mUnk_9024 entry with (|dx| + |dz|) / 0xc800 < 8 from pos, or -1.
-int FindPercentObjectNear(VecFx32 *pos) {
+int FindPercentObjectNear(Vec3 *pos) {
     PercentObject *entries = gGameWork.mUnk_9024;
     int i;
 
@@ -1790,7 +1790,7 @@ int FindPercentObjectNear(VecFx32 *pos) {
 // Adds a kind-1 mUnk_9024 entry at a random point around map entry 0 (x and z moved by -0x3f..0x40 steps of 0xc800,
 // y raised by 0x19000), unless an entry already lies near that point (FindPercentObjectNear) or all 8 are used.
 void AddRandomPercentObject(void) {
-    VecFx32 pos;
+    Vec3 pos;
     int index;
 
     GetMapEntryPosById(0, &pos);
@@ -1894,9 +1894,9 @@ void MapMenuCameraActionNop(void) {}
 // toward cameraPos blended toward lookAt by mBlend (eased toward mTargetBlend; 0x200 = cameraPos itself). Draws the
 // cursor sprites once mDelayTimer is 0. Moves the cursor by the touch drag (within 0x320 of map entry 0), and lookAt
 // and cameraPos a sixteenth of the way toward the cursor in x and z.
-void UpdateMapCursorAndCamera(VecFx32 *lookAt, VecFx32 *cameraPos) {
+void UpdateMapCursorAndCamera(Vec3 *lookAt, Vec3 *cameraPos) {
     MapMenu *mapMenu = &gGameWork.mMapMenu;
-    VecFx32 entryPos;
+    Vec3 entryPos;
     s32 cursorScreen[2];
     s32 cursorScreenForTouch[2];
 

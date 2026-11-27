@@ -424,7 +424,7 @@ void ApplyAnimTrack(u32 track, u16 *out, s32 *pos, s32 *vec, u32 nodeIndex, int 
 
 // Loads file `file` into track 0 (it stays there), sets the track's frames and weight, reads node `node` into
 // rot/pos/vec and shifts pos right by 3.
-void ReadAnimFileNode(u16 file, u16 *rot, VecFx32 *pos, VecFx32 *vec, int frame, int nextFrame, int weight, int node) {
+void ReadAnimFileNode(u16 file, u16 *rot, Vec3 *pos, Vec3 *vec, int frame, int nextFrame, int weight, int node) {
     gGxState.mAnimTracks[0].mNextWeight = weight;
     gGxState.mAnimTracks[0].mNextFrameIndex = nextFrame;
     gGxState.mAnimTracks[0].mFrameIndex = frame;

@@ -79,10 +79,10 @@ typedef struct Model {
     // Position of node mNodeIndex, stored by UpdateAndDrawModel after the draw while mNodeIndex is not 0xff. Nothing
     // that reads it runs in this build: the model code reads it only after MC_SET_3C or MC_SET_3E, and the camera
     // only in look-at mode 6, which is never set.
-    VecFx32 mNodePos;
+    Vec3 mNodePos;
     // Added to the draw position by DrawModelFileEx once StartModelAnim has set it, which it does only after
     // MC_SET_3E. So it is never set in this build.
-    VecFx32 mPosPerFrame;
+    Vec3 mPosPerFrame;
     u16 mId;
     union {
         u16 mUnk_172;

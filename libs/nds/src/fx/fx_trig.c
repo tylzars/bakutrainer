@@ -11,22 +11,23 @@ const s16 FX_AtanIdxTable_[129] = {
     7589, 7635, 7679, 7724, 7768, 7812, 7856, 7899, 7942, 7984, 8026, 8068, 8110, 8151, 8192,
 };
 
-// Angle of the vector (x, y) as a 16-bit index, 0x10000 = full turn.
+// Angle of the point (x, y) as a 16-bit angle index, using the arctangent table. Returns 0 when both are 0.
 u16 FX_Atan2Idx(fx32 y, fx32 x) {
-    fx32 a;
-    fx32 b;
-    int base;
-    int add;
+    s32 small;
+    s32 large;
+    s32 base;
+    s32 add;
+
     if (y > 0) {
         if (x > 0) {
             if (x > y) {
-                a = y;
-                b = x;
+                small = y;
+                large = x;
                 base = 0;
                 add = 1;
             } else if (x < y) {
-                a = x;
-                b = y;
+                small = x;
+                large = y;
                 base = 0x4000;
                 add = 0;
             } else {
@@ -35,13 +36,13 @@ u16 FX_Atan2Idx(fx32 y, fx32 x) {
         } else if (x < 0) {
             x = -x;
             if (x < y) {
-                a = x;
-                b = y;
+                small = x;
+                large = y;
                 base = 0x4000;
                 add = 1;
             } else if (x > y) {
-                a = y;
-                b = x;
+                small = y;
+                large = x;
                 base = 0x8000;
                 add = 0;
             } else {
@@ -55,13 +56,13 @@ u16 FX_Atan2Idx(fx32 y, fx32 x) {
         if (x < 0) {
             x = -x;
             if (x > y) {
-                a = y;
-                b = x;
+                small = y;
+                large = x;
                 base = -0x8000;
                 add = 1;
             } else if (x < y) {
-                a = x;
-                b = y;
+                small = x;
+                large = y;
                 base = -0x4000;
                 add = 0;
             } else {
@@ -69,15 +70,15 @@ u16 FX_Atan2Idx(fx32 y, fx32 x) {
             }
         } else if (x > 0) {
             if (x < y) {
-                a = x;
-                b = y;
+                small = x;
+                large = y;
                 base = -0x4000;
                 add = 1;
             } else if (x > y) {
-                a = y;
-                b = x;
                 base = 0;
-                add = 0;
+                small = y;
+                large = x;
+                add = base;
             } else {
                 return 0xe000;
             }
@@ -90,11 +91,11 @@ u16 FX_Atan2Idx(fx32 y, fx32 x) {
         }
         return 0x8000;
     }
-    if (b == 0) {
+    if (large == 0) {
         return 0;
     }
-    if (add) {
-        return (u16) (base + FX_AtanIdxTable_[FX_Div(a, b) >> 5]);
+    if (add != 0) {
+        return base + FX_AtanIdxTable_[FX_Div(small, large) >> 5];
     }
-    return (u16) (base - FX_AtanIdxTable_[FX_Div(a, b) >> 5]);
+    return base - FX_AtanIdxTable_[FX_Div(small, large) >> 5];
 }

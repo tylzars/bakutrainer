@@ -118,7 +118,7 @@ void SetCameraFromMapEntries0And2(void) {
 }
 
 void SetCameraFromModel(void) {
-    VecFx32 pos;
+    Vec3 pos;
     s32 wholeFrame, nextFrame, rest;
     u16 animValues[4];
     animValues[0] = 0;

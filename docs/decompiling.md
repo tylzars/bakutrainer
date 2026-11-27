@@ -625,7 +625,7 @@ Constants in registers:
   (a missing `%d` argument can look like a register problem).
 - By-value struct parameters: modify fields in place (`spec.prec -= 2`), don't copy them to locals (that changes the
   spill slots). A `double` parameter copied to a local puts its argument loads at entry, above an early return.
-- `T a[2] = {0,0};` and `VecFx32 v = {0,0,0};` store through an `add rN, sp, #off` base; separate element stores,
+- `T a[2] = {0,0};` and `Vec3 v = {0,0,0};` store through an `add rN, sp, #off` base; separate element stores,
   field stores and setter calls use sp offsets.
 - A local array filled from a one-use rodata table is an aggregate initialiser (`u8 buf[3] = {0,1,4};`): it emits an
   anonymous rodata object (often first in the unit's `.rodata`) and changes the temporaries' creation order;

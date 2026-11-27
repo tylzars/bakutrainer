@@ -92,7 +92,7 @@ typedef struct MapArea {
 } MapArea;
 
 static int IsInViewDistance(int x, int z);
-static void GetMapEntryPosByGroupKey(u16 group, u16 key, VecFx32 *out);
+static void GetMapEntryPosByGroupKey(u16 group, u16 key, Vec3 *out);
 static MapEntry *FindMapEntry(u8 group, u8 key, u8 *count);
 static MapEntry *GetMapEntries(void);
 
@@ -108,7 +108,7 @@ static MapEntry *GetMapEntries(void);
 //   - the points: x and z offsets from the leaf's corner (bytes, or with format bit 7 halfwords at the next even
 //     address); with format bit 6 a bottom height above the leaf's base height; with MAP_RING_TOP a top height above
 //     the bottom.
-static void ReadMapRings(VecFx32 *pos, MapRingPoint *out, u8 *counts, u16 *keys, u16 **rings, int shift) {
+static void ReadMapRings(Vec3 *pos, MapRingPoint *out, u8 *counts, u16 *keys, u16 **rings, int shift) {
     int total;
     int ringCount;
     int npts;
@@ -266,7 +266,7 @@ static void ReadMapRings(VecFx32 *pos, MapRingPoint *out, u8 *counts, u16 *keys,
 // Returns 0 when nothing was found, else the MAP_RING_* result.
 // Matching: atEnd and the block-local end are u8, and atEnd is set after best. An int end adds a mask when it is
 // or-ed into atEnd; an int atEnd or an earlier init reorders the stack stores.
-u32 FindNearestRingSegment(VecFx32 *pos, int radius, int top, int bottom, u16 any, u16 none) {
+u32 FindNearestRingSegment(Vec3 *pos, int radius, int top, int bottom, u16 any, u16 none) {
     MapRingPoint pts[MAP_RING_MAX_POINTS];
     u8 counts[MAP_RING_MAX];
     u16 keys[MAP_RING_MAX];
@@ -439,7 +439,7 @@ static int IsInViewDistance(int x, int z) {
 }
 
 // Box test of a box around pos, scaled by a, b and c, against the view volume; 1 when any part is visible.
-int IsBoxInView(VecFx32 *pos, int scaleX, int scaleY, int scaleZ) {
+int IsBoxInView(Vec3 *pos, int scaleX, int scaleY, int scaleZ) {
     u32 result;
     s16 box[6];
 
@@ -581,14 +581,14 @@ u16 GetMapEntryAngle(MapEntry *entry) {
 }
 
 // Position of the entry with id (group in the high byte, key in the low byte) in chunk 0x5513.
-void GetMapEntryPosById(u32 id, VecFx32 *out) {
+void GetMapEntryPosById(u32 id, Vec3 *out) {
     if (id & 0xffff0000) {
         OS_Terminate();
     }
     GetMapEntryPosByGroupKey(id >> 8, id & 0xff, out);
 }
 
-static void GetMapEntryPosByGroupKey(u16 group, u16 key, VecFx32 *out) {
+static void GetMapEntryPosByGroupKey(u16 group, u16 key, Vec3 *out) {
     MapEntry *entry = FindMapEntry(group, key, 0);
 
     out->x = GetMapEntryX(entry);
@@ -597,7 +597,7 @@ static void GetMapEntryPosByGroupKey(u16 group, u16 key, VecFx32 *out) {
 }
 
 // Position (and flags, when asked for) of the index'th entry of chunk 0x5513.
-void GetMapEntryPosByIndex(u32 index, VecFx32 *pos, u8 *flags) {
+void GetMapEntryPosByIndex(u32 index, Vec3 *pos, u8 *flags) {
     MapEntry *entry = GetMapEntries() + index;
 
     pos->x = GetMapEntryX(entry);
@@ -645,7 +645,7 @@ static MapEntry *FindMapEntry(u8 group, u8 key, u8 *count) {
 
 // 1 when pos lies on the inner side of every edge of one of the polygons that FindMapPolys selects for (a, b). Only
 // consecutive vertices form edges: the last vertex is not joined back to the first.
-int IsPosInMapPoly(int group, int key, VecFx32 *pos) {
+int IsPosInMapPoly(int group, int key, Vec3 *pos) {
     MapEntry *entries;
     u16 *verts;
     u32 j;
@@ -976,7 +976,7 @@ void ResetMap(u16 mapFile, u16 cameraModelFile, u16 markerFileBase, u16 count) {
         gMapState.mCamera.mMotion.mLookAtBlendPoint.z = 0x4b000;
     }
     gMapState.mCamera.mView.mLookAtMode = 8;
-    *(VecFx32 *) &gMapState.mCamera.mView = gMapState.mCamera.mMotion.mLookAtBlendPoint;
+    *(Vec3 *) &gMapState.mCamera.mView = gMapState.mCamera.mMotion.mLookAtBlendPoint;
     gMapState.mMarkerFilter = 0;
     gMapState.mCamera.mView.mDrawLimit = 0x190;
     gMapState.mCamera.mView.mLookAtRestartDist = 0x3c00;
@@ -1638,11 +1638,11 @@ void SetupCameraView(void) {
         G3i_PerspectiveW_(FX_SinCosTable_[i], FX_SinCosTable_[i + 1], 0x1555, 0x400,
                           gMapState.mCamera.mView.mViewDistance, 0x1000, 1, &gMapState.mProjectionMtx);
         *(vu32 *) 0x040004c8 = 0x20000000;
-        G3i_LookAt_(&gMapState.mCamera.mPos, (VecFx32 *) &gMapState.mCamera.mUpX, &gMapState.mCamera.mLookAt, 1,
+        G3i_LookAt_(&gMapState.mCamera.mPos, (Vec3 *) &gMapState.mCamera.mUpX, &gMapState.mCamera.mLookAt, 1,
                     &gMapState.mViewMtx);
         MTX_Transpose33_((MtxFx33 *) &gMapState.mViewMtx, (MtxFx33 *) &gMapState.mViewDerivedMtx);
-        MTX_MultVec33((VecFx32 *) &gMapState.mViewMtx._[9], (MtxFx33 *) &gMapState.mViewDerivedMtx,
-                      (VecFx32 *) &gMapState.mViewDerivedMtx._[9]);
+        MTX_MultVec33((Vec3 *) &gMapState.mViewMtx._[9], (MtxFx33 *) &gMapState.mViewDerivedMtx,
+                      (Vec3 *) &gMapState.mViewDerivedMtx._[9]);
         gMapState.mViewDerivedMtx._[9] = -gMapState.mViewDerivedMtx._[9];
         gMapState.mViewDerivedMtx._[10] = -gMapState.mViewDerivedMtx._[10];
         gMapState.mViewDerivedMtx._[11] = -gMapState.mViewDerivedMtx._[11];
@@ -1740,9 +1740,9 @@ void DrawMap(s32 x, s32 z) {
 // Moves the look-at point. With mLookAtEaseDivisor set: 1 / mLookAtEaseDivisor of the way to mLookAtBlendPoint.
 // Otherwise towards pos in mLookAtFrameCount steps, from where it was when pos last moved far away (squared distance
 // beyond mLookAtRestartDist squared).
-void UpdateCameraLookAt(VecFx32 *pos) {
-    VecFx32 *blendStart;
-    VecFx32 *blendEnd;
+void UpdateCameraLookAt(Vec3 *pos) {
+    Vec3 *blendStart;
+    Vec3 *blendEnd;
     u32 distSq;
     int dx;
     int dy;
@@ -1803,7 +1803,7 @@ void UpdateCameraHeading(void) {
     s32 dx;
     s32 dz;
     s32 diff;
-    VecFx32 *target;
+    Vec3 *target;
 
     if (gMapState.mCamera.mView.mUnk_34[0] == 0) {
         target = &gMapState.mCamera.mLookAt;
@@ -1838,7 +1838,7 @@ void UpdateCameraFieldOfView(void) {
 }
 
 // The same for the camera position, with a blend point (mUnk_9c.mUnk_204) and a start point of its own.
-void UpdateCameraPosAndFieldOfView(VecFx32 *pos) {
+void UpdateCameraPosAndFieldOfView(Vec3 *pos) {
     u8 *counters;
     int frameSpan;
 
@@ -1903,8 +1903,8 @@ void StartFieldOfViewBlend(int degrees) {
 // mUnk_9c.mUnk_228) to entry b of chunk 0x5513 (-1: the current point) and clears its state; c is stored as the step
 // count.
 void SetupCameraBlend(int mode, int entryId, int frameCount) {
-    VecFx32 *dst = NULL;
-    VecFx32 *src;
+    Vec3 *dst = NULL;
+    Vec3 *src;
     MapEntry *entry;
 
     switch (mode) {
@@ -1983,9 +1983,9 @@ void AdvanceCameraTrack(CameraTrack *track, s32 *whole, s32 *next, s32 *rest) {
 // While the top bit of gSystemState.mFlags is set, only the tracks' timestamps follow the frame counter.
 #pragma thumb off
 void UpdateCamera(void) {
-    VecFx32 eye;
-    VecFx32 at;
-    VecFx32 pos;
+    Vec3 eye;
+    Vec3 at;
+    Vec3 pos;
     s32 whole;
     s32 next;
     s32 rest;

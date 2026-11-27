@@ -7,7 +7,7 @@
 
 #pragma thumb off
 
-int GetFloorHeightEx(fx32 x, fx32 z, fx32 y, int allowedBelow, u32 mask, u8 *out, VecFx32 *vec) {
+int GetFloorHeightEx(fx32 x, fx32 z, fx32 y, int allowedBelow, u32 mask, u8 *out, Vec3 *vec) {
     int cz;
     int gz;
     int len;
@@ -47,8 +47,8 @@ int GetFloorHeightEx(fx32 x, fx32 z, fx32 y, int allowedBelow, u32 mask, u8 *out
     int vz;
     u16 *entry;
     int hc;
-    VecFx32 *normp;
-    VecFx32 *best;
+    Vec3 *normp;
+    Vec3 *best;
     int dz;
     u8 *attrp;
     int iz;
@@ -70,7 +70,7 @@ int GetFloorHeightEx(fx32 x, fx32 z, fx32 y, int allowedBelow, u32 mask, u8 *out
     int pz;
     s16 hi;
     int width;
-    VecFx32 normals[12];
+    Vec3 normals[12];
     s32 heights[12];
     u8 attrs[12];
 
@@ -303,7 +303,7 @@ int GetFloorHeightEx(fx32 x, fx32 z, fx32 y, int allowedBelow, u32 mask, u8 *out
             attrs[i] = attrs[i + 1];
             attrs[i + 1] = ta;
             if (vec != NULL) {
-                VecFx32 tv = normals[i];
+                Vec3 tv = normals[i];
                 normals[i] = normals[i + 1];
                 normals[i + 1] = tv;
             }

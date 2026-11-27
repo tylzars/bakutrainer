@@ -261,7 +261,7 @@ void ComputePoseMatrices(int from, int node) {
     int ix, iy, iz;
     u16 angleX, angleY, angleZ;
     u32 step;
-    VecFx32 *row;
+    Vec3 *row;
 
     poseNode = &gGxState.mPoseNodes[node];
     if (from != -1) {
@@ -345,7 +345,7 @@ void ComputePoseMatrices(int from, int node) {
     MTX_Concat43(&nodeMtx, &gCurrentMtx, &gCurrentMtx);
     if (poseNode->mUnk_f & 3) {
         step = (poseNode->mUnk_f & 2) ? 2 : 1;
-        row = (VecFx32 *) &gCurrentMtx;
+        row = (Vec3 *) &gCurrentMtx;
         for (i = 0; i < 3; i += step) {
             s32 x = row->x, y = row->y, z = row->z;
             u32 len = SqrtU64((s64) x * x + (s64) y * y + (s64) z * z);
@@ -381,7 +381,7 @@ sibling:
 }
 
 // The translation of node `node`'s matrix combined with gMapState.mViewDerivedMtx (MTX_Concat43).
-void GetPoseNodePos(VecFx32 *out, int node) {
+void GetPoseNodePos(Vec3 *out, int node) {
     MtxFx43 combinedMtx;
 
     MTX_Concat43(&gPoseNodeMatrices[node], &gMapState.mViewDerivedMtx, &combinedMtx);
@@ -426,9 +426,9 @@ void SetDrawParams(DrawParams *drawParams, int x, int y, int z, int scale, u16 a
 // positions << 6.
 void SetupOrthoModelView(void) {
     if (gMapState.mCamera.mView.mViewKind != VIEW_KIND_ORTHO_MODEL) {
-        VecFx32 pos = {0, 0, 0x1000};
-        VecFx32 target = {0, 0, 0};
-        VecFx32 up = {0, 0x1000, 0};
+        Vec3 pos = {0, 0, 0x1000};
+        Vec3 target = {0, 0, 0};
+        Vec3 up = {0, 0x1000, 0};
 
         G3i_LookAt_(&pos, &up, &target, TRUE, &gMapState.mViewMtx);
         MTX_Inverse43(&gMapState.mViewMtx, &gMapState.mViewDerivedMtx);
@@ -448,9 +448,9 @@ void SetupOrthoModelView(void) {
 // TEXIMAGE_PARAM, DIF_AMB, SPE_EMI and LIGHT_COLOR registers.
 void SetupOrthoSpriteView(void) {
     if (gMapState.mCamera.mView.mViewKind != VIEW_KIND_ORTHO_SPRITE) {
-        VecFx32 pos = {0, 0, 0x1000};
-        VecFx32 target = {0, 0, 0};
-        VecFx32 up = {0, 0x1000, 0};
+        Vec3 pos = {0, 0, 0x1000};
+        Vec3 target = {0, 0, 0};
+        Vec3 up = {0, 0x1000, 0};
 
         G3i_LookAt_(&pos, &up, &target, TRUE, NULL);
         G3i_OrthoW_(0, 0xc0, 0, 0x100, 0x400, 0xc8000, 0x1000, TRUE, &gMapState.mProjectionMtx);
@@ -755,8 +755,8 @@ void DrawModelFileEx(u32 id, void *params, void *obj, u32 flags) {
     DrawParams *drawParams = params;
     Model *model = obj;
     MtxFx43 localMtx;
-    VecFx32 pos;
-    VecFx32 ofs;
+    Vec3 pos;
+    Vec3 ofs;
     const u16 *keys[5];
     const u16 *mkeys[5];
     u32 *file;
@@ -1160,8 +1160,8 @@ void ProjectToScreen(void *pos, s32 *out) {
 // Projects `pos` through gMapState.mViewMtx to the screen, centred on (128, 96). With steps 0, out receives the point.
 // Otherwise out (in 1/0x1000 pixels) moves 1/steps of the way to it, and jumps there when the distance is below
 // `steps` or 0xc000 or more. That path does not run in this build: the only caller, ProjectToScreen, passes 0.
-void ProjectToScreenEx(const VecFx32 *pos, s32 *out, int steps) {
-    VecFx32 testPos;
+void ProjectToScreenEx(const Vec3 *pos, s32 *out, int steps) {
+    Vec3 testPos;
     fx32 testW;
     s32 x, y, z;
     reg_G3X_MTX_MODE = 1;
@@ -1388,7 +1388,7 @@ void StartModelAnim(Model *model, s32 *slot, int id, int framesPerAnimFrame, int
         ClearFirstAnimId(model);
         if (model->mUnk_172_1 == 1) {
             u16 *hdr = FindOrLoadCachedFile(id);
-            VecFx32 target;
+            Vec3 target;
             GetMapEntryPosById(gGxState.mMoveEntryId, &target);
             model->mPosPerFrame.x = (target.x - model->mNodePos.x) / (hdr[1] * framesPerAnimFrame);
             model->mPosPerFrame.y = (target.y - model->mNodePos.y) / (hdr[1] * framesPerAnimFrame);
@@ -2046,7 +2046,7 @@ void StartModelEx(Model *model, int id, int anim, int framesPerAnimFrame, int mo
 
 void UpdateAndDrawModel(void *obj, void *params, int flags) {
     Model *model = obj;
-    VecFx32 pos;
+    Vec3 pos;
     UpdateModelScript(model);
     if (model->mId != 0 && !(flags & 0x80)) {
         DrawModelFileEx(model->mId, params, model, flags);

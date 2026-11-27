@@ -1,6 +1,6 @@
 #include <nitro/fx.h>
 
-#define MUL33(a, b) ((fx32) (((fx64) (a) * (b)) >> FX32_SHIFT))
+#define MUL_FIXED12_NO_ROUND(a, b) ((fx32) (((fx64) (a) * (b)) >> FX32_SHIFT))
 
 // Writes the transpose of a 3x3 matrix.
 // Not compiled: stores with `stmia r1!, {r2, r5, r8}` (base written back). The compiler writes back an ldm/stm base
@@ -20,16 +20,16 @@ asm void MTX_Transpose33_(const MtxFx33 *src, MtxFx33 *dst) {
 // clang-format on
 
 // Scales the three rows of a 3x3 matrix by x, y and z.
-void MTX_ScaleApply33(const MtxFx33 *src, MtxFx33 *dst, fx32 x, fx32 y, fx32 z) {
-    dst->_[0] = MUL33(x, src->_[0]);
-    dst->_[1] = MUL33(x, src->_[1]);
-    dst->_[2] = MUL33(x, src->_[2]);
-    dst->_[3] = MUL33(y, src->_[3]);
-    dst->_[4] = MUL33(y, src->_[4]);
-    dst->_[5] = MUL33(y, src->_[5]);
-    dst->_[6] = MUL33(z, src->_[6]);
-    dst->_[7] = MUL33(z, src->_[7]);
-    dst->_[8] = MUL33(z, src->_[8]);
+void MTX_ScaleApply33(const MtxFx33 *src, MtxFx33 *dst, fx32 scaleX, fx32 scaleY, fx32 scaleZ) {
+    dst->_[0] = MUL_FIXED12_NO_ROUND(scaleX, src->_[0]);
+    dst->_[1] = MUL_FIXED12_NO_ROUND(scaleX, src->_[1]);
+    dst->_[2] = MUL_FIXED12_NO_ROUND(scaleX, src->_[2]);
+    dst->_[3] = MUL_FIXED12_NO_ROUND(scaleY, src->_[3]);
+    dst->_[4] = MUL_FIXED12_NO_ROUND(scaleY, src->_[4]);
+    dst->_[5] = MUL_FIXED12_NO_ROUND(scaleY, src->_[5]);
+    dst->_[6] = MUL_FIXED12_NO_ROUND(scaleZ, src->_[6]);
+    dst->_[7] = MUL_FIXED12_NO_ROUND(scaleZ, src->_[7]);
+    dst->_[8] = MUL_FIXED12_NO_ROUND(scaleZ, src->_[8]);
 }
 
 #pragma thumb on
@@ -60,10 +60,10 @@ asm void MTX_RotZ33_(MtxFx33 *m, fx32 sin, fx32 cos) {
 // clang-format on
 #pragma thumb off
 
-// Vector times 3x3 matrix.
-void MTX_MultVec33(const VecFx32 *v, const MtxFx33 *m, VecFx32 *out) {
-    fx32 x = v->x, y = v->y, z = v->z;
-    out->x = (fx32) (((fx64) x * m->_[0] + (fx64) y * m->_[3] + (fx64) z * m->_[6]) >> FX32_SHIFT);
-    out->y = (fx32) (((fx64) x * m->_[1] + (fx64) y * m->_[4] + (fx64) z * m->_[7]) >> FX32_SHIFT);
-    out->z = (fx32) (((fx64) x * m->_[2] + (fx64) y * m->_[5] + (fx64) z * m->_[8]) >> FX32_SHIFT);
+// Multiplies the vector vec by the 3x3 matrix m and writes the result to dst.
+void MTX_MultVec33(const Vec3 *vec, const MtxFx33 *mtx, Vec3 *dst) {
+    fx32 x = vec->x, y = vec->y, z = vec->z;
+    dst->x = (fx32) (((fx64) x * mtx->_[0] + (fx64) y * mtx->_[3] + (fx64) z * mtx->_[6]) >> FX32_SHIFT);
+    dst->y = (fx32) (((fx64) x * mtx->_[1] + (fx64) y * mtx->_[4] + (fx64) z * mtx->_[7]) >> FX32_SHIFT);
+    dst->z = (fx32) (((fx64) x * mtx->_[2] + (fx64) y * mtx->_[5] + (fx64) z * mtx->_[8]) >> FX32_SHIFT);
 }

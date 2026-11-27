@@ -60,7 +60,7 @@ typedef struct StageRec {
     // The stage's position (mPos, or the draw position with the animation offset added), copied into the camera's
     // mLookAtGoal by SetStageCameraFar / SetStageCameraNear. It is Model.mNodePos, which UpdateAndDrawModel leaves
     // alone here, as a stage's node index stays 0xff.
-    VecFx32 mLookAtPos;
+    Vec3 mLookAtPos;
     u8 mUnk_164[0x170 - 0x164];
     u16 mModelId;
     u8 mUnk_172[0x178 - 0x172];
@@ -69,7 +69,7 @@ typedef struct StageRec {
     union {
         DrawParams mDraw;
         struct {
-            VecFx32 mPos;
+            Vec3 mPos;
             u8 mUnk_1ac[0x1d8 - 0x1ac];
             // Direction the stage moves in; also mDraw.mUnk_38, the angle the stage is drawn with. The panel
             // (stage_info_panel.c) sets it to 0xe000 and eases it back to 0.
@@ -89,7 +89,7 @@ typedef struct StageRec {
     StageOffset mSpriteOffsets[3];
     // mPos at the last ApplyAndDrawContactMapObjects call that met no map object (type-0x14 objects do not count).
     // Meeting a type-0xf object puts the stage back there.
-    VecFx32 mPrevPos;
+    Vec3 mPrevPos;
     // Vertical speed, used with both signs. The panel's bounce (UpdatePanel) adds it to mPos.y and lowers it by 2000 a
     // frame. UpdateStageMotion subtracts it while the stage is above the ground and raises it by 5120 a frame, up to
     // 51200.

@@ -16,7 +16,7 @@ typedef struct {
     fx32 x;
     fx32 y;
     fx32 z;
-} VecFx32;
+} Vec3;
 
 // 3x3 matrix (rotation and scale only), row-major.
 typedef struct {
@@ -37,27 +37,27 @@ typedef struct {
 extern "C" {
 #endif
 
-fx32 FX_Div(fx32 num, fx32 den);
+fx32 FX_Div(fx32 numer, fx32 denom);
 fx64 FX_GetDivResultFx64c(void);
 fx32 FX_GetDivResult(void);
-void FX_InvAsync(fx32 x);
-void FX_DivAsync(fx32 num, fx32 den);
+void FX_InvAsync(fx32 denom);
+void FX_DivAsync(fx32 numer, fx32 denom);
 u16 FX_Atan2Idx(fx32 y, fx32 x);
 
-void MTX_ScaleApply33(const MtxFx33 *src, MtxFx33 *dst, fx32 x, fx32 y, fx32 z);
+void MTX_ScaleApply33(const MtxFx33 *src, MtxFx33 *dst, fx32 scaleX, fx32 scaleY, fx32 scaleZ);
 void MTX_Transpose33_(const MtxFx33 *src, MtxFx33 *dst);
 void MTX_RotZ33_(MtxFx33 *m, fx32 sin, fx32 cos);
-void MTX_MultVec33(const VecFx32 *v, const MtxFx33 *m, VecFx32 *out);
-void MTX_ScaleApply43(const MtxFx43 *src, MtxFx43 *dst, fx32 x, fx32 y, fx32 z);
+void MTX_MultVec33(const Vec3 *vec, const MtxFx33 *mtx, Vec3 *dst);
+void MTX_ScaleApply43(const MtxFx43 *src, MtxFx43 *dst, fx32 scaleX, fx32 scaleY, fx32 scaleZ);
 int MTX_Inverse43(const MtxFx43 *src, MtxFx43 *dst);
-void MTX_Concat43(const MtxFx43 *a, const MtxFx43 *b, MtxFx43 *ab);
-void MTX_LookAt(const VecFx32 *pos, const VecFx32 *up, const VecFx32 *target, MtxFx43 *mtx);
+void MTX_Concat43(const MtxFx43 *lhs, const MtxFx43 *rhs, MtxFx43 *ab);
+void MTX_LookAt(const Vec3 *pos, const Vec3 *up, const Vec3 *target, MtxFx43 *mtx);
 void MTX_PerspectiveW(fx32 sinFov, fx32 cosFov, fx32 aspect, fx32 n, fx32 f, fx32 scale, MtxFx44 *mtx);
 void MTX_OrthoW(fx32 t, fx32 b, fx32 l, fx32 r, fx32 n, fx32 f, fx32 scale, MtxFx44 *mtx);
 
-fx32 VEC_DotProduct(const VecFx32 *a, const VecFx32 *b);
-void VEC_CrossProduct(const VecFx32 *a, const VecFx32 *b, VecFx32 *axb);
-void VEC_Normalize(const VecFx32 *src, VecFx32 *dst);
+fx32 VEC_DotProduct(const Vec3 *firstVec, const Vec3 *secondVec);
+void VEC_CrossProduct(const Vec3 *firstVec, const Vec3 *secondVec, Vec3 *result);
+void VEC_Normalize(const Vec3 *src, Vec3 *dst);
 
 #ifdef __cplusplus
 }

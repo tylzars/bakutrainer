@@ -120,7 +120,7 @@ extern MtxFx43 gPoseNodeMatrices[64];
 
 void ReadAnimTrackNode(u16 *rot, s32 *pos, s32 *scale, u32 node, u32 track);
 void ComputePoseMatrices(int from, int node);
-void GetPoseNodePos(VecFx32 *out, int node);
+void GetPoseNodePos(Vec3 *out, int node);
 void SetDrawParams(DrawParams *drawParams, int x, int y, int z, int scale, u16 angle, u8 drawMode, u8 frame, int flags);
 void SetupOrthoModelView(void);
 void SetupOrthoSpriteView(void);
@@ -139,7 +139,7 @@ u32 GetDrawFrame(const DrawParams *drawParams);
 s32 GetRelativeScale(const u32 *data, const DrawParams *drawParams);
 void DrawModelFileEx(u32 id, void *params, void *obj, u32 flags);
 void ProjectToScreen(void *pos, s32 *out);
-void ProjectToScreenEx(const VecFx32 *pos, s32 *out, int steps);
+void ProjectToScreenEx(const Vec3 *pos, s32 *out, int steps);
 int GetTexByteSize(int log2w, int log2h, int format);
 int GetAnimFrameCount(u16 id);
 int GetTrackFrameCount(Model *model, int track);
