@@ -31,13 +31,13 @@ typedef union {
 
 typedef struct {
     /* 00 */ u16 initialized;
-    /* 04 */ void (*callback)(u32 cmd, u32 arg, u32 arg2);
+    /* 04 */ void (*callback)(u32 cmd, u32 arg, u32 sampleIndex);
     /* 08 */ TPData raw;
     /* 10 */ u16 index;
     /* 14 */ TPData *buf;
     /* 18 */ u16 bufSize;
-    /* 1c */ struct {
-        s32 x0, dx, xs, y0, dy, ys;
+    /* 1c */ struct TPiCalibrateParam {
+        s32 x0, xDotSize, xDotSizeInv, y0, yDotSize, yDotSizeInv;
     } cal;
     /* 34 */ u16 calibrate;
     /* 36 */ u16 state;
@@ -152,9 +152,9 @@ void TP_Init(void) {
 
 typedef struct {
     u8 pad[0x58];
-    u16 x1, y1;
+    u16 rawX1, rawY1;
     u8 px1, py1;
-    u16 x2, y2;
+    u16 rawX2, rawY2;
     u8 px2, py2;
 } TPUserCalibration;
 
@@ -162,8 +162,8 @@ typedef struct {
 // refused.
 BOOL TP_GetUserInfo(TPCalibrateParam *calibrate) {
     TPUserCalibration *info = (TPUserCalibration *) TP_USER_DATA;
-    u16 rawX1 = info->x1, ay1 = info->y1;
-    u16 rawX2 = info->x2, ay2 = info->y2;
+    u16 rawX1 = info->rawX1, ay1 = info->rawY1;
+    u16 rawX2 = info->rawX2, ay2 = info->rawY2;
     u8 px1 = info->px1, py1 = info->py1, px2 = info->px2, py2 = info->py2;
     if ((rawX1 == 0 && rawX2 == 0 && ay1 == 0 && ay2 == 0) ||
         // Computes the calibration from two raw points and their screen positions; 1 when a value is refused, otherwise
@@ -193,14 +193,14 @@ void TP_SetCalibrateParam(const TPCalibrateParam *param) {
         reg_CP_DIV_NUMER_L = 0x10000000;
         reg_CP_DIV_DENOM = (u32) xd;
         gTouchPanelState.cal.x0 = param->x0;
-        gTouchPanelState.cal.dx = param->xDotSize;
+        gTouchPanelState.cal.xDotSize = param->xDotSize;
         while (reg_CP_DIVCNT & REG_CP_DIVCNT_BUSY_MASK) {
         }
-        gTouchPanelState.cal.xs = reg_CP_DIV_RESULT_L;
+        gTouchPanelState.cal.xDotSizeInv = reg_CP_DIV_RESULT_L;
     } else {
         gTouchPanelState.cal.x0 = 0;
-        gTouchPanelState.cal.dx = 0;
-        gTouchPanelState.cal.xs = 0;
+        gTouchPanelState.cal.xDotSize = 0;
+        gTouchPanelState.cal.xDotSizeInv = 0;
     }
     yd = param->yDotSize;
     if (yd != 0) {
@@ -208,14 +208,14 @@ void TP_SetCalibrateParam(const TPCalibrateParam *param) {
         reg_CP_DIV_NUMER_L = 0x10000000;
         reg_CP_DIV_DENOM = (u32) yd;
         gTouchPanelState.cal.y0 = param->y0;
-        gTouchPanelState.cal.dy = param->yDotSize;
+        gTouchPanelState.cal.yDotSize = param->yDotSize;
         while (reg_CP_DIVCNT & REG_CP_DIVCNT_BUSY_MASK) {
         }
-        gTouchPanelState.cal.ys = reg_CP_DIV_RESULT_L;
+        gTouchPanelState.cal.yDotSizeInv = reg_CP_DIV_RESULT_L;
     } else {
         gTouchPanelState.cal.y0 = 0;
-        gTouchPanelState.cal.dy = 0;
-        gTouchPanelState.cal.ys = 0;
+        gTouchPanelState.cal.yDotSize = 0;
+        gTouchPanelState.cal.yDotSizeInv = 0;
     }
     OS_RestoreInterrupts(enabled);
     gTouchPanelState.calibrate = 1;

@@ -154,7 +154,7 @@ typedef struct ScriptSprite {
 } ScriptSprite;
 
 // The part of gScriptWork from 0x280 on, which the code reaches through one base address.
-typedef struct Unk_020c642c {
+typedef struct ScriptWorkTail {
     u8 mUnk_00[0x10];
     u8 mEventWriteIndex;
     u8 mEventReadIndex;
@@ -187,7 +187,7 @@ typedef struct Unk_020c642c {
     u16 mLsTimer;
     u8 mUnk_3e[2];
     s32 mHasSharedModel;
-} Unk_020c642c;
+} ScriptWorkTail;
 
 typedef struct ScriptWork {
     // When set, draws the sprites instead of DrawSprite, and maps the queued sound ids. Neither is set in this build
@@ -261,7 +261,7 @@ typedef struct ScriptWork {
         ScriptEvent mEvents[16];
         struct {
             u8 mUnk_70_pad[0x280 - 0x70];
-            Unk_020c642c mUnk_280;
+            ScriptWorkTail mUnk_280;
         };
     };
 } ScriptWork;
