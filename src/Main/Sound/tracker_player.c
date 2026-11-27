@@ -946,7 +946,7 @@ void AdvanceTracker(void) {
                                 trackerChannel->mVolume = trackerChannel->mSample->mVolume;
                                 trackerChannel->mPan = trackerChannel->mSample->mPan;
                             }
-                            period = GetNotePeriod((u8) (note + trackerChannel->mSample->mNoteOffset),
+                            period = GetNotePeriod(note + trackerChannel->mSample->mNoteOffset,
                                                    trackerChannel->mSample->mFinetune);
                         } else {
                             period = trackerChannel->mPeriod;
@@ -1255,7 +1255,7 @@ void AdvanceTracker(void) {
                                     period = trackerChannel->mPeriod;
                                     periodUpd = TRUE;
                                     if (effect == TRACKER_FX_TONE_SLIDE_VOL) {
-                                        ApplyVolumeSlide(trackerChannel, (s8) hi, (s8) lo);
+                                        ApplyVolumeSlide(trackerChannel, hi, lo);
                                         volume = trackerChannel->mVolume;
                                         volUpd = TRUE;
                                     }
@@ -1265,7 +1265,7 @@ void AdvanceTracker(void) {
                                     period = ApplyVibrato(trackerChannel);
                                     periodUpd = TRUE;
                                     if (effect == TRACKER_FX_VIBRATO_VOL) {
-                                        ApplyVolumeSlide(trackerChannel, (s8) hi, (s8) lo);
+                                        ApplyVolumeSlide(trackerChannel, hi, lo);
                                         volume = trackerChannel->mVolume;
                                         volUpd = TRUE;
                                     }
@@ -1275,7 +1275,7 @@ void AdvanceTracker(void) {
                                     volUpd = TRUE;
                                     break;
                                 case TRACKER_FX_VOL_SLIDE:
-                                    ApplyVolumeSlide(trackerChannel, (s8) hi, (s8) lo);
+                                    ApplyVolumeSlide(trackerChannel, hi, lo);
                                     volume = trackerChannel->mVolume;
                                     volUpd = TRUE;
                                     break;
@@ -1319,7 +1319,7 @@ void AdvanceTracker(void) {
                                                 lo = trackerChannel->mLastParams[10];
                                             }
                                             if (lo != 0) {
-                                                ApplyVolumeSlide(trackerChannel, (s8) lo, 0);
+                                                ApplyVolumeSlide(trackerChannel, lo, 0);
                                                 volume = trackerChannel->mVolume;
                                                 volUpd = TRUE;
                                             }
@@ -1331,7 +1331,7 @@ void AdvanceTracker(void) {
                                                 lo = trackerChannel->mLastParams[11];
                                             }
                                             if (lo != 0) {
-                                                ApplyVolumeSlide(trackerChannel, 0, (s8) lo);
+                                                ApplyVolumeSlide(trackerChannel, 0, lo);
                                                 volume = trackerChannel->mVolume;
                                                 volUpd = TRUE;
                                             }
@@ -1341,12 +1341,12 @@ void AdvanceTracker(void) {
                                 case TRACKER_FX_GLOBAL_VOL_SLIDE:
                                     if (gTrackerPlayer.mGlobalFadeState != TRACKER_GLOBAL_FADE_TO_PENDING &&
                                         gTrackerPlayer.mGlobalFadeState != TRACKER_GLOBAL_FADE_TO_RELEASE) {
-                                        ApplyGlobalVolumeSlide(&globalVol, (s8) hi, (s8) lo);
+                                        ApplyGlobalVolumeSlide(&globalVol, hi, lo);
                                         volChanged = TRUE;
                                     }
                                     break;
                                 case TRACKER_FX_PAN_SLIDE:
-                                    ApplyPanSlide(trackerChannel, (s8) hi, (s8) lo);
+                                    ApplyPanSlide(trackerChannel, hi, lo);
                                     panUpd = TRUE;
                                     break;
                             }
@@ -1368,7 +1368,7 @@ void AdvanceTracker(void) {
                             }
                             trackerChannel->mFadeOutVolume = TRACKER_FADE_OUT_FULL;
                             chVol = SND_CalcChannelVolume(gVolumeTable[ComputeVolumeIndex(
-                                (s8) volume, trackerChannel->mVolumeEnvState.mValue, trackerChannel->mFadeOutVolume,
+                                volume, trackerChannel->mVolumeEnvState.mValue, trackerChannel->mFadeOutVolume,
                                 gTrackerPlayer.mGlobalVolume, trackerChannel->mVolumeScale)]);
                             if (trackerChannel->mStartKind != TRACKER_START_DELAYED) {
                                 SND_StopTimer(1 << (gTrackerPlayer.mFirstChannel + i), 0, 0, 0);
@@ -1465,7 +1465,7 @@ void AdvanceTracker(void) {
                             }
                             if (volUpd == TRUE) {
                                 trackerChannel->mSentVolume = SND_CalcChannelVolume(gVolumeTable[ComputeVolumeIndex(
-                                    (s8) volume, trackerChannel->mVolumeEnvState.mValue, trackerChannel->mFadeOutVolume,
+                                    volume, trackerChannel->mVolumeEnvState.mValue, trackerChannel->mFadeOutVolume,
                                     gTrackerPlayer.mGlobalVolume, trackerChannel->mVolumeScale)]);
                                 SND_SetChannelVolume(1 << (gTrackerPlayer.mFirstChannel + i),
                                                      trackerChannel->mSentVolume & 0xff,
@@ -1574,15 +1574,15 @@ void AdvanceTracker(void) {
                             note = trackerChannel->mNote - 1;
                             switch ((u8) (trackerChannel->mArpeggioTicks % 3)) {
                                 case 0:
-                                    period = GetNotePeriod((u8) (note + trackerChannel->mSample->mNoteOffset),
+                                    period = GetNotePeriod(note + trackerChannel->mSample->mNoteOffset,
                                                            trackerChannel->mSample->mFinetune);
                                     break;
                                 case 1:
-                                    period = GetNotePeriod((u8) (note + tickHi + trackerChannel->mSample->mNoteOffset),
+                                    period = GetNotePeriod(note + tickHi + trackerChannel->mSample->mNoteOffset,
                                                            trackerChannel->mSample->mFinetune);
                                     break;
                                 case 2:
-                                    period = GetNotePeriod((u8) (note + tickLo + trackerChannel->mSample->mNoteOffset),
+                                    period = GetNotePeriod(note + tickLo + trackerChannel->mSample->mNoteOffset,
                                                            trackerChannel->mSample->mFinetune);
                                     break;
                             }
@@ -1608,7 +1608,7 @@ void AdvanceTracker(void) {
                             period = trackerChannel->mPeriod;
                             tickPeriodUpd = TRUE;
                             if (tickEffect == TRACKER_FX_TONE_SLIDE_VOL) {
-                                ApplyVolumeSlide(trackerChannel, (s8) tickHi, (s8) tickLo);
+                                ApplyVolumeSlide(trackerChannel, tickHi, tickLo);
                                 tickVolume = trackerChannel->mVolume;
                                 volUpd = TRUE;
                             }
@@ -1618,7 +1618,7 @@ void AdvanceTracker(void) {
                             period = ApplyVibrato(trackerChannel);
                             tickPeriodUpd = TRUE;
                             if (tickEffect == TRACKER_FX_VIBRATO_VOL) {
-                                ApplyVolumeSlide(trackerChannel, (s8) tickHi, (s8) tickLo);
+                                ApplyVolumeSlide(trackerChannel, tickHi, tickLo);
                                 tickVolume = trackerChannel->mVolume;
                                 volUpd = TRUE;
                             }
@@ -1628,7 +1628,7 @@ void AdvanceTracker(void) {
                             volUpd = TRUE;
                             break;
                         case TRACKER_FX_VOL_SLIDE:
-                            ApplyVolumeSlide(trackerChannel, (s8) tickHi, (s8) tickLo);
+                            ApplyVolumeSlide(trackerChannel, tickHi, tickLo);
                             tickVolume = trackerChannel->mVolume;
                             volUpd = TRUE;
                             break;
@@ -1642,12 +1642,12 @@ void AdvanceTracker(void) {
                         case TRACKER_FX_GLOBAL_VOL_SLIDE:
                             if (gTrackerPlayer.mGlobalFadeState != TRACKER_GLOBAL_FADE_TO_PENDING &&
                                 gTrackerPlayer.mGlobalFadeState != TRACKER_GLOBAL_FADE_TO_RELEASE) {
-                                ApplyGlobalVolumeSlide(&globalVol, (s8) tickHi, (s8) tickLo);
+                                ApplyGlobalVolumeSlide(&globalVol, tickHi, tickLo);
                                 volChanged = TRUE;
                             }
                             break;
                         case TRACKER_FX_PAN_SLIDE:
-                            ApplyPanSlide(trackerChannel, (s8) tickHi, (s8) tickLo);
+                            ApplyPanSlide(trackerChannel, tickHi, tickLo);
                             tickPanUpd = TRUE;
                             break;
                     }
@@ -1668,7 +1668,7 @@ void AdvanceTracker(void) {
                 }
                 if (volUpd == TRUE) {
                     trackerChannel->mSentVolume = SND_CalcChannelVolume(gVolumeTable[ComputeVolumeIndex(
-                        (s8) tickVolume, trackerChannel->mVolumeEnvState.mValue, trackerChannel->mFadeOutVolume,
+                        tickVolume, trackerChannel->mVolumeEnvState.mValue, trackerChannel->mFadeOutVolume,
                         gTrackerPlayer.mGlobalVolume, trackerChannel->mVolumeScale)]);
                     SND_SetChannelVolume(1 << (gTrackerPlayer.mFirstChannel + i), trackerChannel->mSentVolume & 0xff,
                                          trackerChannel->mSentVolume >> 8);
@@ -1753,7 +1753,7 @@ u8 ApplyTremolo(TrackerChannel *channel) {
 }
 
 // Volume slide: adds up when it is non-zero, subtracts down otherwise; kept within 0..64.
-void ApplyVolumeSlide(TrackerChannel *channel, int up, int down) {
+void ApplyVolumeSlide(TrackerChannel *channel, s8 up, s8 down) {
     if (up != 0) {
         channel->mVolume = channel->mVolume + up;
     } else {
@@ -1768,7 +1768,7 @@ void ApplyVolumeSlide(TrackerChannel *channel, int up, int down) {
 }
 
 // Panning slide: adds up when it is non-zero, subtracts down otherwise; kept within 0..255.
-void ApplyPanSlide(TrackerChannel *channel, int up, int down) {
+void ApplyPanSlide(TrackerChannel *channel, s8 up, s8 down) {
     if (up != 0) {
         channel->mPan = channel->mPan + up;
     } else {
@@ -1784,7 +1784,7 @@ void ApplyPanSlide(TrackerChannel *channel, int up, int down) {
 
 // Global volume slide in steps of two: adds up when it is non-zero, subtracts down otherwise. The result is clamped to
 // 0 and 128 in the code, but *v is a signed byte, so a sum above 127 wraps negative and ends at 0.
-void ApplyGlobalVolumeSlide(s8 *globalVolume, int up, int down) {
+void ApplyGlobalVolumeSlide(s8 *globalVolume, s8 up, s8 down) {
     if (up != 0) {
         *globalVolume = *globalVolume + up * 2;
     } else {
@@ -1799,7 +1799,7 @@ void ApplyGlobalVolumeSlide(s8 *globalVolume, int up, int down) {
 }
 
 // Period of a note at a fine-tune value: linear scale or the period table, by the song's flag.
-u16 GetNotePeriod(int note, int finetune) {
+u16 GetNotePeriod(u8 note, int finetune) {
     if ((gTrackerPlayer.mFlags & TRACKER_FLAG_LINEAR) == 0) {
         return gNotePeriods[(finetune >> 4) + 8][note];
     }
@@ -2008,7 +2008,7 @@ BOOL AdvanceFadeOut(TrackerPlayer *player, TrackerChannel *channel) {
 
 // Table index (0..64) of a channel's output volume: channel volume, volume envelope level, fade-out level, global
 // volume and the channel's volume scale multiplied together.
-int ComputeVolumeIndex(int vol, u16 envLevel, int fade, u8 globalVolume, u8 volumeScale) {
+int ComputeVolumeIndex(s8 vol, u16 envLevel, int fade, u8 globalVolume, u8 volumeScale) {
     return ((((fade * globalVolume) >> 16) * (((vol * volumeScale) >> 7 << 3) * envLevel >> 16)) >> 8);
 }
 
