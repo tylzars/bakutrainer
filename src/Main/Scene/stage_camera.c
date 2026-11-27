@@ -564,7 +564,7 @@ void UpdateFollower(FollowerGroup *followers, int index, u16 angle) {
                                     gMapState.mCamera.mNearestSegmentEnd.x, gMapState.mCamera.mNearestSegmentEnd.z,
                                     follower->mPos.x, follower->mPos.z);
                 follower->mPos = follower->mPrevPos;
-                follower->mAngle = segmentAngle + (((cross != 0) ? ((cross >> 31) | 1) : 0) << 14);
+                follower->mAngle = segmentAngle + (SIGN_OF(cross) << 14);
                 follower->mTargetAngle = follower->mAngle;
             }
         }
@@ -793,7 +793,7 @@ void UpdateStageMotion(int index, int *selectedStage, int flags) {
         if (gGameWork.mPanelState > 2) {
             return;
         }
-        if (SelectStageOnTap(index, selectedStage) != 1) {
+        if (SelectStageOnTap(index, selectedStage) != TRUE) {
             return;
         }
         rec->mSignals |= 2;
@@ -941,7 +941,7 @@ void UpdateStageMotion(int index, int *selectedStage, int flags) {
     turn = Cross2d(gMapState.mCamera.mNearestSegmentStart.x, gMapState.mCamera.mNearestSegmentStart.z,
                    gMapState.mCamera.mNearestSegmentEnd.x, gMapState.mCamera.mNearestSegmentEnd.z, old.x / 512,
                    old.z / 512);
-    turn = turn != 0 ? (turn >> 31) | 1 : 0;
+    turn = SIGN_OF(turn);
     turn = -(turn * 0x4000);
     if (!(ringHit & 0x10000000)) {
         angle = segmentAngle - turn + AngleDelta(rec->mMoveAngle, (u16) (segmentAngle + turn));
@@ -1062,7 +1062,7 @@ void SetupMapObjectMode(void) {
     }
     rec = &gStages[gGameWork.mSelectedStageIndex];
     if (resumed == 1) {
-        if (rec->mInfo.mGrade > 12) {
+        if (rec->mInfo.mGrade > STAGE_GRADE_MAX) {
             OS_Terminate();
         }
         if (rec->mInfo.mKind >= 6) {
@@ -1202,10 +1202,10 @@ void AddStageAmountObjSlots(StageRec *rec, int kind, int amount) {
     }
     slot = FindObjSlot(AddSpriteObjSlot(kind, 0, 30, 0, -15, 0, -256, 110, 1, 0));
     slot->mPos = rec->mPos;
-    slot->mUsePos = 1;
+    slot->mUsePos = TRUE;
     slot = FindObjSlot(AddTextObjSlot(text, 2, gFont02f6, 30, 0, 0, 0, -256, 100, 1, 0));
     slot->mPos = rec->mPos;
-    slot->mUsePos = 1;
+    slot->mUsePos = TRUE;
 }
 
 // What meeting a map object of type `kind` gives the mode:
@@ -1402,7 +1402,7 @@ void UpdateStageMap(void) {
             order[i].mKey = (rec->mDistancePerFrame >> 12) + 1;
         }
         order[i].mStage = i;
-        if (rec->mSpriteShown == 1) {
+        if (rec->mSpriteShown == TRUE) {
             counts[0]++;
         }
         if (rec->mDistancePerFrame != 0) {
@@ -1575,11 +1575,13 @@ void UpdateStageInput(void) {
     }
     if (gGameWork.mPanelState == 0 || gGameWork.mPanelState == 1 || gGameWork.mPanelState == 2 ||
         (u8) (gGameWork.mPanelState + 250) <= 2) {
-        if (gSystemState.mTouchPressed == 1) {
-            if (!TestButton(0x80000000, 0x5a) && !TestButton(0x80000000, 0xa) && !TestButton(0x80000000, 0xb) &&
-                !TestButton(0x80000000, 0xc) && !TestButton(0x80000000, 0xd) && !TestButton(0x80000000, 0xe) &&
-                !TestButton(0x80000000, 0xf) && !TestButton(0x80000000, 0x10) && !TestButton(0x80000000, 0x11) &&
-                !TestButton(0x80000000, 0x21) && !TestButton(0x80000000, 0x111) && !TestButton(0x80000000, 0x112)) {
+        if (gSystemState.mTouchPressed == TRUE) {
+            if (!TestButton(TOUCH_PRESSED, 0x5a) && !TestButton(TOUCH_PRESSED, 0xa) &&
+                !TestButton(TOUCH_PRESSED, 0xb) && !TestButton(TOUCH_PRESSED, 0xc) && !TestButton(TOUCH_PRESSED, 0xd) &&
+                !TestButton(TOUCH_PRESSED, 0xe) && !TestButton(TOUCH_PRESSED, 0xf) &&
+                !TestButton(TOUCH_PRESSED, 0x10) && !TestButton(TOUCH_PRESSED, 0x11) &&
+                !TestButton(TOUCH_PRESSED, 0x21) && !TestButton(TOUCH_PRESSED, 0x111) &&
+                !TestButton(TOUCH_PRESSED, 0x112)) {
                 gGameWork.mButtonsEnabled = FALSE;
             }
         }
@@ -1678,10 +1680,10 @@ void UpdateRandomStage(void) {
                 if (rec->mInfo.mStageSprite >= 4) {
                     OS_Terminate();
                 }
-                if (rec->mInfo.mPercent < 0x64) {
-                    rec->mSpriteShown = counts[0] < 3 ? 1 : rec->mSpriteShown;
+                if (rec->mInfo.mPercent < STAGE_PERCENT_MAX) {
+                    rec->mSpriteShown = counts[0] < 3 ? TRUE : rec->mSpriteShown;
                 } else {
-                    rec->mSpriteShown = 0;
+                    rec->mSpriteShown = FALSE;
                 }
                 break;
         }
@@ -1840,7 +1842,7 @@ void DrawStageSprite(StageRec *rec, int index, int sprite, int mulX, int mulY, i
                 scale = 0x500;
                 break;
         }
-        if (index == 1 && rec->mSpriteShown == 0) {
+        if (index == 1 && rec->mSpriteShown == FALSE) {
             sprite = 0;
         }
         if (index == 1 && !((gSystemState.mElapsedFrames >> 5) & 1)) {
@@ -1944,8 +1946,9 @@ void UpdateMapCursorAndCamera(Vec3 *lookAt, Vec3 *cameraPos) {
     } else {
         mapMenu->mDelayTimer--;
     }
-    if (gSystemState.mTouchDown == 1 && TestButton(0x40000000, 0x101) == 0 && TestButton(0x40000000, 0x102) == 0 &&
-        gGameWork.mButtonsEnabled == FALSE && mapMenu->mNodeInfoHidden == TRUE) {
+    if (gSystemState.mTouchDown == TRUE && TestButton(TOUCH_DOWN, 0x101) == FALSE &&
+        TestButton(TOUCH_DOWN, 0x102) == FALSE && gGameWork.mButtonsEnabled == FALSE &&
+        mapMenu->mNodeInfoHidden == TRUE) {
         s32 dx;
         s32 dy;
 

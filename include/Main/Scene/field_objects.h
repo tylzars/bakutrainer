@@ -26,9 +26,15 @@ typedef struct FieldInfo {
     s32 mGridEndZ;
 } FieldInfo;
 
+// Cells along each side of a grid group, groups in the grid, and entries of the object list.
+#define FIELD_GRID_CELLS 8
+#define FIELD_GROUP_COUNT 4
+#define FIELD_LIST_SIZE 128
 // One object of the field; the field has 4 x 8 x 8 of them in a grid plus a list of 128.
 typedef struct FieldObject {
-    u8 mType;
+// Effect not yet applied: 1 for every grid object (FillGridGroup), 0 once ApplyFieldObject has applied it. A list
+// copy keeps its own value.
+    u8 mUnapplied;
     u8 mKind;
     u8 mUnk_02[2];
     s32 mPosX;
@@ -88,8 +94,8 @@ typedef struct FieldObjects {
     s32 mScrollSpeed;
     Vec3 mScrollOrigin;
     FieldInfo mInfo;
-    FieldObject mGrid[4][8][8];
-    FieldObject mList[128];
+    FieldObject mGrid[FIELD_GROUP_COUNT][FIELD_GRID_CELLS][FIELD_GRID_CELLS];
+    FieldObject mList[FIELD_LIST_SIZE];
     u8 mPatterns[64][8][8];
     u8 mPatternList[0x40];
     // Entries of mPatternList, including the one stored for the negative value that ends the table's list.

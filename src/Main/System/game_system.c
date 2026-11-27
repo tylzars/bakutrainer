@@ -1338,7 +1338,7 @@ void UpdateStateMenu(void) {
                 if (fileValue < 100) {
                     gGameWork.mMapIndex = fileValue - 1;
                     gGameWork.mSelectedStageIndex = -1;
-                    gModeInfo.mMode = 4;
+                    gModeInfo.mMode = MODE_MAP_OBJECT;
                     PushState(4);
                     PopState();
                 } else if (fileValue < 200) {
@@ -1358,25 +1358,25 @@ void UpdateStateMenu(void) {
                     PushState(12);
                     PopState();
                 } else if (fileValue < 800) {
-                    gModeInfo.mMode = 0;
+                    gModeInfo.mMode = MODE_SCENE;
                     PushState(14);
                     PopState();
                 } else if (fileValue < 900) {
-                    gModeInfo.mMode = 1;
+                    gModeInfo.mMode = MODE_PARTICLE_GAME;
                     PushState(15);
                     PopState();
                 } else if (fileValue < 1000) {
                     PushState(19);
                     PopState();
                 } else if (fileValue < 1100) {
-                    gModeInfo.mMode = 2;
+                    gModeInfo.mMode = MODE_FIELD;
                     PushState(16);
                     PopState();
                 } else if (fileValue < 1200) {
                     PushState(1);
                     PopState();
                 } else if (fileValue < 1300) {
-                    gModeInfo.mMode = 3;
+                    gModeInfo.mMode = MODE_FALLING_BLOCKS;
                     PushState(17);
                     PopState();
                 } else if (fileValue < 1400) {

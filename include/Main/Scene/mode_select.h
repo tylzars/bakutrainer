@@ -6,6 +6,23 @@
 extern "C" {
 #endif
 
+// Modes of gModeInfo.mMode, in the order of their score-threshold getters.
+#define MODE_SCENE 0
+#define MODE_PARTICLE_GAME 1
+#define MODE_FIELD 2
+#define MODE_FALLING_BLOCKS 3
+#define MODE_MAP_OBJECT 4
+// Touch button ids of the mode screen's mode buttons.
+#define MODE_BUTTON_SCENE 0x301
+#define MODE_BUTTON_PARTICLE_GAME 0x300
+#define MODE_BUTTON_FIELD 0x302
+#define MODE_BUTTON_FALLING_BLOCKS 0x304
+#define MODE_BUTTON_MAP_OBJECT 0x303
+// Frames the mode slide holds, then its start offset, speed and end offset (1/256 pixel).
+#define MODE_SLIDE_HOLD_FRAMES 120
+#define MODE_SLIDE_START_X (6 << 14)
+#define MODE_SLIDE_SPEED (30 << 8)
+#define MODE_SLIDE_END_X (-65536)
 // Values of ModeSelectState.mSlideState (GetModeSlideState).
 #define MODE_SLIDE_STATE_NONE 0
 // The slide every mode starts with; it moves out and ends.

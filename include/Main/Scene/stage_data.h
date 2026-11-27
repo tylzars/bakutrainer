@@ -109,6 +109,19 @@ typedef struct StageRec {
     u8 mVisible;
 } StageRec;
 
+// The stage table (file): its row size, and the columns LoadStageInfo copies to mKind, mPercent, mGrade and mValue.
+#define STAGE_TABLE_FILE 0xfd6
+#define STAGE_TABLE_ROW_SIZE 27
+#define STAGE_COLUMN_KIND 2
+#define STAGE_COLUMN_PERCENT 3
+#define STAGE_COLUMN_GRADE 4
+#define STAGE_COLUMN_VALUE 5
+// Highest grade and percent of a stage, and the number of stage slots, table entries and StageInfo records.
+#define STAGE_GRADE_MAX 12
+#define STAGE_PERCENT_MAX 100
+#define STAGE_SLOT_COUNT 3
+#define STAGE_ENTRY_COUNT 5
+#define STAGE_INFO_MAX 3
 #define STAGE_MAX 0x27
 
 extern StageRec gStages[];

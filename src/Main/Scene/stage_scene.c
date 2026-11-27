@@ -59,7 +59,7 @@ void GetMapEntryPos(int entryId, Vec3 *out) {
 }
 
 void StartShake(int ms) {
-    gScene->mShakeTimer = (60 * (u32) ms) / 1000;
+    gScene->mShakeTimer = (SCENE_FRAMES_PER_SECOND * (u32) ms) / 1000;
 }
 
 void SetupSceneCamera(void) {
@@ -72,9 +72,9 @@ void SetupSceneCamera(void) {
     GetMapEntryPos(0, &gScene->mMapEntry0Pos);
     GetMapEntryPos(2, &gScene->mMapEntry2Pos);
     GetMapEntryPos(4, &gScene->mMapEntry4Pos);
-    memset(&gScene->mShakeTarget, 0, 12);
-    memset(&gScene->mShakeOffset, 0, 12);
-    memset(&gScene->mShakePerFrame, 0, 12);
+    memset(&gScene->mShakeTarget, 0, sizeof(Vec3));
+    memset(&gScene->mShakeOffset, 0, sizeof(Vec3));
+    memset(&gScene->mShakePerFrame, 0, sizeof(Vec3));
     gScene->mShakeFrameIndex = 0;
     gScene->mShakeTimer = 0;
     gMapState.mCamera.mView.mFogDepth = 0;
@@ -142,7 +142,7 @@ void SetupScene(void) {
     gScene->mStage = gStages[stage].mInfo;
     gModeInfo.mTableRow = gScene->mStage.mGrade - 1;
     ok = FALSE;
-    if (gModeInfo.mTableRow >= 0 && gModeInfo.mTableRow < 12) {
+    if (gModeInfo.mTableRow >= 0 && gModeInfo.mTableRow < STAGE_GRADE_MAX) {
         ok = TRUE;
     }
     if (!ok) {
@@ -184,7 +184,7 @@ void UpdateScene(void) {
         UpdateSceneCamera();
         DrawScene();
         busy = UpdateModeSlide(1);
-        if (slideState == MODE_SLIDE_STATE_END && busy == 0) {
+        if (slideState == MODE_SLIDE_STATE_END && busy == FALSE) {
             StartResultScreen(GetScoreThresholdMet(), gScene->mScore);
         }
         return;
@@ -252,7 +252,7 @@ void DrawKind3Touches(void) {
 
 void AdvancePopupRow(void) {
     gScene->mPopupRow++;
-    gScene->mRowTimer = gScene->mRowSeconds * 60;
+    gScene->mRowTimer = gScene->mRowSeconds * SCENE_FRAMES_PER_SECOND;
     if (gScene->mPopupIntervalMs >= gScene->mPopupIntervalMinMs + gScene->mPopupIntervalMsPerRow) {
         gScene->mPopupIntervalMs -= gScene->mPopupIntervalMsPerRow;
     } else {
@@ -282,7 +282,7 @@ void AddPopups(void) {
     total = -1;
     mask = GetHighBitsMask(POPUP_SLOT_COUNT);
     scene = gScene;
-    scene->mPopupTimer = scene->mPopupIntervalMs * 60 / 1000;
+    scene->mPopupTimer = scene->mPopupIntervalMs * SCENE_FRAMES_PER_SECOND / 1000;
     for (i = 0; i < POPUP_SLOT_COUNT; i++) {
         if (gScene->mSlots[i].mState != POPUP_STATE_FREE) {
             mask |= 1 << gScene->mSlots[i].mCellIndex;
@@ -290,18 +290,18 @@ void AddPopups(void) {
     }
     if (mask != -1) {
         do {
-            int rowOffset = gScene->mPopupRow * 5;
-            int cellType = GetFileValueType(0xd64, rowOffset + 6);
+            int rowOffset = gScene->mPopupRow * SCENE_POPUP_ROW_SIZE;
+            int cellType = GetFileValueType(SCENE_POPUP_ROW_TABLE, rowOffset + 6);
             if (cellType != 2 && cellType != 3) {
                 OS_Terminate();
             }
-            gScene->mRowPopupCount = GetFileValue(0xd64, rowOffset + 6);
+            gScene->mRowPopupCount = GetFileValue(SCENE_POPUP_ROW_TABLE, rowOffset + 6);
             if (gScene->mRowPopupCount == 0) {
                 gScene->mPopupRow--;
             }
         } while (gScene->mRowPopupCount == 0);
         for (i = 0; i < 4; i++) {
-            total += GetFileValue(0xd64, gScene->mPopupRow * 5 + 2 + i);
+            total += GetFileValue(SCENE_POPUP_ROW_TABLE, gScene->mPopupRow * SCENE_POPUP_ROW_SIZE + 2 + i);
             cum[i] = total;
         }
         startedCount = 0;
@@ -332,11 +332,11 @@ void StartPopup(int slot, int type, int index) {
     popup->mState = POPUP_STATE_WAIT;
     popup->mCellIndex = index;
     slots[slot].mKind = type;
-    popup->mAppearFrameCount = 0x10;
-    popup->mAppearTimer = 0x10;
-    popup->mDisappearFrameCount = 0x10;
-    popup->mDisappearTimer = 0x10;
-    popup->mShowTimer = gScene->mPopupShowMs * 60 / 1000;
+    popup->mAppearFrameCount = POPUP_APPEAR_DISAPPEAR_FRAMES;
+    popup->mAppearTimer = POPUP_APPEAR_DISAPPEAR_FRAMES;
+    popup->mDisappearFrameCount = POPUP_APPEAR_DISAPPEAR_FRAMES;
+    popup->mDisappearTimer = POPUP_APPEAR_DISAPPEAR_FRAMES;
+    popup->mShowTimer = gScene->mPopupShowMs * SCENE_FRAMES_PER_SECOND / 1000;
     popup->mWaitTimer = 0;
     if (slots[slot].mKind == 2) {
         popup->mAmount = gScene->mKind2Amount;
@@ -359,8 +359,8 @@ void UpdatePopups(void) {
         scene = gScene;
         popup = &scene->mSlots[i];
         redraw = FALSE;
-        popupX = popup->mCellIndex % 3 * 64 + 63;
-        popupY = popup->mCellIndex / 3 * 48 + 64;
+        popupX = POPUP_CELL_X(popup->mCellIndex);
+        popupY = POPUP_CELL_Y(popup->mCellIndex);
         switch (popup->mState) {
             case POPUP_STATE_WAIT:
                 popup->mWaitTimer--;
@@ -412,12 +412,12 @@ void UpdatePopups(void) {
         }
         if (redraw == TRUE) {
             DrawModelFileOrtho(popup->mKind + 0xd0b, popupX, popupY, 0x1000, 0x1000, 0, 0xff, 0);
-            AddTouchButton(i + 0x100, popupX, popupY, 0, 0, 0xe83);
+            AddTouchButton(i + POPUP_BUTTON_FIRST, popupX, popupY, 0, 0, 0xe83);
         }
     }
     if (gModeInfo.mSceneState < SCENE_STATE_POPUPS_ONLY && gSystemState.mTouchPressed) {
-        if (TestButtonRange(0x80000000, 0x100, 0x108)) {
-            HandlePopupTouch(&gScene->mSlots[(u16) gTouchInput.mTrail.mTouchState.mButtonState - 0x100]);
+        if (TestButtonRange(TOUCH_PRESSED, POPUP_BUTTON_FIRST, POPUP_BUTTON_FIRST + POPUP_SLOT_COUNT - 1)) {
+            HandlePopupTouch(&gScene->mSlots[(u16) gTouchInput.mTrail.mTouchState.mButtonState - POPUP_BUTTON_FIRST]);
         }
     }
 }
@@ -425,8 +425,8 @@ void UpdatePopups(void) {
 void HandlePopupTouch(PopupSlot *slot) {
     PopupPos pos;
 
-    pos.x = slot->mCellIndex % 3 * 64 + 63;
-    pos.y = slot->mCellIndex / 3 * 48 + 64;
+    pos.x = POPUP_CELL_X(slot->mCellIndex);
+    pos.y = POPUP_CELL_Y(slot->mCellIndex);
     AddAnimObjSlot(5, pos.x, pos.y, 30, 1);
     slot->mState = POPUP_STATE_TOUCHED;
     slot->mDisappearTimer = 30;
@@ -460,35 +460,35 @@ void HandlePopupTouch(PopupSlot *slot) {
 
 void LoadSceneValues(void) {
     int base;
-    base = gModeInfo.mTableRow * 3;
-    gScene->mEndTimer = GetFileValue(0xd63, base + 2) * 60;
+    base = gModeInfo.mTableRow * SCENE_THRESHOLD_ROW_SIZE;
+    gScene->mEndTimer = GetFileValue(SCENE_THRESHOLD_TABLE, base + 2) * SCENE_FRAMES_PER_SECOND;
     gScene->mEndTimerMax = gScene->mEndTimer;
-    base = (gModeInfo.mTableRow + 1) * 3;
-    gScene->mScoreThreshold = GetFileValue(0xd63, base);
-    base = gModeInfo.mTableRow * 3;
-    gScene->mKind3TouchesRemaining = GetFileValue(0xd63, base + 4);
-    base = gModeInfo.mTableRow * 11;
-    gScene->mPopupIntervalMs = GetFileValue(0xd62, base + 2);
-    base = gModeInfo.mTableRow * 11;
-    gScene->mPopupIntervalMsPerRow = GetFileValue(0xd62, base + 3);
-    base = gModeInfo.mTableRow * 11;
-    gScene->mPopupIntervalMinMs = GetFileValue(0xd62, base + 4);
-    base = gModeInfo.mTableRow * 11;
-    gScene->mRowSeconds = GetFileValue(0xd62, base + 5);
-    base = gModeInfo.mTableRow * 11;
-    gScene->mPopupShowMs = GetFileValue(0xd62, base + 6);
-    base = gModeInfo.mTableRow * 11;
-    gScene->mPopupShowMsPerRow = GetFileValue(0xd62, base + 7);
-    base = gModeInfo.mTableRow * 11;
-    gScene->mPopupShowMinMs = GetFileValue(0xd62, base + 8);
-    base = (gModeInfo.mTableRow + 1) * 11;
-    gScene->mKind0Amount = GetFileValue(0xd62, base);
-    base = gModeInfo.mTableRow * 11;
-    gScene->mKind1Amount = GetFileValue(0xd62, base + 10) * 60;
-    base = gModeInfo.mTableRow * 11;
-    gScene->mKind2Amount = GetFileValue(0xd62, base + 9);
-    base = gModeInfo.mTableRow * 11;
-    gScene->mKind1TouchThreshold = GetFileValue(0xd62, base + 12);
+    base = (gModeInfo.mTableRow + 1) * SCENE_THRESHOLD_ROW_SIZE;
+    gScene->mScoreThreshold = GetFileValue(SCENE_THRESHOLD_TABLE, base);
+    base = gModeInfo.mTableRow * SCENE_THRESHOLD_ROW_SIZE;
+    gScene->mKind3TouchesRemaining = GetFileValue(SCENE_THRESHOLD_TABLE, base + 4);
+    base = gModeInfo.mTableRow * SCENE_POPUP_TABLE_ROW_SIZE;
+    gScene->mPopupIntervalMs = GetFileValue(SCENE_POPUP_TABLE, base + 2);
+    base = gModeInfo.mTableRow * SCENE_POPUP_TABLE_ROW_SIZE;
+    gScene->mPopupIntervalMsPerRow = GetFileValue(SCENE_POPUP_TABLE, base + 3);
+    base = gModeInfo.mTableRow * SCENE_POPUP_TABLE_ROW_SIZE;
+    gScene->mPopupIntervalMinMs = GetFileValue(SCENE_POPUP_TABLE, base + 4);
+    base = gModeInfo.mTableRow * SCENE_POPUP_TABLE_ROW_SIZE;
+    gScene->mRowSeconds = GetFileValue(SCENE_POPUP_TABLE, base + 5);
+    base = gModeInfo.mTableRow * SCENE_POPUP_TABLE_ROW_SIZE;
+    gScene->mPopupShowMs = GetFileValue(SCENE_POPUP_TABLE, base + 6);
+    base = gModeInfo.mTableRow * SCENE_POPUP_TABLE_ROW_SIZE;
+    gScene->mPopupShowMsPerRow = GetFileValue(SCENE_POPUP_TABLE, base + 7);
+    base = gModeInfo.mTableRow * SCENE_POPUP_TABLE_ROW_SIZE;
+    gScene->mPopupShowMinMs = GetFileValue(SCENE_POPUP_TABLE, base + 8);
+    base = (gModeInfo.mTableRow + 1) * SCENE_POPUP_TABLE_ROW_SIZE;
+    gScene->mKind0Amount = GetFileValue(SCENE_POPUP_TABLE, base);
+    base = gModeInfo.mTableRow * SCENE_POPUP_TABLE_ROW_SIZE;
+    gScene->mKind1Amount = GetFileValue(SCENE_POPUP_TABLE, base + 10) * SCENE_FRAMES_PER_SECOND;
+    base = gModeInfo.mTableRow * SCENE_POPUP_TABLE_ROW_SIZE;
+    gScene->mKind2Amount = GetFileValue(SCENE_POPUP_TABLE, base + 9);
+    base = gModeInfo.mTableRow * SCENE_POPUP_TABLE_ROW_SIZE;
+    gScene->mKind1TouchThreshold = GetFileValue(SCENE_POPUP_TABLE, base + 12);
 }
 
 void ClearNumber(void) {
@@ -520,5 +520,5 @@ void DrawNumber(void) {
 }
 
 int GetSceneScoreThreshold(u8 tableRow) {
-    return GetFileValue(0xd63, (tableRow + 1) * 3);
+    return GetFileValue(SCENE_THRESHOLD_TABLE, (tableRow + 1) * SCENE_THRESHOLD_ROW_SIZE);
 }

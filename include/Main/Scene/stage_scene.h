@@ -10,6 +10,22 @@
 extern "C" {
 #endif
 
+// Frames per second of the scene's timers.
+#define SCENE_FRAMES_PER_SECOND 60
+// Tables of the scene: the popup values (rows of 11), the thresholds (rows of 3) and the popup rows (rows of 5).
+#define SCENE_POPUP_TABLE 0xd62
+#define SCENE_THRESHOLD_TABLE 0xd63
+#define SCENE_POPUP_ROW_TABLE 0xd64
+#define SCENE_POPUP_TABLE_ROW_SIZE 11
+#define SCENE_THRESHOLD_ROW_SIZE 3
+#define SCENE_POPUP_ROW_SIZE 5
+// Touch button id of the first popup slot; the slot's index is added.
+#define POPUP_BUTTON_FIRST 0x100
+// Frames a popup takes to appear and to disappear.
+#define POPUP_APPEAR_DISAPPEAR_FRAMES 0x10
+// Screen position of the popup in grid cell cell (3 cells across).
+#define POPUP_CELL_X(cell) ((cell) % 3 * 64 + 63)
+#define POPUP_CELL_Y(cell) ((cell) / 3 * 48 + 64)
 // One timed slot of the popup table; the table has 9 of them.
 typedef struct PopupSlot {
     s32 mKind;

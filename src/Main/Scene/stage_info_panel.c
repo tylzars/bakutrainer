@@ -133,21 +133,21 @@ void DrawModeScoreAndTime(int stage, u32 score, int scoreThreshold, int frames, 
     DrawText(0x7b, 0xb0, gNumberFont0a2d, text, 2, 0x82, 0x10, layer);
     DrawSprite(0xf49, 0xb2, 0x8e, 0xc8, layer);
     DrawText(0xc1, 0x95, gFont0217, GetText(0x31), 0, 0xc8, 0x10, layer);
-    if (UpdateTimeRemaining(frames) == 0) {
+    if (UpdateTimeRemaining(frames) == FALSE) {
         FormatFrameTime(frames, time);
         DrawText(0xd2, 0xb0, gNumberFont0a3e, time, 2, 0xc8, 0x10, layer);
     }
 }
 
 int PercentToX(int percent) {
-    int low = percent < 100 ? percent : 100;
+    int low = percent < STAGE_PERCENT_MAX ? percent : STAGE_PERCENT_MAX;
 
     if (low < 0) {
         percent = 0;
-    } else if (percent >= 100) {
-        percent = 100;
+    } else if (percent >= STAGE_PERCENT_MAX) {
+        percent = STAGE_PERCENT_MAX;
     }
-    return MapRange(percent, 0, 100, 0, 100) + 14;
+    return MapRange(percent, 0, STAGE_PERCENT_MAX, 0, 100) + 14;
 }
 
 void DrawPercentGauge(int stage, int layer) {
@@ -159,7 +159,7 @@ void DrawPercentGauge(int stage, int layer) {
         }
         DrawSprite(0xf59, 8, 0x54, 0xa0, layer);
         rec = &gStages[stage];
-        DrawSprite(MapRange(rec->mInfo.mPercent, 0, 100, 50, 0) + 0xf5a, 7, 0x58, 0x9f, layer);
+        DrawSprite(MapRange(rec->mInfo.mPercent, 0, STAGE_PERCENT_MAX, 50, 0) + 0xf5a, 7, 0x58, 0x9f, layer);
         DrawText(0x1c, 0x54, gFont0217, GetText(10), 0, 0xf0, 0x10, layer);
     }
 }
@@ -369,14 +369,14 @@ void UpdateTextAndStageInfo(void) {
             EaseToward(&panel->mTextButtonOffsetY, 0, 4);
             DrawButtonEx(0x80, panel->mTextButtonOffsetY + 0xc0, 0, 0, 0x8c, 0x112, 0xd1, 0, 0, 0, 0, 0x167, 1, 0, 0,
                          0);
-            if (TestButton(0x20000000, 0x112)) {
+            if (TestButton(TOUCH_RELEASED, 0x112)) {
                 SetTextAndImage(-2, 0, 0);
             }
         } else if (gGameWork.mSavedTextId != -1) {
             EaseToward(&panel->mTextButtonOffsetY, 0, 4);
             DrawButtonEx(0x80, panel->mTextButtonOffsetY + 0xc0, 0, 0, 0x8c, 0x111, 0xd3, 0, 0, 0, 0, 0x167, 1, 0, 0,
                          0);
-            if (TestButton(0x20000000, 0x111)) {
+            if (TestButton(TOUCH_RELEASED, 0x111)) {
                 SetTextAndImage(-3, 0, 0);
             }
         }
@@ -528,7 +528,7 @@ void StartGauge(u8 type) {
     rec = &gStages[gGameWork.mSelectedStageIndex];
     ok = FALSE;
     grade = rec->mInfo.mGrade;
-    if (grade >= 1 && grade <= 12) {
+    if (grade >= 1 && grade <= STAGE_GRADE_MAX) {
         ok = TRUE;
     }
     if (ok == FALSE) {
@@ -580,8 +580,8 @@ void StopGauge(int gained) {
     if (gGameWork.mGaugeType >= 3) {
         OS_Terminate();
     }
-    if (step == 2 && rec->mSpriteShown == 1 && rec->mInfo.mStageSprite == gGameWork.mGaugeType) {
-        rec->mSpriteShown = 0;
+    if (step == 2 && rec->mSpriteShown == TRUE && rec->mInfo.mStageSprite == gGameWork.mGaugeType) {
+        rec->mSpriteShown = FALSE;
         SetOtherStageSprite(&rec->mInfo);
     }
     rec->mDistancePerFrame = 0;
@@ -664,7 +664,7 @@ void UpdateGauge(u8 zone, int position) {
             gGameWork.mGaugeHitFrameIndex = 0;
             gGameWork.mGaugeHitTargetIndex = gGameWork.mGaugeTargetIndex;
             gGameWork.mGaugeDrainPending = TRUE;
-            if (rec->mSpriteShown == 1 && rec->mInfo.mStageSprite == gGameWork.mGaugeType) {
+            if (rec->mSpriteShown == TRUE && rec->mInfo.mStageSprite == gGameWork.mGaugeType) {
                 amount = sGaugeMatchPercents[gGameWork.mGaugeType];
             } else {
                 amount = sGaugePercents[gGameWork.mGaugeType];
@@ -742,7 +742,7 @@ void UpdatePanel(int stage) {
             if (stage == -1 || rec == NULL) {
                 OS_Terminate();
             }
-            if (rec->mInfo.mPercent == 100) {
+            if (rec->mInfo.mPercent == STAGE_PERCENT_MAX) {
                 DrawButtonIfStateSet(fade->mPanelButtonOffsetX + 0xff, 0x41, 0, 0, 0x8c, 0xc, 0xcc, 0, 0, 0, 0, 0x167,
                                      1, 0, 0, 0, &gGameWork.mButton0cDrawState);
             } else {
@@ -776,7 +776,7 @@ void UpdatePanel(int stage) {
                 DrawText(0x16, y, font, GetText(gGameWork.mChoiceTextIndices[id] + 0x229), 0, 0xf0, 0x10, 1);
             }
             DrawSprite(0x800041, 0x10, gGameWork.mPanelRow * 0x16 + 0x54, 0x5f, 1);
-            if (TestButtonRange(0x80000000, 0x19, 0x1b) == 1) {
+            if (TestButtonRange(TOUCH_PRESSED, 0x19, 0x1b) == TRUE) {
                 id = (u16) gTouchInput.mTrail.mTouchState.mButtonState - 0x19;
                 if (gGameWork.mPanelRow != id) {
                     gGameWork.mPanelRow = id;
@@ -940,7 +940,7 @@ void UpdatePanel(int stage) {
         DrawButtonEx(0, 0xa1, 0, 0, 0x8c, bottom, 0xe, 0, 0, 0, 0, 0x5a, 1, 0, 0, 0);
     }
     key = (u16) gTouchInput.mTrail.mTouchState.mButtonState;
-    if ((gTouchInput.mTrail.mTouchState.mButtonState & 0x20000000) && key != 0xffff &&
+    if ((gTouchInput.mTrail.mTouchState.mButtonState & TOUCH_RELEASED) && key != 0xffff &&
         gGameWork.mButtonsEnabled == TRUE) {
         switch (key) {
             case 0xa:
@@ -1036,7 +1036,7 @@ void UpdatePanel(int stage) {
                     if (gGameWork.mGaugeType >= 4) {
                         OS_Terminate();
                     }
-                    if (rec->mSpriteShown == 1 && rec->mInfo.mStageSprite == gGameWork.mGaugeType) {
+                    if (rec->mSpriteShown == TRUE && rec->mInfo.mStageSprite == gGameWork.mGaugeType) {
                         id = sGaugeMatchPercents[gGameWork.mGaugeType];
                     } else {
                         id = sGaugePercents[gGameWork.mGaugeType];
@@ -1054,8 +1054,8 @@ void UpdatePanel(int stage) {
                 if (gGameWork.mGaugeType >= 4) {
                     OS_Terminate();
                 }
-                if (got == 2 && rec->mSpriteShown == 1 && rec->mInfo.mStageSprite == gGameWork.mGaugeType) {
-                    rec->mSpriteShown = 0;
+                if (got == 2 && rec->mSpriteShown == TRUE && rec->mInfo.mStageSprite == gGameWork.mGaugeType) {
+                    rec->mSpriteShown = FALSE;
                     SetOtherStageSprite(&rec->mInfo);
                 }
                 break;
@@ -1260,27 +1260,27 @@ void LeaveSlotScreen(void) {
 void UpdateSlotScreenInput(void) {
     int i;
 
-    if (TestButton(0x20000000, 0x109) && gGameWork.mUnslottedVisible == TRUE) {
+    if (TestButton(TOUCH_RELEASED, 0x109) && gGameWork.mUnslottedVisible == TRUE) {
         gSlotAndViewerState.mUnslottedStageIndex = gGameWork.mSelectedStageIndex =
             FindNextUnslottedStage(gSlotAndViewerState.mUnslottedStageIndex);
         PlayWaveKeepAlive(0x167, 0x64, 0, 0x40, 0xffff, 0);
     }
-    if (TestButton(0x20000000, 0x110) && gGameWork.mUnslottedVisible == TRUE) {
+    if (TestButton(TOUCH_RELEASED, 0x110) && gGameWork.mUnslottedVisible == TRUE) {
         gSlotAndViewerState.mUnslottedStageIndex = gGameWork.mSelectedStageIndex =
             FindPrevUnslottedStage(gSlotAndViewerState.mUnslottedStageIndex);
         PlayWaveKeepAlive(0x167, 0x64, 0, 0x40, 0xffff, 0);
     }
-    if (TestButton(0x20000000, 0x200)) {
+    if (TestButton(TOUCH_RELEASED, 0x200)) {
         gSlotAndViewerState.mUnslottedStageIndex =
             SetSlotStage(gGameWork.mSelectedSlotIndex, gSlotAndViewerState.mUnslottedStageIndex);
         gSlotAndViewerState.mSlotChanged = 1;
     }
-    if (TestButton(0x20000000, 0x101)) {
+    if (TestButton(TOUCH_RELEASED, 0x101)) {
         gGameWork.mKeepCameraOnSetup = TRUE;
         PushState(10);
         PopState();
     }
-    if (TestButton(0x20000000, 0x102)) {
+    if (TestButton(TOUCH_RELEASED, 0x102)) {
         for (i = 0; i < 3; i++) {
             SetSlotStage(i, gSavedSlotStages[i]);
         }
@@ -1450,7 +1450,7 @@ void DrawTableEntryRowAndHandleButtons(int stage, int *cursor, int x, int y, int
                     DrawSprite(UpdateSprite(&gGameWork.mSelectionSprite), xx, y, 0x93, layer);
                 }
             }
-            if (TestButton(0x80000000, 0x500 + i)) {
+            if (TestButton(TOUCH_PRESSED, 0x500 + i)) {
                 *cursor = i;
             }
             x += 0x1a;

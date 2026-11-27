@@ -39,7 +39,7 @@ void UpdateProgress(void) {
             if (GetState() == 10 && gGameWork.mSelectedStageIndex == 0) {
                 gGameWork.mProgressState = 3;
                 SetTextAndImage(0x54, 1, 0x1e0);
-                rec->mSpriteShown = 1;
+                rec->mSpriteShown = TRUE;
             }
             break;
         case 3:
@@ -71,7 +71,7 @@ void UpdateProgress(void) {
             }
             break;
         case 7:
-            if (GetState() == 10 && gGameWork.mPanelState <= 2 && gStages[0].mInfo.mPercent == 100 &&
+            if (GetState() == 10 && gGameWork.mPanelState <= 2 && gStages[0].mInfo.mPercent == STAGE_PERCENT_MAX &&
                 gGameWork.mTextId == -1) {
                 gGameWork.mProgressState = 8;
                 gGameWork.mButton0cDrawState = 2;
@@ -128,7 +128,7 @@ void UpdateProgress(void) {
             if (idx == -1) {
                 OS_Terminate();
             }
-            if (GetState() == 10 && gGameWork.mPanelState <= 2 && gStages[idx].mInfo.mPercent == 100 &&
+            if (GetState() == 10 && gGameWork.mPanelState <= 2 && gStages[idx].mInfo.mPercent == STAGE_PERCENT_MAX &&
                 gGameWork.mTextId == -1) {
                 gGameWork.mProgressState = 15;
                 gGameWork.mButton0cDrawState = 2;
@@ -181,7 +181,8 @@ void UpdateProgress(void) {
     }
 }
 
-// 1 when the node under the cursor (mSelectedNodeIndex) is the furthest reached one; 0 once mLastNodeDone is set.
+// TRUE when the node under the cursor (mSelectedNodeIndex) is the furthest reached one; FALSE once mLastNodeDone is
+// set.
 BOOL IsReachedNodeSelected(void) {
     if (gGameWork.mSelectedNodeIndex == -1) {
         OS_Terminate();
@@ -250,7 +251,7 @@ void SetupNodeStageInfos(u32 node, int mode) {
         OS_Terminate();
     }
     gGameWork.mStageInfoCount = 0;
-    for (i = 0; i < 3; i++) {
+    for (i = 0; i < STAGE_SLOT_COUNT; i++) {
         AddStage(STAGE_LIST_INFOS, GetSelectedNodeStageId(gSlotOrder[i]));
     }
 }
@@ -264,7 +265,7 @@ void ApplyBattleSlotFlagsAndSetNodeStages(int node, int flags) {
     int i;
 
     if (flags & 1) {
-        for (i = 0; i < 3; i++) {
+        for (i = 0; i < STAGE_SLOT_COUNT; i++) {
             StageRec *rec = GetSlotStage(i);
             if (rec != NULL) {
                 if (gGameWork.mBattleSlotFlags[i] & BATTLE_SLOT_GRADE_UP) {
@@ -316,23 +317,23 @@ void SetRandomStageSpritesAddPercent(void) {
 }
 
 void LoadStageInfo(StageInfo *info) {
-    int base = info->mStageId * 27;
+    int base = info->mStageId * STAGE_TABLE_ROW_SIZE;
 
-    info->mKind = GetFileValue(0xfd6, base + 2);
-    info->mPercent = GetFileValue(0xfd6, base + 3);
-    info->mGrade = GetFileValue(0xfd6, base + 4);
-    info->mValue = GetFileValue(0xfd6, base + 5);
+    info->mKind = GetFileValue(STAGE_TABLE_FILE, base + STAGE_COLUMN_KIND);
+    info->mPercent = GetFileValue(STAGE_TABLE_FILE, base + STAGE_COLUMN_PERCENT);
+    info->mGrade = GetFileValue(STAGE_TABLE_FILE, base + STAGE_COLUMN_GRADE);
+    info->mValue = GetFileValue(STAGE_TABLE_FILE, base + STAGE_COLUMN_VALUE);
     if (info->mKind >= 6) {
         OS_Terminate();
     }
     info->mUnk_14 = 0;
     info->mUnk_00 = 10;
     info->mUnk_02 = 11;
-    info->mTableEntryIds[0] = GetFileValue(0xfd6, base + 0x17);
-    info->mTableEntryIds[1] = GetFileValue(0xfd6, base + 0x18);
-    info->mTableEntryIds[2] = GetFileValue(0xfd6, base + 0x19);
-    info->mTableEntryIds[3] = GetFileValue(0xfd6, base + 0x1a);
-    info->mTableEntryIds[4] = GetFileValue(0xfd6, base + 0x1b);
+    info->mTableEntryIds[0] = GetFileValue(STAGE_TABLE_FILE, base + 0x17);
+    info->mTableEntryIds[1] = GetFileValue(STAGE_TABLE_FILE, base + 0x18);
+    info->mTableEntryIds[2] = GetFileValue(STAGE_TABLE_FILE, base + 0x19);
+    info->mTableEntryIds[3] = GetFileValue(STAGE_TABLE_FILE, base + 0x1a);
+    info->mTableEntryIds[4] = GetFileValue(STAGE_TABLE_FILE, base + 0x1b);
     SetRandomStageSprite(info);
 }
 
@@ -351,7 +352,7 @@ void SetOtherStageSprite(StageInfo *info) {
 void PickTableEntries(StageInfo *info) {
     int i;
 
-    for (i = 0; i < 5; i++) {
+    for (i = 0; i < STAGE_ENTRY_COUNT; i++) {
         if (info->mTableEntryIds[i] == -1) {
             info->mTableEntryIds[i] = PickWeightedTableEntry(info);
         } else if (info->mTableEntryIds[i] == -2) {
@@ -367,7 +368,7 @@ int PickWeightedTableEntry(StageInfo *info) {
     int off;
     u32 roll;
 
-    if (info->mGrade >= 1 && info->mGrade <= 12) {
+    if (info->mGrade >= 1 && info->mGrade <= STAGE_GRADE_MAX) {
         ok = TRUE;
     }
     if (!ok) {
@@ -396,7 +397,7 @@ static void InitStageInfo(int index, int id);
 // Clears both stage lists and adds stage ids 3, 4 and 5 to the StageInfo list. Only when readingSave is 0, also adds
 // stage id 0x19 to the StageRec list.
 void ResetStages(int readingSave) {
-    memset(gStages, 0, 0x5550);
+    memset(gStages, 0, (STAGE_MAX * sizeof(StageRec)));
     memset(gStageInfos, 0, 0x72);
     gGameWork.mStageCount = 0;
     gGameWork.mStageInfoCount = gGameWork.mStageCount;
@@ -425,7 +426,7 @@ int AddStage(int list, int id) {
             InitStage(slot, id);
             break;
         case STAGE_LIST_INFOS:
-            if (gGameWork.mStageInfoCount >= 3) {
+            if (gGameWork.mStageInfoCount >= STAGE_INFO_MAX) {
                 OS_Terminate();
             }
             slot = gGameWork.mStageInfoCount++;
@@ -461,7 +462,7 @@ static void InitStage(int index, int id) {
 static void InitStageInfo(int index, int id) {
     StageInfo *info;
 
-    if (index >= 3) {
+    if (index >= STAGE_INFO_MAX) {
         OS_Terminate();
     }
     if (index >= gGameWork.mStageInfoCount) {
@@ -526,8 +527,8 @@ BOOL AddValue(StageRec *rec, int delta) {
     int low;
     int high;
 
-    low = GetFileValue(0xfd6, info->mGrade + (info->mStageId * 27 + 4));
-    high = GetFileValue(0xfd6, info->mGrade + (info->mStageId * 27 + 5));
+    low = GetFileValue(STAGE_TABLE_FILE, info->mGrade + (info->mStageId * STAGE_TABLE_ROW_SIZE + 4));
+    high = GetFileValue(STAGE_TABLE_FILE, info->mGrade + (info->mStageId * STAGE_TABLE_ROW_SIZE + 5));
     info->mValue += delta;
     if (delta > 0 && info->mValue > high) {
         info->mValue = high;
@@ -540,9 +541,7 @@ BOOL AddValue(StageRec *rec, int delta) {
     return FALSE;
 }
 
-// Adds amount to the stage's percent (mInfo.mPercent), clamped to 0..100; returns 1 when it was clamped. When amount
-// is positive: with playSound set, plays sound 0xe8; with addObjSlot set and a stage selected, adds an ObjSlot
-// (AddAnimObjSlotEx) at the gauge position of the old value (PercentToX). Reaching 100 clears mSpriteShown.
+// Adds amount to the stage's percent, clamped to 0..100 (TRUE when clamped); reaching 100 clears mSpriteShown.
 BOOL AddPercent(StageRec *rec, int amount, int playSound, int addObjSlot) {
     StageInfo *info = &rec->mInfo;
     int value = info->mPercent;
@@ -554,9 +553,9 @@ BOOL AddPercent(StageRec *rec, int amount, int playSound, int addObjSlot) {
         AddAnimObjSlotEx(0x1e, 0, PercentToX(value), 0x5e, 0, 0, 0x3c, 2);
     }
     value += amount;
-    rec->mSpriteShown = value >= 100 ? 0 : rec->mSpriteShown;
-    if (value > 100) {
-        info->mPercent = 100;
+    rec->mSpriteShown = value >= STAGE_PERCENT_MAX ? FALSE : rec->mSpriteShown;
+    if (value > STAGE_PERCENT_MAX) {
+        info->mPercent = STAGE_PERCENT_MAX;
         return TRUE;
     }
     if (value < 0) {
@@ -571,15 +570,15 @@ BOOL AddGrade(StageRec *rec, int delta) {
     StageInfo *info = &rec->mInfo;
 
     info->mGrade += delta;
-    if (info->mGrade > 12) {
-        info->mGrade = 12;
+    if (info->mGrade > STAGE_GRADE_MAX) {
+        info->mGrade = STAGE_GRADE_MAX;
         return TRUE;
     }
     return FALSE;
 }
 
 BOOL IsValueAtMax(StageInfo *info) {
-    if (info->mValue >= GetFileValue(0xfd6, info->mGrade + (info->mStageId * 27 + 5))) {
+    if (info->mValue >= GetFileValue(STAGE_TABLE_FILE, info->mGrade + (info->mStageId * STAGE_TABLE_ROW_SIZE + 5))) {
         return TRUE;
     }
     return FALSE;
@@ -588,7 +587,7 @@ BOOL IsValueAtMax(StageInfo *info) {
 void ResetSlots(int readingSave) {
     int i;
 
-    for (i = 0; i < 3; i++) {
+    for (i = 0; i < STAGE_SLOT_COUNT; i++) {
         gGameWork.mSlotStages[i] = -1;
     }
     gGameWork.mUnslottedVisible = FALSE;
@@ -601,7 +600,7 @@ int SetSlotStage(int slot, int stage) {
     int old;
     StageRec *rec;
 
-    if ((u32) slot >= 3) {
+    if ((u32) slot >= STAGE_SLOT_COUNT) {
         OS_Terminate();
     }
     if (stage >= STAGE_MAX) {
@@ -631,7 +630,7 @@ int SetSlotStage(int slot, int stage) {
 StageRec *GetSlotStage(int slot) {
     int stage;
 
-    if ((u32) slot >= 3) {
+    if ((u32) slot >= STAGE_SLOT_COUNT) {
         OS_Terminate();
     }
     stage = gGameWork.mSlotStages[slot];
@@ -650,7 +649,7 @@ int FindStageSlot(int stage) {
     if (stage < 0) {
         OS_Terminate();
     }
-    for (i = 0; i < 3; i++) {
+    for (i = 0; i < STAGE_SLOT_COUNT; i++) {
         if (stage == gGameWork.mSlotStages[i]) {
             return i;
         }
@@ -665,7 +664,7 @@ void FillEmptySlots(void) {
     int j;
     u8 stage;
 
-    for (i = 0; i < 3; i++) {
+    for (i = 0; i < STAGE_SLOT_COUNT; i++) {
         stage = gSlotOrder[i];
         if (GetSlotStage(stage) == NULL) {
             for (j = 0; j < gGameWork.mStageCount; j++) {

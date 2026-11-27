@@ -20,46 +20,61 @@
 #include <Main/Graphics/script_data.h>
 #include <Main/System/state_flow.h>
 
+// Tables of the mode: the mode's value table (rows of 7), the object patterns (rows of 252) and the pattern lists (rows
+// of 10).
+#define FIELD_TABLE 0xda0
+#define FIELD_PATTERN_TABLE 0xda1
+#define FIELD_PATTERN_LIST_TABLE 0xd9f
+#define FIELD_TABLE_ROW_SIZE 7
+#define FIELD_PATTERN_ROW_SIZE 252
+#define FIELD_PATTERN_LIST_ROW_SIZE 10
+// Limits of mStageOffset.mX.
+#define FIELD_OFFSET_MIN_X (-0x106800)
+#define FIELD_OFFSET_MAX_X (50 << 10)
+// Steps of the stage's speed along y and x per frame, and of a drive along x.
+#define FIELD_SPEED_STEP_Y (50 << 12)
+#define FIELD_SPEED_STEP_X (25 << 12)
+#define FIELD_DRIVE_STEP (50 << 12)
 static const u16 sFieldMapIds[6] = {0xd67, 0xd6f, 0xd77, 0xd7f, 0xd87, 0xd8f};
-// Model file per FieldObject kind, drawn for kinds 1 and 4 when mType is not 0; entries 0, 2 and 3 are never read.
+// Model file per FieldObject kind, drawn for kinds 1 and 4 while mUnapplied is set; entries 0, 2 and 3 are never read.
 static const u32 sFieldObjectModelIds[5] = {0, 0xd97, 0xd9b, 0xd9d, 0xd9e};
 
 FieldObjects gFieldObjects;
 
 s32 GetFieldTableValue(int row, int column) {
-    return GetFileValue(0xda0, column + row * 7);
+    return GetFileValue(FIELD_TABLE, column + row * FIELD_TABLE_ROW_SIZE);
 }
 
 s32 GetFieldPatternValue(int row, int column) {
-    return GetFileValue(0xda1, column + row * 252);
+    return GetFileValue(FIELD_PATTERN_TABLE, column + row * FIELD_PATTERN_ROW_SIZE);
 }
 
 s32 GetFieldPatternListValue(int row, int column) {
-    return GetFileValue(0xd9f, column + row * 10);
+    return GetFileValue(FIELD_PATTERN_LIST_TABLE, column + row * FIELD_PATTERN_LIST_ROW_SIZE);
 }
 
 void GetGridCell(s32 x, s32 z, s32 *outGroup, s32 *outSub, s32 *outRow) {
-    s32 cellH = (gFieldObjects.mInfo.mGridEndZ - gFieldObjects.mInfo.mGridStartZ) / 8;
-    s32 cellW = (gFieldObjects.mInfo.mFirstGroupEndX - gFieldObjects.mInfo.mGridStartX) / 8;
+    s32 cellH = (gFieldObjects.mInfo.mGridEndZ - gFieldObjects.mInfo.mGridStartZ) / FIELD_GRID_CELLS;
+    s32 cellW = (gFieldObjects.mInfo.mFirstGroupEndX - gFieldObjects.mInfo.mGridStartX) / FIELD_GRID_CELLS;
     *outSub = (x - gFieldObjects.mInfo.mGridStartX) / cellW;
     *outRow = (z - gFieldObjects.mInfo.mGridStartZ) / cellH;
-    *outGroup = *outSub / 8;
-    *outSub = *outSub % 8;
+    *outGroup = *outSub / FIELD_GRID_CELLS;
+    *outSub = *outSub % FIELD_GRID_CELLS;
 }
 
 void DrawFieldObjects(void) {
     int group, i, j;
     FieldObject *object;
-    for (group = 0; group < 4; group++) {
-        for (i = 0; i < 8; i++) {
-            for (j = 0; j < 8; j++) {
+    for (group = 0; group < FIELD_GROUP_COUNT; group++) {
+        for (i = 0; i < FIELD_GRID_CELLS; i++) {
+            for (j = 0; j < FIELD_GRID_CELLS; j++) {
                 object = &gFieldObjects.mGrid[group][i][j];
                 switch (object->mKind) {
                     case 0:
                     case 2:
                         break;
                     case 1:
-                        if (object->mType != 0) {
+                        if (object->mUnapplied != 0) {
                             DrawModelFile(sFieldObjectModelIds[object->mKind], &object->mPosX, 0);
                         } else {
                             UpdateAndDrawModel(object->mModel, &object->mPosX, 0);
@@ -69,7 +84,7 @@ void DrawFieldObjects(void) {
                         UpdateAndDrawModel(object->mModel, &object->mPosX, 0);
                         break;
                     case 4:
-                        if (object->mType != 0) {
+                        if (object->mUnapplied != 0) {
                             DrawModelFile(sFieldObjectModelIds[object->mKind], &object->mPosX, 0);
                         }
                         break;
@@ -77,7 +92,7 @@ void DrawFieldObjects(void) {
             }
         }
     }
-    for (i = 0; i < 128; i++) {
+    for (i = 0; i < FIELD_LIST_SIZE; i++) {
         object = &gFieldObjects.mList[i];
         if (object->mKind != 0) {
             UpdateAndDrawModel(object->mModel, &object->mPosX, 0);
@@ -87,8 +102,8 @@ void DrawFieldObjects(void) {
 
 void EmptyGridGroup(u8 group) {
     int i, j;
-    for (i = 0; i < 8; i++) {
-        for (j = 0; j < 8; j++) {
+    for (i = 0; i < FIELD_GRID_CELLS; i++) {
+        for (j = 0; j < FIELD_GRID_CELLS; j++) {
             gFieldObjects.mGrid[group][i][j].mKind = 0;
             gFieldObjects.mGrid[group][i][j].mListIndex = -1;
         }
@@ -99,14 +114,14 @@ void FillGridGroup(u8 group, u8 pattern) {
     int cellX, cellZ;
     s32 width = gFieldObjects.mInfo.mFirstGroupEndX - gFieldObjects.mInfo.mGridStartX;
     s32 height = gFieldObjects.mInfo.mGridEndZ - gFieldObjects.mInfo.mGridStartZ;
-    s32 cellW = width / 8;
-    s32 cellH = height / 8;
+    s32 cellW = width / FIELD_GRID_CELLS;
+    s32 cellH = height / FIELD_GRID_CELLS;
     int listIndex;
     FieldObject *obj;
-    for (cellX = 0; cellX < 8; cellX++) {
+    for (cellX = 0; cellX < FIELD_GRID_CELLS; cellX++) {
         obj = gFieldObjects.mGrid[group][cellX];
-        for (cellZ = 0; cellZ < 8; cellZ++) {
-            obj->mType = 1;
+        for (cellZ = 0; cellZ < FIELD_GRID_CELLS; cellZ++) {
+            obj->mUnapplied = 1;
             obj->mPosX = gFieldObjects.mInfo.mGridStartX + group * width + cellX * cellW + cellW / 2;
             obj->mPosY = gFieldObjects.mInfo.mGridY;
             obj->mPosZ = gFieldObjects.mInfo.mGridStartZ + cellZ * cellH + cellH / 2;
@@ -128,7 +143,7 @@ void FillGridGroup(u8 group, u8 pattern) {
                     break;
             }
             if (obj->mKind == 2) {
-                for (listIndex = 0; listIndex < 128; listIndex++) {
+                for (listIndex = 0; listIndex < FIELD_LIST_SIZE; listIndex++) {
                     if (gFieldObjects.mList[listIndex].mKind == 0) {
                         obj->mListIndex = listIndex;
                         gFieldObjects.mList[listIndex] = *obj;
@@ -144,12 +159,12 @@ void FillGridGroup(u8 group, u8 pattern) {
 void MoveListObjects(void) {
     int i = 0;
     FieldObject *object = gFieldObjects.mList;
-    s32 half = ((gFieldObjects.mInfo.mGridEndZ - gFieldObjects.mInfo.mGridStartZ) / 8 - 1) / 2;
-    for (; i < 128; i++, object++) {
+    s32 half = ((gFieldObjects.mInfo.mGridEndZ - gFieldObjects.mInfo.mGridStartZ) / FIELD_GRID_CELLS - 1) / 2;
+    for (; i < FIELD_LIST_SIZE; i++, object++) {
         if (object->mKind != 2) {
             continue;
         }
-        if (object->mType != 0) {
+        if (object->mUnapplied != 0) {
             s32 col, sub, row;
             GetGridCell(object->mPosX, object->mPosZ - half, &col, &sub, &row);
             if (gFieldObjects.mGrid[col][sub][row].mKind == 2) {
@@ -196,8 +211,8 @@ void MoveListObjects(void) {
 void ShiftGridGroups(void) {
     int group, i, j, fillGroup;
     for (group = 0; group < 3; group++) {
-        for (i = 0; i < 8; i++) {
-            for (j = 0; j < 8; j++) {
+        for (i = 0; i < FIELD_GRID_CELLS; i++) {
+            for (j = 0; j < FIELD_GRID_CELLS; j++) {
                 s16 listIndex = gFieldObjects.mGrid[group][i][j].mListIndex;
                 if (listIndex >= 0) {
                     gFieldObjects.mList[listIndex].mKind = 0;
@@ -205,18 +220,18 @@ void ShiftGridGroups(void) {
             }
         }
     }
-    for (i = 0; i < 128; i++) {
+    for (i = 0; i < FIELD_LIST_SIZE; i++) {
         if (gFieldObjects.mList[i].mKind != 0) {
             gFieldObjects.mList[i].mPosX -= gFieldObjects.mGridShiftDistance << 9;
         }
     }
-    for (i = 0; i < 8; i++) {
-        for (j = 0; j < 8; j++) {
+    for (i = 0; i < FIELD_GRID_CELLS; i++) {
+        for (j = 0; j < FIELD_GRID_CELLS; j++) {
             gFieldObjects.mGrid[0][i][j] = gFieldObjects.mGrid[3][i][j];
             gFieldObjects.mGrid[0][i][j].mPosX -= gFieldObjects.mGridShiftDistance << 9;
         }
     }
-    for (fillGroup = 1; fillGroup < 4; fillGroup++) {
+    for (fillGroup = 1; fillGroup < FIELD_GROUP_COUNT; fillGroup++) {
         if (gFieldObjects.mEndTimer != 0) {
             {
                 u8 patternListIndex = RandomRange(0, gFieldObjects.mPatternListCount - 2);
@@ -231,21 +246,21 @@ void ShiftGridGroups(void) {
 // Always 0 in this build: UpdateField's touch and key input for the x speed never runs; the drive steps (its other
 // branch) always run instead.
 BOOL IsXInputEnabled(void) {
-    return 0;
+    return FALSE;
 }
 
 BOOL IsYInputEnabled(void) {
-    if (gFieldObjects.mDrivePlusX != 0 || gFieldObjects.mDriveTimer == 0) {
-        return 1;
+    if (gFieldObjects.mDrivePlusX != FALSE || gFieldObjects.mDriveTimer == 0) {
+        return TRUE;
     }
-    return 0;
+    return FALSE;
 }
 
 // Unlike StartDrivePlusX it does not wait for a running drive. It restarts over one of either direction and zeroes
 // the x speed.
 void StartDriveMinusX(s32 distance, u32 milliseconds) {
     if (gFieldObjects.mBelowMinX == FALSE && gFieldObjects.mEndTimer != 0) {
-        gFieldObjects.mDrivePlusX = 0;
+        gFieldObjects.mDrivePlusX = FALSE;
         gFieldObjects.mDriveStartOffset = gFieldObjects.mStageOffset;
         gFieldObjects.mDriveDistance = distance;
         gFieldObjects.mDriveTimer = milliseconds * 60 / 1000;
@@ -255,7 +270,7 @@ void StartDriveMinusX(s32 distance, u32 milliseconds) {
 
 void StartDrivePlusX(s32 distance, u32 milliseconds) {
     if (gFieldObjects.mDriveTimer == 0 && gFieldObjects.mAboveMaxX == FALSE && gFieldObjects.mEndTimer != 0) {
-        gFieldObjects.mDrivePlusX = 1;
+        gFieldObjects.mDrivePlusX = TRUE;
         gFieldObjects.mDriveStartOffset = gFieldObjects.mStageOffset;
         gFieldObjects.mDriveDistance = distance;
         gFieldObjects.mDriveTimer = milliseconds * 60 / 1000;
@@ -268,10 +283,10 @@ void ApplyFieldObject(FieldObject *obj) {
     switch (obj->mKind) {
         case 1:
         case 2:
-            if (obj->mType == 0) {
+            if (obj->mUnapplied == 0) {
                 break;
             }
-            obj->mType = 0;
+            obj->mUnapplied = 0;
             StartDriveMinusX(250 << 10, 250 << 1);
             PlayWaveKeepAlive(48, 100, 0, 64, 0xffff, 0);
             if (obj->mKind == 2) {
@@ -285,18 +300,18 @@ void ApplyFieldObject(FieldObject *obj) {
             return;
         case 3:
             StartDrivePlusX(25 << 12, 0x15e);
-            if (obj->mType == 0) {
+            if (obj->mUnapplied == 0) {
                 break;
             }
-            obj->mType = 0;
+            obj->mUnapplied = 0;
             PlayWaveKeepAlive(1, 100, 0, 64, 0xffff, 0);
             return;
         case 4:
-            if (obj->mType == 0) {
+            if (obj->mUnapplied == 0) {
                 break;
             }
             ProjectToScreen(&obj->mPosX, pos);
-            obj->mType = 0;
+            obj->mUnapplied = 0;
             AddCappedAt5999(&gFieldObjects.mEndTimer, 60000 * gFieldObjects.mAddSeconds / 1000);
             sprintf(text, "+%d'", gFieldObjects.mAddSeconds);
             AddTextObjSlot(text, 2, gFont02f6, 30, pos[0], pos[1], 0, -128, 100, 1, 0);
@@ -307,7 +322,7 @@ void ApplyFieldObject(FieldObject *obj) {
 
 void ApplyObjectsAtStage(void) {
     s32 col, sub, row;
-    s32 quarter = ((gFieldObjects.mInfo.mGridEndZ - gFieldObjects.mInfo.mGridStartZ) / 8) / 4;
+    s32 quarter = ((gFieldObjects.mInfo.mGridEndZ - gFieldObjects.mInfo.mGridStartZ) / FIELD_GRID_CELLS) / 4;
     GetGridCell(gFieldObjects.mStagePos.x, gFieldObjects.mStagePos.z - quarter, &col, &sub, &row);
     if (gFieldObjects.mGrid[col][sub][row].mKind != 0) {
         ApplyFieldObject(&gFieldObjects.mGrid[col][sub][row]);
@@ -387,7 +402,7 @@ void UpdateFieldScrollAndScore(void) {
         gFieldObjects.mNoScoreTimer--;
     }
     if (gFieldObjects.mEndTimer != 0 && gFieldObjects.mNoScoreTimer == 0) {
-        s32 cellW = (gFieldObjects.mInfo.mFirstGroupEndX - gFieldObjects.mInfo.mGridStartX) / 8;
+        s32 cellW = (gFieldObjects.mInfo.mFirstGroupEndX - gFieldObjects.mInfo.mGridStartX) / FIELD_GRID_CELLS;
         AddCappedAt999Shifted(&gFieldObjects.mScore,
                               MapRange(gFieldObjects.mScrollSpeed >> 8, gFieldObjects.mMinScrollSpeed >> 8,
                                        gFieldObjects.mMaxScrollSpeed >> 8, 8, 256) *
@@ -409,7 +424,7 @@ void SetupField(void) {
     gFieldObjects.mStage = gStages[stageIndex].mInfo;
     gModeInfo.mTableRow = gFieldObjects.mStage.mGrade - 1;
     ok = FALSE;
-    if (gModeInfo.mTableRow >= 0 && gModeInfo.mTableRow < 12) {
+    if (gModeInfo.mTableRow >= 0 && gModeInfo.mTableRow < STAGE_GRADE_MAX) {
         ok = TRUE;
     }
     if (ok == FALSE) {
@@ -435,7 +450,7 @@ void SetupField(void) {
     gFieldObjects.mUnk_1f3 = (gFieldObjects.mUnk_1f3 & ~7) | 2;
     gFieldObjects.mUnk_1d8 = 2 << 18;
     gFieldObjects.mUnk_144 |= 1;
-    gFieldObjects.mStageOffset.mX = -0x106800;
+    gFieldObjects.mStageOffset.mX = FIELD_OFFSET_MIN_X;
     gFieldObjects.mStageOffset.mY = -0x70800;
     gFieldObjects.mOffsetSpeedX = 0;
     gFieldObjects.mOffsetSpeedY = 0;
@@ -452,7 +467,7 @@ void SetupField(void) {
     gFieldObjects.mScoreThreshold = GetFieldTableValue(gModeInfo.mTableRow, 6);
     gFieldObjects.mAddSeconds = GetFieldTableValue(gModeInfo.mTableRow, 7);
     gFieldObjects.mNoScoreFrameCount = GetFieldTableValue(gModeInfo.mTableRow, 8) * 60 / 1000;
-    memset(gFieldObjects.mPatterns, 0, 0x1000);
+    memset(gFieldObjects.mPatterns, 0, sizeof(gFieldObjects.mPatterns));
     for (i = 0; i < 42; i++) {
         for (j = 0; j < 6; j++) {
             for (k = 0; k < 8; k++) {
@@ -460,8 +475,8 @@ void SetupField(void) {
             }
         }
     }
-    memset(gFieldObjects.mPatternList, 0, 0x40);
-    if (!(gFieldObjects.mPatternListColumn < 10)) {
+    memset(gFieldObjects.mPatternList, 0, sizeof(gFieldObjects.mPatternList));
+    if (!(gFieldObjects.mPatternListColumn < FIELD_PATTERN_LIST_ROW_SIZE)) {
         OS_Terminate();
     }
     gFieldObjects.mPatternListCount = 0;
@@ -470,10 +485,10 @@ void SetupField(void) {
         gFieldObjects.mPatternList[gFieldObjects.mPatternListCount] = value - 1;
         gFieldObjects.mPatternListCount++;
     } while (value >= 0);
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < FIELD_GROUP_COUNT; i++) {
         EmptyGridGroup(i);
     }
-    for (i = 0; i < 128; i++) {
+    for (i = 0; i < FIELD_LIST_SIZE; i++) {
         gFieldObjects.mList[i].mKind = 0;
     }
     for (i = 2; i < 4; i++) {
@@ -505,7 +520,7 @@ void UpdateField(void) {
         UpdateCamera();
         DrawField();
         busy = UpdateModeSlide(1);
-        if (slideState == MODE_SLIDE_STATE_END && busy == 0) {
+        if (slideState == MODE_SLIDE_STATE_END && busy == FALSE) {
             StartResultScreen(GetScoreThresholdMet(), gFieldObjects.mScore >> 8);
         }
         return;
@@ -522,21 +537,21 @@ void UpdateField(void) {
     gFieldObjects.mStageOffset.mX += gFieldObjects.mOffsetSpeedX / 60;
     gFieldObjects.mStageOffset.mY += gFieldObjects.mOffsetSpeedY / 60;
     if (gFieldObjects.mDriveTimer == 0 && gFieldObjects.mEndTimer != 0) {
-        if (gFieldObjects.mStageOffset.mX < -0x106800 ||
-            (gFieldObjects.mStageOffset.mX > (50 << 10) && gFieldObjects.mAboveMaxX == FALSE)) {
+        if (gFieldObjects.mStageOffset.mX < FIELD_OFFSET_MIN_X ||
+            (gFieldObjects.mStageOffset.mX > FIELD_OFFSET_MAX_X && gFieldObjects.mAboveMaxX == FALSE)) {
             gFieldObjects.mOffsetSpeedX = 0;
         }
         if (gFieldObjects.mBelowMinX != 0) {
-            if (gFieldObjects.mStageOffset.mX < -0x106800) {
+            if (gFieldObjects.mStageOffset.mX < FIELD_OFFSET_MIN_X) {
                 gFieldObjects.mStageOffset.mX += 25 << 10;
             } else {
                 gFieldObjects.mBelowMinX = FALSE;
             }
-            if (gFieldObjects.mStageOffset.mX > (50 << 10)) {
-                gFieldObjects.mStageOffset.mX = 50 << 10;
+            if (gFieldObjects.mStageOffset.mX > FIELD_OFFSET_MAX_X) {
+                gFieldObjects.mStageOffset.mX = FIELD_OFFSET_MAX_X;
             }
         } else if (gFieldObjects.mAboveMaxX != 0) {
-            if (gFieldObjects.mStageOffset.mX < (50 << 10)) {
+            if (gFieldObjects.mStageOffset.mX < FIELD_OFFSET_MAX_X) {
                 gFieldObjects.mAboveMaxX = FALSE;
             }
         } else {
@@ -559,69 +574,69 @@ void UpdateField(void) {
             if (gSystemState.mTouchDown) {
                 s32 diff = gSystemState.mTouchY - pos[1];
                 if (abs(diff) > 5) {
-                    gFieldObjects.mOffsetSpeedY += (diff != 0 ? (diff >> 31) | 1 : 0) * (50 << 12);
+                    gFieldObjects.mOffsetSpeedY += SIGN_OF(diff) * FIELD_SPEED_STEP_Y;
                 } else {
                     gFieldObjects.mOffsetSpeedY >>= 1;
                 }
             } else if (gSystemState.mKeysDown & 0x40) {
-                gFieldObjects.mOffsetSpeedY -= 50 << 12;
+                gFieldObjects.mOffsetSpeedY -= FIELD_SPEED_STEP_Y;
             } else if (gSystemState.mKeysDown & 0x80) {
-                gFieldObjects.mOffsetSpeedY += 50 << 12;
+                gFieldObjects.mOffsetSpeedY += FIELD_SPEED_STEP_Y;
             } else {
-                MoveTowardZero(&gFieldObjects.mOffsetSpeedY, 50 << 12);
+                MoveTowardZero(&gFieldObjects.mOffsetSpeedY, FIELD_SPEED_STEP_Y);
             }
         }
         if (IsXInputEnabled()) {
             if (gSystemState.mTouchDown) {
                 s32 diff = gSystemState.mTouchX - pos[0];
                 if (abs(diff) > 5) {
-                    gFieldObjects.mOffsetSpeedX += (diff != 0 ? (diff >> 31) | 1 : 0) * (25 << 12);
+                    gFieldObjects.mOffsetSpeedX += SIGN_OF(diff) * FIELD_SPEED_STEP_X;
                 } else {
                     gFieldObjects.mOffsetSpeedX >>= 1;
                 }
             } else if (gSystemState.mKeysDown & 0x20) {
-                gFieldObjects.mOffsetSpeedX -= 25 << 12;
+                gFieldObjects.mOffsetSpeedX -= FIELD_SPEED_STEP_X;
             } else if (gSystemState.mKeysDown & 0x10) {
-                gFieldObjects.mOffsetSpeedX += 25 << 12;
+                gFieldObjects.mOffsetSpeedX += FIELD_SPEED_STEP_X;
             } else {
-                MoveTowardZero(&gFieldObjects.mOffsetSpeedX, 25 << 12);
+                MoveTowardZero(&gFieldObjects.mOffsetSpeedX, FIELD_SPEED_STEP_X);
             }
         } else {
             switch (gFieldObjects.mDrivePlusX) {
-                case 0:
+                case FALSE:
                     if (gFieldObjects.mDriveTimer != 0) {
-                        MoveTowardZero(&gFieldObjects.mOffsetSpeedY, 50 << 12);
+                        MoveTowardZero(&gFieldObjects.mOffsetSpeedY, FIELD_SPEED_STEP_Y);
                         gFieldObjects.mDriveTimer--;
                         if (gFieldObjects.mStageOffset.mX >
                             gFieldObjects.mDriveStartOffset.mX - gFieldObjects.mDriveDistance) {
-                            gFieldObjects.mOffsetSpeedX -= 50 << 12;
+                            gFieldObjects.mOffsetSpeedX -= FIELD_DRIVE_STEP;
                         } else {
-                            MoveTowardZero(&gFieldObjects.mOffsetSpeedX, 25 << 12);
+                            MoveTowardZero(&gFieldObjects.mOffsetSpeedX, FIELD_SPEED_STEP_X);
                         }
                     } else {
                         gFieldObjects.mOffsetSpeedX = 0;
                         gFieldObjects.mDriveDistance = 0;
                     }
-                    if (gFieldObjects.mStageOffset.mX < -0x106800) {
+                    if (gFieldObjects.mStageOffset.mX < FIELD_OFFSET_MIN_X) {
                         gFieldObjects.mBelowMinX = TRUE;
                     }
                     break;
-                case 1:
+                case TRUE:
                     if (gFieldObjects.mDriveTimer != 0) {
                         gFieldObjects.mDriveTimer--;
                         if (gFieldObjects.mStageOffset.mX <
                             gFieldObjects.mDriveStartOffset.mX + gFieldObjects.mDriveDistance) {
-                            gFieldObjects.mOffsetSpeedX += 50 << 12;
+                            gFieldObjects.mOffsetSpeedX += FIELD_DRIVE_STEP;
                         } else {
-                            MoveTowardZero(&gFieldObjects.mOffsetSpeedX, 25 << 12);
+                            MoveTowardZero(&gFieldObjects.mOffsetSpeedX, FIELD_SPEED_STEP_X);
                         }
                     } else if (gFieldObjects.mStageOffset.mX > gFieldObjects.mDriveStartOffset.mX) {
-                        gFieldObjects.mOffsetSpeedX -= 25 << 12;
+                        gFieldObjects.mOffsetSpeedX -= FIELD_SPEED_STEP_X;
                     } else {
                         gFieldObjects.mOffsetSpeedX = 0;
                         gFieldObjects.mDriveDistance = 0;
                     }
-                    if (gFieldObjects.mStageOffset.mX > (50 << 10)) {
+                    if (gFieldObjects.mStageOffset.mX > FIELD_OFFSET_MAX_X) {
                         gFieldObjects.mAboveMaxX = TRUE;
                     }
                     break;
@@ -644,7 +659,7 @@ void UpdateField(void) {
             gFieldObjects.mDriveTimer = 0;
         }
     } else {
-        gFieldObjects.mOffsetSpeedX -= 25 << 12;
+        gFieldObjects.mOffsetSpeedX -= FIELD_SPEED_STEP_X;
         if (gFieldObjects.mScrollSpeed <= 0) {
             int scoreMet = (gFieldObjects.mScore >> 8) >= gFieldObjects.mScoreThreshold;
             gFieldObjects.mScrollSpeed = 0;

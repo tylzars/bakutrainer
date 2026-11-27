@@ -7,6 +7,11 @@
 extern "C" {
 #endif
 
+// Flags in the high bits of a touch button state (gTouchInput mButtonState, TestButton masks); the low half is the
+// button id.
+#define TOUCH_DOWN 0x40000000
+#define TOUCH_RELEASED 0x20000000
+#define TOUCH_PRESSED 0x80000000
 // A point of the touch trail (two bytes) that ReadTouchAndAppendTrail appends (see TouchTrail).
 typedef struct TrailPoint {
     u8 mX;

@@ -14,6 +14,7 @@
 #include <Main/Graphics/script_data.h>
 #include <Main/System/system_init.h>
 #include <stdio.h>
+#include <Main/Input/touch_buttons.h>
 
 ModeSelectState gModeSelectState;
 s32 gKeepSelectedMode;
@@ -22,7 +23,8 @@ static const u32 sThresholdNotMetWaveIds[2] = {0xe9, 0xf0};
 static const u32 sThresholdMetWaveIds[3] = {0xf7, 0xfe, 0x105};
 static const s32 sModeStates[5] = {14, 15, 16, 17, 4};
 static const s32 sModePrompts[5] = {41, 40, 42, 43, 44};
-static const s32 sModeButtonIds[5] = {0x301, 0x300, 0x302, 0x304, 0x303};
+static const s32 sModeButtonIds[5] = {MODE_BUTTON_SCENE, MODE_BUTTON_PARTICLE_GAME, MODE_BUTTON_FIELD,
+                                      MODE_BUTTON_FALLING_BLOCKS, MODE_BUTTON_MAP_OBJECT};
 
 u32 gPrevTimeRemaining = 1800;
 
@@ -38,19 +40,19 @@ void SelectMode(int mode) {
     tableRow = gStages[stageIndex].mInfo.mGrade - 1;
     gModeInfo.mMode = mode;
     switch (mode) {
-        case 0:
+        case MODE_SCENE:
             gModeSelectState.mScoreThreshold = GetSceneScoreThreshold(tableRow);
             break;
-        case 1:
+        case MODE_PARTICLE_GAME:
             gModeSelectState.mScoreThreshold = GetParticleGameScoreThreshold(tableRow);
             break;
-        case 2:
+        case MODE_FIELD:
             gModeSelectState.mScoreThreshold = GetFieldScoreThreshold(tableRow);
             break;
-        case 3:
+        case MODE_FALLING_BLOCKS:
             gModeSelectState.mScoreThreshold = GetFallingBlocksScoreThreshold(tableRow);
             break;
-        case 4:
+        case MODE_MAP_OBJECT:
             gModeSelectState.mScoreThreshold = GetMapObjectModeScoreThreshold(tableRow);
             break;
         default:
@@ -64,7 +66,7 @@ void SetupModeSelect(void) {
     ResetAndSetupGraphics(0, 0x10d1, gStages[gGameWork.mSelectedStageIndex].mInfo.mStageId + 0xdb3, 32, 16, 130, 2);
     SetupGxDisplay();
     if (gKeepSelectedMode == FALSE) {
-        SelectMode(4);
+        SelectMode(MODE_MAP_OBJECT);
     } else {
         gKeepSelectedMode = FALSE;
     }
@@ -77,23 +79,23 @@ void DrawModeSelect(void) {
     DrawText(48, 17, gFont02f6, GetText(26), 0, 200, 16, 1);
     DrawButton(255, 161, 161 + 96, 21, 0, 0, 0x17d, 1);
     DrawButton(0, 161, 161 + 97, 14, 0, 0, 90, 1);
-    DrawButtonHeldWhenSelected(67, 61, 0, 0, 140, 0x303, sModeButtonIds[gModeInfo.mMode], 0x11dc, 0, 0, 140 + 219, 1, 0,
-                               0, 0);
+    DrawButtonHeldWhenSelected(67, 61, 0, 0, 140, MODE_BUTTON_MAP_OBJECT, sModeButtonIds[gModeInfo.mMode], 0x11dc, 0, 0,
+                               140 + 219, 1, 0, 0, 0);
     if (rec->mInfo.mGrade > 1) {
-        DrawButtonHeldWhenSelected(29, 84, 0, 0, 140, 0x300, sModeButtonIds[gModeInfo.mMode], 0x11d8, 0, 0, 140 + 219,
-                                   1, 0, 0, 0);
+        DrawButtonHeldWhenSelected(29, 84, 0, 0, 140, MODE_BUTTON_PARTICLE_GAME, sModeButtonIds[gModeInfo.mMode],
+                                   0x11d8, 0, 0, 140 + 219, 1, 0, 0, 0);
     }
     if (rec->mInfo.mGrade > 2) {
-        DrawButtonHeldWhenSelected(67, 106, 0, 0, 140, 0x301, sModeButtonIds[gModeInfo.mMode], 0x11d4, 0, 0, 140 + 219,
-                                   1, 0, 0, 0);
+        DrawButtonHeldWhenSelected(67, 106, 0, 0, 140, MODE_BUTTON_SCENE, sModeButtonIds[gModeInfo.mMode], 0x11d4, 0, 0,
+                                   140 + 219, 1, 0, 0, 0);
     }
     if (rec->mInfo.mGrade > 3) {
-        DrawButtonHeldWhenSelected(29, 129, 0, 0, 140, 0x302, sModeButtonIds[gModeInfo.mMode], 0x11da, 0, 0, 140 + 219,
-                                   1, 0, 0, 0);
+        DrawButtonHeldWhenSelected(29, 129, 0, 0, 140, MODE_BUTTON_FIELD, sModeButtonIds[gModeInfo.mMode], 0x11da, 0, 0,
+                                   140 + 219, 1, 0, 0, 0);
     }
     if (rec->mInfo.mGrade > 4) {
-        DrawButtonHeldWhenSelected(67, 152, 0, 0, 140, 0x304, sModeButtonIds[gModeInfo.mMode], 0x11d6, 0, 0, 140 + 219,
-                                   1, 0, 0, 0);
+        DrawButtonHeldWhenSelected(67, 152, 0, 0, 140, MODE_BUTTON_FALLING_BLOCKS, sModeButtonIds[gModeInfo.mMode],
+                                   0x11d6, 0, 0, 140 + 219, 1, 0, 0, 0);
     }
     DrawText(99, 108, gFont0751, GetText(gModeInfo.mMode + 31), 0, 200, 16, 1);
     DrawText(106, 129, gFont02f6, GetText(28), 0, 200, 16, 1);
@@ -113,22 +115,22 @@ void DrawModeSelect(void) {
 //   0x320          shows the mode's prompt with state 13 to follow, keeping the selected mode (gKeepSelectedMode)
 void UpdateModeSelect(void) {
     int idx;
-    if (TestButton(0x20000000, 0x102)) {
+    if (TestButton(TOUCH_RELEASED, 0x102)) {
         PushState(10);
         PopState();
     }
-    if (TestButton(0x20000000, 0x300)) {
-        SelectMode(1);
-    } else if (TestButton(0x20000000, 0x301)) {
-        SelectMode(0);
-    } else if (TestButton(0x20000000, 0x302)) {
-        SelectMode(2);
-    } else if (TestButton(0x20000000, 0x304)) {
-        SelectMode(3);
-    } else if (TestButton(0x20000000, 0x303)) {
-        SelectMode(4);
+    if (TestButton(TOUCH_RELEASED, MODE_BUTTON_PARTICLE_GAME)) {
+        SelectMode(MODE_PARTICLE_GAME);
+    } else if (TestButton(TOUCH_RELEASED, MODE_BUTTON_SCENE)) {
+        SelectMode(MODE_SCENE);
+    } else if (TestButton(TOUCH_RELEASED, MODE_BUTTON_FIELD)) {
+        SelectMode(MODE_FIELD);
+    } else if (TestButton(TOUCH_RELEASED, MODE_BUTTON_FALLING_BLOCKS)) {
+        SelectMode(MODE_FALLING_BLOCKS);
+    } else if (TestButton(TOUCH_RELEASED, MODE_BUTTON_MAP_OBJECT)) {
+        SelectMode(MODE_MAP_OBJECT);
     }
-    if (TestButton(0x20000000, 0x101)) {
+    if (TestButton(TOUCH_RELEASED, 0x101)) {
         idx = gModeInfo.mMode;
         if (gModeInfo.mBestScores[idx] == 0) {
             StartPrompt(sModePrompts[idx], sModeStates[idx]);
@@ -137,7 +139,7 @@ void UpdateModeSelect(void) {
             PopState();
         }
     }
-    if (TestButton(0x20000000, 0x320)) {
+    if (TestButton(TOUCH_RELEASED, 0x320)) {
         gKeepSelectedMode = TRUE;
         StartPrompt(sModePrompts[gModeInfo.mMode], 13);
     }
@@ -186,8 +188,8 @@ BOOL UpdateTimeRemaining(u32 value) {
 
 void StartModeSlide(int isStartSlide, int thresholdMet) {
     gModeSelectState.mSlideState = isStartSlide == TRUE ? MODE_SLIDE_STATE_START : MODE_SLIDE_STATE_END;
-    gModeSelectState.mSlideX = 6 << 14;
-    gModeSelectState.mSlideHoldTimer = 120;
+    gModeSelectState.mSlideX = MODE_SLIDE_START_X;
+    gModeSelectState.mSlideHoldTimer = MODE_SLIDE_HOLD_FRAMES;
     gModeSelectState.mScoreThresholdMet = thresholdMet;
     if (isStartSlide == FALSE) {
         if (thresholdMet == TRUE) {
@@ -205,7 +207,7 @@ BOOL UpdateModeSlide(int layer) {
     switch (gModeSelectState.mSlideState) {
         case MODE_SLIDE_STATE_START:
             if (gModeSelectState.mSlideHoldTimer != 0) {
-                nextSlideX = gModeSelectState.mSlideX - (30 << 8);
+                nextSlideX = gModeSelectState.mSlideX - MODE_SLIDE_SPEED;
                 if (nextSlideX < 0) {
                     nextSlideX = 0;
                 }
@@ -214,12 +216,12 @@ BOOL UpdateModeSlide(int layer) {
                     gModeSelectState.mSlideHoldTimer--;
                 }
             } else {
-                nextSlideX = gModeSelectState.mSlideX - (30 << 8);
-                if (nextSlideX < -65536) {
-                    nextSlideX = -65536;
+                nextSlideX = gModeSelectState.mSlideX - MODE_SLIDE_SPEED;
+                if (nextSlideX < MODE_SLIDE_END_X) {
+                    nextSlideX = MODE_SLIDE_END_X;
                 }
                 gModeSelectState.mSlideX = nextSlideX;
-                if (nextSlideX == -65536) {
+                if (nextSlideX == MODE_SLIDE_END_X) {
                     gModeSelectState.mSlideState = MODE_SLIDE_STATE_NONE;
                     return FALSE;
                 }
@@ -229,7 +231,7 @@ BOOL UpdateModeSlide(int layer) {
         case MODE_SLIDE_STATE_END: {
             int id = gModeSelectState.mScoreThresholdMet == TRUE ? 0xec5 : 0xe7d;
             if (gModeSelectState.mSlideHoldTimer != 0) {
-                nextSlideX = gModeSelectState.mSlideX - (30 << 8);
+                nextSlideX = gModeSelectState.mSlideX - MODE_SLIDE_SPEED;
                 if (nextSlideX < 0) {
                     nextSlideX = 0;
                 }

@@ -88,7 +88,7 @@ LangMenu gLangMenu;
 
 void SetupPrompt(void) {
     s32 *spriteIndexPtr = &gPromptSprite.mSpriteIndex;
-    u32 idx = GetFlowValue(0x14);
+    u32 idx = GetFlowValue(FLOW_VALUE_PROMPT);
     u32 v;
     ResetAndSetupLayers(0x180, 1, 1);
     if (sPrompts[idx].mSharedModelIndex >= 0) {
@@ -105,11 +105,11 @@ void SetupPrompt(void) {
     gScriptWork.mCharFrameCount = 0;
     SetScriptRecord("LANGUAGE", gLanguageMicAndSaveSlot.mLanguage);
     v = LookupLanguageFileId(gLanguageMicAndSaveSlot.mLanguage);
-    SetupScript(0xfbc, v, 0x244, 0x246, GetFlowValue(0x17), 0, NULL, GetEmptyTextEscapeByte, NULL);
-    v = GetFlowValue(0x16);
+    SetupScript(0xfbc, v, 0x244, 0x246, GetFlowValue(FLOW_VALUE_LINE_ID), 0, NULL, GetEmptyTextEscapeByte, NULL);
+    v = GetFlowValue(FLOW_VALUE_NEXT_STATE);
     if (v != 0) {
         PushState(v);
-        SetFlowValue(0x16, 0);
+        SetFlowValue(FLOW_VALUE_NEXT_STATE, 0);
     }
 }
 
@@ -133,12 +133,12 @@ int DrawPromptSprite(void) {
 void UpdatePrompt(void) {
     int id;
     u32 idx;
-    if (gTouchInput.mTrail.mTouchState.mButtonState == 0x40000400) {
+    if (gTouchInput.mTrail.mTouchState.mButtonState == (TOUCH_DOWN | 0x400)) {
         id = 0xf8f;
     } else {
         id = 0xf8e;
     }
-    idx = GetFlowValue(0x14);
+    idx = GetFlowValue(FLOW_VALUE_PROMPT);
     if (sPrompts[idx].mSharedModelIndex >= 0) {
         DrawSharedModel();
     }
@@ -217,7 +217,7 @@ void SetupLangMenu(void) {
             const u8 *fileString = GetFileString(0x246, lineId);
             if (fileString[0] != 0) {
                 CopyUpperWord(buf, fileString);
-                if (StringsEqual("LAST", buf) == 1) {
+                if (StringsEqual("LAST", buf) == TRUE) {
                     break;
                 }
                 if (menu->mCount >= LANG_MENU_MAX) {
@@ -230,7 +230,7 @@ void SetupLangMenu(void) {
             }
         }
     }
-    menu->mSelected = GetFlowValue(0x15);
+    menu->mSelected = GetFlowValue(FLOW_VALUE_LANG_MENU_SELECTED);
     if (menu->mCount <= 1) {
         OS_Terminate();
     }
@@ -260,8 +260,8 @@ void UpdateLangMenu(void) {
     }
     DrawText(0x80, 0x60, gFont0a91, menu->mEntries[menu->mSelected].mText, 2, 0xe0, 0x10, 1);
     if (gSystemState.mKeysPressed & 1) {
-        SetFlowValue(0x14, menu->mEntries[menu->mSelected].mIndex);
-        SetFlowValue(0x15, menu->mSelected);
+        SetFlowValue(FLOW_VALUE_PROMPT, menu->mEntries[menu->mSelected].mIndex);
+        SetFlowValue(FLOW_VALUE_LANG_MENU_SELECTED, menu->mSelected);
         StartPromptAtLine(menu->mEntries[menu->mSelected].mLineId, 0xc);
     }
 }

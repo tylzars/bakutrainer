@@ -32,6 +32,15 @@ typedef struct SaveRecordHead {
     s32 mLastNodeDone;
 } SaveRecordHead;
 
+// Steps and offsets of the title screen's sliding buttons, in 1/256 pixel per frame or pixel.
+// Frames of the title intro timer.
+#define TITLE_INTRO_FRAMES 0x4b0
+// Touch buttons of the title screen's first slot button and of the mic edit's gain and level steps.
+#define TITLE_BUTTON_SLOT_FIRST 0x704
+#define TITLE_BUTTON_GAIN_DOWN 0x709
+#define TITLE_BUTTON_GAIN_UP 0x70a
+#define TITLE_BUTTON_LEVEL_DOWN 0x70b
+#define TITLE_BUTTON_LEVEL_UP 0x70c
 #define SLIDE_STEP 0x1e00
 #define SLIDE_STEP_SMALL 0x780
 #define SLIDE_FAR 0x18000
@@ -366,7 +375,7 @@ BOOL UpdateTitleSlide(void) {
     return FALSE;
 }
 
-// Also starts the slide-out, in direction b; UpdateTitleScreen moves to state a once it is done.
+// Also starts the slide-out in direction -1 or 1; UpdateTitleScreen moves to nextState once it is done.
 void RequestTitleState(int nextState, int direction) {
     gTitleScreen.mNextState = nextState;
     gTitleScreen.mSlideState = TITLE_SLIDE_STATE_OUT;
@@ -427,9 +436,10 @@ void SetupTitleScreen(void) {
     SetupTitleImageAndModel();
     titleScreen->mState = gTitleScreen.mReturnState < 0 ? 1 : titleScreen->mReturnState;
     titleScreen->mNextState = -1;
-    titleScreen->mReadSelected = 0;
-    titleScreen->mAnySaveWritten = 0;
-    titleScreen->mIntroTimer = (gGameWork.mFirstTitleSetup != FALSE && titleScreen->mReturnState < 0) ? 1 : 0x4b0;
+    titleScreen->mReadSelected = FALSE;
+    titleScreen->mAnySaveWritten = FALSE;
+    titleScreen->mIntroTimer =
+        (gGameWork.mFirstTitleSetup != FALSE && titleScreen->mReturnState < 0) ? 1 : TITLE_INTRO_FRAMES;
     titleScreen->mSlideDirection = -1;
     StartTitleSlideIn();
     if (titleScreen->mReturnState < 0) {
@@ -444,12 +454,12 @@ void SetupTitleScreen(void) {
     gGameWork.mViewerReturnsToMap = FALSE;
     RequestTrack(0, 0x80);
     OpenWaveStream(&gTitleStream, "BAK_strm_Title.raw", 0x5654);
-    for (i = 0; i < 3; i++) {
+    for (i = 0; i < SAVE_SLOT_COUNT; i++) {
         SaveRecordHead *buf = AllocSaveRecord();
         ReadSaveBlock(i, buf, SAVE_BLOCK_ID);
         titleScreen->mSaveSlots[i].mWritten = buf->mWritten;
-        if (titleScreen->mSaveSlots[i].mWritten == 1) {
-            titleScreen->mAnySaveWritten = 1;
+        if (titleScreen->mSaveSlots[i].mWritten == TRUE) {
+            titleScreen->mAnySaveWritten = TRUE;
             titleScreen->mSaveSlots[i].mReachedNodeIndex = buf->mReachedNodeIndex;
             titleScreen->mSaveSlots[i].mLastNodeDone = buf->mLastNodeDone;
         }
@@ -500,7 +510,7 @@ void UpdateTitleScreen(void) {
         LoadImage(0xdaa, 1);
         PauseWaveStream(&gTitleStream);
         RunVideo("BAK_Intro.mods", 2);
-        titleScreen->mIntroTimer = 0x4b0;
+        titleScreen->mIntroTimer = TITLE_INTRO_FRAMES;
         SetupImageLayer(1, 0, 0x100, 0x100);
         SetupTitleImageAndModel();
         ResumeWaveStream(&gTitleStream);
@@ -511,7 +521,7 @@ void UpdateTitleScreen(void) {
     }
     if (titleScreen->mState == 1 && titleScreen->mNextState < 0) {
         if (gSystemState.mKeysDown != 0 || gSystemState.mTouchDown) {
-            titleScreen->mIntroTimer = 0x4b0;
+            titleScreen->mIntroTimer = TITLE_INTRO_FRAMES;
         } else {
             titleScreen->mIntroTimer--;
         }
@@ -562,7 +572,7 @@ void UpdateTitleScreen(void) {
         titleScreen->mNextState = -1;
         StartTitleSlideIn();
     }
-    flag = gTitleScreen.mSlideState == TITLE_SLIDE_STATE_IN_PLACE ? 1 : 0;
+    flag = gTitleScreen.mSlideState == TITLE_SLIDE_STATE_IN_PLACE ? TRUE : FALSE;
     switch (titleScreen->mState) {
         case 1:
             DrawButtonEx((gTitleScreen.mSlideOffsets[0] >> 8) + 0x80, 0x3e, 0, 0, 0x8c, 0x701, 0xdda, GetText(0xc4),
@@ -576,33 +586,33 @@ void UpdateTitleScreen(void) {
             }
             DrawButtonEx((gTitleScreen.mSlideOffsets[2] >> 8) + 0x80, 0x8e, 0, 0, 0x8c, 0x706, 0xdda, GetText(0xc6),
                          gFont02f6, 2, 0, 0x167, flag, 0, 0, 0);
-            if (TestButton(0x20000000, 0x700)) {
+            if (TestButton(TOUCH_RELEASED, 0x700)) {
                 RequestTitleState(2, -1);
-                titleScreen->mReadSelected = 1;
+                titleScreen->mReadSelected = TRUE;
             }
-            if (TestButton(0x20000000, 0x701)) {
+            if (TestButton(TOUCH_RELEASED, 0x701)) {
                 RequestTitleState(2, -1);
-                titleScreen->mReadSelected = 0;
+                titleScreen->mReadSelected = FALSE;
             }
-            if (TestButton(0x20000000, 0x706)) {
+            if (TestButton(TOUCH_RELEASED, 0x706)) {
                 RequestTitleState(5, -1);
                 return;
             }
             break;
         case 2:
             DrawSprite(0xe22, 0x2f, (gTitleScreen.mSlideOffsets[3] >> 8) + 0x11, 0x8c, 1);
-            if (titleScreen->mReadSelected == 0) {
+            if (titleScreen->mReadSelected == FALSE) {
                 DrawText(0x2f, (gTitleScreen.mSlideOffsets[3] >> 8) + 0x11, gFont02f6, GetText(0xc4), 0, 200, 16, 1);
             } else {
                 DrawText(0x2f, (gTitleScreen.mSlideOffsets[3] >> 8) + 0x11, gFont02f6, GetText(0xc5), 0, 200, 16, 1);
             }
-            for (i = 0; i < 3; i++) {
-                if (titleScreen->mSaveSlots[i].mWritten == 1) {
+            for (i = 0; i < SAVE_SLOT_COUNT; i++) {
+                if (titleScreen->mSaveSlots[i].mWritten == TRUE) {
                     pct = titleScreen->mSaveSlots[i].mLastNodeDone != 0
                               ? 100
                               : titleScreen->mSaveSlots[i].mReachedNodeIndex * 100 / MAP_NODE_COUNT;
-                    DrawButtonEx((gTitleScreen.mSlideOffsets[i] >> 8) + 0x39, i * 0x2c + 0x36, 0, 0, 0x8c, 0x704 + i,
-                                 0xdf6, 0, 0, 2, 0, 0x167, flag, 0, 0, 0);
+                    DrawButtonEx((gTitleScreen.mSlideOffsets[i] >> 8) + 0x39, i * 0x2c + 0x36, 0, 0, 0x8c,
+                                 TITLE_BUTTON_SLOT_FIRST + i, 0xdf6, 0, 0, 2, 0, 0x167, flag, 0, 0, 0);
                     sprintf(text, "%s %d", GetText(0xcd), i + 1);
                     DrawText((gTitleScreen.mSlideOffsets[i] >> 8) + 0x39, i * 0x2c + 0x36, gFont02f6, text, 0, 0xf0,
                              0x10, 1);
@@ -614,18 +624,19 @@ void UpdateTitleScreen(void) {
                     sprintf(text, "%d%", pct);
                     DrawText((gTitleScreen.mSlideOffsets[i] >> 8) + 0xa0, i * 0x2c + 0x36, gFont090f, text, 2, 0xf0,
                              0x10, 1);
-                } else if (titleScreen->mReadSelected == 0) {
-                    DrawButtonEx((gTitleScreen.mSlideOffsets[i] >> 8) + 0x39, i * 0x2c + 0x36, 0, 0, 0x8c, 0x704 + i,
-                                 0xdf8, 0, 0, 2, 0, 0, flag, 0, 0, 0);
+                } else if (titleScreen->mReadSelected == FALSE) {
+                    DrawButtonEx((gTitleScreen.mSlideOffsets[i] >> 8) + 0x39, i * 0x2c + 0x36, 0, 0, 0x8c,
+                                 TITLE_BUTTON_SLOT_FIRST + i, 0xdf8, 0, 0, 2, 0, 0, flag, 0, 0, 0);
                     DrawText((gTitleScreen.mSlideOffsets[i] >> 8) + 0x39, i * 0x2c + 0x36, gFont02f6, GetText(0xcc), 0,
                              0xf0, 0x10, 1);
                 }
             }
             DrawButton(0, (gTitleScreen.mSlideOffsets[4] >> 8) + 0xa1, 0x102, 0xe, 0, 0, 0x5a, flag);
-            if (TestButtonRange(0x20000000, 0x704, 0x706)) {
-                gLanguageMicAndSaveSlot.mSaveSlot = (u16) gTouchInput.mTrail.mTouchState.mButtonState - 0x704;
-                if (titleScreen->mReadSelected == 0) {
-                    if (titleScreen->mSaveSlots[gLanguageMicAndSaveSlot.mSaveSlot].mWritten == 1) {
+            if (TestButtonRange(TOUCH_RELEASED, TITLE_BUTTON_SLOT_FIRST, 0x706)) {
+                gLanguageMicAndSaveSlot.mSaveSlot =
+                    (u16) gTouchInput.mTrail.mTouchState.mButtonState - TITLE_BUTTON_SLOT_FIRST;
+                if (titleScreen->mReadSelected == FALSE) {
+                    if (titleScreen->mSaveSlots[gLanguageMicAndSaveSlot.mSaveSlot].mWritten == TRUE) {
                         RequestTitleState(3, -1);
                     } else {
                         ResetAllProgress();
@@ -638,7 +649,7 @@ void UpdateTitleScreen(void) {
                     PopState();
                 }
             }
-            if (TestButton(0x20000000, 0x102)) {
+            if (TestButton(TOUCH_RELEASED, 0x102)) {
                 RequestTitleState(1, 1);
                 return;
             }
@@ -648,15 +659,15 @@ void UpdateTitleScreen(void) {
             DrawText((gTitleScreen.mSlideOffsets[0] >> 8) + 0x7f, 0x50, gFont02f6, GetText(0xcf), 2, 0xc0, 0xc, 1);
             DrawButton(0xff, (gTitleScreen.mSlideOffsets[4] >> 8) + 0xa1, 0x101, 0x15, 0, 0, 0x17d, flag);
             DrawButton(0, (gTitleScreen.mSlideOffsets[4] >> 8) + 0xa1, 0x102, 0xe, 0, 0, 0x5a, flag);
-            if (TestButton(0x20000000, 0x101)) {
+            if (TestButton(TOUCH_RELEASED, 0x101)) {
                 ResetAllProgress();
                 RunSaveScreen(0);
                 PushState(10);
                 PopState();
             }
-            if (TestButton(0x20000000, 0x102)) {
+            if (TestButton(TOUCH_RELEASED, 0x102)) {
                 RequestTitleState(2, 1);
-                titleScreen->mReadSelected = 0;
+                titleScreen->mReadSelected = FALSE;
                 return;
             }
             break;
@@ -669,20 +680,20 @@ void UpdateTitleScreen(void) {
                          gFont02f6, 2, 0, 0x167, flag, 0, 0, 0);
             DrawButton(0, (gTitleScreen.mSlideOffsets[4] >> 8) + 0xa1, 0x102, 0xe, 0, 0, 0x5a, flag);
             // Never true in this build (see mSelectedLanguage).
-            if (TestButton(0x20000000, 0x702)) {
+            if (TestButton(TOUCH_RELEASED, 0x702)) {
                 gTitleScreen.mSelectedLanguage = gLanguageMicAndSaveSlot.mLanguage;
                 RequestTitleState(4, -1);
             }
-            if (TestButton(0x20000000, 0x703)) {
+            if (TestButton(TOUCH_RELEASED, 0x703)) {
                 titleScreen->mReturnState = titleScreen->mState;
                 PushState(0x18);
                 PopState();
             }
-            if (TestButton(0x20000000, 0x708)) {
+            if (TestButton(TOUCH_RELEASED, 0x708)) {
                 RequestTitleState(6, -1);
                 OpenMicEdit();
             }
-            if (TestButton(0x20000000, 0x102)) {
+            if (TestButton(TOUCH_RELEASED, 0x102)) {
                 RequestTitleState(1, 1);
                 return;
             }
@@ -704,15 +715,15 @@ void UpdateTitleScreen(void) {
             DrawButton(0xff, (gTitleScreen.mSlideOffsets[1] >> 8) + 0xa1, 0x101, 0x15, 0, 0, 0x17d, flag);
             DrawButton(0, (gTitleScreen.mSlideOffsets[1] >> 8) + 0xa1, 0x102, 0xe, 0, 0, 0x5a, flag);
             for (i = 0; i < 1; i++) {
-                if (TestButton(0x80000000, 0x705 + i)) {
+                if (TestButton(TOUCH_PRESSED, 0x705 + i)) {
                     gTitleScreen.mSelectedLanguage = i;
                     break;
                 }
             }
-            if (TestButton(0x20000000, 0x102)) {
+            if (TestButton(TOUCH_RELEASED, 0x102)) {
                 RequestTitleState(5, 1);
             }
-            if (TestButton(0x20000000, 0x101)) {
+            if (TestButton(TOUCH_RELEASED, 0x101)) {
                 if (gTitleScreen.mSelectedLanguage != gLanguageMicAndSaveSlot.mLanguage) {
                     gLanguageMicAndSaveSlot.mLanguage = gTitleScreen.mSelectedLanguage;
                     CloseWaveStream(&gTitleStream);
@@ -734,17 +745,17 @@ void UpdateTitleScreen(void) {
             sprintf(num, "%d", *level + 1);
             DrawText((gTitleScreen.mSlideOffsets[1] >> 8) + 0x82, 0xb4, gNumberFont0a0c, num, 0, 0xf0, 1, 1);
             if (*level > range->mMin) {
-                DrawButton((gTitleScreen.mSlideOffsets[1] >> 8) + 0x50, 0x85, 0x70b, 0xdfc, 0, 0, 0x17d,
-                           gSystemState.mVolumeRampTimer == 0 ? 1 : 0);
+                DrawButton((gTitleScreen.mSlideOffsets[1] >> 8) + 0x50, 0x85, TITLE_BUTTON_LEVEL_DOWN, 0xdfc, 0, 0,
+                           0x17d, gSystemState.mVolumeRampTimer == 0 ? TRUE : FALSE);
             }
             if (*level < range->mMax) {
-                DrawButton((gTitleScreen.mSlideOffsets[1] >> 8) + 0xaf, 0x85, 0x70c, 0xdfe, 0, 0, 0x17d,
-                           gSystemState.mVolumeRampTimer == 0 ? 1 : 0);
+                DrawButton((gTitleScreen.mSlideOffsets[1] >> 8) + 0xaf, 0x85, TITLE_BUTTON_LEVEL_UP, 0xdfe, 0, 0, 0x17d,
+                           gSystemState.mVolumeRampTimer == 0 ? TRUE : FALSE);
             }
             if (gSystemState.mVolumeRampTimer == 0) {
                 DrawText((gTitleScreen.mSlideOffsets[0] >> 8) + 0x7f, 0x28, gFont02f6, GetText(0xd1), 2, 0xc0, 0xc, 1);
                 if (titleScreen->mNextState < 0) {
-                    if (!(gSystemState.mFlags & 0x800)) {
+                    if (!(gSystemState.mFlags & MIC_FLAG_ACTIVE)) {
                         OS_Terminate();
                     }
                     micLevel = MapRangeFromZero(
@@ -766,20 +777,20 @@ void UpdateTitleScreen(void) {
             }
             DrawButton(0xff, (gTitleScreen.mSlideOffsets[4] >> 8) + 0xa1, 0x101, 0x15, 0, 0, 0x17d, flag);
             DrawButton(0, (gTitleScreen.mSlideOffsets[4] >> 8) + 0xa1, 0x102, 0xe, 0, 0, 0x5a, flag);
-            if (TestButton(0x20000000, 0x709)) {
+            if (TestButton(TOUCH_RELEASED, TITLE_BUTTON_GAIN_DOWN)) {
                 SetMicGain(--sMicEdit.mGain);
-            } else if (TestButton(0x20000000, 0x70a)) {
+            } else if (TestButton(TOUCH_RELEASED, TITLE_BUTTON_GAIN_UP)) {
                 SetMicGain(++sMicEdit.mGain);
-            } else if (TestButton(0x20000000, 0x70b)) {
+            } else if (TestButton(TOUCH_RELEASED, TITLE_BUTTON_LEVEL_DOWN)) {
                 sMicEdit.mLevel--;
-            } else if (TestButton(0x20000000, 0x70c)) {
+            } else if (TestButton(TOUCH_RELEASED, TITLE_BUTTON_LEVEL_UP)) {
                 sMicEdit.mLevel++;
             }
-            if (TestButton(0x20000000, 0x102)) {
+            if (TestButton(TOUCH_RELEASED, 0x102)) {
                 RequestTitleState(5, 1);
                 CloseMicEdit(0);
             }
-            if (TestButton(0x20000000, 0x101)) {
+            if (TestButton(TOUCH_RELEASED, 0x101)) {
                 RequestTitleState(5, 1);
                 CloseMicEdit(1);
             }

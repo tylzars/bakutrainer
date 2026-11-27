@@ -111,13 +111,11 @@ BOOL UpdateMoveObj(MoveObj *moveObj, const Vec2i *pos) {
             moveObj->mY = moveObj->mStartY + (moveObj->mProgress * dy) / (dist + 1);
             moveObj->mProgress += moveObj->mSpeed;
             targetX = moveObj->mTargetX;
-            if (((oldX - targetX) != 0 ? (((oldX - targetX) >> 31) | 1) : 0) !=
-                ((moveObj->mX - targetX) != 0 ? (((moveObj->mX - targetX) >> 31) | 1) : 0)) {
+            if (SIGN_OF(oldX - targetX) != SIGN_OF(moveObj->mX - targetX)) {
                 moveObj->mX = targetX;
             }
             targetY = moveObj->mTargetY;
-            if (((oldY - targetY) != 0 ? (((oldY - targetY) >> 31) | 1) : 0) !=
-                ((moveObj->mY - targetY) != 0 ? (((moveObj->mY - targetY) >> 31) | 1) : 0)) {
+            if (SIGN_OF(oldY - targetY) != SIGN_OF(moveObj->mY - targetY)) {
                 moveObj->mY = targetY;
             }
             if (moveObj->mX == moveObj->mTargetX && moveObj->mY == moveObj->mTargetY) {

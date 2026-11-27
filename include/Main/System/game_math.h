@@ -7,6 +7,8 @@
 extern "C" {
 #endif
 
+// -1, 0 or 1: the sign of value (value is evaluated twice).
+#define SIGN_OF(value) ((value) != 0 ? ((value) >> 31) | 1 : 0)
 int InterpolateQuadratic(int startValue, int endValue, int controlValue, int weight);
 u32 LengthSquared2d(int vectorX, int vectorY);
 u32 Length2d(int vectorX, int vectorY);

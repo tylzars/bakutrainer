@@ -181,7 +181,7 @@ void DrawButtonEx(int screenX, int screenY, int halfWidth, int halfHeight, int p
     int layer = IsLcdSwapped() ? 2 : 1;
     int drawSpriteId = spriteId;
     if (noHeldSprite == 0 && gGameWork.mButtonsEnabled != 0 && heldMode == 0) {
-        drawSpriteId = spriteId + (gTouchInput.mTrail.mTouchState.mButtonState == buttonId + 0x40000000);
+        drawSpriteId = spriteId + (gTouchInput.mTrail.mTouchState.mButtonState == buttonId + TOUCH_DOWN);
     }
     if (spriteHidden == 0 && (heldMode != 1 || gTouchInput.mTrail.mTouchState.mButtonState == buttonId + 0x40000000)) {
         DrawSpriteReturnOne(drawSpriteId, screenX, screenY, prio, -1, layer);
@@ -200,7 +200,7 @@ void DrawButtonEx(int screenX, int screenY, int halfWidth, int halfHeight, int p
         } else {
             AddTouchButtonEx(buttonId, screenX, screenY, 0, 0, spriteId, 0, 0, keyMask);
         }
-        if (waveId != 0 && TestButton(0x20000000, buttonId)) {
+        if (waveId != 0 && TestButton(TOUCH_RELEASED, buttonId)) {
             PlayWaveKeepAlive(waveId, 100, 0, 64, 0xffff, 0);
         }
     }

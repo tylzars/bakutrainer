@@ -25,6 +25,7 @@
 #include <Main/Map/map_entries.h>
 #include <Main/Map/map_floor.h>
 #include <Main/Graphics/script_data.h>
+#include <Main/Input/touch_buttons.h>
 
 // Matching: gMapMenuLookAt is defined before gMapMenuCameraPos, so the compiler's size sort places gMapMenuCameraPos
 // at the lower address, as in the original.
@@ -100,8 +101,9 @@ void UpdateMapMenu(void) {
                 int stageId = GetSelectedNodeStageId(j);
 
                 if (stageId >= 0) {
-                    int stageKind = GetFileValue(0xfd6, stageId * 0x1b + 2);
-                    int stageValue = GetFileValue(0xfd6, stageId * 0x1b + 5);
+                    int stageKind = GetFileValue(STAGE_TABLE_FILE, stageId * STAGE_TABLE_ROW_SIZE + STAGE_COLUMN_KIND);
+                    int stageValue =
+                        GetFileValue(STAGE_TABLE_FILE, stageId * STAGE_TABLE_ROW_SIZE + STAGE_COLUMN_VALUE);
 
                     DrawSprite(stageId + 0x1089, j * 0x37 + 0x22, 0x85, 0xfa, 2);
                     DrawSprite(0x41088, j * 0x37 + 0x22, 0x85, 0xfc, 2);
@@ -135,13 +137,13 @@ void LeaveMapMenu(void) {
 void UpdateMapMenuInput(void) {
     MapMenu *mapMenu = &gGameWork.mMapMenu;
     StageMapView *q = &gGameWork.mStageMapView;
-    if (TestButton(0x20000000, 0x101)) {
+    if (TestButton(TOUCH_RELEASED, 0x101)) {
         mapMenu->mNodeInfoHidden = TRUE;
         mapMenu->mTargetBlend = 0x200;
         gGameWork.mNodeState = 1;
         SetStateFlag(1);
     }
-    if (TestButton(0x20000000, 0x102)) {
+    if (TestButton(TOUCH_RELEASED, 0x102)) {
         if (mapMenu->mNodeInfoHidden == FALSE) {
             mapMenu->mNodeInfoHidden = TRUE;
             mapMenu->mTargetBlend = 0x200;
@@ -151,14 +153,14 @@ void UpdateMapMenuInput(void) {
             PopState();
         }
     }
-    if (gSystemState.mTouchPressed == 1) {
-        if (TestButton(0x80000000, 0x101) == 0 && TestButton(0x80000000, 0x102) == 0) {
+    if (gSystemState.mTouchPressed == TRUE) {
+        if (TestButton(TOUCH_PRESSED, 0x101) == FALSE && TestButton(TOUCH_PRESSED, 0x102) == FALSE) {
             gGameWork.mStageMapView.mCameraEaseDivisor = 0x10;
             gGameWork.mButtonsEnabled = FALSE;
             mapMenu->mDelayTimer = 0;
         }
     }
-    if (gSystemState.mTouchDown == 0 && gSystemState.mTouchReleased == 0) {
+    if (gSystemState.mTouchDown == FALSE && gSystemState.mTouchReleased == FALSE) {
         gGameWork.mButtonsEnabled = TRUE;
     }
 }
@@ -195,7 +197,7 @@ void UpdateRecap(void) {
         DrawSprite(0x1088, 0x7f, 0x62, 0x66, 1);
     }
     DrawButton(0xff, 0xa1, 0x101, 0x15, 0, 0, 0x17d, 1);
-    if (TestButton(0x20000000, 0x101)) {
+    if (TestButton(TOUCH_RELEASED, 0x101)) {
         SetStateFlag(1);
     }
 }

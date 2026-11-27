@@ -25,6 +25,29 @@
 #define RESULT_STATE_SCORE 1
 #define RESULT_STATE_TABLE_ENTRY 2
 
+// Frames of RESULT_STATE_SCORE at which each part of the result shows or starts to move.
+#define RESULT_FRAME_SCORE 18
+#define RESULT_FRAME_GAIN_SHOWN 36
+#define RESULT_FRAME_PERCENT_MOVES 36
+#define RESULT_FRAME_GAIN_MOVES 54
+#define RESULT_FRAME_BEST_SHOWN 72
+#define RESULT_FRAME_NEW_BEST 90
+#define RESULT_FRAME_NEW_BEST_GAIN 108
+// Frames an amount takes to fall to 0.
+#define RESULT_GAIN_FRAMES 60
+// Frames RESULT_STATE_MODEL waits after the shared model ends.
+#define RESULT_MODEL_HOLD_FRAMES 60
+// mEntryCursor value that selects the picked table entry (the stage's own entries are 0..4).
+#define RESULT_CURSOR_PICKED 5
+// Touch button of the picked table entry.
+#define RESULT_BUTTON_PICKED_ENTRY 0x505
+// Touch buttons: the picked id replaces an entry, or no entry is replaced.
+#define RESULT_BUTTON_REPLACE 0x200
+#define RESULT_BUTTON_NO_REPLACE 0x201
+// Speed of the slide-in of the table entry screen (1/256 pixel per frame).
+#define RESULT_SLIDE_SPEED (5 << 10)
+// File that holds the start amounts.
+#define RESULT_AMOUNT_FILE 488
 static const u32 sResultSharedModelIndices[2] = {11, 0};
 static const u32 sModeSpriteIds[5] = {0x11d4, 0x11d8, 0x11da, 0x11d6, 0x11dc};
 
@@ -58,20 +81,20 @@ void SetupResultScreen(void) {
     gResultState.mStateFrames = 0;
     gResultState.mStateFramesEnabled = TRUE;
     gResultState.mStageIndex = stageIndex;
-    amount = GetFileValue(488, 5) << 8;
+    amount = GetFileValue(RESULT_AMOUNT_FILE, 5) << 8;
     gResultState.mValueGain = amount;
     gResultState.mValueGainTotal = (amount << 8) >> 8;
-    amount = GetFileValue(488, 7) << 8;
+    amount = GetFileValue(RESULT_AMOUNT_FILE, 7) << 8;
     gResultState.mNewBestValueGain = amount;
     gResultState.mNewBestValueGainTotal = (amount << 8) >> 8;
-    gResultState.mNewBestSet = 0;
-    gResultState.mPercentChange = GetFileValue(488, 9) << 8;
+    gResultState.mNewBestSet = FALSE;
+    gResultState.mPercentChange = GetFileValue(RESULT_AMOUNT_FILE, 9) << 8;
     gResultState.mNextButtonVisible = FALSE;
     gResultState.mPickedTableEntryId =
         gModeInfo.mScoreThresholdMet == TRUE ? PickWeightedTableEntry(&gStages[gResultState.mStageIndex].mInfo) : -1;
-    gResultState.mEntryDecided = 0;
-    gResultState.mPrevEntryDecided = 0;
-    gResultState.mEntryCursor = 5;
+    gResultState.mEntryDecided = FALSE;
+    gResultState.mPrevEntryDecided = FALSE;
+    gResultState.mEntryCursor = RESULT_CURSOR_PICKED;
     gResultState.mReplaceEntryIndex = 0;
     for (i = 0; i < 8; i++) {
         gResultState.mSlideOffsets[i] = 0;
@@ -98,8 +121,9 @@ void DrawResultScreenAndHandleButtons(void) {
         DrawStageInfo(gResultState.mStageIndex, 2);
     } else {
         s32 cursor = gResultState.mEntryCursor;
-        if (cursor < 0 || (cursor == 5 && gResultState.mPrevEntryDecided != 0) ||
-            (cursor >= 0 && cursor < 5 && gStages[gResultState.mStageIndex].mInfo.mTableEntryIds[cursor] < 0)) {
+        if (cursor < 0 || (cursor == RESULT_CURSOR_PICKED && gResultState.mPrevEntryDecided != 0) ||
+            (cursor >= 0 && cursor < STAGE_ENTRY_COUNT &&
+             gStages[gResultState.mStageIndex].mInfo.mTableEntryIds[cursor] < 0)) {
             DrawStageInfo(gResultState.mStageIndex, 1);
         }
     }
@@ -111,18 +135,18 @@ void DrawResultScreenAndHandleButtons(void) {
         DrawText(51, 21, gFont02f6, GetText(gModeInfo.mMode + 31), 0, 200, 16, 1);
         DrawSprite(sModeSpriteIds[gModeInfo.mMode], 25, 22, 130, 1);
         switch (gModeInfo.mScoreThresholdMet) {
-            case 1:
+            case TRUE:
                 DrawText(89, 66, gFont0751, GetText(44), 2, 200, 16, 1);
-                if (gResultState.mStateFrames >= 18) {
+                if (gResultState.mStateFrames >= RESULT_FRAME_SCORE) {
                     sprintf(text0, "%d", gModeInfo.mScore);
                     DrawText(35, 128, gFont0751, GetText(43), 0, 200, 16, 1);
                     DrawText(180, 128, gFont0751, text0, 1, 200, 16, 1);
                 }
-                if (gResultState.mStateFrames >= 36 && gResultState.mValueGain > 0) {
+                if (gResultState.mStateFrames >= RESULT_FRAME_GAIN_SHOWN && gResultState.mValueGain > 0) {
                     sprintf(text1, "+G %d", gResultState.mValueGain >> 8);
                     DrawText(140, 143, gFont02f6, text1, 0, 200, 16, 1);
                 }
-                if (gResultState.mStateFrames >= 72) {
+                if (gResultState.mStateFrames >= RESULT_FRAME_BEST_SHOWN) {
                     sprintf(text2, "%d", gModeInfo.mBestScores[gModeInfo.mMode]);
                     DrawText(35, 148, gFont0751, GetText(46), 0, 200, 16, 1);
                     DrawText(180, 148, gFont0751, text2, 1, 200, 16, 1);
@@ -132,7 +156,7 @@ void DrawResultScreenAndHandleButtons(void) {
                     DrawText(140, 163, gFont02f6, text3, 0, 200, 16, 1);
                 }
                 break;
-            case 0:
+            case FALSE:
                 DrawText(89, 66, gFont0751, GetText(45), 2, 200, 16, 1);
                 sprintf(text4, "%d", gModeInfo.mScore);
                 DrawText(35, 128, gFont0751, GetText(43), 0, 200, 16, 1);
@@ -160,27 +184,27 @@ void DrawResultScreenAndHandleButtons(void) {
     tableEntryId = gResultState.mPickedTableEntryId;
     ready = FALSE;
     if (IsFadeState(3, FADE_STATE_CLEAR)) {
-        slideOffset = gResultState.mSlideOffsets[0] - (5 << 10);
+        slideOffset = gResultState.mSlideOffsets[0] - RESULT_SLIDE_SPEED;
         if (slideOffset < 0) {
             slideOffset = 0;
         }
         gResultState.mSlideOffsets[0] = slideOffset;
-        slideOffset = gResultState.mSlideOffsets[1] + (5 << 10);
+        slideOffset = gResultState.mSlideOffsets[1] + RESULT_SLIDE_SPEED;
         if (slideOffset >= 0) {
             slideOffset = 0;
         }
         gResultState.mSlideOffsets[1] = slideOffset;
-        slideOffset = gResultState.mSlideOffsets[2] + (5 << 10);
+        slideOffset = gResultState.mSlideOffsets[2] + RESULT_SLIDE_SPEED;
         if (slideOffset >= 0) {
             slideOffset = 0;
         }
         gResultState.mSlideOffsets[2] = slideOffset;
-        slideOffset = gResultState.mSlideOffsets[3] + (5 << 10);
+        slideOffset = gResultState.mSlideOffsets[3] + RESULT_SLIDE_SPEED;
         if (slideOffset >= 0) {
             slideOffset = 0;
         }
         gResultState.mSlideOffsets[3] = slideOffset;
-        slideOffset = gResultState.mSlideOffsets[4] - (5 << 10);
+        slideOffset = gResultState.mSlideOffsets[4] - RESULT_SLIDE_SPEED;
         if (slideOffset < 0) {
             slideOffset = 0;
         }
@@ -190,25 +214,25 @@ void DrawResultScreenAndHandleButtons(void) {
             ready = TRUE;
         }
     }
-    if (gResultState.mPrevEntryDecided == 1) {
+    if (gResultState.mPrevEntryDecided == TRUE) {
         DrawButton(255, 161, 161 + 96, 21, 0, 0, 0x17d, 1);
     }
-    if (gResultState.mEntryDecided == 1) {
+    if (gResultState.mEntryDecided == TRUE) {
         DrawButton(0, 161, 161 + 97, 14, 0, 0, 90, 1);
     }
-    if (tableEntryId != -1 && gResultState.mEntryDecided == 0) {
+    if (tableEntryId != -1 && gResultState.mEntryDecided == FALSE) {
         DrawText(70 + (gResultState.mSlideOffsets[0] >> 8), 37, gFont0751, GetText(52), 0, 256, 16, 2);
         if (gResultState.mSlideOffsets[0] == 0 && gResultState.mSlideOffsets[1] == 0) {
             UpdateSprite(&gResultState.mPickedEntrySprite);
             DrawSprite(gResultState.mPickedEntrySprite.mSpriteId, 57, 103, 150, 2);
         }
-        DrawTableEntryButton(&rec->mInfo, tableEntryId, gResultState.mEntryCursor == 5, 0x505, 57,
-                             (gResultState.mSlideOffsets[2] >> 8) + 103, 2, 0);
-        if (gResultState.mEntryCursor == 5) {
+        DrawTableEntryButton(&rec->mInfo, tableEntryId, gResultState.mEntryCursor == RESULT_CURSOR_PICKED,
+                             RESULT_BUTTON_PICKED_ENTRY, 57, (gResultState.mSlideOffsets[2] >> 8) + 103, 2, 0);
+        if (gResultState.mEntryCursor == RESULT_CURSOR_PICKED) {
             DrawTableEntryInfo(&rec->mInfo, tableEntryId, 1, 0);
         }
-        if (TestButton(0x80000000, 0x505) && ready) {
-            gResultState.mEntryCursor = 5;
+        if (TestButton(TOUCH_PRESSED, RESULT_BUTTON_PICKED_ENTRY) && ready) {
+            gResultState.mEntryCursor = RESULT_CURSOR_PICKED;
         }
         if (gResultState.mPickedEntrySprite.mEnded != 0) {
             UpdateSprite(&gResultState.mSecondEntrySprite);
@@ -217,26 +241,26 @@ void DrawResultScreenAndHandleButtons(void) {
                 DrawSprite(0xfb4, gResultState.mReplaceEntryIndex * 26 + 116, 103, 141, 2);
             }
         }
-        DrawButtonEx((gResultState.mSlideOffsets[4] >> 8) + 181, 174, 0, 0, 140, 512, 0xfb5, GetText(41), gFont02f6, 2,
-                     0, 359, ready, 0, 0, 0);
-        if (TestButton(0x20000000, 0x200) && ready) {
-            gResultRemainder.mEntryReplaced = 1;
+        DrawButtonEx((gResultState.mSlideOffsets[4] >> 8) + 181, 174, 0, 0, 140, RESULT_BUTTON_REPLACE, 0xfb5,
+                     GetText(41), gFont02f6, 2, 0, 359, ready, 0, 0, 0);
+        if (TestButton(TOUCH_RELEASED, RESULT_BUTTON_REPLACE) && ready) {
+            gResultRemainder.mEntryReplaced = TRUE;
             gResultState.mReplacedTableEntryId = rec->mInfo.mTableEntryIds[gResultState.mReplaceEntryIndex];
             rec->mInfo.mTableEntryIds[gResultState.mReplaceEntryIndex] = tableEntryId;
-            gResultState.mEntryDecided = 1;
+            gResultState.mEntryDecided = TRUE;
         }
-        DrawButtonEx((gResultState.mSlideOffsets[3] >> 8) + 73, 174, 0, 0, 140, 513, 0xfd7, GetText(61), gFont02f6, 2,
-                     0, 90, ready, 0, 0, 0);
-        if (TestButton(0x20000000, 0x201) && ready) {
-            gResultRemainder.mEntryReplaced = 0;
-            gResultState.mEntryDecided = 1;
+        DrawButtonEx((gResultState.mSlideOffsets[3] >> 8) + 73, 174, 0, 0, 140, RESULT_BUTTON_NO_REPLACE, 0xfd7,
+                     GetText(61), gFont02f6, 2, 0, 90, ready, 0, 0, 0);
+        if (TestButton(TOUCH_RELEASED, RESULT_BUTTON_NO_REPLACE) && ready) {
+            gResultRemainder.mEntryReplaced = FALSE;
+            gResultState.mEntryDecided = TRUE;
         }
-        if (TestButtonRange(0x80000000, 0x500, 0x504) && ready) {
+        if (TestButtonRange(TOUCH_PRESSED, 0x500, 0x504) && ready) {
             gResultState.mReplaceEntryIndex = (u16) gTouchInput.mTrail.mTouchState.mButtonState - 0x500;
         }
     }
-    if (TestButton(0x20000000, 0x102)) {
-        gResultState.mEntryDecided = 0;
+    if (TestButton(TOUCH_RELEASED, 0x102)) {
+        gResultState.mEntryDecided = FALSE;
         if (gResultRemainder.mEntryReplaced != 0) {
             rec->mInfo.mTableEntryIds[gResultState.mReplaceEntryIndex] = gResultState.mReplacedTableEntryId;
         }
@@ -280,7 +304,7 @@ void UpdateResultScreen(void) {
     }
     if (gResultState.mState == RESULT_STATE_MODEL) {
         if (IsSharedModelDone()) {
-            if (++gResultState.mStateFrames >= 60) {
+            if (++gResultState.mStateFrames >= RESULT_MODEL_HOLD_FRAMES) {
                 gResultState.mPendingState = RESULT_STATE_SCORE;
                 gResultState.mStateFrames = 0;
                 StartFade(1);
@@ -293,11 +317,11 @@ void UpdateResultScreen(void) {
         }
         gResultState.mStateFramesEnabled = TRUE;
         switch (gModeInfo.mScoreThresholdMet) {
-            case 1:
-                if (gResultState.mStateFrames >= 54 && gResultState.mValueGain > 0) {
+            case TRUE:
+                if (gResultState.mStateFrames >= RESULT_FRAME_GAIN_MOVES && gResultState.mValueGain > 0) {
                     old = gResultState.mValueGain;
                     gResultState.mStateFramesEnabled = FALSE;
-                    prev = gResultState.mValueGain - gResultState.mValueGainTotal / 60;
+                    prev = gResultState.mValueGain - gResultState.mValueGainTotal / RESULT_GAIN_FRAMES;
                     gResultState.mValueGain = prev;
                     if (prev < 0) {
                         prev = 0;
@@ -312,21 +336,22 @@ void UpdateResultScreen(void) {
                         gResultRemainder.mValueGainRemainder -= gResultRemainder.mValueGainRemainder & ~0xff;
                     }
                 }
-                if (gResultState.mStateFrames >= 72) {
+                if (gResultState.mStateFrames >= RESULT_FRAME_BEST_SHOWN) {
                     if (gModeInfo.mScore > gModeInfo.mBestScores[gModeInfo.mMode]) {
-                        if (gResultState.mStateFrames >= 90) {
-                            gResultState.mNewBestSet = 1;
+                        if (gResultState.mStateFrames >= RESULT_FRAME_NEW_BEST) {
+                            gResultState.mNewBestSet = TRUE;
                             gModeInfo.mBestScores[gModeInfo.mMode] = gModeInfo.mScore;
                         }
-                    } else if (gResultState.mNewBestSet == 0) {
+                    } else if (gResultState.mNewBestSet == FALSE) {
                         gResultState.mNextButtonVisible = TRUE;
                     }
                 }
-                if (gResultState.mStateFrames >= 108 && gResultState.mNewBestSet != 0) {
+                if (gResultState.mStateFrames >= RESULT_FRAME_NEW_BEST_GAIN && gResultState.mNewBestSet != 0) {
                     old = gResultState.mNewBestValueGain;
                     if (old > 0) {
                         gResultState.mStateFramesEnabled = FALSE;
-                        prev = gResultState.mNewBestValueGain - gResultState.mNewBestValueGainTotal / 60;
+                        prev =
+                            gResultState.mNewBestValueGain - gResultState.mNewBestValueGainTotal / RESULT_GAIN_FRAMES;
                         gResultState.mNewBestValueGain = prev;
                         if (prev < 0) {
                             prev = 0;
@@ -347,8 +372,8 @@ void UpdateResultScreen(void) {
                 }
 
                 break;
-            case 0:
-                if (gResultState.mStateFrames >= 36 && gResultState.mPercentChange < 0) {
+            case FALSE:
+                if (gResultState.mStateFrames >= RESULT_FRAME_PERCENT_MOVES && gResultState.mPercentChange < 0) {
                     old = gResultState.mPercentChange;
                     gResultState.mStateFramesEnabled = FALSE;
                     gResultState.mPercentChange = old + 128;
@@ -373,7 +398,7 @@ void UpdateResultScreen(void) {
                 }
                 break;
         }
-        if (TestButton(0x20000000, 0x101)) {
+        if (TestButton(TOUCH_RELEASED, 0x101)) {
             if (gResultState.mPickedTableEntryId < 0) {
                 RunSaveScreenAndCloseResultScreen();
             } else {
@@ -384,7 +409,7 @@ void UpdateResultScreen(void) {
             }
         }
     } else if (gResultState.mState == RESULT_STATE_TABLE_ENTRY) {
-        if (TestButton(0x20000000, 0x101)) {
+        if (TestButton(TOUCH_RELEASED, 0x101)) {
             RunSaveScreenAndCloseResultScreen();
         }
     }
