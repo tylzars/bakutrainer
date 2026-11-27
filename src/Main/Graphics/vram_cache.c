@@ -136,7 +136,7 @@ u32 AllocTexBlock(Unk_PoolRange *blocks, u32 size, u32 node) {
 // 0x2bc), allocates blocks for `size` bytes and queues the transfer, so the offset is returned before the data
 // arrives. `kind` picks the source: 1 a texture of the block file, 2 the file gSystemState.mUnk_42c, any other value
 // the data's offset in mTexFile. For kinds other than 1, `srcSize` is the stored size (0 means `size`). Counts calls
-// and probes in mTexLookupCount and mTexProbeCount.
+// and search steps in mTexLookupCount and mTexProbeCount.
 u32 FindOrLoadTex(u32 kind, u32 key, u32 size, u32 srcSize) {
     u32 idx;
     int first = -1;
