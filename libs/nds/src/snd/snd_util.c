@@ -36,20 +36,21 @@ static const u8 data_02063504[724] = {
     114, 115, 117, 118, 119, 121, 122, 124, 125, 126, 127,
 };
 
-u16 SND_CalcChannelVolume(int volume) {
+// Converts an attenuation dB (-723 to 0) into a volume byte, with a shift selector in bits 8 and 9.
+u16 SND_CalcChannelVolume(int dB) {
     int shift;
     u32 vol;
-    if (volume < -723) {
-        volume = -723;
-    } else if (volume > 0) {
-        volume = 0;
+    if (dB < -723) {
+        dB = -723;
+    } else if (dB > 0) {
+        dB = 0;
     }
-    vol = data_02063504[volume + 723];
-    if (volume < -240) {
+    vol = data_02063504[dB + 723];
+    if (dB < -240) {
         shift = 3;
-    } else if (volume < -120) {
+    } else if (dB < -120) {
         shift = 2;
-    } else if (volume < -60) {
+    } else if (dB < -60) {
         shift = 1;
     } else {
         shift = 0;

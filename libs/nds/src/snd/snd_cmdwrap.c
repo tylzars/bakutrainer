@@ -1,62 +1,76 @@
 #include <nitro/snd.h>
 
-void SND_StartTimer(u32 a, u32 b, u32 c, u32 d) {
-    PushCommand_impl(0xc, a, b, c, d);
+// Starts the channels, captures and alarms in the three bit masks together.
+void SND_StartTimer(u32 chBitMask, u32 capBitMask, u32 alarmBitMask, u32 flags) {
+    PushCommand_impl(0xc, chBitMask, capBitMask, alarmBitMask, flags);
 }
 
-void SND_StopTimer(u32 a, u32 b, u32 c, u32 d) {
-    int i;
-    u32 mask = c;
-    for (i = 0; i < 8 && mask != 0; i++, mask >>= 1) {
+// Counts up the id of each alarm in alarmBitMask, then stops the channels, captures and alarms in the three bit masks.
+void SND_StopTimer(u32 chBitMask, u32 capBitMask, u32 alarmBitMask, u32 flags) {
+    int alarmNo;
+    u32 mask;
+
+    mask = alarmBitMask;
+    for (alarmNo = 0; alarmNo < 8 && mask != 0; alarmNo++, mask >>= 1) {
         if (mask & 1) {
-            SNDi_IncAlarmId(i);
+            SNDi_IncAlarmId(alarmNo);
         }
     }
-    PushCommand_impl(0xd, a, b, c, d);
+    PushCommand_impl(0xd, chBitMask, capBitMask, alarmBitMask, flags);
 }
 
-void SND_SetupAlarm(u32 a, u32 b, u32 c, void (*callback)(void *), void *arg) {
-    u32 tag = SNDi_SetAlarmHandler(a, callback, arg);
-    PushCommand_impl(0x12, a, b, c, tag);
+// Stores handler and arg for the alarm and sends its timing; the alarm id byte that SNDi_SetAlarmHandler returns goes
+// with it.
+void SND_SetupAlarm(u32 alarmNo, u32 tick, u32 period, void (*callback)(void *), void *arg) {
+    u32 id = SNDi_SetAlarmHandler(alarmNo, callback, arg);
+    PushCommand_impl(0x12, alarmNo, tick, period, id);
 }
 
-void SND_LockChannel(u32 a, u32 b) {
-    PushCommand_impl(0x1a, a, b, 0, 0);
+// Locks the channels in chBitMask.
+void SND_LockChannel(u32 chBitMask, u32 flags) {
+    PushCommand_impl(0x1a, chBitMask, flags, 0, 0);
 }
 
-void SND_UnlockChannel(u32 a, u32 b) {
-    PushCommand_impl(0x1b, a, b, 0, 0);
+// Unlocks the channels in chBitMask.
+void SND_UnlockChannel(u32 chBitMask, u32 flags) {
+    PushCommand_impl(0x1b, chBitMask, flags, 0, 0);
 }
 
 void SND_SetChannelTimer(u32 a, u32 b) {
     PushCommand_impl(0x13, a, b, 0, 0);
 }
 
-void SND_SetChannelVolume(u32 a, u32 b, u32 c) {
-    PushCommand_impl(0x14, a, b, c, 0);
+// Sets the volume and data shift of the channels in chBitMask.
+void SND_SetChannelVolume(u32 chBitMask, u32 volume, u32 shift) {
+    PushCommand_impl(0x14, chBitMask, volume, shift, 0);
 }
 
 void SND_SetChannelPan(u32 a, u32 b) {
     PushCommand_impl(0x15, a, b, 0, 0);
 }
 
-void SND_SetupChannelPcm(u32 p0, u32 p1, u32 p2, u32 p3, u32 p4, u32 p5, u32 p6, u32 p7, u32 p8, u32 p9) {
-    PushCommand_impl(0xe, p0 | (p8 << 16), p2, (p6 << 24) | (p7 << 22) | p5, (p3 << 26) | (p1 << 24) | (p9 << 16) | p4);
+// Sets up channel chNo to play PCM wave data; the settings are packed into the last three words.
+void SND_SetupChannelPcm(u32 chNo, u32 p1, u32 p2, u32 p3, u32 loopStart, u32 loopLen, u32 volume, u32 p7, u32 timer,
+                         u32 pan) {
+    PushCommand_impl(0xe, chNo | (timer << 16), p2, (volume << 24) | (p7 << 22) | loopLen,
+                     (p3 << 26) | (p1 << 24) | (pan << 16) | loopStart);
 }
 
-void SND_SetMasterVolume(u32 a) {
-    PushCommand_impl(0x17, a, 0, 0, 0);
+// Sets the master volume.
+void SND_SetMasterVolume(u32 volume) {
+    PushCommand_impl(0x17, volume, 0, 0, 0);
 }
 
-void PushCommand_impl(u32 id, u32 a, u32 b, u32 c, u32 d) {
-    SNDCommand *cmd = SND_AllocCommand(1);
-    if (cmd == NULL) {
+// Takes a command record, fills in the id and four arguments and queues it.
+void PushCommand_impl(u32 id, u32 firstArg, u32 secondArg, u32 thirdArg, u32 fourthArg) {
+    SNDCommand *command = SND_AllocCommand(1);
+    if (command == NULL) {
         return;
     }
-    cmd->id = id;
-    cmd->arg[0] = a;
-    cmd->arg[1] = b;
-    cmd->arg[2] = c;
-    cmd->arg[3] = d;
-    SND_PushCommand(cmd);
+    command->id = id;
+    command->arg[0] = firstArg;
+    command->arg[1] = secondArg;
+    command->arg[2] = thirdArg;
+    command->arg[3] = fourthArg;
+    SND_PushCommand(command);
 }

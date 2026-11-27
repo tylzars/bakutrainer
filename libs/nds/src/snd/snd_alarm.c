@@ -6,37 +6,41 @@ typedef struct {
     u8 count;
 } AlarmCallbackInfo;
 
-static AlarmCallbackInfo alarmTable[8];
+static AlarmCallbackInfo gSndAlarmCallbackInfos[8];
 
+// Clears the handler, argument and id of each of the 8 alarm table entries.
 void SND_AlarmInit(void) {
-    int i;
-    for (i = 0; i < 8; i++) {
-        alarmTable[i].callback = NULL;
-        alarmTable[i].arg = NULL;
-        alarmTable[i].count = 0;
+    int alarmNo;
+    for (alarmNo = 0; alarmNo < 8; alarmNo++) {
+        gSndAlarmCallbackInfos[alarmNo].callback = NULL;
+        gSndAlarmCallbackInfos[alarmNo].arg = NULL;
+        gSndAlarmCallbackInfos[alarmNo].count = 0;
     }
 }
 
-void SNDi_IncAlarmId(int index) {
-    AlarmCallbackInfo *e = &alarmTable[index];
+// Raises the id byte of alarm table entry alarmNo and returns it.
+void SNDi_IncAlarmId(int alarmNo) {
+    AlarmCallbackInfo *e = &gSndAlarmCallbackInfos[alarmNo];
     e->count++;
 }
 
-u32 SNDi_SetAlarmHandler(int index, void (*callback)(void *), void *arg) {
-    AlarmCallbackInfo *e = &alarmTable[index];
-    e->callback = callback;
-    e->arg = arg;
-    e->count++;
-    return e->count;
+// Stores handler and arg in the alarm table entry for alarmNo and returns the id byte of that entry after raising it.
+u32 SNDi_SetAlarmHandler(int alarmNo, void (*callback)(void *), void *arg) {
+    AlarmCallbackInfo *info = &gSndAlarmCallbackInfos[alarmNo];
+    info->callback = callback;
+    info->arg = arg;
+    info->count++;
+    return info->count;
 }
 
-void SNDi_CallAlarmHandler(u32 data) {
-    AlarmCallbackInfo *e = &alarmTable[data & 0xff];
-    if (((int) data >> 8 & 0xff) != e->count) {
+// Calls the handler of the alarm in the low byte of alarmNo when the id byte in the next byte is still the entry's id.
+void SNDi_CallAlarmHandler(u32 alarmNo) {
+    AlarmCallbackInfo *info = &gSndAlarmCallbackInfos[alarmNo & 0xff];
+    if (((int) alarmNo >> 8 & 0xff) != info->count) {
         return;
     }
-    if (e->callback == NULL) {
+    if (info->callback == NULL) {
         return;
     }
-    e->callback(e->arg);
+    info->callback(info->arg);
 }

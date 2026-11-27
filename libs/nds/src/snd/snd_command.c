@@ -10,25 +10,27 @@
 
 // cmdRing holds the head of each command list sent to the sound processor, in send order.
 static u32 cmdProcCount;
-static u32 cmdReplyCount;
-static SNDCommand *cmdFreeTail;
+static u32 sCurrentTag;
+static SNDCommand *sCommandFreeListEnd;
 static SNDCommand *cmdPendingHead;
-static SNDCommand *cmdFreeList;
+static SNDCommand *sCommandFreeList;
 static SNDCommand *cmdPendingTail;
 static int cmdRingRead;
-static int cmdRingWrite;
-static int cmdPendingCount;
+static int sReserveListEnd;
+static int sWaitingCommandListCount;
 
 static SNDCommand *cmdRing[SND_COMMAND_RING_SIZE];
 static SNDSharedWork sharedWork __attribute__((aligned(32)));
 static SNDCommand cmdPool[SND_COMMAND_POOL_SIZE];
 
+// Waits for the other processor's side of the command channel, links all records into the free list, clears the
+// counters and queues the command that hands over the shared work area.
 void SND_CommandInit(void) {
     SNDCommand *cmd;
     int i;
     SNDCommand *n;
     InitPXI();
-    cmdFreeList = cmdPool;
+    sCommandFreeList = cmdPool;
     i = 0;
     while (i < SND_COMMAND_POOL_SIZE - 1) {
         n = &cmdPool[i + 1];
@@ -36,13 +38,13 @@ void SND_CommandInit(void) {
         i++;
     }
     cmdPool[SND_COMMAND_POOL_SIZE - 1].next = NULL;
-    cmdFreeTail = &cmdPool[SND_COMMAND_POOL_SIZE - 1];
+    sCommandFreeListEnd = &cmdPool[SND_COMMAND_POOL_SIZE - 1];
     cmdPendingHead = NULL;
     cmdPendingTail = NULL;
-    cmdPendingCount = 0;
+    sWaitingCommandListCount = 0;
     cmdRingRead = 0;
-    cmdRingWrite = 0;
-    cmdReplyCount = 1;
+    sReserveListEnd = 0;
+    sCurrentTag = 1;
     cmdProcCount = 0;
     SNDi_SharedWork = &sharedWork;
     SNDi_InitSharedWork(&sharedWork);
@@ -56,21 +58,23 @@ void SND_CommandInit(void) {
     SND_FlushCommand(1);
 }
 
+// Takes the oldest sent command list back into the free list and returns it. With flags bit 0 it waits for the reply,
+// otherwise it returns 0 when none has come.
 SNDCommand *SND_RecvCommandReply(u32 flags) {
-    OSIntrMode e = OS_DisableInterrupts();
+    OSIntrMode enabled = OS_DisableInterrupts();
     SNDCommand *node;
     SNDCommand *tail;
     if (flags & 1) {
         if (SNDi_GetFinishedCommandTag() == cmdProcCount) {
             do {
-                OS_RestoreInterrupts(e);
+                OS_RestoreInterrupts(enabled);
                 OS_SpinWait(100);
-                e = OS_DisableInterrupts();
+                enabled = OS_DisableInterrupts();
             } while (SNDi_GetFinishedCommandTag() == cmdProcCount);
         }
     } else {
         if (SNDi_GetFinishedCommandTag() == cmdProcCount) {
-            OS_RestoreInterrupts(e);
+            OS_RestoreInterrupts(enabled);
             return NULL;
         }
     }
@@ -85,36 +89,40 @@ SNDCommand *SND_RecvCommandReply(u32 flags) {
             tail = tail->next;
         } while (tail->next != NULL);
     }
-    if (cmdFreeTail != NULL) {
-        cmdFreeTail->next = node;
+    if (sCommandFreeListEnd != NULL) {
+        sCommandFreeListEnd->next = node;
     } else {
-        cmdFreeList = node;
+        sCommandFreeList = node;
     }
-    cmdFreeTail = tail;
-    cmdPendingCount--;
+    sCommandFreeListEnd = tail;
+    sWaitingCommandListCount--;
     cmdProcCount++;
-    OS_RestoreInterrupts(e);
+    OS_RestoreInterrupts(enabled);
     return node;
 }
 
+// Returns a record from the free list. When there is none and flags bit 0 is set, it flushes or collects replies until
+// one is free; without the bit it returns 0.
 SNDCommand *SND_AllocCommand(u32 flags) {
-    SNDCommand *cmd;
+    SNDCommand *allocated;
+// Returns 1 unless the port at 0x04fff200 does not answer.
     if (!IsCommandAvailable()) {
         return NULL;
     }
-    cmd = AllocCommand();
-    if (cmd != NULL) {
-        return cmd;
+    allocated = AllocCommand();
+    if (allocated != NULL) {
+        return allocated;
     }
     if (!(flags & 1)) {
         return NULL;
     }
+// Counts the records that were sent and not yet taken back.
     if ((int) SND_CountWaitingCommand() > 0) {
         while (SND_RecvCommandReply(0) != NULL) {
         }
-        cmd = AllocCommand();
-        if (cmd != NULL) {
-            return cmd;
+        allocated = AllocCommand();
+        if (allocated != NULL) {
+            return allocated;
         }
     } else {
         SND_FlushCommand(1);
@@ -122,174 +130,191 @@ SNDCommand *SND_AllocCommand(u32 flags) {
     RequestCommandProc();
     do {
         SND_RecvCommandReply(1);
-        cmd = AllocCommand();
-    } while (cmd == NULL);
-    return cmd;
+        allocated = AllocCommand();
+    } while (allocated == NULL);
+    return allocated;
 }
 
-void SND_PushCommand(SNDCommand *cmd) {
-    OSIntrMode e = OS_DisableInterrupts();
+// Appends the record to the list of commands that wait to be sent.
+void SND_PushCommand(SNDCommand *command) {
+    OSIntrMode enabled = OS_DisableInterrupts();
     SNDCommand *t;
     t = cmdPendingTail;
     if (t == NULL) {
-        cmdPendingHead = cmd;
-        cmdPendingTail = cmd;
+        cmdPendingHead = command;
+        cmdPendingTail = command;
     } else {
-        t->next = cmd;
-        cmdPendingTail = cmd;
+        t->next = command;
+        cmdPendingTail = command;
     }
-    cmd->next = NULL;
-    OS_RestoreInterrupts(e);
+    command->next = NULL;
+    OS_RestoreInterrupts(enabled);
 }
 
+// Sends the list of waiting commands to the other processor; returns 1 when sent or when none wait. With flags bit 0 it
+// waits until it can send, otherwise it returns 0. Flags bit 1 also requests command processing.
 BOOL SND_FlushCommand(u32 flags) {
-    OSIntrMode e = OS_DisableInterrupts();
+    OSIntrMode enabled = OS_DisableInterrupts();
     if (cmdPendingHead == NULL) {
-        OS_RestoreInterrupts(e);
+        OS_RestoreInterrupts(enabled);
         return TRUE;
     }
-    if (cmdPendingCount >= SND_COMMAND_MAX_IN_FLIGHT) {
+    if (sWaitingCommandListCount >= SND_COMMAND_MAX_IN_FLIGHT) {
         if (!(flags & 1)) {
-            OS_RestoreInterrupts(e);
+            OS_RestoreInterrupts(enabled);
             return FALSE;
         }
         do {
             SND_RecvCommandReply(1);
-        } while (cmdPendingCount >= SND_COMMAND_MAX_IN_FLIGHT);
+        } while (sWaitingCommandListCount >= SND_COMMAND_MAX_IN_FLIGHT);
         if (cmdPendingHead == NULL) {
-            OS_RestoreInterrupts(e);
+            OS_RestoreInterrupts(enabled);
             return TRUE;
         }
     }
     DC_FlushRange(cmdPool, sizeof(cmdPool));
     if (PXI_SendWordByFifo(SND_FIFO_TAG, (u32) cmdPendingHead, FALSE) < 0) {
         if (!(flags & 1)) {
-            OS_RestoreInterrupts(e);
+            OS_RestoreInterrupts(enabled);
             return FALSE;
         }
-        while (cmdPendingCount >= SND_COMMAND_MAX_IN_FLIGHT ||
+        while (sWaitingCommandListCount >= SND_COMMAND_MAX_IN_FLIGHT ||
                PXI_SendWordByFifo(SND_FIFO_TAG, (u32) cmdPendingHead, FALSE) < 0) {
-            OS_RestoreInterrupts(e);
+            OS_RestoreInterrupts(enabled);
             SND_RecvCommandReply(0);
-            e = OS_DisableInterrupts();
+            enabled = OS_DisableInterrupts();
             DC_FlushRange(cmdPool, sizeof(cmdPool));
             if (cmdPendingHead == NULL) {
-                OS_RestoreInterrupts(e);
+                OS_RestoreInterrupts(enabled);
                 return TRUE;
             }
         }
     }
     {
-        cmdRing[cmdRingWrite] = cmdPendingHead;
-        cmdRingWrite++;
-        if (cmdRingWrite > SND_COMMAND_RING_SIZE - 1) {
-            cmdRingWrite = 0;
+        cmdRing[sReserveListEnd] = cmdPendingHead;
+        sReserveListEnd++;
+        if (sReserveListEnd > SND_COMMAND_RING_SIZE - 1) {
+            sReserveListEnd = 0;
         }
     }
     cmdPendingHead = NULL;
     cmdPendingTail = NULL;
-    cmdPendingCount++;
-    cmdReplyCount++;
-    OS_RestoreInterrupts(e);
+    sWaitingCommandListCount++;
+    sCurrentTag++;
+    OS_RestoreInterrupts(enabled);
     if (flags & 2) {
         RequestCommandProc();
     }
     return TRUE;
 }
 
+// Returns the tag that the next sent command list will get: the finished tag when no command waits, else the current
+// one.
 u32 SND_GetCurrentCommandTag(void) {
-    OSIntrMode e = OS_DisableInterrupts();
+    OSIntrMode enabled = OS_DisableInterrupts();
     u32 tag;
     if (cmdPendingHead == NULL) {
         tag = cmdProcCount;
     } else {
-        tag = cmdReplyCount;
+        tag = sCurrentTag;
     }
-    OS_RestoreInterrupts(e);
+    OS_RestoreInterrupts(enabled);
     return tag;
 }
 
-BOOL SND_IsFinishedCommandTag(u32 tag) {
-    OSIntrMode e = OS_DisableInterrupts();
-    if (tag > cmdProcCount) {
-        if ((tag - cmdProcCount) < 0x80000000) {
-            tag = FALSE;
+// Returns 1 when tag is not after the finished tag (compared as a wrapping counter).
+BOOL SND_IsFinishedCommandTag(u32 result) {
+    OSIntrMode enabled = OS_DisableInterrupts();
+    if (result > cmdProcCount) {
+        if ((result - cmdProcCount) < 0x80000000) {
+            result = FALSE;
         } else {
-            tag = TRUE;
+            result = TRUE;
         }
     } else {
-        tag = (cmdProcCount - tag) < 0x80000000 ? TRUE : FALSE;
+        result = (cmdProcCount - result) < 0x80000000 ? TRUE : FALSE;
     }
-    OS_RestoreInterrupts(e);
-    return tag;
+    OS_RestoreInterrupts(enabled);
+    return result;
 }
 
+// Counts the records in the free list.
 u32 SND_CountFreeCommand(void) {
-    OSIntrMode e = OS_DisableInterrupts();
+    OSIntrMode enabled = OS_DisableInterrupts();
     u32 count = 0;
-    SNDCommand *c = cmdFreeList;
+    SNDCommand *c = sCommandFreeList;
     for (; c != NULL; c = c->next) {
         count++;
     }
-    OS_RestoreInterrupts(e);
+    OS_RestoreInterrupts(enabled);
     return count;
 }
 
+// Counts the records in the list of commands that wait to be sent.
 u32 SND_CountReservedCommand(void) {
-    OSIntrMode e = OS_DisableInterrupts();
+    OSIntrMode enabled = OS_DisableInterrupts();
     u32 count = 0;
     SNDCommand *c = cmdPendingHead;
     for (; c != NULL; c = c->next) {
         count++;
     }
-    OS_RestoreInterrupts(e);
+    OS_RestoreInterrupts(enabled);
     return count;
 }
 
+// Counts the records that were sent and not yet taken back.
 u32 SND_CountWaitingCommand(void) {
-    u32 a = SND_CountFreeCommand();
-    return SND_COMMAND_POOL_SIZE - a - SND_CountReservedCommand();
+    s32 free;
+
+    free = SND_CountFreeCommand();
+    return 0x100 - free - SND_CountReservedCommand();
 }
 
+// Runs the alarm handler for data with interrupts off.
 void PxiFifoCallback(int tag, u32 data, BOOL err) {
-    OSIntrMode e = OS_DisableInterrupts();
+    u32 enabled;
+
+    enabled = OS_DisableInterrupts();
     SNDi_CallAlarmHandler(data);
-    OS_RestoreInterrupts(e);
+    OS_RestoreInterrupts(enabled);
 }
 
+// Sets the sound FIFO callback and, when the command channel is available, waits until the other side is ready.
 void InitPXI(void) {
-    PXI_SetFifoRecvCallback(SND_FIFO_TAG, PxiFifoCallback);
-    if (!IsCommandAvailable()) {
+    PXI_SetFifoRecvCallback(7, PxiFifoCallback);
+    if (IsCommandAvailable() == 0) {
         return;
     }
-    if (PXI_IsCallbackReady(SND_FIFO_TAG, SND_PXI_PROC)) {
+    if (PXI_IsCallbackReady(7, 1) != 0) {
         return;
     }
     do {
-        OS_SpinWait(100);
-    } while (!PXI_IsCallbackReady(SND_FIFO_TAG, SND_PXI_PROC));
+        OS_SpinWait(0x64);
+    } while (PXI_IsCallbackReady(7, 1) == 0);
 }
 
+// Sends the request-command-processing message until the FIFO takes it.
 void RequestCommandProc(void) {
-    while (PXI_SendWordByFifo(SND_FIFO_TAG, 0, FALSE) < 0) {
+    while (PXI_SendWordByFifo(7, 0, 0) < 0) {
     }
 }
 
+// Takes the first record off the free list, or returns 0 when it is empty.
 SNDCommand *AllocCommand(void) {
-    OSIntrMode e = OS_DisableInterrupts();
-    SNDCommand *cmd = cmdFreeList;
+    OSIntrMode enabled = OS_DisableInterrupts();
+    SNDCommand *cmd = sCommandFreeList;
     if (cmd == NULL) {
-        OS_RestoreInterrupts(e);
+        OS_RestoreInterrupts(enabled);
         return NULL;
     }
     {
         SNDCommand *next = cmd->next;
-        cmdFreeList = next;
+        sCommandFreeList = next;
         if (next == NULL) {
-            cmdFreeTail = NULL;
+            sCommandFreeListEnd = NULL;
         }
     }
-    OS_RestoreInterrupts(e);
+    OS_RestoreInterrupts(enabled);
     return cmd;
 }
 

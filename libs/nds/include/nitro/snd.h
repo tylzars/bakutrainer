@@ -33,27 +33,28 @@ typedef struct {
 extern SNDSharedWork *SNDi_SharedWork;
 
 // Command wrappers.
-void SND_StartTimer(u32 a, u32 b, u32 c, u32 d);
-void SND_StopTimer(u32 a, u32 b, u32 c, u32 d);
-void SND_SetupAlarm(u32 a, u32 b, u32 c, void (*callback)(void *), void *arg);
-void SND_LockChannel(u32 a, u32 b);
-void SND_UnlockChannel(u32 a, u32 b);
+void SND_StartTimer(u32 chBitMask, u32 capBitMask, u32 alarmBitMask, u32 flags);
+void SND_StopTimer(u32 chBitMask, u32 capBitMask, u32 alarmBitMask, u32 flags);
+void SND_SetupAlarm(u32 alarmNo, u32 tick, u32 period, void (*callback)(void *), void *arg);
+void SND_LockChannel(u32 chBitMask, u32 flags);
+void SND_UnlockChannel(u32 chBitMask, u32 flags);
 void SND_SetChannelTimer(u32 a, u32 b);
-void SND_SetChannelVolume(u32 a, u32 b, u32 c);
+void SND_SetChannelVolume(u32 chBitMask, u32 volume, u32 shift);
 void SND_SetChannelPan(u32 a, u32 b);
-void SND_SetupChannelPcm(u32 p0, u32 p1, u32 p2, u32 p3, u32 p4, u32 p5, u32 p6, u32 p7, u32 p8, u32 p9);
-void SND_SetMasterVolume(u32 a);
-void PushCommand_impl(u32 id, u32 a, u32 b, u32 c, u32 d);
+void SND_SetupChannelPcm(u32 chNo, u32 p1, u32 p2, u32 p3, u32 loopStart, u32 loopLen, u32 volume, u32 p7, u32 timer,
+                         u32 pan);
+void SND_SetMasterVolume(u32 volume);
+void PushCommand_impl(u32 id, u32 firstArg, u32 secondArg, u32 thirdArg, u32 fourthArg);
 
 // Initialisation and command queue.
 void SND_Init(void);
 void SND_CommandInit(void);
 SNDCommand *SND_RecvCommandReply(u32 flags);
 SNDCommand *SND_AllocCommand(u32 flags);
-void SND_PushCommand(SNDCommand *cmd);
+void SND_PushCommand(SNDCommand *command);
 BOOL SND_FlushCommand(u32 flags);
 u32 SND_GetCurrentCommandTag(void);
-BOOL SND_IsFinishedCommandTag(u32 tag);
+BOOL SND_IsFinishedCommandTag(u32 result);
 u32 SND_CountFreeCommand(void);
 u32 SND_CountReservedCommand(void);
 u32 SND_CountWaitingCommand(void);
@@ -65,15 +66,15 @@ BOOL IsCommandAvailable(void);
 
 // Alarm table.
 void SND_AlarmInit(void);
-void SNDi_IncAlarmId(int index);
-u32 SNDi_SetAlarmHandler(int index, void (*callback)(void *), void *arg);
-void SNDi_CallAlarmHandler(u32 data);
+void SNDi_IncAlarmId(int alarmNo);
+u32 SNDi_SetAlarmHandler(int alarmNo, void (*callback)(void *), void *arg);
+void SNDi_CallAlarmHandler(u32 alarmNo);
 
 // Shared work area and volume conversion.
 u16 SND_GetChannelStatus(void);
 u32 SNDi_GetFinishedCommandTag(void);
 void SNDi_InitSharedWork(SNDSharedWork *work);
-u16 SND_CalcChannelVolume(int volume);
+u16 SND_CalcChannelVolume(int dB);
 
 #ifdef __cplusplus
 }

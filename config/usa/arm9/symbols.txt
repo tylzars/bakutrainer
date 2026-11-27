@@ -2240,13 +2240,13 @@ sVAlarmState kind:bss addr:0x020caa80 local
 sResetState kind:bss addr:0x020caa94 local
 gVramBankLockedMask kind:bss addr:0x020caa98 local
 gVramBankLockIds kind:bss addr:0x020caa9c local
-sndInitialized kind:bss addr:0x020caab0 local
-sndMutex kind:bss addr:0x020caab4 local
-cmdFreeList kind:bss addr:0x020caae0 local
+sSndInitialized kind:bss addr:0x020caab0 local
+sSndMutex kind:bss addr:0x020caab4 local
+sCommandFreeList kind:bss addr:0x020caae0 local
 cmdRing kind:bss addr:0x020cab04 local
 sharedWork kind:bss addr:0x020cab40 local
 cmdPool kind:bss addr:0x020cadc0 local
-alarmTable kind:bss addr:0x020cc5c0 local
+gSndAlarmCallbackInfos kind:bss addr:0x020cc5c0 local
 SNDi_SharedWork kind:bss addr:0x020cc620
 pxiInitialized kind:bss addr:0x020cc624 local
 pxiCallback kind:bss addr:0x020cc628 local
