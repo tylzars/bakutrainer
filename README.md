@@ -16,14 +16,14 @@ own dump of the game; see [INSTALL.md](INSTALL.md).
 
 | Measure | Progress |
 |---|---|
-| Matched code | 96.50% (300,570 / 311,460 bytes) |
+| Matched code | 98.00% (305,238 / 311,460 bytes) |
 | Linked code (complete units) | 100.00% (311,460 bytes) |
-| Overall accuracy (fuzzy) | 97.29% |
-| Matched functions | 1,620 / 1,795 |
+| Overall accuracy (fuzzy) | 98.46% |
+| Matched functions | 1,625 / 1,631 |
 
 All code is linked from this repository's source and the ROM matches byte for byte. See [docs/decompiling.md](docs/decompiling.md) for functions objdiff scores below 100% with identical code.
 
-_Last updated 2026-10-22. Full history: [`progress/history.csv`](progress/history.csv)._
+_Last updated 2026-11-27. Full history: [`progress/history.csv`](progress/history.csv)._
 <!-- progress:end -->
 
 ## Documentation
