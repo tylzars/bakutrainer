@@ -330,14 +330,14 @@ u32 GetStoredFileSize(u32 index) {
     if (gSystemState.mFileTable == NULL) {
         LoadFileTable();
     }
-    return ((FileEntry *) gSystemState.mFileTable)[index].mStoredSize;
+    return gSystemState.mFileTable[index].mStoredSize;
 }
 
 u32 GetFileOffset(u32 index) {
     if (gSystemState.mFileTable == NULL) {
         LoadFileTable();
     }
-    return ((FileEntry *) gSystemState.mFileTable)[index].mOffset;
+    return gSystemState.mFileTable[index].mOffset;
 }
 
 // Sends a request packet (tag 0x50) until a reply arrives with tag 0x52, the expected sequence byte and the value 1.

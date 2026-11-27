@@ -71,8 +71,14 @@ typedef struct VramBank {
 #define SYSTEM_VIDEO_PLAYING 0x20
 #define SYSTEM_WAVE_PLAYER_READY 0x2000
 #define SYSTEM_TRACK_LOADED 0x1000000
+// Entry of the file table (8 bytes): the file's position and its stored size.
+typedef struct FileEntry {
+    u32 mOffset;
+    u32 mStoredSize;
+} FileEntry;
+
 typedef struct SystemState {
-    void *mFileTable;
+    FileEntry *mFileTable;
     // Per key: 0x10 while held, then counts down after the release. Pressing the same key again within those 16 calls
     // starts a repeat (this is not auto-repeat). Only 12 entries, but key bit 13 is in the key mask: while it is held
     // the loop also uses entries 12 and 13, which are the two bytes of mKeysDown.

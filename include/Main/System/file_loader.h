@@ -47,12 +47,6 @@ struct FileCache {
     u8 mUnk_1a[2];
 };
 
-// Entry of the file table (8 bytes): the file's position and its stored size.
-typedef struct FileEntry {
-    u32 mOffset;
-    u32 mStoredSize;
-} FileEntry;
-
 void InitFileCache(void);
 
 void RemoveCachedFile(int id);

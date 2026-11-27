@@ -277,8 +277,8 @@ void ServeCommFiles(void) {
                 reply[0] = COMM_REPLY;
                 reply[2] = receiveSlot;
                 *(u16 *) (reply + 4) = rec->mFileIndex;
-                WriteU32AsHalfwords(((FileEntry *) gSystemState.mFileTable)[rec->mFileIndex].mOffset, reply + 6);
-                WriteU32AsHalfwords(((FileEntry *) gSystemState.mFileTable)[rec->mFileIndex].mStoredSize, reply + 10);
+                WriteU32AsHalfwords(gSystemState.mFileTable[rec->mFileIndex].mOffset, reply + 6);
+                WriteU32AsHalfwords(gSystemState.mFileTable[rec->mFileIndex].mStoredSize, reply + 10);
                 WriteU32AsHalfwords(gSystemState.mFileTableSize, reply + 14);
                 (void) ((gSystemState.mTraceFlags & COMM_TRACE) ? 0 : 0);
                 break;
