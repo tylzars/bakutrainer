@@ -10,24 +10,27 @@ CardPullout data_020cd0e0;
 // No code in the ROM uses it; the link keeps it (force_active.txt).
 u8 data_020cd0e8[0x18];
 
+// Installs CARDi_PulledOutCallback on tag 14 and clears the user callback.
 void CARD_InitPulledOutCallback(void) {
     PXI_Init();
     PXI_SetFifoRecvCallback(CARD_PULLOUT_PXI_TAG, CARDi_PulledOutCallback);
     data_020cd0e0.callback = NULL;
 }
 
+// Tag 14 callback: on the pulled-out command sets gRemovalSeen, calls the user callback and ends the program when there
+// is none or it returns non-zero. Any other command ends in OS_Terminate.
 void CARDi_PulledOutCallback(int tag, u32 data, BOOL err) {
     if ((data & 0x3f) == CARD_PULLOUT_MESSAGE) {
-        BOOL r;
+        BOOL terminate;
         if (data_020cd0e0.pulledOut != 0) {
             return;
         }
         data_020cd0e0.pulledOut = 1;
-        r = 1;
+        terminate = 1;
         if (data_020cd0e0.callback != NULL) {
-            r = data_020cd0e0.callback();
+            terminate = data_020cd0e0.callback();
         }
-        if (r == 0) {
+        if (terminate == 0) {
             return;
         }
         CARD_TerminateForPulledOut();
@@ -36,6 +39,7 @@ void CARDi_PulledOutCallback(int tag, u32 data, BOOL err) {
     }
 }
 
+// Returns 1 once a card removal was reported.
 BOOL CARD_IsPulledOut(void) {
     return data_020cd0e0.pulledOut;
 }
@@ -82,11 +86,12 @@ void CARDi_CheckPulledOutCore(u32 id) {
     OS_RestoreInterrupts(e);
 }
 
-void CARDi_SendtoPxi(u32 a, u32 b) {
-    if (PXI_SendWordByFifo(CARD_PULLOUT_PXI_TAG, a, 0) == 0) {
+// Sends the word on tag 14, waiting and trying again until it is accepted.
+void CARDi_SendtoPxi(u32 data, u32 wait) {
+    if (PXI_SendWordByFifo(CARD_PULLOUT_PXI_TAG, data, 0) == 0) {
         return;
     }
     do {
-        WaitByLoop(b);
-    } while (PXI_SendWordByFifo(CARD_PULLOUT_PXI_TAG, a, 0) != 0);
+        WaitByLoop(wait);
+    } while (PXI_SendWordByFifo(CARD_PULLOUT_PXI_TAG, data, 0) != 0);
 }

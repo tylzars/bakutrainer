@@ -11,57 +11,63 @@ u8 data_020cc880[sizeof(CARDiCommon)];
 // Stack of the card thread.
 static u8 data_020ccaa0[0x400];
 
+// Makes the worker thread run the task: sets its priority, CARDiCommon.mCurTh and CARDiCommon.mTaskFunc, sets the task
+// bit of CARDiCommon.mFlag and wakes the thread.
 void CARDi_SetTask(void (*task)(CARDiCommon *)) {
-    CARDiCommon *c = (CARDiCommon *) data_020cc880;
-    OS_SetThreadPriority(&c->thread, c->priority);
-    c->curThread = &c->thread;
-    c->task = task;
-    c->flags |= CF_TASK;
-    OS_WakeupThreadDirect(&c->thread);
+    CARDiCommon *common = (CARDiCommon *) data_020cc880;
+    OS_SetThreadPriority(&common->thread, common->priority);
+    common->curThread = &common->thread;
+    common->task = task;
+    common->flags |= ACCESS_FLAG_TASK_PENDING;
+    OS_WakeupThreadDirect(&common->thread);
 }
 
 #pragma optimize_for_size on
 #pragma dont_inline on
-void CARDi_LockResource(u32 id, u32 type) {
-    CARDiCommon *c = (CARDiCommon *) data_020cc880;
+// Takes the lock for the owner and target and adds one to CARDiCommon.mLockRef, waiting while another owner holds it.
+// The same owner takes it again without waiting; a different target for that owner ends in OS_Terminate.
+void CARDi_LockResource(u32 id, u32 target) {
+    CARDiCommon *common = (CARDiCommon *) data_020cc880;
     u32 e = OS_DisableInterrupts();
-    if (c->owner == id) {
-        if (c->lockTarget != type) {
+    if (common->owner == id) {
+        if (common->lockTarget != target) {
             OS_Terminate();
         }
     } else {
-        while (c->owner != CARD_OWNER_NONE) {
-            OS_SleepThread(&c->lockQueue);
+        while (common->owner != CARD_OWNER_NONE) {
+            OS_SleepThread(&common->lockQueue);
         }
-        c->owner = id;
-        c->lockTarget = type;
+        common->owner = id;
+        common->lockTarget = target;
     }
-    c->lockCount++;
-    c->arg->result = 0;
+    common->lockCount++;
+    common->arg->result = 0;
     OS_RestoreInterrupts(e);
 }
 #pragma dont_inline reset
 #pragma optimize_for_size reset
 
-void CARDi_UnlockResource(u32 id, u32 type) {
-    CARDiCommon *c = (CARDiCommon *) data_020cc880;
+// Gives the lock back: subtracts one from CARDiCommon.mLockRef and, when it reaches 0, sets mLockOwner to -3 and wakes
+// the waiting threads. A different owner, a count already 0 or a different target ends in OS_Terminate.
+void CARDi_UnlockResource(u32 id, u32 target) {
+    CARDiCommon *common = (CARDiCommon *) data_020cc880;
     u32 e = OS_DisableInterrupts();
     u32 n;
-    if (c->owner != id || c->lockCount == 0) {
+    if (common->owner != id || common->lockCount == 0) {
         OS_Terminate();
     } else {
-        if (c->lockTarget != type) {
+        if (common->lockTarget != target) {
             OS_Terminate();
         }
-        n = c->lockCount - 1;
-        c->lockCount = n;
+        n = common->lockCount - 1;
+        common->lockCount = n;
         if (n == 0) {
-            c->owner = CARD_OWNER_NONE;
-            c->lockTarget = 0;
-            OS_WakeupThread(&c->lockQueue);
+            common->owner = CARD_OWNER_NONE;
+            common->lockTarget = 0;
+            OS_WakeupThread(&common->lockQueue);
         }
     }
-    c->arg->result = 0;
+    common->arg->result = 0;
     OS_RestoreInterrupts(e);
 }
 
@@ -70,25 +76,25 @@ static inline BOOL IsBootType2(void) {
 }
 
 void CARDi_InitCommon(void) {
-    CARDiCommon *c = (CARDiCommon *) data_020cc880;
-    c->owner = CARD_OWNER_NONE;
-    c->lockCount = 0;
-    c->lockTarget = 0;
-    c->arg = &data_020cc820;
+    CARDiCommon *common = (CARDiCommon *) data_020cc880;
+    common->owner = CARD_OWNER_NONE;
+    common->lockCount = 0;
+    common->lockTarget = 0;
+    common->arg = &data_020cc820;
     MI_CpuClearFast(&data_020cc820, 0x60);
     DC_FlushRange(&data_020cc820, 0x60);
-    c->flush_threshold_ic = -1;
-    c->flush_threshold_dc = -1;
+    common->flush_threshold_ic = -1;
+    common->flush_threshold_dc = -1;
     if (!IsBootType2()) {
         MI_CpuCopy8((void *) 0x27ffe00, (void *) 0x27ffa80, 0x160);
     }
-    c->priority = 4;
-    c->lockQueue.tail = 0;
-    c->lockQueue.head = 0;
-    c->queue.tail = 0;
-    c->queue.head = 0;
-    OS_CreateThread(&c->thread, CARDi_TaskThread, 0, &data_020ccaa0[0x400], 0x400, c->priority);
-    OS_WakeupThreadDirect(&c->thread);
+    common->priority = 4;
+    common->lockQueue.tail = 0;
+    common->lockQueue.head = 0;
+    common->queue.tail = 0;
+    common->queue.head = 0;
+    OS_CreateThread(&common->thread, CARDi_TaskThread, 0, &data_020ccaa0[0x400], 0x400, common->priority);
+    OS_WakeupThreadDirect(&common->thread);
     PXI_SetFifoRecvCallback(CARD_PXI_TAG, CARDi_OnFifoRecv);
     if (IsBootType2()) {
         return;
@@ -100,183 +106,194 @@ u32 CARD_IsEnabled(void) {
     return data_020cc800;
 }
 
+// Ends in OS_Terminate unless card access is enabled.
 void CARD_CheckEnabled(void) {
     if (CARD_IsEnabled() == 0) {
         OS_Terminate();
     }
 }
 
-void CARD_Enable(u32 v) {
-    data_020cc800 = v;
+// Sets the enable flag.
+void CARD_Enable(u32 enable) {
+    data_020cc800 = enable;
 }
 
 #pragma optimize_for_size on
 #pragma dont_inline on
+// Waits while a transfer is running. Returns 1 when CARDiCommandArg.mResult is 0.
 int CARDi_WaitAsync(void) {
-    CARDiCommon *c = (CARDiCommon *) data_020cc880;
+    CARDiCommon *common = (CARDiCommon *) data_020cc880;
     u32 e = OS_DisableInterrupts();
-    while (c->flags & CF_BUSY) {
-        OS_SleepThread(&c->queue);
+    while (common->flags & ACCESS_FLAG_BUSY) {
+        OS_SleepThread(&common->queue);
     }
     OS_RestoreInterrupts(e);
-    return c->arg->result == 0;
+    return common->arg->result == 0;
 }
 #pragma dont_inline reset
 #pragma optimize_for_size reset
 
+// Returns 1 when no transfer is running.
 int CARDi_TryWaitAsync(void) {
-    return (((CARDiCommon *) data_020cc880)->flags & CF_BUSY) == 0;
+    return (((CARDiCommon *) data_020cc880)->flags & ACCESS_FLAG_BUSY) == 0;
 }
 
-void CARD_LockRom(u16 id) {
-    CARDi_LockResource(id, 1);
-    OS_LockCard(id);
+void CARD_LockRom(u16 lockId) {
+    CARDi_LockResource(lockId, 1);
+    OS_LockCard(lockId);
 }
 
-void CARD_UnlockRom(u16 id) {
-    OS_UnlockCard(id);
-    CARDi_UnlockResource(id, 1);
+// Calls OS_UnlockCard, then gives the ROM target back.
+void CARD_UnlockRom(u16 lockId) {
+    OS_UnlockCard(lockId);
+    CARDi_UnlockResource(lockId, 1);
 }
 
-void CARD_LockBackup(u32 id) {
-    CARDi_LockResource(id, 2);
+// Takes the backup target for the lock id.
+void CARD_LockBackup(u32 lockId) {
+    CARDi_LockResource(lockId, 2);
 }
 
-void CARD_UnlockBackup(u32 id) {
+// Gives the backup target back.
+void CARD_UnlockBackup(u32 lockId) {
+// Returns 1 when no transfer is running.
     if (!CARD_TryWaitBackupAsync()) {
         CARD_WaitBackupAsync();
     }
-    CARDi_UnlockResource(id, 2);
+    CARDi_UnlockResource(lockId, 2);
 }
 
 void CARDi_IdentifyBackupCore(s32 id) {
-    CARDiCommandArg *a = ((CARDiCommon *) data_020cc880)->arg;
+    CARDiCommandArg *commandArg = ((CARDiCommon *) data_020cc880)->arg;
     u32 size;
     u32 type;
     u32 variant;
-    MI_CpuFill8(&a->mUnk_18, 0, 0x48);
-    a->id = id;
-    a->mUnk_58 = 0x203f;
+    MI_CpuFill8(&commandArg->mUnk_18, 0, 0x48);
+    commandArg->id = id;
+    commandArg->mUnk_58 = 0x203f;
     if (id == 0) {
         return;
     }
     size = 1 << ((id >> 8) & 0xff);
     type = id & 0xff;
     variant = (id >> 16) & 0xff;
-    a->mUnk_18 = size;
-    a->mUnk_54 = 0xff;
+    commandArg->mUnk_18 = size;
+    commandArg->mUnk_54 = 0xff;
     if (type == 1) {
         switch (size) {
             case 0x200:
-                a->mUnk_24 = 0x10;
-                a->mUnk_28 = 1;
-                a->mUnk_2c = 5;
-                a->mUnk_54 = 0xf0;
+                commandArg->mUnk_24 = 0x10;
+                commandArg->mUnk_28 = 1;
+                commandArg->mUnk_2c = 5;
+                commandArg->mUnk_54 = 0xf0;
                 break;
             case 0x2000:
-                a->mUnk_24 = 0x20;
-                a->mUnk_28 = 2;
-                a->mUnk_2c = 5;
-                a->mUnk_54 = 0;
+                commandArg->mUnk_24 = 0x20;
+                commandArg->mUnk_28 = 2;
+                commandArg->mUnk_2c = 5;
+                commandArg->mUnk_54 = 0;
                 break;
             case 0x10000:
-                a->mUnk_24 = 0x80;
-                a->mUnk_28 = 2;
-                a->mUnk_2c = 10;
-                a->mUnk_54 = 0;
+                commandArg->mUnk_24 = 0x80;
+                commandArg->mUnk_28 = 2;
+                commandArg->mUnk_2c = 10;
+                commandArg->mUnk_54 = 0;
                 break;
             case 0x20000:
-                a->mUnk_24 = 0x100;
-                a->mUnk_28 = 3;
-                a->mUnk_2c = 5;
-                a->mUnk_54 = 0;
+                commandArg->mUnk_24 = 0x100;
+                commandArg->mUnk_28 = 3;
+                commandArg->mUnk_2c = 5;
+                commandArg->mUnk_54 = 0;
                 break;
             default:
                 goto fail;
         }
-        a->mUnk_1c = a->mUnk_24;
-        a->mUnk_58 |= 0x40;
-        a->mUnk_58 |= 0x4300;
+        commandArg->mUnk_1c = commandArg->mUnk_24;
+        commandArg->mUnk_58 |= 0x40;
+        commandArg->mUnk_58 |= 0x4300;
         return;
     } else if (type == 2) {
         switch (size) {
             case 0x40000:
             case 0x80000:
             case 0x100000:
-                a->mUnk_30 = 0x19;
-                a->mUnk_34 = 0x12c;
-                a->mUnk_50 = 0x12c;
-                a->mUnk_40 = 0x1388;
-                a->mUnk_58 |= 0x480;
+                commandArg->mUnk_30 = 0x19;
+                commandArg->mUnk_34 = 0x12c;
+                commandArg->mUnk_50 = 0x12c;
+                commandArg->mUnk_40 = 0x1388;
+                commandArg->mUnk_58 |= 0x480;
                 break;
             case 0x200000:
-                a->mUnk_30 = 0x17;
-                a->mUnk_34 = 0x12c;
-                a->mUnk_40 = 0x1f4;
-                a->mUnk_44 = 0x1388;
-                a->mUnk_38 = 10000;
-                a->mUnk_3c = 0xea60;
-                a->mUnk_54 = 0;
-                a->mUnk_58 |= 0x80;
-                a->mUnk_58 |= 0x5400;
+                commandArg->mUnk_30 = 0x17;
+                commandArg->mUnk_34 = 0x12c;
+                commandArg->mUnk_40 = 0x1f4;
+                commandArg->mUnk_44 = 0x1388;
+                commandArg->mUnk_38 = 10000;
+                commandArg->mUnk_3c = 0xea60;
+                commandArg->mUnk_54 = 0;
+                commandArg->mUnk_58 |= 0x80;
+                commandArg->mUnk_58 |= 0x5400;
                 break;
             case 0x400000:
-                a->mUnk_40 = 0x258;
-                a->mUnk_44 = 0xbb8;
-                a->mUnk_48 = 0x46;
-                a->mUnk_4c = 0x96;
-                a->mUnk_38 = 0x59d8;
-                a->mUnk_3c = 0xc3500;
-                a->mUnk_54 = 0;
-                a->mUnk_20 = 0x1000;
-                a->mUnk_58 |= 0x1000;
-                a->mUnk_58 |= 0xc000;
+                commandArg->mUnk_40 = 0x258;
+                commandArg->mUnk_44 = 0xbb8;
+                commandArg->mUnk_48 = 0x46;
+                commandArg->mUnk_4c = 0x96;
+                commandArg->mUnk_38 = 0x59d8;
+                commandArg->mUnk_3c = 0xc3500;
+                commandArg->mUnk_54 = 0;
+                commandArg->mUnk_20 = 0x1000;
+                commandArg->mUnk_58 |= 0x1000;
+                commandArg->mUnk_58 |= 0xc000;
                 break;
             case 0x800000:
                 if (variant == 0) {
-                    a->mUnk_40 = 0x3e8;
-                    a->mUnk_44 = 0xbb8;
-                    a->mUnk_38 = 0x109a0;
-                    a->mUnk_3c = 0x27100;
-                    a->mUnk_54 = 0;
-                    a->mUnk_58 |= 0x1000;
-                    a->mUnk_58 |= 0x4000;
+                    commandArg->mUnk_40 = 0x3e8;
+                    commandArg->mUnk_44 = 0xbb8;
+                    commandArg->mUnk_38 = 0x109a0;
+                    commandArg->mUnk_3c = 0x27100;
+                    commandArg->mUnk_54 = 0;
+                    commandArg->mUnk_58 |= 0x1000;
+                    commandArg->mUnk_58 |= 0x4000;
                 } else if (variant == 1) {
-                    a->mUnk_40 = 0x3e8;
-                    a->mUnk_44 = 0xbb8;
-                    a->mUnk_38 = 0x109a0;
-                    a->mUnk_3c = 0x27100;
-                    a->mUnk_54 = 0x84;
-                    a->mUnk_58 |= 0x1000;
-                    a->mUnk_58 |= 0x4000;
+                    commandArg->mUnk_40 = 0x3e8;
+                    commandArg->mUnk_44 = 0xbb8;
+                    commandArg->mUnk_38 = 0x109a0;
+                    commandArg->mUnk_3c = 0x27100;
+                    commandArg->mUnk_54 = 0x84;
+                    commandArg->mUnk_58 |= 0x1000;
+                    commandArg->mUnk_58 |= 0x4000;
                 }
                 break;
             default:
                 goto fail;
         }
-        a->mUnk_1c = 0x10000;
-        a->mUnk_24 = 0x100;
-        a->mUnk_28 = 3;
-        a->mUnk_2c = 5;
-        a->mUnk_58 |= 0xb40;
+        commandArg->mUnk_1c = 0x10000;
+        commandArg->mUnk_24 = 0x100;
+        commandArg->mUnk_28 = 3;
+        commandArg->mUnk_2c = 5;
+        commandArg->mUnk_58 |= 0xb40;
         return;
     } else if (type == 3) {
         if (size == 0x2000 || size == 0x8000) {
-            a->mUnk_24 = size;
-            a->mUnk_1c = size;
-            a->mUnk_28 = 2;
-            a->mUnk_54 = 0;
-            a->mUnk_58 |= 0x40;
-            a->mUnk_58 |= 0x4300;
+            commandArg->mUnk_24 = size;
+            commandArg->mUnk_1c = size;
+            commandArg->mUnk_28 = 2;
+            commandArg->mUnk_54 = 0;
+            commandArg->mUnk_58 |= 0x40;
+            commandArg->mUnk_58 |= 0x4300;
             return;
         }
     }
 fail:
-    a->mUnk_18 = a->id = 0;
+    commandArg->mUnk_18 = commandArg->id = 0;
     ((CARDiCommon *) data_020cc880)->arg->result = 3;
 }
 
-void CARDi_RequestStreamCommandCore(CARDiCommon *c) {
+// Runs a backup transfer in pieces of at most 0x100 bytes through CARDiCommon.mBackupCachePageBuf, as the worker task
+// or directly on the calling thread. Stops early when a request fails or the stop bit is set, then ends the transfer
+// and calls the callback.
+void CARDi_RequestStreamCommandCore(CARDiCommon *common) {
     u32 mode;
     u32 chunk;
     u32 buf;
@@ -286,9 +303,9 @@ void CARDi_RequestStreamCommandCore(CARDiCommon *c) {
     u32 e;
     void *cbarg;
     void (*fn)(void *);
-    cmd = c->cmd;
-    mode = c->mode;
-    retry = c->retry;
+    cmd = common->cmd;
+    mode = common->mode;
+    retry = common->retry;
     chunk = 0x100;
     OSi_ReferSymbol(BuildInfo.mBackupTag);
     if (cmd == 0xb) {
@@ -296,58 +313,58 @@ void CARDi_RequestStreamCommandCore(CARDiCommon *c) {
     } else if (cmd == 0xf) {
         chunk = ((CARDiCommon *) data_020cc880)->arg->mUnk_20;
     }
-    buf = (u32) c->buf;
+    buf = (u32) common->buf;
     do {
-        len = c->len;
+        len = common->len;
         if (chunk < len) {
             len = chunk;
         }
-        c->arg->len = len;
-        if (c->flags & CF_CANCEL) {
-            c->flags &= ~CF_CANCEL;
-            c->arg->result = 7;
+        common->arg->len = len;
+        if (common->flags & ACCESS_FLAG_STOP_REQUESTED) {
+            common->flags &= ~ACCESS_FLAG_STOP_REQUESTED;
+            common->arg->result = 7;
             break;
         }
         switch (mode) {
             case 0:
                 DC_InvalidateRange((void *) buf, len);
-                c->arg->src = c->src;
-                c->arg->dst = buf;
+                common->arg->src = common->src;
+                common->arg->dst = buf;
                 break;
             case 1:
             case 2:
-                MI_CpuCopy8((void *) c->src, (void *) buf, len);
+                MI_CpuCopy8((void *) common->src, (void *) buf, len);
                 DC_FlushRange((void *) buf, len);
                 DC_WaitWriteBufferEmpty();
-                c->arg->src = buf;
-                c->arg->dst = c->dst;
+                common->arg->src = buf;
+                common->arg->dst = common->dst;
                 break;
             case 3:
-                c->arg->src = c->src;
-                c->arg->dst = c->dst;
+                common->arg->src = common->src;
+                common->arg->dst = common->dst;
                 break;
         }
-        if (!CARDi_Request(c, cmd, retry)) {
+        if (!CARDi_Request(common, cmd, retry)) {
             break;
         }
         if (mode == 2) {
-            if (!CARDi_Request(c, 9, 1)) {
+            if (!CARDi_Request(common, 9, 1)) {
                 break;
             }
         } else if (mode == 0) {
-            MI_CpuCopy8((void *) buf, (void *) c->dst, len);
+            MI_CpuCopy8((void *) buf, (void *) common->dst, len);
         }
-        c->src += len;
-        c->dst += len;
-        c->len -= len;
-    } while (c->len != 0);
-    fn = c->callback;
-    cbarg = c->cbArg;
+        common->src += len;
+        common->dst += len;
+        common->len -= len;
+    } while (common->len != 0);
+    fn = common->callback;
+    cbarg = common->cbArg;
     e = OS_DisableInterrupts();
-    c->flags &= ~(CF_BUSY | CF_TASK | CF_CANCEL);
-    OS_WakeupThread(&c->queue);
-    if (c->flags & CF_TASKWAIT) {
-        OS_WakeupThreadDirect(&c->thread);
+    common->flags &= ~(ACCESS_FLAG_BUSY | ACCESS_FLAG_TASK_PENDING | ACCESS_FLAG_STOP_REQUESTED);
+    OS_WakeupThread(&common->queue);
+    if (common->flags & ACCESS_FLAG_WAKE_WORKER) {
+        OS_WakeupThreadDirect(&common->thread);
     }
     OS_RestoreInterrupts(e);
     if (fn) {
@@ -355,79 +372,84 @@ void CARDi_RequestStreamCommandCore(CARDiCommon *c) {
     }
 }
 
+// Starts a backup transfer of the given source, destination and length. Waits for the previous transfer first. The
+// game always passes isAsync 1, which queues CARDi_RequestStreamCommandCore on the worker thread.
 int CARDi_RequestStreamCommand(u32 src, void *dst, u32 len, void (*cb)(void *), void *cbarg, int async, u32 cmd,
                                u32 retry, u32 mode) {
-    CARDiCommon *c = (CARDiCommon *) data_020cc880;
+    CARDiCommon *common = (CARDiCommon *) data_020cc880;
     u32 e;
     OSi_ReferSymbol(BuildInfo.mBackupTag);
     e = OS_DisableInterrupts();
-    while (c->flags & CF_BUSY) {
-        OS_SleepThread(&c->queue);
+    while (common->flags & ACCESS_FLAG_BUSY) {
+        OS_SleepThread(&common->queue);
     }
-    c->flags |= CF_BUSY;
-    c->callback = cb;
-    c->cbArg = cbarg;
+    common->flags |= ACCESS_FLAG_BUSY;
+    common->callback = cb;
+    common->cbArg = cbarg;
     OS_RestoreInterrupts(e);
-    c->src = src;
-    c->dst = (u32) dst;
-    c->len = len;
-    c->cmd = cmd;
-    c->retry = retry;
-    c->mode = mode;
+    common->src = src;
+    common->dst = (u32) dst;
+    common->len = len;
+    common->cmd = cmd;
+    common->retry = retry;
+    common->mode = mode;
     if (async) {
         CARDi_SetTask(CARDi_RequestStreamCommandCore);
         return 1;
     }
     ((CARDiCommon *) data_020cc880)->curThread = data_020ca730.current;
-    CARDi_RequestStreamCommandCore(c);
-    return c->arg->result == 0;
+    CARDi_RequestStreamCommandCore(common);
+    return common->arg->result == 0;
 }
 
 u32 CARD_GetBackupSectorSize(void) {
     return ((CARDiCommon *) data_020cc880)->arg->mUnk_1c;
 }
 
-int CARD_IdentifyBackup(u32 id) {
-    CARDiCommon *c = (CARDiCommon *) data_020cc880;
+// Sets the backup type, sends the identify request, then reads one byte of the backup. Returns 1 when
+// CARDiCommandArg.mResult is 0. A type of 0 ends in OS_Terminate.
+int CARD_IdentifyBackup(u32 type) {
+    CARDiCommon *common = (CARDiCommon *) data_020cc880;
     u32 e;
     u32 e2;
     void *arg;
     void (*fn)(void *);
     OSi_ReferSymbol(BuildInfo.mBackupTag);
-    if (id == 0) {
+    if (type == 0) {
         OS_Terminate();
     }
     CARD_CheckEnabled();
     e = OS_DisableInterrupts();
-    while (c->flags & CF_BUSY) {
-        OS_SleepThread(&c->queue);
+    while (common->flags & ACCESS_FLAG_BUSY) {
+        OS_SleepThread(&common->queue);
     }
-    c->flags |= CF_BUSY;
-    c->callback = NULL;
-    c->cbArg = NULL;
+    common->flags |= ACCESS_FLAG_BUSY;
+    common->callback = NULL;
+    common->cbArg = NULL;
     OS_RestoreInterrupts(e);
-    CARDi_IdentifyBackupCore(id);
+    CARDi_IdentifyBackupCore(type);
     ((CARDiCommon *) data_020cc880)->curThread = data_020ca730.current;
-    CARDi_Request(c, 2, 1);
-    c->arg->src = 0;
-    c->arg->dst = (u32) c->buf;
-    c->arg->len = 1;
-    CARDi_Request(c, 6, 1);
-    fn = c->callback;
-    arg = c->cbArg;
+    CARDi_Request(common, 2, 1);
+    common->arg->src = 0;
+    common->arg->dst = (u32) common->buf;
+    common->arg->len = 1;
+    CARDi_Request(common, 6, 1);
+    fn = common->callback;
+    arg = common->cbArg;
     e2 = OS_DisableInterrupts();
-    c->flags &= ~(CF_BUSY | CF_TASK | CF_CANCEL);
-    OS_WakeupThread(&c->queue);
-    if (c->flags & CF_TASKWAIT) {
-        OS_WakeupThreadDirect(&c->thread);
+    common->flags &= ~(ACCESS_FLAG_BUSY | ACCESS_FLAG_TASK_PENDING | ACCESS_FLAG_STOP_REQUESTED);
+    OS_WakeupThread(&common->queue);
+    if (common->flags & ACCESS_FLAG_WAKE_WORKER) {
+        OS_WakeupThreadDirect(&common->thread);
     }
     OS_RestoreInterrupts(e2);
     if (fn) {
         fn(arg);
     }
-    return c->arg->result == 0;
+    return common->arg->result == 0;
 }
 
+// Waits for the running transfer to end. Returns 1 when CARDiCommandArg.mResult is 0.
 int CARD_WaitBackupAsync(void) {
     return CARDi_WaitAsync();
 }
