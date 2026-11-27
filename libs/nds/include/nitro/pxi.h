@@ -11,9 +11,9 @@ typedef void (*PXIFifoCallback)(int tag, u32 data, BOOL err);
 
 void PXI_Init(void);
 void PxiFifoSetup(void);
-void PXI_SetFifoRecvCallback(int fifoTag, PXIFifoCallback callback);
-BOOL PXI_IsCallbackReady(int fifoTag, int proc);
-int PXI_SendWordByFifo(int fifoTag, u32 data, BOOL err);
+void PXI_SetFifoRecvCallback(int fifotag, PXIFifoCallback callback);
+BOOL PXI_IsCallbackReady(int fifotag, int proc);
+int PXI_SendWordByFifo(int fifotag, u32 data, BOOL err);
 void PXIi_HandlerRecvFifoNotEmpty(void);
 
 #ifdef __cplusplus

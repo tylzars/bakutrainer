@@ -23,7 +23,7 @@ typedef struct {
     /* 388 */ u32 flags[2];
 } PXIWork;
 
-#define PXI_SHARED_WORK ((PXIWork *) 0x27ffc00)
+#define SYSTEM_WORK ((PXIWork *) 0x27ffc00)
 
 typedef union {
     u32 raw;
@@ -32,7 +32,7 @@ typedef union {
         u32 err : 1;
         u32 data : 26;
     } bits;
-} PXIFifoMessage;
+} PxiWord;
 
 static vu16 pxiInitialized;
 static PXIFifoCallback pxiCallback[PXI_TAG_COUNT];
@@ -46,7 +46,7 @@ void PxiFifoSetup(void) {
     int timeout;
     u32 remote;
     int count;
-    PXIWork *w = PXI_SHARED_WORK;
+    PXIWork *w = SYSTEM_WORK;
     if (pxiInitialized == 0) {
         int i;
         pxiInitialized = 1;
@@ -85,33 +85,37 @@ void PxiFifoSetup(void) {
     OS_RestoreInterrupts(e);
 }
 
-void PXI_SetFifoRecvCallback(int fifoTag, PXIFifoCallback callback) {
-    OSIntrMode e = OS_DisableInterrupts();
-    PXIWork *w = PXI_SHARED_WORK;
-    pxiCallback[fifoTag] = callback;
+// Stores callback for fifotag and sets or clears its bit in the ARM9 handle checker word.
+void PXI_SetFifoRecvCallback(int fifotag, PXIFifoCallback callback) {
+    OSIntrMode enabled = OS_DisableInterrupts();
+    PXIWork *w = SYSTEM_WORK;
+    pxiCallback[fifotag] = callback;
     if (callback != NULL) {
-        w->flags[0] |= 1 << fifoTag;
+        w->flags[0] |= 1 << fifotag;
     } else {
-        w->flags[0] &= ~(1 << fifoTag);
+        w->flags[0] &= ~(1 << fifotag);
     }
-    OS_RestoreInterrupts(e);
+    OS_RestoreInterrupts(enabled);
 }
 
-BOOL PXI_IsCallbackReady(int fifoTag, int proc) {
-    PXIWork *w = PXI_SHARED_WORK;
+// Returns whether the handle checker word of processor proc has the bit of fifotag set.
+BOOL PXI_IsCallbackReady(int fifotag, int proc) {
+    PXIWork *w = SYSTEM_WORK;
     BOOL ready = TRUE;
-    if (!(w->flags[proc] & (1 << fifoTag))) {
+    if (!(w->flags[proc] & (1 << fifotag))) {
         ready = FALSE;
     }
     return ready;
 }
 
-int PXI_SendWordByFifo(int fifoTag, u32 data, BOOL err) {
-    PXIFifoMessage msg;
+// Packs fifotag (5 bits), err (1 bit) and data (26 bits) into one word and writes it to the send FIFO.
+// Returns -1 when the FIFO error flag is set (cleared here), -2 when the send FIFO is full, 0 on success.
+int PXI_SendWordByFifo(int fifotag, u32 data, BOOL err) {
+    PxiWord message;
     OSIntrMode e;
-    msg.bits.tag = fifoTag;
-    msg.bits.err = err;
-    msg.bits.data = data;
+    message.bits.tag = fifotag;
+    message.bits.err = err;
+    message.bits.data = data;
     if (REG_IPCFIFOCNT & IPCFIFOCNT_ERROR) {
         REG_IPCFIFOCNT |= IPCFIFOCNT_ENABLE | IPCFIFOCNT_ERROR;
         return -1;
@@ -121,28 +125,30 @@ int PXI_SendWordByFifo(int fifoTag, u32 data, BOOL err) {
         OS_RestoreInterrupts(e);
         return -2;
     }
-    REG_IPCFIFOSEND = msg.raw;
+    REG_IPCFIFOSEND = message.raw;
     OS_RestoreInterrupts(e);
     return 0;
 }
 
+// Receive interrupt handler: reads words from the receive FIFO until it is empty and calls the callback of each
+// word's tag; a word with no callback and err clear is sent back with err set.
 void PXIi_HandlerRecvFifoNotEmpty(void) {
-    PXIFifoMessage msg;
+    PxiWord message;
     int result;
-    OSIntrMode e;
+    OSIntrMode enabled;
     PXIFifoCallback cb;
     while (1) {
         if (REG_IPCFIFOCNT & IPCFIFOCNT_ERROR) {
             REG_IPCFIFOCNT |= IPCFIFOCNT_ENABLE | IPCFIFOCNT_ERROR;
             result = -3;
         } else {
-            e = OS_DisableInterrupts();
+            enabled = OS_DisableInterrupts();
             if (REG_IPCFIFOCNT & IPCFIFOCNT_RECV_EMPTY) {
-                OS_RestoreInterrupts(e);
+                OS_RestoreInterrupts(enabled);
                 result = -4;
             } else {
-                msg.raw = REG_IPCFIFORECV;
-                OS_RestoreInterrupts(e);
+                message.raw = REG_IPCFIFORECV;
+                OS_RestoreInterrupts(enabled);
                 result = 0;
             }
         }
@@ -152,28 +158,28 @@ void PXIi_HandlerRecvFifoNotEmpty(void) {
         if (result == -3) {
             continue;
         }
-        if (msg.bits.tag == 0) {
+        if (message.bits.tag == 0) {
             continue;
         }
-        cb = pxiCallback[msg.bits.tag];
+        cb = pxiCallback[message.bits.tag];
         if (cb != NULL) {
-            cb(msg.bits.tag, msg.bits.data, msg.bits.err);
+            cb(message.bits.tag, message.bits.data, message.bits.err);
             continue;
         }
-        if (msg.bits.err) {
+        if (message.bits.err) {
             continue;
         }
-        msg.bits.err = 1;
+        message.bits.err = 1;
         if (REG_IPCFIFOCNT & IPCFIFOCNT_ERROR) {
             REG_IPCFIFOCNT |= IPCFIFOCNT_ENABLE | IPCFIFOCNT_ERROR;
             continue;
         }
-        e = OS_DisableInterrupts();
+        enabled = OS_DisableInterrupts();
         if (REG_IPCFIFOCNT & IPCFIFOCNT_SEND_FULL) {
-            OS_RestoreInterrupts(e);
+            OS_RestoreInterrupts(enabled);
             continue;
         }
-        REG_IPCFIFOSEND = msg.raw;
-        OS_RestoreInterrupts(e);
+        REG_IPCFIFOSEND = message.raw;
+        OS_RestoreInterrupts(enabled);
     }
 }
