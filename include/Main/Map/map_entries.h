@@ -232,7 +232,7 @@ typedef struct CameraState {
     u8 mLastPolyGroup;
     u8 mLastPolyKey;
     u8 mUnk_3e[2];
-    u32 mCellSize;
+    s32 mCellSize;
     u32 mActionMask;
     u16 *mMapData;
     u16 *mSeenMapData;

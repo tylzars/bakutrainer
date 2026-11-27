@@ -90,8 +90,8 @@ int GetFloorHeightEx(fx32 x, fx32 z, fx32 y, int allowedBelow, u32 mask, u8 *out
         OS_Terminate();
     }
 
-    gx = x / (s32) gMapState.mCamera.mCellSize;
-    gz = z / (s32) gMapState.mCamera.mCellSize;
+    gx = x / gMapState.mCamera.mCellSize;
+    gz = z / gMapState.mCamera.mCellSize;
     if (gx >= gMapState.mCamera.mCellCountX || gz >= gMapState.mCamera.mCellCountZ) {
         if (out != NULL) {
             *out = 0;
