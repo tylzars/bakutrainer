@@ -69,25 +69,25 @@ void MI_DmaFill32Async(u32 dmaNo, void *dest, u32 data, u32 size, void (*callbac
     }
     MI_WaitDma(dmaNo);
     if (callback != NULL) {
-        OSIntrMode e;
+        OSIntrMode enabled;
         OSi_EnterDmaCallback(dmaNo, callback, arg);
-        e = OS_DisableInterrupts();
+        enabled = OS_DisableInterrupts();
         MI_DMA_FILL(dmaNo) = data;
         MIi_DmaSetParams_noInt(dmaNo, (u32) &MI_DMA_FILL(dmaNo), (u32) dest,
                                (size / 4) | (MI_DMA_ENABLE | MI_DMA_IF_ENABLE | MI_DMA_32BIT | MI_DMA_SRC_FIXED));
-        OS_RestoreInterrupts(e);
+        OS_RestoreInterrupts(enabled);
     } else {
-        OSIntrMode e = OS_DisableInterrupts();
+        OSIntrMode enabled = OS_DisableInterrupts();
         MI_DMA_FILL(dmaNo) = data;
         MIi_DmaSetParams_noInt(dmaNo, (u32) &MI_DMA_FILL(dmaNo), (u32) dest,
                                (size / 4) | (MI_DMA_ENABLE | MI_DMA_32BIT | MI_DMA_SRC_FIXED));
-        OS_RestoreInterrupts(e);
+        OS_RestoreInterrupts(enabled);
     }
 }
 
 // Waits for the channel to finish; for channel 0 also writes the dummy transfer registers.
 void MI_WaitDma(u32 dmaNo) {
-    OSIntrMode e = OS_DisableInterrupts();
+    OSIntrMode enabled = OS_DisableInterrupts();
     vu32 *dmaCntp = &MI_DMA_CNT(dmaNo);
     while (*dmaCntp & MI_DMA_ENABLE) {
     }
@@ -97,11 +97,11 @@ void MI_WaitDma(u32 dmaNo) {
         dma[1] = 0;
         dma[2] = MI_DMA0_DUMMY_CNT;
     }
-    OS_RestoreInterrupts(e);
+    OS_RestoreInterrupts(enabled);
 }
 
 void MI_StopDma(u32 dmaNo) {
-    OSIntrMode e = OS_DisableInterrupts();
+    OSIntrMode enabled = OS_DisableInterrupts();
     vu16 *cntH = (vu16 *) (MI_DMA_BASE + (dmaNo * 6 + 5) * 2 + 0xb0);
     *cntH &= ~0x3a00;
     *cntH &= ~0x8000;
@@ -113,7 +113,7 @@ void MI_StopDma(u32 dmaNo) {
         dma[1] = 0;
         dma[2] = MI_DMA0_DUMMY_CNT;
     }
-    OS_RestoreInterrupts(e);
+    OS_RestoreInterrupts(enabled);
 }
 
 void MI_StopAllDma(void) {
@@ -123,12 +123,12 @@ void MI_StopAllDma(void) {
     MI_StopDma(3);
 }
 
-void MIi_CheckAnotherAutoDMA(u32 dmaNo, u32 mode) {
-    int i;
+void MIi_CheckAnotherAutoDMA(u32 dmaNo, u32 dmaType) {
+    int channel;
     vu32 *cntp = (vu32 *) 0x40000b8;
-    for (i = 0; i < 3; i++, cntp += 3) {
+    for (channel = 0; channel < 3; channel++, cntp += 3) {
         u32 cnt;
-        if (i == dmaNo) {
+        if (channel == dmaNo) {
             continue;
         }
         cnt = *cntp;
@@ -136,13 +136,13 @@ void MIi_CheckAnotherAutoDMA(u32 dmaNo, u32 mode) {
             continue;
         }
         cnt &= 0x38000000;
-        if (cnt == mode) {
+        if (cnt == dmaType) {
             continue;
         }
-        if (cnt == 0x8000000 && mode == 0x10000000) {
+        if (cnt == 0x8000000 && dmaType == 0x10000000) {
             continue;
         }
-        if (cnt == 0x10000000 && mode == 0x8000000) {
+        if (cnt == 0x10000000 && dmaType == 0x8000000) {
             continue;
         }
         if (cnt == 0x18000000 || cnt == 0x20000000 || cnt == 0x28000000 || cnt == 0x30000000 || cnt == 0x38000000 ||

@@ -14,7 +14,7 @@ void MI_DmaFill32Async(u32 dmaNo, void *dest, u32 data, u32 size, void (*callbac
 void MI_WaitDma(u32 dmaNo);
 void MI_StopDma(u32 dmaNo);
 void MI_StopAllDma(void);
-void MIi_CheckAnotherAutoDMA(u32 dmaNo, u32 mode);
+void MIi_CheckAnotherAutoDMA(u32 dmaNo, u32 dmaType);
 void MIi_CheckDma0SourceAddress(u32 dmaNo, u32 src, u32 size, u32 dir);
 
 // DMA register set-up and the geometry FIFO sender (mi_dma_itcm.c, in ITCM)
