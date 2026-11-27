@@ -15,6 +15,8 @@ extern "C" {
 #define SCRIPT_STATE_FINISH 2
 // Ended: UpdateScript still applies images, moves and draws sprites and text, but reads no more lines.
 #define SCRIPT_STATE_END 3
+// ScriptWork.mSoundModes: stop the sound instead of playing it.
+#define SCRIPT_SOUND_MODE_STOP 2
 
 // One entry of the event queue: up to 16 values read from the text. mKind is the event, mParam its argument, and the
 // rest follow from mUnk_04.
@@ -146,7 +148,7 @@ typedef struct Unk_020c642c {
     // The sprite or shape of SPRSCR/SHPSCR (set by SetScriptScrSprite), drawn at mScrX, mScrY on each UpdateScript
     // pass. 0 = none; StartScript and an image queued with layer value 1 clear it. Its top bits differ from
     // ScriptSprite.mDrawId's:
-    //   - bit 31 marks it new; the first pass clears it, calls SetFaded(1) and copies the id to mUnk_30;
+    //   - bit 31 marks it new; the first pass clears it, calls SetFaded(1) and copies the id to mLastScrDrawId;
     //   - bit 30 set means a sprite (DrawSprite on layer 1), clear a shape (DrawModelFileOrtho).
     s32 mScrDrawId;
     u16 mScrX;
@@ -158,7 +160,7 @@ typedef struct Unk_020c642c {
     // other value neither. Nothing reads them in this build.
     u16 mLayer1ImageId;
     u16 mLayer2ImageId;
-    u16 mUnk_30;
+    u16 mLastScrDrawId;
     u8 mUnk_32[2];
     s32 mLsIndex;
     s32 mLsSpriteIndex;
@@ -209,13 +211,13 @@ typedef struct ScriptWork {
     // the passes since the last advance.
     u16 mCharFrameCount;
     u16 mCharFrames;
-    u16 mUnk_24;
+    u16 mSecondTextCount;
     u16 mUnk_26;
     // Played at each character advance when non-zero; never set in this build (both SetupScript calls pass 0).
     u16 mCharSoundId;
     s16 mTextOffsetY;
     u8 *mRecords;
-    u8 mUnk_30;
+    u8 mPlayedTrackVolume;
     u8 mUnk_31;
     s16 mTrackFileId;
     u8 mTrackVolume;
@@ -229,10 +231,10 @@ typedef struct ScriptWork {
     ScriptLs *mLsList;
     ScriptEye *mEyes;
     ScriptSprite *mSprites;
-    // The texts that are drawn. mUnk_68 holds texts added with a non-zero seventh value; nothing reads it in this
+    // The texts that are drawn. mSecondTexts holds texts added with a non-zero seventh value; nothing reads it in this
     // build.
     ScriptText *mTexts;
-    ScriptText *mUnk_68;
+    ScriptText *mSecondTexts;
     void *mUnk_6c;
     // The event queue's indexes wrap at 16, so its last entry ends at 0x290 and covers the first 0x10 bytes of
     // mUnk_280, which nothing else uses.
@@ -253,17 +255,17 @@ void SetupScript(int scriptFileId, int textFileId, int textNameFileId, int lineN
                  void (*spriteDrawFunc)(u32 id, int x, int y, int w, int mode), u8 (*textEscapeFunc)(void),
                  u32 (*soundIdFunc)(u32));
 void ReleaseScript(void);
-u8 ToUpper(u8 c);
-int IsLetterOrUnderscore(u8 c);
-int IsDigitOrSign(u8 c);
-int IsSign(u8 c);
-int IsNotSignOrSpace(u8 c);
-int StringsEqual(const char *x, const char *y);
+u8 ToUpper(u8 character);
+BOOL IsLetterOrUnderscore(u8 character);
+BOOL IsDigitOrSign(u8 character);
+BOOL IsSign(u8 character);
+BOOL IsNotSignOrSpace(u8 character);
+BOOL StringsEqual(const char *first, const char *second);
 void CopyUpperName(u8 **src, u8 **dst);
 void WriteS16(s16 value, u8 **out);
 s16 ReadNumber(u8 **text);
 const u8 *FindScriptRecord(const u8 *name);
-void ReadScriptRecordValues(const u8 *p, u16 *values, u32 *count);
+void ReadScriptRecordValues(const u8 *recordCursor, u16 *values, u32 *count);
 void AddOrSubtractValues(const s16 *src, s16 *dst, int count, int op);
 int ReadScriptCommand(u8 **text);
 void SetScriptRecordFromText(const char *text);
@@ -301,7 +303,7 @@ void StartEofFinish(void);
 u8 GetScriptState(void);
 void ClearScriptEvents(void);
 ScriptEvent *NextScriptEvent(void);
-void func_0202a1cc(void);
+void SetupSpriteViewNextPolygonId(void);
 void UpdateScript(int (*callback)(void));
 
 #ifdef __cplusplus

@@ -98,9 +98,9 @@ void PlayWaveEx(u32 id, int start, int volume, int repeat, int pan, u32 mask, Wa
 void PlayWaveData(const WaveInfo *info, const void *data, u32 id, int start, u32 volume, int repeat, int pan, u32 mask,
                   WaveLoop *loop);
 void StopWaveChannels(u32 mask);
-int StopWave(u32 id);
-int IsWavePlaying(u32 id);
-int FindWaveChannel(u32 id, int *index);
+BOOL StopWave(u32 id);
+BOOL IsWavePlaying(u32 id);
+BOOL FindWaveChannel(u32 id, int *index);
 void SetWaveVolume(u32 id, u32 volume);
 void StopAllWaves(void);
 void UpdateWaves(void);

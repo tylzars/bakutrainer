@@ -489,7 +489,7 @@ void UpdateSystem(int flags) {
         }
         if (gSystemState.mFlags & 0x1000000) {
             UpdateTracker();
-            func_02036194();
+            TrackerPlayerNop();
         }
         UpdateSystemAfterTrackerNop();
         if (gSystemState.mUnk_492 != 0) {

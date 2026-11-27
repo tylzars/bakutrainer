@@ -89,6 +89,9 @@ extern "C" {
 #define TRACKER_TIMER_FINE 1
 // Each start sets TRACKER_TIMER_FINE when the tick rate is not 125 and clears it when it is.
 #define TRACKER_TIMER_AUTO_FINE 2
+// TrackerPlayer.mFlags, set from the song file: periods are linear (GetNotePeriod, GetPeriodRate and the slides work on
+// linear periods).
+#define TRACKER_FLAG_LINEAR 1
 
 // A pattern: its row count and its cells (five bytes per cell, one cell per channel and row).
 typedef struct TrackerPattern {
@@ -268,21 +271,21 @@ void StartTrackerTimer(void);
 void StopTrackerTimer(void);
 void HandleTrackerIrq(void);
 void UpdateTracker(void);
-void func_02036194(void);
+void TrackerPlayerNop(void);
 void AdvanceTracker(void);
 void AdvanceOrder(void);
-void ApplyToneSlide(TrackerChannel *c);
-u16 ApplyVibrato(TrackerChannel *c);
-u8 ApplyTremolo(TrackerChannel *c);
-void ApplyVolumeSlide(TrackerChannel *c, int up, int down);
-void ApplyPanSlide(TrackerChannel *c, int up, int down);
-void ApplyGlobalVolumeSlide(s8 *v, int up, int down);
+void ApplyToneSlide(TrackerChannel *channel);
+u16 ApplyVibrato(TrackerChannel *channel);
+u8 ApplyTremolo(TrackerChannel *channel);
+void ApplyVolumeSlide(TrackerChannel *channel, int up, int down);
+void ApplyPanSlide(TrackerChannel *channel, int up, int down);
+void ApplyGlobalVolumeSlide(s8 *globalVolume, int up, int down);
 u16 GetNotePeriod(int note, int finetune);
 u32 GetPeriodRate(int period, int linear);
-void StartEnvelope(TrackerPlayer *p, TrackerChannel *c, int type);
-int AdvanceEnvelope(TrackerPlayer *p, TrackerChannel *c, int type, int keyOff);
-void SetEnvelopePosition(TrackerPlayer *p, TrackerChannel *c, int type, u16 pos);
-int AdvanceFadeOut(TrackerPlayer *p, TrackerChannel *c);
+void StartEnvelope(TrackerPlayer *player, TrackerChannel *channel, int type);
+BOOL AdvanceEnvelope(TrackerPlayer *player, TrackerChannel *channel, int type, int keyOff);
+void SetEnvelopePosition(TrackerPlayer *player, TrackerChannel *channel, int type, u16 pos);
+BOOL AdvanceFadeOut(TrackerPlayer *player, TrackerChannel *channel);
 int ComputeVolumeIndex(int vol, u16 envLevel, int fade, u8 globalVolume, u8 volumeScale);
 u32 ComputePan(int pan, u16 level);
 void SetGlobalVolume(u8 volume, int forceSend);

@@ -122,7 +122,7 @@ int DrawPromptSprite(void) {
         const PromptSpriteDef *spriteDef = &gPromptSpriteDefs[spriteIndex];
         EaseLevel(&state->mSlideLevel, 8);
         gScriptWork.mTextOffsetY = MapRangeFromZero(state->mSlideLevel, 0x4000, spriteDef->mSlideY, 0);
-        func_0202a1cc();
+        SetupSpriteViewNextPolygonId();
         DrawSprite(spriteDef->mSpriteId + 0x800000, gPromptSpriteDefs[spriteIndex].mX,
                    spriteDef->mY + gScriptWork.mTextOffsetY, 0x80, 1);
         return 0x7e;

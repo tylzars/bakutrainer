@@ -919,7 +919,7 @@ StartEofFinish kind:function(thumb,size=0x28) addr:0x0202a160
 GetScriptState kind:function(thumb,size=0xc) addr:0x0202a188
 ClearScriptEvents kind:function(thumb,size=0x10) addr:0x0202a194
 NextScriptEvent kind:function(thumb,size=0x28) addr:0x0202a1a4
-func_0202a1cc kind:function(thumb,size=0x20) addr:0x0202a1cc
+SetupSpriteViewNextPolygonId kind:function(thumb,size=0x20) addr:0x0202a1cc
 UpdateScript kind:function(thumb,size=0xb48) addr:0x0202a1ec
 .L_0202a200 kind:label(thumb) addr:0x0202a200 local
 UpdateSystemBeforeGoSleepModeNop kind:function(arm,size=0x4) addr:0x0202ad34
@@ -1115,7 +1115,7 @@ StartTrackerTimer kind:function(arm,size=0x98) addr:0x02035f2c
 StopTrackerTimer kind:function(arm,size=0x10) addr:0x02035fc4
 HandleTrackerIrq kind:function(arm,size=0x120) addr:0x02035fd4
 UpdateTracker kind:function(arm,size=0xa0) addr:0x020360f4
-func_02036194 kind:function(arm,size=0x4) addr:0x02036194
+TrackerPlayerNop kind:function(arm,size=0x4) addr:0x02036194
 AdvanceTracker kind:function(arm,size=0x1a78) addr:0x02036198
 AdvanceOrder kind:function(arm,size=0xcc) addr:0x02037c10
 ApplyToneSlide kind:function(arm,size=0x5c) addr:0x02037cdc

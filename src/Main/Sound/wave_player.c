@@ -20,12 +20,12 @@ int ClaimWaveChannel(int steal, u32 mask) {
             bit = 1 << i;
 
             if ((mask & bit) && (gWavePlayer.mChannels[i].mUsed == 0 || second == 1)) {
-                WaveChannel *s = &gWavePlayer.mChannels[i];
+                WaveChannel *channel = &gWavePlayer.mChannels[i];
 
-                if (s->mUsed == 1) {
+                if (channel->mUsed == 1) {
                     StopWaveChannels(bit);
                 }
-                s->mUsed = 1;
+                channel->mUsed = TRUE;
                 SND_LockChannel(bit, 0);
                 return i;
             }
@@ -57,7 +57,7 @@ void PlayWave(int id, int volume, int repeat, int pan, u32 mask, WaveLoop *loop)
 }
 
 void PlayWaveEx(u32 id, int start, int volume, int repeat, int pan, u32 mask, WaveLoop *loop) {
-    PlayWaveData(0, FindOrLoadCachedFile((u16) id), id, start, volume, repeat, pan, mask, loop);
+    PlayWaveData(NULL, FindOrLoadCachedFile((u16) id), id, start, volume, repeat, pan, mask, loop);
 }
 
 void PlayWaveData(const WaveInfo *info, const void *data, u32 id, int start, u32 volume, int repeat, int pan, u32 mask,
@@ -84,7 +84,7 @@ void PlayWaveData(const WaveInfo *info, const void *data, u32 id, int start, u32
         return;
     }
     gWavePlayer.mChannels[index].mId = key;
-    if (info == 0) {
+    if (info == NULL) {
         const WaveHeader *hdr = data;
         if (hdr->mMagic != WAVE_FORMAT_MAGIC) {
             OS_Terminate();
@@ -110,7 +110,7 @@ void PlayWaveData(const WaveInfo *info, const void *data, u32 id, int start, u32
     ch->mUnk_0d_1 = 0;
     gWavePlayer.mChannels[index].mTimer = timer;
     gWavePlayer.mChannels[index].mVolume = volume;
-    ch->mFading = 0;
+    ch->mFading = FALSE;
     if (start != 0) {
         start = rate * start / 60;
     }
@@ -133,7 +133,7 @@ void PlayWaveData(const WaveInfo *info, const void *data, u32 id, int start, u32
     if (size > start) {
         start &= ~3;
         size -= start;
-        if (repeat == 1 && loop != 0) {
+        if (repeat == 1 && loop != NULL) {
             loopStart = loop->mStart >> 2;
             size = loop->mEnd - loop->mStart;
         }
@@ -157,7 +157,7 @@ void StopWaveChannels(u32 mask) {
     }
 }
 
-int StopWave(u32 id) {
+BOOL StopWave(u32 id) {
     u32 mask = 0;
     u32 i;
     for (i = 0; i < gWavePlayer.mChannelCount; i++) {
@@ -167,26 +167,26 @@ int StopWave(u32 id) {
     }
     StopWaveChannels(mask);
     if (mask == 0) {
-        return 0;
+        return FALSE;
     }
-    return 1;
+    return TRUE;
 }
 
-int IsWavePlaying(u32 id) {
-    return FindWaveChannel(id, 0);
+BOOL IsWavePlaying(u32 id) {
+    return FindWaveChannel(id, NULL);
 }
 
-int FindWaveChannel(u32 id, int *index) {
+BOOL FindWaveChannel(u32 id, int *index) {
     u32 i;
     for (i = 0; i < gWavePlayer.mChannelCount; i++) {
         if (gWavePlayer.mChannels[i].mUsed == 1 && id == gWavePlayer.mChannels[i].mId) {
-            if (index != 0) {
+            if (index != NULL) {
                 *index = i;
             }
-            return 1;
+            return TRUE;
         }
     }
-    return 0;
+    return FALSE;
 }
 
 // Sets the volume of the channels playing id. Its only caller is UpdateWaves' fade branch.
@@ -231,9 +231,9 @@ void UpdateWaves(void) {
         channel = &gWavePlayer.mChannels[i];
         // Never runs: mFading is only ever 0.
         if (channel->mFading && channel->mVolume != 0) {
-            u32 v = channel->mVolume;
-            channel->mVolume = v - 1;
-            SetWaveVolume(channel->mId, v);
+            u32 volume = channel->mVolume;
+            channel->mVolume = volume - 1;
+            SetWaveVolume(channel->mId, volume);
         }
         if (channel->mUsed == 1) {
             if ((channel->mRepeat == 0 || gSystemState.mUseWaves == 0) && (busy & (1 << i)) == 0 &&
@@ -262,9 +262,9 @@ void DrainCommandReplies(void) {
 // Frees a channel: clears mUsed, mKeepAlive and mWave; the other fields keep their values.
 void ClearWaveChannel(u32 index) {
     WaveChannel *channel = &gWavePlayer.mChannels[index];
-    channel->mUsed = 0;
+    channel->mUsed = FALSE;
     gWavePlayer.mChannels[index].mKeepAlive = 0;
-    gWavePlayer.mChannels[index].mWave = 0;
+    gWavePlayer.mChannels[index].mWave = NULL;
 }
 
 // Sets the channel count (16, or mRequestedChannelCount while a song is loaded), sets flag 0x2000 and frees every
@@ -412,7 +412,7 @@ void OpenWaveStream(WaveStream *stream, const char *name, u32 rate) {
     if (gWavePlayer.mStreamOpen != 0) {
         OS_Terminate();
     }
-    gWavePlayer.mStreamOpen = 1;
+    gWavePlayer.mStreamOpen = TRUE;
     gWavePlayer.mStream = stream;
     if (FS_OpenFile(&stream->mFile, name) != 1) {
         OS_Terminate();
@@ -433,7 +433,7 @@ void CloseWaveStream(WaveStream *stream) {
     StopWave(WAVE_STREAM_KEY);
     FS_CloseFile(&stream->mFile);
     Free(&stream->mBuffer);
-    gWavePlayer.mStreamOpen = 0;
+    gWavePlayer.mStreamOpen = FALSE;
 }
 
 void UpdateWaveStream(WaveStream *stream) {
@@ -446,7 +446,7 @@ void UpdateWaveStream(WaveStream *stream) {
                 stream->mCurrent = 0;
                 FS_SeekFile(&stream->mFile, 0, 0);
                 FS_ReadFile(&stream->mFile, stream->mBuffer + stream->mCurrent * stream->mChunk, stream->mChunk);
-                PlayWaveBuffer(WAVE_STREAM_ID, 0, 100, 1, 0x40, 0xfffe, 0, stream->mBuffer, stream->mRate,
+                PlayWaveBuffer(WAVE_STREAM_ID, 0, 100, 1, 0x40, 0xfffe, NULL, stream->mBuffer, stream->mRate,
                                stream->mChunk * 4, 1);
             } else {
                 s32 next = (stream->mCurrent + 1) % 4;
@@ -472,7 +472,7 @@ void UpdateWaveStream(WaveStream *stream) {
 
 void PauseWaveStream(WaveStream *stream) {
     int index;
-    u32 i;
+    u32 replyFlags;
     if (gWavePlayer.mStreamOpen != 1) {
         OS_Terminate();
     }
@@ -481,17 +481,17 @@ void PauseWaveStream(WaveStream *stream) {
         stream->mPause = 1;
         SND_SetChannelTimer(1 << index, 0);
         SND_SetChannelVolume(1 << index, 0, 0);
-        i = 0;
-        while (SND_RecvCommandReply(i) != 0) {
+        replyFlags = 0;
+        while (SND_RecvCommandReply(replyFlags) != 0) {
         }
         SND_FlushCommand(2);
-        gWavePlayer.mStreamPaused = 1;
+        gWavePlayer.mStreamPaused = TRUE;
     }
 }
 
 void ResumeWaveStream(WaveStream *stream) {
     int index;
-    u32 i;
+    u32 replyFlags;
     if (gWavePlayer.mStreamOpen != 1) {
         OS_Terminate();
     }
@@ -506,9 +506,9 @@ void ResumeWaveStream(WaveStream *stream) {
     stream->mPause = 0;
     SND_SetChannelTimer(1 << index, gWavePlayer.mChannels[index].mTimer);
     SND_SetChannelVolume(1 << index, (gWavePlayer.mChannels[index].mVolume * 0x145) >> 8, 0);
-    i = 0;
-    while (SND_RecvCommandReply(i) != 0) {
+    replyFlags = 0;
+    while (SND_RecvCommandReply(replyFlags) != 0) {
     }
     SND_FlushCommand(2);
-    gWavePlayer.mStreamPaused = 0;
+    gWavePlayer.mStreamPaused = FALSE;
 }
