@@ -24,7 +24,7 @@ void ReleaseComm(void) {
     gSystemState.mDataSharingResult = 0;
     gSystemState.mLinkMessageSize = 0;
     gSystemState.mUnk_292 = 0;
-    memset(gCommSendData, 0, 0xfe);
+    memset(gCommSendData, 0, COMM_RECORD_SIZE);
     memset(gCommRecords, 0, sizeof(gCommRecords));
     memset(gCommRecordReceived, 0, sizeof(gCommRecordReceived));
     memset(gCommConnectData, 0, sizeof(gCommConnectData));

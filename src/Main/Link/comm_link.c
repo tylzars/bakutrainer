@@ -24,9 +24,8 @@ CommLinkState gCommLinkState;
 // UpdateCommParent in arm_system.c) are called only while gSystemState.mFlags has 0x200 or 0x400 set, and nothing
 // sets either flag. The error state that HaltOnCommError waits for is entered only under 0x200 as well.
 
-// The link keeps COMM_SLOTS received records of COMM_RECORD_SIZE bytes, indexed by slot.
+// The link keeps COMM_SLOTS received records of COMM_RECORD_SIZE bytes (declared in comm_link.h), indexed by slot.
 #define COMM_SLOTS 16
-#define COMM_RECORD_SIZE 254
 
 // First halfword of a record: the kind of message waiting in it.
 #define COMM_REQUEST 0x50
@@ -93,7 +92,7 @@ void CountUnchangedSlotMask(void) {
 }
 
 void ClearCommSendData(void) {
-    memset(gCommSendData, 0, 0xfe);
+    memset(gCommSendData, 0, COMM_RECORD_SIZE);
 }
 
 // Link error handler: the callback in gSystemState.mCommErrorFunc, run only by HaltOnCommError. With 0 it tears down

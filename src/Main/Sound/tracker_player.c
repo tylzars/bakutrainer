@@ -487,8 +487,8 @@ void PlayTrack(u16 fileId, u16 sampleFileBase, u8 volume, u16 startOrder, int fa
                     gTrackerPlayer.mInstruments[i]->mSamples[j]->mPan = src[15];
                     gTrackerPlayer.mInstruments[i]->mSamples[j]->mNoteOffset = src[16];
                     if (gTrackerPlayer.mInstruments[i]->mSamples[j]->mLength != 0) {
-                        MI_CpuCopy8(src + 0x12, name, 0x16);
-                        name[0x16] = 0;
+                        MI_CpuCopy8(src + 0x12, name, sizeof(name) - 1);
+                        name[sizeof(name) - 1] = 0;
                         gTrackerPlayer.mInstruments[i]->mSamples[j]->mFileId = AddFirstDecimal(name, sampleFileBase);
                         gTrackerPlayer.mInstruments[i]->mSamples[j]->mData =
                             LoadFile(gTrackerPlayer.mInstruments[i]->mSamples[j]->mFileId);

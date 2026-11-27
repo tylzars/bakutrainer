@@ -6,6 +6,9 @@
 extern "C" {
 #endif
 
+// Bytes of one comm record: a received record, and the send buffer's cleared part.
+#define COMM_RECORD_SIZE 254
+
 // State block of the comm link; mStatus is written by SetCommLinkState and returned by GetCommLinkState.
 typedef struct CommLinkState {
     u8 mUnk_00[0xc];
