@@ -2820,7 +2820,7 @@ u32 ReadBits(const void *data, u32 lo, u32 hi) {
         } else {
             count = hi - pos + 1;
         }
-        result |= (((int) *bytePointer >> (pos & 7)) & (u8) ((1 << count) - 1)) << shift;
+        result |= ((*bytePointer >> (pos & 7)) & (u8) ((1 << count) - 1)) << shift;
         pos += count;
         shift += count;
     }
