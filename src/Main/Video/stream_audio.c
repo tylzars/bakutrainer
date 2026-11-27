@@ -67,7 +67,7 @@ void StartVideo(const char *path, int layer) {
     gVideoState.mAudioStarted = 0;
     gVideoState.mScreensOff = 0;
     gSystemState.mFlags |= 0x20;
-    if (func_0201db58(layer) != 0x8000 || GetLayerRowSize(layer) != 0x200) {
+    if (GetLayerColorCount(layer) != 0x8000 || GetLayerRowSize(layer) != 0x200) {
         SetupImageLayer(layer, 1, 0x100, 0xc0);
     }
     lo = (u32) OS_GetArenaLo(3);

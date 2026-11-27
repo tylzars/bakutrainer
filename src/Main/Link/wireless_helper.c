@@ -295,7 +295,7 @@ void WhStartParentMpCallback(WirelessMsg *msg) {
             WhSetSysState(WH_SYSSTATE_CONNECTED);
             return;
         case WM_STATECODE_MPEND_IND:
-            data_020c9e04 |= 0x800;
+            gLinkBufferFlags |= 0x800;
             return;
         case WM_STATECODE_MP_IND:
         case WM_STATECODE_MPACK_IND:
@@ -560,7 +560,7 @@ void WhStartChildMpCallback(WirelessMsg *msg) {
             WhSetSysState(WH_SYSSTATE_CONNECTED);
             return;
         case WM_STATECODE_MP_IND:
-            data_020c9e04 |= 0x800;
+            gLinkBufferFlags |= 0x800;
             return;
         case WM_STATECODE_MPACK_IND:
             break;

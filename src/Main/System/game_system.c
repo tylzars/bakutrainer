@@ -919,7 +919,7 @@ void func_02010648(u32 a) {
         lang10 = data_020b1084.mLanguage * 10;
         id = gSystemState.mSaveLastField + 4 + lang10;
         base = gSystemState.mSaveLastField + 9;
-        func_0201fed4(0);
+        WaitForSaveCallbackScreen(0);
         if (a != 2) {
             gSystemState.mUnk_324 = gSystemState.mElapsedFrames;
             SetFaded(3);

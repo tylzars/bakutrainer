@@ -13,7 +13,7 @@ extern "C" {
 
 // The system state block and its parts. Only the members the code touches are named.
 // Block cleared together at start-up: 0x24 bytes and the object at member 0x24.
-typedef struct Unk_020c1b0c {
+typedef struct CommFileWork {
     s32 mUnk_00;
     u32 mUnk_04;
     s32 mUnk_08;
@@ -23,7 +23,7 @@ typedef struct Unk_020c1b0c {
     u32 mUnk_1c[2];
     u8 *mUnk_24;
     u8 mUnk_28[4];
-} Unk_020c1b0c;
+} CommFileWork;
 
 // One queued transfer (0x14 bytes).
 typedef struct Transfer {
@@ -116,7 +116,7 @@ typedef struct SystemState {
     s32 mUnk_244;
     s32 mUnk_248;
     void (*mCommErrorFunc)(int);
-    Unk_020c1b0c mUnk_250;
+    CommFileWork mUnk_250;
     u8 mUnk_27c[4];
     s32 mUnk_280;
     u16 *mUnk_284;
@@ -303,20 +303,20 @@ extern SystemState gSystemState;
 // A file of the start-up code; comm_link.c also reads through it.
 extern FSFile gBankFile;
 
-void InitSystem(u32 a);
-void InitSystemEx(u32 a, int b, int c);
+void InitSystem(u32 transferLimit);
+void InitSystemEx(u32 transferLimit, int unused, int nopArgument);
 void UpdateSystemAndWait(void);
 void UpdateSystem(int flags);
-void func_0201c1d0(void *arg);
+void StartPostSleepVolumeRamp(void *arg);
 void HandleFrameIrq(void);
 void UpdateKeys(void);
 void ResetKeys(void);
 void *Alloc(u32 size);
 void *AllocWithFlags(u32 size, u32 flags);
-int Free(void *p);
+BOOL Free(void *holder);
 u16 GetTexFileKeyCount(void);
 u16 GetPlttFileKeyCount(void);
-u32 func_0201c550(void);
+u32 GetBlockKeyEnd(void);
 u32 GetPaletteFileKeyEnd(void);
 
 // Objects of the per-frame system code.
@@ -441,16 +441,16 @@ typedef struct TextureBlocks {
 } TextureBlocks;
 extern TextureBlocks gTextureBlocks;
 
-extern u16 data_020c9e04;
-extern void *data_020c9e10;
-extern u16 *data_020c9e14;
-extern u8 *data_020c9e1c;
-extern WMDataSharing data_020c9e60;
+extern u16 gLinkBufferFlags;
+extern void *gLinkSendBuffer;
+extern u16 *gLinkRecvBuffer;
+extern u8 *gLinkRecvCopy;
+extern WMDataSharing gLinkDataSharing;
 void QueueTransferEx(u32 file, u32 src, u32 dst, u32 size, u32 unpackedSize, u8 mode, u8 flag);
 void QueueTransfer(u16 file, u32 src, u32 dst, u32 size);
 void ClearTransferQueue(void);
 u32 LimitTransferSize(u32 size);
-void func_0201c78c(void);
+void WaitForLineIfFadeClear(void);
 void ProcessTransfers(int flags);
 
 // Bank configuration records (12 bytes each): the bank, its size in KB, the use it is mapped for, its address, then
@@ -468,12 +468,12 @@ typedef struct VramBankRecord {
 } VramBankRecord;
 
 // Load statistics: bytes read and blocks unpacked by the transfer code.
-typedef struct Unk_020c1834 {
+typedef struct TexUnpackStats {
     u8 mUnk_00[8];
-    u32 mUnk_08;
-    u32 mUnk_0c;
+    u32 mPackedBytes;
+    u32 mPackedReadCount;
     u8 mUnk_10[0x30];
-} Unk_020c1834;
+} TexUnpackStats;
 
 // Node of a VRAM cache (16 bytes). Node 0 is the list's end and node 1 its front, so node 1's mNext is the least
 // recently used entry. Node 1's mPrev also heads the chain of free nodes.
@@ -585,7 +585,7 @@ typedef struct GxState {
     u8 mUnk_66[2];
 } GxState;
 
-extern Unk_020c1834 data_020c1834;
+extern TexUnpackStats gTexUnpackStats;
 
 // Word addresses of the bank control registers, each shared by up to four banks.
 extern const u32 gVramCtrlAddrs[9];

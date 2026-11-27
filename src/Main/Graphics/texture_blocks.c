@@ -1233,7 +1233,7 @@ void DrawSpriteEx(u32 id, int x, int y, int drawOrder, int angle, int sx, int sy
             u32 transferFlags;
             u32 bits;
 
-            (void) (func_0201db58(layer) == 0x8000 || (OS_Terminate(), 0));
+            (void) (GetLayerColorCount(layer) == 0x8000 || (OS_Terminate(), 0));
             (void) (shape == 1 || textureLayer->mUnk_57b == 0 || (OS_Terminate(), 0));
             (void) ((flags & 0x30000) == 0 || (OS_Terminate(), 0));
             (void) (matIndex == -1 || (OS_Terminate(), 0));

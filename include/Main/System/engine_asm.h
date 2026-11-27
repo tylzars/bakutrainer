@@ -14,9 +14,9 @@ u32 LeadingZeroCount(u32 x);
 const void *UnpackEz(const void *src, void *dst);
 void UnpackEz10(const void *src, void *dst);
 void RemapPaletteRows(u16 *data, const u8 *table, u32 count);
-void func_02028980(s16 *block, int comp, s16 *maxcode, u8 *valptr, u16 *mincode, u8 *huffval, s16 *dc,
-                   const u8 *zigzag);
-void func_02028b8c(u8 *blocks, u16 *out, u8 *clamp);
+void DecodeJpegBlock(s16 *block, int comp, s16 *maxcode, u8 *valptr, u16 *mincode, u8 *huffval, s16 *dc,
+                     const u8 *zigzag);
+void ConvertJpegBlocksToColor(u8 *blocks, u16 *out, u8 *clamp);
 
 #ifdef __cplusplus
 }

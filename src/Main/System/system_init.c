@@ -38,10 +38,10 @@
 #include <Main/Link/link_indicator.h>
 
 // JPEG reader state and the start-up code's arena start (defined below, with the JPEG tables).
-extern u8 data_020c1818;
+extern u8 gJpegBitCount;
 extern void *gArenaLo;
-extern u8 *data_020c1820;
-extern u32 data_020c1824;
+extern u8 *gJpegReadPointer;
+extern u32 gJpegBitBuffer;
 extern PMCallbackInfo gPmCallbackInfo;
 
 #define EZ10_MAGIC 0x30315a45
@@ -110,11 +110,11 @@ extern PMCallbackInfo gPmCallbackInfo;
 #define POWER_SHIFT 22
 #define MAX_SHIFT 9
 
-void InitSystem(u32 a) {
-    InitSystemEx(a, 0, 0);
+void InitSystem(u32 transferLimit) {
+    InitSystemEx(transferLimit, 0, 0);
 }
 
-void InitSystemEx(u32 a, int b, int c) {
+void InitSystemEx(u32 transferLimit, int unused, int nopArgument) {
     u32 size;
     TPCalibrateParam tp;
     int heapEnd;
@@ -126,7 +126,7 @@ void InitSystemEx(u32 a, int b, int c) {
     gSystemState.mUnk_2c8 = 0;
     gSystemState.mUnk_470 = 0;
     gMapState.mCamera.mMapFile = 0;
-    gSystemState.mTransferLimit = a;
+    gSystemState.mTransferLimit = transferLimit;
     gSystemState.mTextReplacementChar = 0x20;
     gSystemState.mTextLineBreakChar = 10;
     gSystemState.mUnk_311[0] = 9;
@@ -194,12 +194,12 @@ void InitSystemEx(u32 a, int b, int c) {
     }
     gSystemState.mTouchEnabled = gSystemState.mTouchDown = gSystemState.mTouchReleased = gSystemState.mTouchPressed = 0;
     gSystemState.mTouchReleaseTimer = 0;
-    gSystemState.mUseTouchReleaseTimer = 1;
+    gSystemState.mUseTouchReleaseTimer = TRUE;
     gSystemState.mUnk_4a0 = 1;
     gSystemState.mFlags |= 0x400000;
     ResetTouchButtons(0, 0);
-    if (c != 0) {
-        InitSystemExNop(c);
+    if (nopArgument != 0) {
+        InitSystemExNop(nopArgument);
     }
     if (InitSystemExReturnZero() == 1) {
         mode = 0x1080;
@@ -214,7 +214,7 @@ void InitSystemEx(u32 a, int b, int c) {
     gSystemState.mUnk_340[3] = 0x1800;
     PM_Init();
     PM_SetLCDPower(1);
-    gPmCallbackInfo.func = func_0201c1d0;
+    gPmCallbackInfo.func = StartPostSleepVolumeRamp;
     gPmCallbackInfo.arg = 0;
     PM_AppendPostSleepCallback(&gPmCallbackInfo);
     SND_Init();
@@ -427,11 +427,11 @@ void UpdateSystem(int flags) {
             SND_FlushCommand(2);
             if ((gSystemState.mFlags & 0x200) == 0 || gSystemState.mUnk_2a4[1] == -2) {
                 u32 save = gSystemState.mUnk_470 & 4;
-                int found = 0;
+                int found = FALSE;
                 UpdateSystemBeforeGoSleepModeNop();
                 UpdateSystemBeforeCloseStreamNop();
                 if (gWavePlayer.mStreamOpen == 1 && gWavePlayer.mStreamPaused == 0) {
-                    found = 1;
+                    found = TRUE;
                     CloseWaveStream(gWavePlayer.mStream);
                 }
                 PM_GoSleepMode(0xc, 0, 0);
@@ -445,25 +445,25 @@ void UpdateSystem(int flags) {
             }
         }
         if (gSystemState.mFlags & 0x200) {
-            data_020c9e04 &= ~0x800;
+            gLinkBufferFlags &= ~0x800;
             UpdateCommChild();
             EndLinkMessage();
         } else if (gSystemState.mFlags & 0x400) {
-            data_020c9e04 &= ~0x800;
+            gLinkBufferFlags &= ~0x800;
             EndLinkMessage();
             UpdateCommParent();
         } else if (gSystemState.mUnk_2a4[1] > 1) {
             int offset;
             EndLinkMessage();
-            gSystemState.mUnk_2a8 = WM_StepDataSharing(&data_020c9e60, data_020c9e10, data_020c9e14);
-            data_020c9e04 &= ~0x800;
+            gSystemState.mUnk_2a8 = WM_StepDataSharing(&gLinkDataSharing, gLinkSendBuffer, gLinkRecvBuffer);
+            gLinkBufferFlags &= ~0x800;
             gSystemState.mLinkSlotMask = 0;
             i = 0;
             offset = 0;
             for (; i < 2; i++) {
-                u8 *entry = WM_GetSharedDataAddress(&data_020c9e60, data_020c9e14, (u16) i);
+                u8 *entry = WM_GetSharedDataAddress(&gLinkDataSharing, gLinkRecvBuffer, (u16) i);
                 if (entry != 0) {
-                    MIi_CpuCopy16(entry, data_020c9e1c + offset, 0x54);
+                    MIi_CpuCopy16(entry, gLinkRecvCopy + offset, 0x54);
                     gSystemState.mLinkSlotMask |= 1 << i;
                 }
                 offset += 0x54;
@@ -514,7 +514,8 @@ void UpdateSystem(int flags) {
     }
 }
 
-void func_0201c1d0(void *arg) {
+// After sleep, restarts the 180-frame countdown that UpdateSystem uses to raise the master volume.
+void StartPostSleepVolumeRamp(void *arg) {
     gSystemState.mUnk_492 = 0xb4;
     gSystemState.mUnk_495 = 0;
 }
@@ -619,46 +620,46 @@ void *Alloc(u32 size) {
 // Flags: 1 leaves the block uncleared, 2 forces the low heap, 4 takes the high heap at any size (no caller passes 4
 // in this build). While the block does not fit, least recently used file cache entries are dropped.
 void *AllocWithFlags(u32 size, u32 flags) {
-    int first = 1;
+    int first = TRUE;
     int useHigh;
-    void *p;
+    void *block;
     size = ((((size >> 1) | size) & 1) + (size >> 2)) << 2;
     if ((flags & 2) == 0 && ((flags & 4) != 0 || size < 0x8000) &&
         OS_GetMaxFreeSize(0, gSystemState.mHighHeap) >= size) {
         OS_SetCurrentHeap(0, gSystemState.mHighHeap);
-        useHigh = 1;
+        useHigh = TRUE;
     } else {
         OS_SetCurrentHeap(0, gSystemState.mLowHeap);
-        useHigh = 0;
+        useHigh = FALSE;
     }
     if (size != 0) {
-        p = OS_AllocFromHeap(0, -1, size);
-        while (p == 0) {
+        block = OS_AllocFromHeap(0, -1, size);
+        while (block == 0) {
             if (useHigh == 1) {
                 OS_SetCurrentHeap(0, gSystemState.mLowHeap);
-                useHigh = 0;
+                useHigh = FALSE;
             } else {
                 if (first == 1) {
-                    first = 0;
+                    first = FALSE;
                 }
                 RemoveLeastRecentCacheEntry();
             }
-            p = OS_AllocFromHeap(0, -1, size);
+            block = OS_AllocFromHeap(0, -1, size);
         }
         if ((flags & 1) == 0) {
-            MIi_CpuClearFast(0, p, size);
+            MIi_CpuClearFast(0, block, size);
         }
     } else {
-        p = 0;
+        block = NULL;
     }
-    if (p == 0) {
+    if (block == 0) {
         OS_Terminate();
     }
-    return p;
+    return block;
 }
 
-int Free(void *p) {
-    void **pp = p;
+BOOL Free(void *holder) {
+    void **pp = holder;
     u32 *block;
     if (pp != 0 && (block = *pp) != 0) {
         if ((u8 *) block > gSystemState.mHeapBoundary) {
@@ -668,7 +669,7 @@ int Free(void *p) {
         }
         OS_FreeToHeap(0, -1, block);
         *block = 0x43495245;
-        *pp = 0;
+        *pp = NULL;
         return 1;
     }
     return 0;
@@ -682,7 +683,8 @@ u16 GetPlttFileKeyCount(void) {
     return gGxState.mPlttFileKeyCount;
 }
 
-u32 func_0201c550(void) {
+// The texture file's key count plus 128 keys for each block; FindOrLoadTex subtracts it from kind 2 keys.
+u32 GetBlockKeyEnd(void) {
     return GetTexFileKeyCount() + (GetBlockCount() << 7);
 }
 
@@ -760,7 +762,7 @@ u32 LimitTransferSize(u32 size) {
 }
 
 // While screen 1's fade state is FADE_STATE_CLEAR, waits until the display reaches line 0xc0.
-void func_0201c78c(void) {
+void WaitForLineIfFadeClear(void) {
     if (gSystemState.mFadeState[0] == FADE_STATE_CLEAR) {
         while (*(vu16 *) HW_VCOUNT < 0xc0) {
         }
@@ -782,7 +784,7 @@ void func_0201c78c(void) {
 void ProcessTransfers(int flags) {
     int i;
     Transfer **list;
-    Transfer *e;
+    Transfer *entry;
     int j;
     BOOL busy;
     u32 cachedFile;
@@ -801,7 +803,7 @@ void ProcessTransfers(int flags) {
     u8 *tmp;
     u32 hdr[4];
     u8 *tex;
-    u32 n;
+    u32 bankIndex;
 
     busy = IsCommReading();
     if (gSystemState.mTransferCount == 0) {
@@ -813,8 +815,8 @@ void ProcessTransfers(int flags) {
     list = Alloc(gSystemState.mTransferLimit << 2);
     bits = 0;
     cachedFile = 0;
-    tmp = 0;
-    tex = 0;
+    tmp = NULL;
+    tex = NULL;
     if (gSystemState.mVramBanksChanged == 1) {
         gSystemState.mTexVramGroup.mBankCount = 0;
         gSystemState.mPlttVramGroup.mBankCount = 0;
@@ -906,9 +908,9 @@ void ProcessTransfers(int flags) {
                 j = i;
                 while (list[j]->mFile < list[j + gap]->mFile ||
                        (list[j]->mFile == list[j + gap]->mFile && list[j]->mSrc > list[j + gap]->mSrc)) {
-                    Transfer *t = list[j];
+                    Transfer *held = list[j];
                     list[j] = list[j + gap];
-                    list[j + gap] = t;
+                    list[j + gap] = held;
                     j -= gap;
                     if (j < 0) {
                         break;
@@ -928,24 +930,25 @@ void ProcessTransfers(int flags) {
     cachedOff = 0;
     cachedSize = 0;
     for (i = 0; i < count; i++) {
-        e = list[i];
-        if (gTextureBlocks.mBlockFile == e->mFile && gTextureBlocks.mBlockFileKind == 1) {
-            if (gTextureBlocks.mUnk_000 != 0 && e->mSrc == gTextureBlocks.mUnk_00c << 3) {
-                MIi_CpuCopy32(gTextureBlocks.mUnk_004, dst, e->mUnpackedSize);
+        entry = list[i];
+        if (gTextureBlocks.mBlockFile == entry->mFile && gTextureBlocks.mBlockFileKind == 1) {
+            if (gTextureBlocks.mUnk_000 != 0 && entry->mSrc == gTextureBlocks.mUnk_00c << 3) {
+                MIi_CpuCopy32(gTextureBlocks.mUnk_004, dst, entry->mUnpackedSize);
                 gTextureBlocks.mUnk_017 = 0;
             } else {
                 int size;
                 unsigned long first;
                 u32 last;
-                Transfer **p;
+                Transfer **listAlias;
                 u32 next;
-                int k;
-                first = e->mSrc >> 11;
-                last = (e->mSrc + e->mSize) >> 11;
-                for (k = i + 1, p = *(Transfer ***) &list;
-                     k < count && (next = (p[k]->mSrc + p[k]->mSize) >> 11) <= last + 1 &&
+                int scanIndex;
+                first = entry->mSrc >> 11;
+                last = (entry->mSrc + entry->mSize) >> 11;
+                for (scanIndex = i + 1, listAlias = *(Transfer ***) &list;
+                     scanIndex < count &&
+                     (next = (listAlias[scanIndex]->mSrc + listAlias[scanIndex]->mSize) >> 11) <= last + 1 &&
                      gTextureBlocks.mPackOffsets[next + 1] - gTextureBlocks.mPackOffsets[first] <= 0x8000;
-                     k++) {
+                     scanIndex++) {
                     if (next > last) {
                         last = next;
                     }
@@ -954,7 +957,7 @@ void ProcessTransfers(int flags) {
                 if (tmp == 0) {
                     tmp = AllocWithFlags(0x8000, 1);
                 }
-                if ((int) gTextureBlocks.mPackOffsets[first] + size > cachedOff + cachedSize || k == 0 ||
+                if ((int) gTextureBlocks.mPackOffsets[first] + size > cachedOff + cachedSize || scanIndex == 0 ||
                     list[i]->mFile != cachedFile) {
                     ReadFileBytes(list[i]->mFile, tmp, size, gTextureBlocks.mPackOffsets[first]);
                     cachedSize = size;
@@ -963,17 +966,17 @@ void ProcessTransfers(int flags) {
                 UnpackRlePart(tmp + (gTextureBlocks.mPackOffsets[first] - cachedOff), dst, list[i]->mSrc & 0x7ff,
                               list[i]->mSize);
             }
-        } else if (gTextureBlocks.mBlockFile == e->mFile && gTextureBlocks.mBlockFileKind == 2) {
-            u32 sub = (e->mSrc << 25) >> 20;
+        } else if (gTextureBlocks.mBlockFile == entry->mFile && gTextureBlocks.mBlockFileKind == 2) {
+            u32 sub = (entry->mSrc << 25) >> 20;
             u32 off;
-            e->mSrc = (e->mSrc >> 7) << 2;
-            e = list[i];
-            off = e->mSrc;
+            entry->mSrc = (entry->mSrc >> 7) << 2;
+            entry = list[i];
+            off = entry->mSrc;
             if (gTextureBlocks.mUnk_000 != 0 && gTextureBlocks.mUnk_00c == off + (sub << 20)) {
-                MIi_CpuCopy32(gTextureBlocks.mUnk_004, dst, e->mUnpackedSize);
+                MIi_CpuCopy32(gTextureBlocks.mUnk_004, dst, entry->mUnpackedSize);
                 gTextureBlocks.mUnk_017 = 0;
-            } else if (cachedOff != off || cachedFile != e->mFile) {
-                ReadFileBytes(e->mFile, hdr, 0x10, off);
+            } else if (cachedOff != off || cachedFile != entry->mFile) {
+                ReadFileBytes(entry->mFile, hdr, 0x10, off);
                 if (hdr[0] == EZ10_MAGIC) {
                     u8 *packed;
                     if (tmp == 0) {
@@ -996,12 +999,12 @@ void ProcessTransfers(int flags) {
                     ReadFileBytes(list[i]->mFile, dst, list[i]->mUnpackedSize, off + sub);
                 }
             } else {
-                MIi_CpuCopy32(tmp + sub, dst, e->mUnpackedSize);
+                MIi_CpuCopy32(tmp + sub, dst, entry->mUnpackedSize);
             }
-        } else if (gSystemState.mUnk_42c == e->mFile) {
-            u32 sub = (e->mSrc << 26) >> 20;
-            u32 off = (e->mSrc >> 6) << 2;
-            if (gSystemState.mUnk_350 != off || gSystemState.mUnk_354 != e->mFile) {
+        } else if (gSystemState.mUnk_42c == entry->mFile) {
+            u32 sub = (entry->mSrc << 26) >> 20;
+            u32 off = (entry->mSrc >> 6) << 2;
+            if (gSystemState.mUnk_350 != off || gSystemState.mUnk_354 != entry->mFile) {
                 u32 *packed;
                 if (gSystemState.mUnk_34c == 0) {
                     gSystemState.mUnk_34c = Alloc(0x1200);
@@ -1031,15 +1034,15 @@ void ProcessTransfers(int flags) {
                     list[i]->mSize = list[i]->mUnpackedSize;
                 }
             } else {
-                MIi_CpuCopyFast(gSystemState.mUnk_34c + sub, dst, e->mUnpackedSize);
+                MIi_CpuCopyFast(gSystemState.mUnk_34c + sub, dst, entry->mUnpackedSize);
                 list[i]->mSize = list[i]->mUnpackedSize;
             }
-        } else if (gGxState.mTexFile == e->mFile && e->mSize < e->mUnpackedSize) {
-            u32 size = e->mSize;
-            u32 *packed = (u32 *) (((u32) dst + e->mUnpackedSize + 0x80 - size) & ~3);
-            ReadFileBytes(e->mFile, packed, size, e->mSrc);
-            data_020c1834.mUnk_08 += size;
-            data_020c1834.mUnk_0c++;
+        } else if (gGxState.mTexFile == entry->mFile && entry->mSize < entry->mUnpackedSize) {
+            u32 size = entry->mSize;
+            u32 *packed = (u32 *) (((u32) dst + entry->mUnpackedSize + 0x80 - size) & ~3);
+            ReadFileBytes(entry->mFile, packed, size, entry->mSrc);
+            gTexUnpackStats.mPackedBytes += size;
+            gTexUnpackStats.mPackedReadCount++;
             if (packed[0] != EZ10_MAGIC) {
                 OS_Terminate();
             }
@@ -1051,13 +1054,13 @@ void ProcessTransfers(int flags) {
             }
             UnpackEz10(packed, dst);
             list[i]->mSize = list[i]->mUnpackedSize;
-        } else if (e->mFile != 0) {
-            u32 size = e->mSize;
+        } else if (entry->mFile != 0) {
+            u32 size = entry->mSize;
             j = i + 1;
-            if (cachedFile != e->mFile || e->mSrc + size > cachedOff + cachedSize ||
-                (i > 0 && list[i - 1]->mSrc == list[i]->mSrc) || (lastDst & ~0x3ffff) != (e->mDst & ~0x3ffff)) {
-                cachedFile = ((Transfer *) e)->mFile;
-                cachedOff = e->mSrc;
+            if (cachedFile != entry->mFile || entry->mSrc + size > cachedOff + cachedSize ||
+                (i > 0 && list[i - 1]->mSrc == list[i]->mSrc) || (lastDst & ~0x3ffff) != (entry->mDst & ~0x3ffff)) {
+                cachedFile = ((Transfer *) entry)->mFile;
+                cachedOff = entry->mSrc;
                 lastDst = (*(Transfer ***) &list)[j - 1]->mDst;
                 cachedSize = size;
                 ReadFileBytes(cachedFile, dst, size, cachedOff);
@@ -1067,37 +1070,37 @@ void ProcessTransfers(int flags) {
                 }
             }
         } else {
-            if (e->mSize & 1) {
+            if (entry->mSize & 1) {
                 OS_Terminate();
             }
             MIi_CpuCopy16((void *) list[i]->mSrc, dst, list[i]->mSize);
         }
 
-        e = list[i];
-        if (gTextureBlocks.mBlockFile == e->mFile) {
-            BOOL bg = 0;
-            u32 area = e->mDst >> 20;
+        entry = list[i];
+        if (gTextureBlocks.mBlockFile == entry->mFile) {
+            BOOL bg = FALSE;
+            u32 area = entry->mDst >> 20;
             if (area < 0x64 && area >= 0x60) {
-                bg = 1;
+                bg = TRUE;
             }
-            if (e->mUnk_13 != 0 && e->mUnk_13 != 0xff) {
-                TextureLayer *textureLayer = &gTextureBlocks.mLayers[e->mUnk_13 & 1];
-                RemapPaletteRows((u16 *) dst, &textureLayer->mUnk_115[textureLayer->mUnk_014[e->mUnk_13 >> 1]],
-                                 e->mSize >> 1);
+            if (entry->mUnk_13 != 0 && entry->mUnk_13 != 0xff) {
+                TextureLayer *textureLayer = &gTextureBlocks.mLayers[entry->mUnk_13 & 1];
+                RemapPaletteRows((u16 *) dst, &textureLayer->mUnk_115[textureLayer->mUnk_014[entry->mUnk_13 >> 1]],
+                                 entry->mSize >> 1);
             }
-            e = list[i];
-            if ((e->mDst >> 28) == 10 || bg == 1) {
-                u32 w = (1 << (e->mUnk_12 & 0xf)) / 8;
-                u32 h = e->mSize / (e->mUnk_13 == 0 ? 0x20 : 0x40) / w;
+            entry = list[i];
+            if ((entry->mDst >> 28) == 10 || bg == 1) {
+                u32 tilesWide = (1 << (entry->mUnk_12 & 0xf)) / 8;
+                u32 tilesHigh = entry->mSize / (entry->mUnk_13 == 0 ? 0x20 : 0x40) / tilesWide;
                 if (tex == 0) {
                     tex = AllocWithFlags(0x4000, 1);
                 }
-                ArrangeTilesInRows(tex, dst, w, h, list[i]->mUnk_13 == 0);
-                e = list[i];
-                if ((e->mDst >> 28) == 10) {
-                    MIi_CpuCopy16(tex, dst, e->mSize);
+                ArrangeTilesInRows(tex, dst, tilesWide, tilesHigh, list[i]->mUnk_13 == 0);
+                entry = list[i];
+                if ((entry->mDst >> 28) == 10) {
+                    MIi_CpuCopy16(tex, dst, entry->mSize);
                 } else {
-                    ExpandRowsToColors(e, tex, w);
+                    ExpandRowsToColors(entry, tex, tilesWide);
                 }
             }
         }
@@ -1111,42 +1114,42 @@ void ProcessTransfers(int flags) {
         u32 run;
         rest = 0;
         part = 0;
-        e = list[i];
-        if (e->mUnk_12 == 0xff) {
-            src += e->mSize;
+        entry = list[i];
+        if (entry->mUnk_12 == 0xff) {
+            src += entry->mSize;
             i++;
             continue;
         }
-        base = e->mSrc;
-        run = e->mSize;
+        base = entry->mSrc;
+        run = entry->mSize;
         for (j = i + 1; j < count && base + run == list[j]->mSrc && run == 0 && list[i]->mFile == list[j]->mFile; j++) {
             run += list[j]->mSize;
         }
         while (i < j) {
             u32 addr;
             u32 type;
-            e = list[i];
-            addr = e->mDst;
+            entry = list[i];
+            addr = entry->mDst;
             type = addr >> 28;
             if (type == 5) {
                 bits |= 0x20;
-                e->mDst = gSystemState.mUnk_0a0.mAddr + (addr & 0x1fff);
-                func_0201c78c();
+                entry->mDst = gSystemState.mUnk_0a0.mAddr + (addr & 0x1fff);
+                WaitForLineIfFadeClear();
                 *gSystemState.mUnk_0a0.mCtrl = 0x80;
             } else if (type == 9) {
                 bits |= 0x200;
-                e->mDst = gSystemState.mUnk_0ac.mAddr + (addr & 0x1fff);
-                func_0201c78c();
+                entry->mDst = gSystemState.mUnk_0ac.mAddr + (addr & 0x1fff);
+                WaitForLineIfFadeClear();
                 *gSystemState.mUnk_0ac.mCtrl = 0x80;
             } else if (type == 11) {
                 if (gSystemState.mPlttVramGroup.mBankCount != 0) {
                     saved = addr;
-                    e->mDst = gSystemState.mPlttVramGroup.mAddr[0] + (addr & 0x7fffff);
+                    entry->mDst = gSystemState.mPlttVramGroup.mAddr[0] + (addr & 0x7fffff);
                     bits |= 0x800;
                     part = LimitTransferSize(list[i]->mSize);
-                    e = list[i];
-                    rest = e->mSize - part;
-                    e->mSize = part;
+                    entry = list[i];
+                    rest = entry->mSize - part;
+                    entry->mSize = part;
                     *gSystemState.mPlttVramGroup.mCtrl[0] = 0x80;
                 } else {
                     rest = 0;
@@ -1156,17 +1159,17 @@ void ProcessTransfers(int flags) {
                 VramGroup *group = &gSystemState.mTexVramGroup;
                 if (gSystemState.mTexVramGroup.mBankCount != 0) {
                     saved = addr;
-                    e->mDst = group->mAddr[0] + (addr & 0x7fffff);
+                    entry->mDst = group->mAddr[0] + (addr & 0x7fffff);
                     bits |= 0x400;
                     part = LimitTransferSize(list[i]->mSize);
-                    e = list[i];
-                    rest = e->mSize - part;
-                    e->mSize = part;
-                    for (n = 0; n < group->mBankCount; n++) {
-                        Transfer *f = list[i];
-                        if (group->mAddr[n] <= f->mDst + f->mSize &&
-                            group->mAddr[n] + (group->mSizeKb[n] << 10) >= f->mDst) {
-                            *gSystemState.mTexVramGroup.mCtrl[n] = 0x80;
+                    entry = list[i];
+                    rest = entry->mSize - part;
+                    entry->mSize = part;
+                    for (bankIndex = 0; bankIndex < group->mBankCount; bankIndex++) {
+                        Transfer *transfer = list[i];
+                        if (group->mAddr[bankIndex] <= transfer->mDst + transfer->mSize &&
+                            group->mAddr[bankIndex] + (group->mSizeKb[bankIndex] << 10) >= transfer->mDst) {
+                            *gSystemState.mTexVramGroup.mCtrl[bankIndex] = 0x80;
                         }
                     }
                 } else {
@@ -1174,17 +1177,18 @@ void ProcessTransfers(int flags) {
                     goto next;
                 }
             }
-            e = list[i];
-            if (e->mSize < 0x100) {
-                MIi_CpuCopyFast(src, (void *) e->mDst, e->mSize);
+            entry = list[i];
+            if (entry->mSize < 0x100) {
+                MIi_CpuCopyFast(src, (void *) entry->mDst, entry->mSize);
             } else {
-                MI_DmaCopy32(3, src, (void *) e->mDst, e->mSize);
+                MI_DmaCopy32(3, src, (void *) entry->mDst, entry->mSize);
             }
             if (bits & 0x400) {
-                u32 k;
+                u32 restoreIndex;
 
-                for (k = 0; k < gSystemState.mTexVramGroup.mBankCount; k++) {
-                    *gSystemState.mTexVramGroup.mCtrl[k] = gSystemState.mTexVramGroup.mCtrlValue[k];
+                for (restoreIndex = 0; restoreIndex < gSystemState.mTexVramGroup.mBankCount; restoreIndex++) {
+                    *gSystemState.mTexVramGroup.mCtrl[restoreIndex] =
+                        gSystemState.mTexVramGroup.mCtrlValue[restoreIndex];
                 }
                 bits &= ~0x400;
             } else if (bits & 0x800) {
@@ -1198,10 +1202,10 @@ void ProcessTransfers(int flags) {
                 bits &= ~0x200;
             }
         next:
-            e = list[i];
-            src += e->mSize;
+            entry = list[i];
+            src += entry->mSize;
             if (rest > 0) {
-                e->mDst = saved + part;
+                entry->mDst = saved + part;
                 list[i]->mSize = rest;
                 rest = 0;
             } else {
@@ -1220,10 +1224,10 @@ void ProcessTransfers(int flags) {
             if (i == gSystemState.mTransferCount) {
                 return;
             }
-            e = &gSystemState.mTransfers[i];
-            if (e->mSize == 0 || e->mUnk_12 == 0xff || gTextureBlocks.mBlockFile == e->mFile) {
+            entry = &gSystemState.mTransfers[i];
+            if (entry->mSize == 0 || entry->mUnk_12 == 0xff || gTextureBlocks.mBlockFile == entry->mFile) {
                 if (i != gSystemState.mTransferCount - 1) {
-                    memcpy(e, &gSystemState.mTransfers[gSystemState.mTransferCount - 1], sizeof(Transfer));
+                    memcpy(entry, &gSystemState.mTransfers[gSystemState.mTransferCount - 1], sizeof(Transfer));
                 }
                 gSystemState.mTransferCount--;
             } else {
@@ -1271,7 +1275,7 @@ restart:
     gSystemState.mUnk_250.mUnk_0c = dst;
     gSystemState.mFlags |= 3 << 18;
     remaining = size;
-    while (gSystemState.mUnk_250.mUnk_08 != 0 && (s8) gSystemState.mUnk_2a4[1] >= 0) {
+    while (gSystemState.mUnk_250.mUnk_08 != 0 && gSystemState.mUnk_2a4[1] >= 0) {
         if (gSystemState.mUnk_250.mUnk_08 == remaining) {
             if (state-- == 0) {
                 i = 0;
@@ -1307,7 +1311,8 @@ restart:
     gSystemState.mFlags &= 0xfff3ffff;
 }
 
-u32 func_0201db58(int layer) {
+// Returns LAYER_COLORS_15BIT for a layer in 15-bit colour mode and LAYER_COLORS_PALETTE for one in palette mode.
+u32 GetLayerColorCount(int layer) {
     u16 control;
 
     if (layer != 1 && layer != 2) {
@@ -1339,12 +1344,12 @@ int GetLayerWidth(int layer) {
 }
 
 int GetLayerRowSize(int layer) {
-    int n = GetLayerWidth(layer);
+    int rowSize = GetLayerWidth(layer);
 
-    if (func_0201db58(layer) == 0x8000) {
-        n <<= 1;
+    if (GetLayerColorCount(layer) == 0x8000) {
+        rowSize <<= 1;
     }
-    return n;
+    return rowSize;
 }
 
 #pragma thumb off
@@ -1377,25 +1382,25 @@ void CopyStripRows(u16 *src, u32 dst, u32 width, u32 stride, u8 *lut) {
 
 void CopyStripToLayers(u16 *src, u32 layers, u32 row, u32 width, u32 total, u8 *lut) {
     u32 half;
-    int n;
+    int layerWidth;
 
     switch (layers & 3) {
         case 1:
-            n = GetLayerWidth(layers);
-            CopyStripRows(src, 0x06000000 + row * n * 2, width, n, lut);
+            layerWidth = GetLayerWidth(layers);
+            CopyStripRows(src, 0x06000000 + row * layerWidth * 2, width, layerWidth, lut);
             break;
         case 2:
-            n = GetLayerWidth(layers);
-            CopyStripRows(src, 0x06200000 + row * n * 2, width, n, lut);
+            layerWidth = GetLayerWidth(layers);
+            CopyStripRows(src, 0x06200000 + row * layerWidth * 2, width, layerWidth, lut);
             break;
         case 3:
             half = total >> 1;
             if (row < half) {
-                n = GetLayerWidth(1);
-                CopyStripRows(src, 0x06000000 + row * n * 2, width, n, lut);
+                layerWidth = GetLayerWidth(1);
+                CopyStripRows(src, 0x06000000 + row * layerWidth * 2, width, layerWidth, lut);
             } else {
-                n = GetLayerWidth(2);
-                CopyStripRows(src, 0x06200000 + (row - half) * n * 2, width, n, lut);
+                layerWidth = GetLayerWidth(2);
+                CopyStripRows(src, 0x06200000 + (row - half) * layerWidth * 2, width, layerWidth, lut);
             }
             break;
     }
@@ -1410,7 +1415,7 @@ void CopyImageToLayer(u8 *src, u32 dst, u32 width, u32 rows) {
     } else {
         layer = 2;
     }
-    if (func_0201db58(layer) == 0x8000) {
+    if (GetLayerColorCount(layer) == 0x8000) {
         width += width;
     }
     if (MATH_CountPopulation(width) == 1) {
@@ -1438,7 +1443,7 @@ void LoadImageEx(int id, int layers, int paletteFile, u16 flags) {
     if (found > 0) {
         LoadImageData((u8 *) found, layers, paletteFile, flags);
     } else {
-        buf = (void *) LoadFile(id);
+        buf = LoadFile(id);
         LoadImageData(buf, layers, paletteFile, flags);
         Free(&buf);
     }
@@ -1455,18 +1460,18 @@ void LoadImageEx(int id, int layers, int paletteFile, u16 flags) {
 void LoadImageData(u8 *data, int layers, int paletteFile, u16 flags) {
     void *tmp = NULL;
     void *rgb = NULL;
-    u32 w;
-    u32 h;
+    u32 imageWidth;
+    u32 imageHeight;
     u32 magic;
     u32 count;
-    u32 n;
+    u32 pixelCount;
     u32 i;
     u32 j;
-    int indexed = 0;
+    int indexed = FALSE;
     u16 *top;
     u32 mode;
     u8 *pix;
-    u32 h2;
+    u32 screenHeight;
     u32 size;
     u8 *src;
     u8 *pal;
@@ -1478,80 +1483,80 @@ void LoadImageData(u8 *data, int layers, int paletteFile, u16 flags) {
     if (magic == 0xe0ffd8ff) {
         u32 height;
 
-        func_0201e518(data, &w, &h);
-        gSystemState.mImageWidth = w;
-        gSystemState.mImageHeight = h;
+        GetJpegSize(data, &imageWidth, &imageHeight);
+        gSystemState.mImageWidth = imageWidth;
+        gSystemState.mImageHeight = imageHeight;
         gSystemState.mUnk_2d0 = 0x8000;
-        height = h;
-        if ((layers & 3) == 3 && h >= 0x180) {
+        height = imageHeight;
+        if ((layers & 3) == 3 && imageHeight >= 0x180) {
             height >>= 1;
         }
         if (paletteFile == 0) {
             if (!(flags & 2)) {
-                SetupImageLayer(layers, 1, w, height);
+                SetupImageLayer(layers, 1, imageWidth, height);
             }
         } else {
             if (!(flags & 2)) {
-                SetupImageLayer(layers, 0, w, height);
+                SetupImageLayer(layers, 0, imageWidth, height);
             }
             tmp = CreateNearestColorTable(paletteFile, layers);
         }
         if (layers & 1) {
-            func_0201e56c(data, layers, tmp);
+            DecodeJpegToLayers(data, layers, tmp);
         }
         if (layers & 2) {
-            func_0201e56c(data, 2, tmp);
+            DecodeJpegToLayers(data, 2, tmp);
         }
         Free(&tmp);
     } else {
         if (magic == 0x6177686d) {
-            w = (data[8] << 8) + data[9];
-            h = (data[10] << 8) + data[11];
-            h2 = h;
+            imageWidth = (data[8] << 8) + data[9];
+            imageHeight = (data[10] << 8) + data[11];
+            screenHeight = imageHeight;
             count = (data[12] << 8) + data[13];
         } else {
-            w = *(u16 *) (data + 0xc);
-            h = *(u16 *) (data + 0xe);
-            h2 = h;
+            imageWidth = *(u16 *) (data + 0xc);
+            imageHeight = *(u16 *) (data + 0xe);
+            screenHeight = imageHeight;
             if (*(u16 *) (data + 0x10) != 0xf) {
                 OS_Terminate();
             }
             count = 0;
-            indexed = 1;
+            indexed = TRUE;
         }
-        gSystemState.mImageWidth = w;
-        gSystemState.mImageHeight = h;
+        gSystemState.mImageWidth = imageWidth;
+        gSystemState.mImageHeight = imageHeight;
         mode = layers & 3;
-        if (mode == 3 && h >= 0x180) {
-            h2 = h >> 1;
+        if (mode == 3 && imageHeight >= 0x180) {
+            screenHeight = imageHeight >> 1;
         }
         if (count != 0) {
             if (!(flags & 1)) {
                 gSystemState.mUnk_2d0 = 0x100;
                 if (!(flags & 2)) {
-                    SetupImageLayer(layers, 0, w, h2);
+                    SetupImageLayer(layers, 0, imageWidth, screenHeight);
                 }
                 pix = UploadPalette(data + 0x20, count, 0, layers);
-                DC_StoreRange(pix, w * h + 0x320);
-                size = w * h2;
+                DC_StoreRange(pix, imageWidth * imageHeight + 0x320);
+                size = imageWidth * screenHeight;
             } else {
                 pal = data + 0x20;
                 src = pal + count * 3;
                 gSystemState.mUnk_2d0 = 0x8000;
                 if (!(flags & 2)) {
-                    SetupImageLayer(layers, 1, w, h2);
+                    SetupImageLayer(layers, 1, imageWidth, screenHeight);
                 }
-                DC_StoreRange(data, w * h + 0x320);
-                size = w * h2 * 2;
-                rgb = Alloc(w * h * 2);
+                DC_StoreRange(data, imageWidth * imageHeight + 0x320);
+                size = imageWidth * screenHeight * 2;
+                rgb = Alloc(imageWidth * imageHeight * 2);
                 out = rgb;
-                for (n = w * h; n != 0; n--) {
-                    u8 *c;
-                    u16 *p = out++;
+                for (pixelCount = imageWidth * imageHeight; pixelCount != 0; pixelCount--) {
+                    u8 *paletteEntry;
+                    u16 *pixelOut = out++;
 
-                    c = pal + *src++ * 3;
-                    color = (c[0] >> 3) | ((c[1] >> 3) << 5) | ((c[2] >> 3) << 10);
-                    *p = color + 0x8000;
+                    paletteEntry = pal + *src++ * 3;
+                    color = (paletteEntry[0] >> 3) | ((paletteEntry[1] >> 3) << 5) | ((paletteEntry[2] >> 3) << 10);
+                    *pixelOut = color + 0x8000;
                 }
                 pix = rgb;
             }
@@ -1560,64 +1565,64 @@ void LoadImageData(u8 *data, int layers, int paletteFile, u16 flags) {
             pal = data + 0x20;
             gSystemState.mUnk_2d0 = 0x8000;
             if (!(flags & 2)) {
-                SetupImageLayer(layers, 1, w, h2);
+                SetupImageLayer(layers, 1, imageWidth, screenHeight);
             }
-            DC_StoreRange(data, w * h * 3 + 0x20);
+            DC_StoreRange(data, imageWidth * imageHeight * 3 + 0x20);
             pix = pal;
             if (indexed == 0) {
                 out = (u16 *) pal;
-                for (i = w * h; i != 0; i--) {
+                for (i = imageWidth * imageHeight; i != 0; i--) {
                     *out++ = (u16) ((pal[0] >> 3) | ((pal[1] >> 3) << 5) | ((pal[2] >> 3) << 10)) + 0x8000;
                     pal += 3;
                 }
             } else {
-                bottom = top + w * (h - 1);
+                bottom = top + imageWidth * (imageHeight - 1);
                 pix = (u8 *) top;
-                for (i = 0; i < h / 2; i++) {
-                    for (j = 0; j < w; j++) {
-                        u16 a = bottom[j];
-                        u16 b = top[j];
+                for (i = 0; i < imageHeight / 2; i++) {
+                    for (j = 0; j < imageWidth; j++) {
+                        u16 bottomPixel = bottom[j];
+                        u16 topPixel = top[j];
 
-                        top[j] = a + 0x8000;
-                        bottom[j] = b + 0x8000;
+                        top[j] = bottomPixel + 0x8000;
+                        bottom[j] = topPixel + 0x8000;
                     }
-                    top += w;
-                    bottom -= w;
+                    top += imageWidth;
+                    bottom -= imageWidth;
                 }
             }
-            size = w * h2 * 2;
+            size = imageWidth * screenHeight * 2;
         }
         switch (mode) {
             case 1:
-                CopyImageToLayer(pix, 0x06000000, w, h);
+                CopyImageToLayer(pix, 0x06000000, imageWidth, imageHeight);
                 break;
             case 2:
-                CopyImageToLayer(pix, 0x06200000, w, h);
+                CopyImageToLayer(pix, 0x06200000, imageWidth, imageHeight);
                 break;
             case 3:
-                CopyImageToLayer(pix, 0x06000000, w, h2);
-                if (h < 0x180) {
+                CopyImageToLayer(pix, 0x06000000, imageWidth, screenHeight);
+                if (imageHeight < 0x180) {
                     size = 0;
                 }
-                CopyImageToLayer(pix + size, 0x06200000, w, h2);
+                CopyImageToLayer(pix + size, 0x06200000, imageWidth, screenHeight);
                 break;
         }
     }
     Free(&rgb);
 }
 
-// JPEG reader state, also used by the asm block decoder func_02028980: the count of buffered bits, the read pointer
+// JPEG reader state, also used by the asm block decoder DecodeJpegBlock: the count of buffered bits, the read pointer
 // (just past the marker of the current segment) and the bit buffer. gArenaLo is the arena start and gPmCallbackInfo
 // the sleep callback node the start-up code keeps.
-u8 data_020c1818;
-u32 data_020c1824;
+u8 gJpegBitCount;
+u32 gJpegBitBuffer;
 void *gArenaLo;
-u8 *data_020c1820;
+u8 *gJpegReadPointer;
 PMCallbackInfo gPmCallbackInfo;
 
-// The JPEG colour table, the file the sound banks are read through, the game's shared state, the touch-button
+// The texture unpack counters, the bank.bin file, the game's shared state, the touch-button
 // state and the texture block pool.
-Unk_020c1834 data_020c1834;
+TexUnpackStats gTexUnpackStats;
 FSFile gBankFile;
 SystemState gSystemState;
 TouchInput gTouchInput;
@@ -1635,26 +1640,26 @@ const u32 gVramUseAddrs[13] = {
 };
 
 // Blocks per MCU and quantisation table of each colour component (4:2:0 Y, Cb, Cr).
-const u8 data_020502a8[4] = {0, 1, 1, 0};
+const u8 gJpegComponentQuantIndices[4] = {0, 1, 1, 0};
 
-const u8 data_020502a4[4] = {4, 1, 1, 0};
+const u8 gJpegComponentBlockCounts[4] = {4, 1, 1, 0};
 
 // Low and high bound of each of the four microphone bands. Defined here for the .rodata layout: the compiler sorts
 // a file's constants by size, and equal sizes by definition order. Next to the microphone code or in address order,
-// gLayerWidths or data_020502a4 would move.
+// gLayerWidths or gJpegComponentBlockCounts would move.
 const u16 gMicBandRanges[8] = {90, 150, 150, 200, 200, 300, 300, 400};
 
 const u8 gVramCtrlBitOffsets[9] = {0, 8, 16, 24, 0, 8, 16, 0, 8};
 
 // Zigzag order of the 64 coefficients of a block.
-const u8 data_020502b8[64] = {
+const u8 gJpegZigzagOrder[64] = {
     0,  1,  8,  16, 9,  2,  3,  10, 17, 24, 32, 25, 18, 11, 4,  5,  12, 19, 26, 33, 40, 48,
     41, 34, 27, 20, 13, 6,  7,  14, 21, 28, 35, 42, 49, 56, 57, 50, 43, 36, 29, 22, 15, 23,
     30, 37, 44, 51, 58, 59, 52, 45, 38, 31, 39, 46, 53, 60, 61, 54, 47, 55, 62, 63,
 };
 
 // Inverse DCT scale factors (4.12 fixed point) applied to the quantisation tables.
-const u16 data_020502f8[64] = {
+const u16 gJpegQuantScales[64] = {
     0x4000, 0x58c5, 0x539f, 0x4b42, 0x4000, 0x3249, 0x22a3, 0x11a8, 0x58c5, 0x7b21, 0x73fc, 0x6862, 0x58c5,
     0x45bf, 0x300b, 0x187e, 0x539f, 0x73fc, 0x6d41, 0x6254, 0x539f, 0x41b3, 0x2d41, 0x1712, 0x4b42, 0x6862,
     0x6254, 0x587e, 0x4b42, 0x3b21, 0x28ba, 0x14c3, 0x4000, 0x58c5, 0x539f, 0x4b42, 0x4000, 0x3249, 0x22a3,
@@ -1707,14 +1712,15 @@ const VramBankRecord gVramBankRecords[] = {
 };
 
 #pragma thumb off
-u8 *func_0201e178(void) {
-    u8 *p = data_020c1820;
+// Returns the address after the segment at the read pointer; its length is in its first two bytes.
+u8 *GetNextJpegSegment(void) {
+    u8 *readPointer = gJpegReadPointer;
 
-    return p + (p[0] << 8) + p[1] + 2;
+    return readPointer + (readPointer[0] << 8) + readPointer[1] + 2;
 }
 
 // Inverse DCT of one 8x8 block: dequantised columns into an s16 workspace, then rows through the clamp table.
-void func_0201e19c(s16 *in, s16 *quant, u8 *out, u8 *clamp) {
+void ComputeInverseDctBlock(s16 *in, s16 *quant, u8 *out, u8 *clamp) {
     s16 work[64];
     s16 *ws = work;
     int n;
@@ -1811,7 +1817,8 @@ void func_0201e19c(s16 *in, s16 *quant, u8 *out, u8 *clamp) {
     }
 }
 
-void func_0201e518(u8 *data, u32 *width, u32 *height) {
+// Walks the segments to the one marked 0xc0 and stores the width and height it holds.
+void GetJpegSize(u8 *data, u32 *width, u32 *height) {
     data += 4;
     while (data[-1] != 0xc0) {
         data += (data[0] << 8) + data[1] + 2;
@@ -1820,7 +1827,8 @@ void func_0201e518(u8 *data, u32 *width, u32 *height) {
     *width = (data[5] << 8) + data[6];
 }
 
-void func_0201e56c(u8 *data, int layers, void *lut) {
+// Decodes a JPEG 16 lines at a time into `layers` (through `lut`); a height over 192 stops it unless layer 1 is set.
+void DecodeJpegToLayers(u8 *data, int layers, void *lut) {
     s16 quant[2][64];
     u8 bits[4][32];
     u8 huffval[4][256];
@@ -1835,65 +1843,65 @@ void func_0201e56c(u8 *data, int layers, void *lut) {
     u8 *huffsize;
     u16 *huffcode;
     u16 height;
-    u32 y;
+    u32 row;
     u16 width;
     u32 ncomp;
     u32 x;
-    u32 c;
+    u32 component;
     u32 n;
     u32 i;
     u32 l;
     u32 k;
     u32 total;
-    u32 t;
+    u32 table;
     u32 code;
     u32 si;
-    u8 *q;
+    u8 *cursor;
 
     ncomp = 0;
     height = 0;
     width = 0;
-    data_020c1820 = data + 4;
+    gJpegReadPointer = data + 4;
     huffsize = Alloc(0x300);
     buf = huffsize;
     huffcode = (u16 *) (buf + 0x100);
     block = Alloc(0x80);
-    while (data_020c1820[-1] != 0xda) {
-        switch (data_020c1820[-1]) {
+    while (gJpegReadPointer[-1] != 0xda) {
+        switch (gJpegReadPointer[-1]) {
             case 0xdb:
-                q = data_020c1820;
-                total = q[1] + (q[0] << 8);
-                q += 2;
+                cursor = gJpegReadPointer;
+                total = cursor[1] + (cursor[0] << 8);
+                cursor += 2;
                 total -= 2;
                 while (total != 0) {
-                    t = *q;
-                    q++;
+                    table = *cursor;
+                    cursor++;
                     for (n = 0; n < 64; n++) {
-                        quant[t][data_020502b8[n]] = *q++;
+                        quant[table][gJpegZigzagOrder[n]] = *cursor++;
                     }
                     total -= 65;
                 }
                 break;
             case 0xc4:
-                q = data_020c1820;
-                x = q[1] + (q[0] << 8);
-                q += 2;
+                cursor = gJpegReadPointer;
+                x = cursor[1] + (cursor[0] << 8);
+                cursor += 2;
                 x -= 2;
                 while (x != 0) {
-                    si = *q++;
+                    si = *cursor++;
                     total = 0;
-                    t = (si & 1) + (si >> 3);
+                    table = (si & 1) + (si >> 3);
                     for (l = 1; l <= 16; l++) {
-                        bits[t][l] = *q++;
-                        total += bits[t][l];
+                        bits[table][l] = *cursor++;
+                        total += bits[table][l];
                     }
                     for (n = 0; n < total; n++) {
-                        huffval[t][n] = *q++;
+                        huffval[table][n] = *cursor++;
                     }
                     x -= total + 17;
                     k = 0;
                     for (si = 1; si <= 16; si++) {
-                        l = bits[t][si];
+                        l = bits[table][si];
                         while (l--) {
                             huffsize[k++] = si;
                         }
@@ -1913,36 +1921,36 @@ void func_0201e56c(u8 *data, int layers, void *lut) {
                     }
                     k = 0;
                     for (l = 1; l <= 16; l++) {
-                        if (bits[t][l] != 0) {
-                            valptr[t][l] = k;
-                            mincode[t][l] = huffcode[k];
-                            k += bits[t][l] - 1;
-                            maxcode[t][l] = huffcode[k];
+                        if (bits[table][l] != 0) {
+                            valptr[table][l] = k;
+                            mincode[table][l] = huffcode[k];
+                            k += bits[table][l] - 1;
+                            maxcode[table][l] = huffcode[k];
                             k++;
                         } else {
-                            maxcode[t][l] = -1;
+                            maxcode[table][l] = -1;
                         }
                     }
                 }
                 break;
             case 0xc0:
-                height = (data_020c1820[3] << 8) + data_020c1820[4];
+                height = (gJpegReadPointer[3] << 8) + gJpegReadPointer[4];
                 if (height > 192 && !(layers & 1)) {
                     goto end;
                 }
-                width = (data_020c1820[5] << 8) + data_020c1820[6];
-                ncomp = data_020c1820[7];
+                width = (gJpegReadPointer[5] << 8) + gJpegReadPointer[6];
+                ncomp = gJpegReadPointer[7];
                 break;
         }
-        data_020c1820 = func_0201e178();
+        gJpegReadPointer = GetNextJpegSegment();
     }
     out = Alloc(0x4000);
     if (width > 0x200) {
         OS_Terminate();
     }
-    for (t = 0; t < (ncomp == 1 ? 1 : 2); t++) {
+    for (table = 0; table < (ncomp == 1 ? 1 : 2); table++) {
         for (k = 0; k < 64; k++) {
-            quant[t][k] = (quant[t][k] * data_020502f8[k]) >> 12;
+            quant[table][k] = (quant[table][k] * gJpegQuantScales[k]) >> 12;
         }
     }
     mcu = Alloc(0x1c0);
@@ -1951,25 +1959,26 @@ void func_0201e56c(u8 *data, int layers, void *lut) {
         buf[i + 0x100] = i;
         buf[i + 0x200] = 0xff;
     }
-    data_020c1820 += data_020c1820[1];
-    data_020c1818 = 0;
-    data_020c1824 = 0;
+    gJpegReadPointer += gJpegReadPointer[1];
+    gJpegBitCount = 0;
+    gJpegBitBuffer = 0;
     dc[0] = dc[1] = dc[2] = 0;
-    for (y = 0; y < height; y += 16) {
+    for (row = 0; row < height; row += 16) {
         for (x = 0; x < width; x += 16) {
             u8 *dst = mcu;
 
-            for (c = 0; c < ncomp; c++) {
-                for (n = 0; n < data_020502a4[c]; n++) {
-                    func_02028980(block, c, maxcode[0], valptr[0], mincode[0], huffval[0], dc, data_020502b8);
-                    func_0201e19c(block, quant[data_020502a8[c]], dst, buf + 0x180);
+            for (component = 0; component < ncomp; component++) {
+                for (n = 0; n < gJpegComponentBlockCounts[component]; n++) {
+                    DecodeJpegBlock(block, component, maxcode[0], valptr[0], mincode[0], huffval[0], dc,
+                                    gJpegZigzagOrder);
+                    ComputeInverseDctBlock(block, quant[gJpegComponentQuantIndices[component]], dst, buf + 0x180);
                     dst += 64;
                 }
             }
-            func_02028b8c(mcu, out + x, buf + 0x100);
+            ConvertJpegBlocksToColor(mcu, out + x, buf + 0x100);
         }
         DC_StoreAll();
-        CopyStripToLayers(out, layers, y, width, height, lut);
+        CopyStripToLayers(out, layers, row, width, height, lut);
     }
 end:
     Free(&out);
@@ -2022,22 +2031,22 @@ void AllocVramBanks(int type, u32 size, u32 addr) {
     int i;
     const VramBankRecord *rec;
     u32 bank;
-    u32 n;
+    u32 bankCount;
     s32 used = 0;
-    u32 h;
+    u32 headIndex;
     int cur;
     u32 best;
     u32 kb;
     s32 bestRem;
     u32 bestN;
-    u32 s0;
+    u32 bestList0;
     s32 rem[5];
-    u32 s1;
-    int s2;
-    int s3;
-    u32 k;
+    u32 bestList1;
+    int bestList2;
+    int bestList3;
+    u32 recordIndex;
     u32 list[5];
-    u32 s4;
+    u32 bestList4;
     u32 addrs[5];
 
     if (addr == -1) {
@@ -2059,80 +2068,80 @@ void AllocVramBanks(int type, u32 size, u32 addr) {
         }
     }
     if (best != -1 && size == gVramBankRecords[best].mSizeKb) {
-        n = 1;
+        bankCount = 1;
         list[1] = best;
     } else {
         addrs[0] = addr;
         rem[0] = size;
         list[0] = 0xff;
-        n = 0;
-        k = 0;
+        bankCount = 0;
+        recordIndex = 0;
         bestRem = 0x7fffffff;
         bestN = 0;
         for (;;) {
-            for (; rec = &gVramBankRecords[k], gVramBankRecords[k].mSizeKb != 0; k++) {
+            for (; rec = &gVramBankRecords[recordIndex], gVramBankRecords[recordIndex].mSizeKb != 0; recordIndex++) {
                 if (type == rec->mUse) {
                     u32 bit = 1 << rec->mBank;
 
-                    if (!(used & bit) && rec->mAddr == addrs[n]) {
-                        cur = rem[n];
-                        rem[n + 1] = cur - rec->mSizeKb;
-                        addrs[n + 1] = rec->mAddr + (rec->mSizeKb << 10);
-                        list[n + 1] = k;
-                        n++;
+                    if (!(used & bit) && rec->mAddr == addrs[bankCount]) {
+                        cur = rem[bankCount];
+                        rem[bankCount + 1] = cur - rec->mSizeKb;
+                        addrs[bankCount + 1] = rec->mAddr + (rec->mSizeKb << 10);
+                        list[bankCount + 1] = recordIndex;
+                        bankCount++;
                         used |= bit;
-                        if (rem[n] < 0 && -rem[n] < bestRem) {
-                            bestRem = -rem[n];
-                            s0 = list[0];
-                            bestN = n;
-                            s1 = list[1];
-                            s2 = list[2];
-                            s3 = list[3];
-                            s4 = list[4];
+                        if (rem[bankCount] < 0 && -rem[bankCount] < bestRem) {
+                            bestRem = -rem[bankCount];
+                            bestList0 = list[0];
+                            bestN = bankCount;
+                            bestList1 = list[1];
+                            bestList2 = list[2];
+                            bestList3 = list[3];
+                            bestList4 = list[4];
                         }
-                        if (rem[n] == 0 || n >= 4) {
+                        if (rem[bankCount] == 0 || bankCount >= 4) {
                             break;
                         }
                     }
                 }
             }
-            if (n == 0) {
+            if (bankCount == 0) {
                 if (best != -1) {
                     list[1] = best;
-                    n = 1;
+                    bankCount = 1;
                 }
                 break;
             }
-            if (rem[n] == 0) {
+            if (rem[bankCount] == 0) {
                 break;
             }
-            k = list[n--];
-            used &= ~(1 << gVramBankRecords[k].mBank);
-            k++;
+            recordIndex = list[bankCount--];
+            used &= ~(1 << gVramBankRecords[recordIndex].mBank);
+            recordIndex++;
         }
     }
-    if (n == 0) {
-        list[0] = s0;
-        n = bestN;
-        list[1] = s1;
-        list[2] = s2;
-        list[3] = s3;
-        list[4] = s4;
+    if (bankCount == 0) {
+        list[0] = bestList0;
+        bankCount = bestN;
+        list[1] = bestList1;
+        list[2] = bestList2;
+        list[3] = bestList3;
+        list[4] = bestList4;
     }
-    if (n == 0) {
+    if (bankCount == 0) {
         OS_Terminate();
     }
-    while (n != 0) {
-        k = list[n--];
-        for (h = k; gVramBankRecords[h].mUse != 0; h--) {
+    while (bankCount != 0) {
+        recordIndex = list[bankCount--];
+        for (headIndex = recordIndex; gVramBankRecords[headIndex].mUse != 0; headIndex--) {
         }
-        bank = gVramBankRecords[k].mBank;
+        bank = gVramBankRecords[recordIndex].mBank;
         *(vu8 *) (gVramCtrlAddrs[bank] + gVramCtrlBitOffsets[bank] / 8) = 0x80;
-        kb = gVramBankRecords[h].mSizeKb;
-        MI_DmaFill32(3, (void *) gVramBankRecords[h].mAddr, 0, kb << 10);
+        kb = gVramBankRecords[headIndex].mSizeKb;
+        MI_DmaFill32(3, (void *) gVramBankRecords[headIndex].mAddr, 0, kb << 10);
         *(vu8 *) (gVramCtrlAddrs[bank] + gVramCtrlBitOffsets[bank] / 8) =
-            (gVramBankRecords[k].mUnk_9 << 3) + 0x80 + gVramBankRecords[k].mUnk_8;
-        gSystemState.mVramBankRecordIndex[bank] = k;
+            (gVramBankRecords[recordIndex].mUnk_9 << 3) + 0x80 + gVramBankRecords[recordIndex].mUnk_8;
+        gSystemState.mVramBankRecordIndex[bank] = recordIndex;
         if (type == 10) {
             gSystemState.mTexVramGroup.mSize16Kb += kb >> 4;
         } else if (type == 11) {
@@ -2143,30 +2152,30 @@ void AllocVramBanks(int type, u32 size, u32 addr) {
 }
 
 #pragma thumb off
-u16 ColorDistanceSquared(u8 (*pal)[3], int c0, int c1, int c2, int index) {
-    int d2 = pal[index][2] - c2;
-    int d1 = pal[index][1] - c1;
-    int d0 = pal[index][0] - c0;
+u16 ColorDistanceSquared(u8 (*pal)[3], int red, int green, int blue, int index) {
+    int blueDiff = pal[index][2] - blue;
+    int greenDiff = pal[index][1] - green;
+    int redDiff = pal[index][0] - red;
 
-    return d2 * d2 + d1 * d1 + d0 * d0;
+    return blueDiff * blueDiff + greenDiff * greenDiff + redDiff * redDiff;
 }
 
 void *CreateNearestColorTable(int id, int layers) {
     u8 *cube;
-    u32 r;
-    u32 g;
-    u16 d;
-    u32 b;
-    u8 *p;
+    u32 red;
+    u32 green;
+    u16 distanceSquared;
+    u32 blue;
+    u8 *paletteEntry;
     u32 idx;
     u32 head;
     u32 tail;
-    u8 *n1;
-    u8 *n2;
-    u8 *n3;
-    u8 *n4;
-    u8 *n5;
-    u8 *n6;
+    u8 *redLowCell;
+    u8 *redHighCell;
+    u8 *greenLowCell;
+    u8 *greenHighCell;
+    u8 *blueLowCell;
+    u8 *blueHighCell;
     u8 *src;
     u8(*pal)[3];
     int cell;
@@ -2184,112 +2193,112 @@ void *CreateNearestColorTable(int id, int layers) {
     UploadPalette(src, 0x100, 0, layers);
     MIi_CpuClear16(0xffff, dist, 0x10000);
     for (i = 0; i < 0x100; i++) {
-        p = pal[i];
-        p[0] = src[0] >> 3;
-        p[1] = src[1] >> 3;
-        p[2] = src[2] >> 3;
+        paletteEntry = pal[i];
+        paletteEntry[0] = src[0] >> 3;
+        paletteEntry[1] = src[1] >> 3;
+        paletteEntry[2] = src[2] >> 3;
         src += 3;
-        queue[tail].mUnk_0 = p[0];
-        queue[tail].mUnk_1 = p[1];
-        queue[tail].mUnk_2 = p[2];
+        queue[tail].mRed = paletteEntry[0];
+        queue[tail].mGreen = paletteEntry[1];
+        queue[tail].mBlue = paletteEntry[2];
         queue[tail++].mPaletteIndex = i;
-        cube[p[0] + ((p[2] << 10) + (p[1] << 5))] = i;
-        dist[p[0] + ((p[2] << 10) + (p[1] << 5))] = 0;
+        cube[paletteEntry[0] + ((paletteEntry[2] << 10) + (paletteEntry[1] << 5))] = i;
+        dist[paletteEntry[0] + ((paletteEntry[2] << 10) + (paletteEntry[1] << 5))] = 0;
     }
     while (head != tail) {
-        r = queue[head].mUnk_0;
-        g = queue[head].mUnk_1;
-        b = queue[head].mUnk_2;
+        red = queue[head].mRed;
+        green = queue[head].mGreen;
+        blue = queue[head].mBlue;
         idx = queue[head].mPaletteIndex;
         head = (head + 1) & 0x1fff;
-        cell = r + ((b << 10) + (g << 5));
+        cell = red + ((blue << 10) + (green << 5));
         // Offers entry idx to each neighbouring cell. A cell takes it if it is nearer to the cell's colour than the
         // cell's current entry, and then joins the queue.
-        if (r != 0) {
-            n1 = cube + cell - 1;
-            if (idx != *n1) {
-                d = ColorDistanceSquared(pal, r - 1, g, b, idx);
-                if (dist[cell - 1] > d) {
-                    *n1 = idx;
-                    dist[cell - 1] = d;
-                    queue[tail].mUnk_0 = r - 1;
-                    queue[tail].mUnk_1 = g;
-                    queue[tail].mUnk_2 = b;
+        if (red != 0) {
+            redLowCell = cube + cell - 1;
+            if (idx != *redLowCell) {
+                distanceSquared = ColorDistanceSquared(pal, red - 1, green, blue, idx);
+                if (dist[cell - 1] > distanceSquared) {
+                    *redLowCell = idx;
+                    dist[cell - 1] = distanceSquared;
+                    queue[tail].mRed = red - 1;
+                    queue[tail].mGreen = green;
+                    queue[tail].mBlue = blue;
                     queue[tail].mPaletteIndex = idx;
                     tail = (tail + 1) & 0x1fff;
                 }
             }
         }
-        if (r < 31) {
-            n2 = cube + cell;
-            if (idx != n2[1]) {
-                d = ColorDistanceSquared(pal, r + 1, g, b, idx);
-                if (dist[cell + 1] > d) {
-                    n2[1] = idx;
-                    dist[cell + 1] = d;
-                    queue[tail].mUnk_0 = r + 1;
-                    queue[tail].mUnk_1 = g;
-                    queue[tail].mUnk_2 = b;
+        if (red < 31) {
+            redHighCell = cube + cell;
+            if (idx != redHighCell[1]) {
+                distanceSquared = ColorDistanceSquared(pal, red + 1, green, blue, idx);
+                if (dist[cell + 1] > distanceSquared) {
+                    redHighCell[1] = idx;
+                    dist[cell + 1] = distanceSquared;
+                    queue[tail].mRed = red + 1;
+                    queue[tail].mGreen = green;
+                    queue[tail].mBlue = blue;
                     queue[tail].mPaletteIndex = idx;
                     tail = (tail + 1) & 0x1fff;
                 }
             }
         }
-        if (g != 0) {
-            n3 = cube + cell - 32;
-            if (idx != *n3) {
-                d = ColorDistanceSquared(pal, r, g - 1, b, idx);
-                if (dist[cell - 32] > d) {
-                    *n3 = idx;
-                    dist[cell - 32] = d;
-                    queue[tail].mUnk_0 = r;
-                    queue[tail].mUnk_1 = g - 1;
-                    queue[tail].mUnk_2 = b;
+        if (green != 0) {
+            greenLowCell = cube + cell - 32;
+            if (idx != *greenLowCell) {
+                distanceSquared = ColorDistanceSquared(pal, red, green - 1, blue, idx);
+                if (dist[cell - 32] > distanceSquared) {
+                    *greenLowCell = idx;
+                    dist[cell - 32] = distanceSquared;
+                    queue[tail].mRed = red;
+                    queue[tail].mGreen = green - 1;
+                    queue[tail].mBlue = blue;
                     queue[tail].mPaletteIndex = idx;
                     tail = (tail + 1) & 0x1fff;
                 }
             }
         }
-        if (g < 31) {
-            n4 = cube + cell;
-            if (idx != n4[32]) {
-                d = ColorDistanceSquared(pal, r, g + 1, b, idx);
-                if (dist[cell + 32] > d) {
-                    n4[32] = idx;
-                    dist[cell + 32] = d;
-                    queue[tail].mUnk_0 = r;
-                    queue[tail].mUnk_1 = g + 1;
-                    queue[tail].mUnk_2 = b;
+        if (green < 31) {
+            greenHighCell = cube + cell;
+            if (idx != greenHighCell[32]) {
+                distanceSquared = ColorDistanceSquared(pal, red, green + 1, blue, idx);
+                if (dist[cell + 32] > distanceSquared) {
+                    greenHighCell[32] = idx;
+                    dist[cell + 32] = distanceSquared;
+                    queue[tail].mRed = red;
+                    queue[tail].mGreen = green + 1;
+                    queue[tail].mBlue = blue;
                     queue[tail].mPaletteIndex = idx;
                     tail = (tail + 1) & 0x1fff;
                 }
             }
         }
-        if (b != 0) {
-            n5 = cube + cell - 0x400;
-            if (idx != *n5) {
-                d = ColorDistanceSquared(pal, r, g, b - 1, idx);
-                if (dist[cell - 0x400] > d) {
-                    *n5 = idx;
-                    dist[cell - 0x400] = d;
-                    queue[tail].mUnk_0 = r;
-                    queue[tail].mUnk_1 = g;
-                    queue[tail].mUnk_2 = b - 1;
+        if (blue != 0) {
+            blueLowCell = cube + cell - 0x400;
+            if (idx != *blueLowCell) {
+                distanceSquared = ColorDistanceSquared(pal, red, green, blue - 1, idx);
+                if (dist[cell - 0x400] > distanceSquared) {
+                    *blueLowCell = idx;
+                    dist[cell - 0x400] = distanceSquared;
+                    queue[tail].mRed = red;
+                    queue[tail].mGreen = green;
+                    queue[tail].mBlue = blue - 1;
                     queue[tail].mPaletteIndex = idx;
                     tail = (tail + 1) & 0x1fff;
                 }
             }
         }
-        if (b < 31) {
-            n6 = cube + cell;
-            if (idx != n6[0x400]) {
-                d = ColorDistanceSquared(pal, r, g, b + 1, idx);
-                if (dist[cell + 0x400] > d) {
-                    n6[0x400] = idx;
-                    dist[cell + 0x400] = d;
-                    queue[tail].mUnk_0 = r;
-                    queue[tail].mUnk_1 = g;
-                    queue[tail].mUnk_2 = b + 1;
+        if (blue < 31) {
+            blueHighCell = cube + cell;
+            if (idx != blueHighCell[0x400]) {
+                distanceSquared = ColorDistanceSquared(pal, red, green, blue + 1, idx);
+                if (dist[cell + 0x400] > distanceSquared) {
+                    blueHighCell[0x400] = idx;
+                    dist[cell + 0x400] = distanceSquared;
+                    queue[tail].mRed = red;
+                    queue[tail].mGreen = green;
+                    queue[tail].mBlue = blue + 1;
                     queue[tail].mPaletteIndex = idx;
                     tail = (tail + 1) & 0x1fff;
                 }
@@ -2303,23 +2312,23 @@ void *CreateNearestColorTable(int id, int layers) {
 }
 #pragma thumb on
 
-void SetupImageLayer(int a, int b, u32 c, u32 d) {
+void SetupImageLayer(int layers, int colorMode, u32 width, u32 height) {
     u32 cls = 0;
     u32 size = gLayerWidths[0];
     u32 rows;
-    if (c > gLayerWidths[0] || d > gLayerHeights[0]) {
+    if (width > gLayerWidths[0] || height > gLayerHeights[0]) {
         cls = 1;
         size = gLayerWidths[1];
-        if (c > gLayerWidths[1] || d > gLayerHeights[1]) {
+        if (width > gLayerWidths[1] || height > gLayerHeights[1]) {
             cls = 2;
             size = gLayerWidths[2];
-            if (c > gLayerWidths[2] || d > gLayerHeights[2]) {
+            if (width > gLayerWidths[2] || height > gLayerHeights[2]) {
                 cls = 3;
             }
         }
     }
-    rows = (size * d) >> 10;
-    if (a & 1) {
+    rows = (size * height) >> 10;
+    if (layers & 1) {
         *(vu32 *) 0x04000000 =
             (gTextureBlocks.mLayers[0].mUnk_57b << 31) + (gTextureBlocks.mLayers[0].mUnitShift << 20) + 0x11833;
         gSystemState.mUnk_474[0] &= ~4;
@@ -2333,7 +2342,7 @@ void SetupImageLayer(int a, int b, u32 c, u32 d) {
         *(vu16 *) 0x04000034 = 0;
         *(vu32 *) 0x04000038 = 0;
         *(vu32 *) 0x0400003c = 0;
-        switch (b) {
+        switch (colorMode) {
             case 0:
                 ReallocVramBanks(2, rows, -1);
                 *(vu16 *) 0x0400000e = (cls << 14) + 0x80;
@@ -2348,7 +2357,7 @@ void SetupImageLayer(int a, int b, u32 c, u32 d) {
         }
         MIi_CpuClear16(0, (void *) 0x05000000, 0x200);
     }
-    if (a & 2) {
+    if (layers & 2) {
         *(vu32 *) 0x04001000 =
             (gTextureBlocks.mLayers[1].mUnk_57b << 31) + (gTextureBlocks.mLayers[1].mUnitShift << 20) + 0x11813;
         gSystemState.mUnk_474[0] &= ~8;
@@ -2360,7 +2369,7 @@ void SetupImageLayer(int a, int b, u32 c, u32 d) {
         *(vu16 *) 0x04001034 = 0;
         *(vu32 *) 0x04001038 = 0;
         *(vu32 *) 0x0400103c = 0;
-        switch (b) {
+        switch (colorMode) {
             case 0:
                 ReallocVramBanks(6, rows, -1);
                 *(vu16 *) 0x0400100e = (cls << 14) + 0x80;
@@ -2374,33 +2383,33 @@ void SetupImageLayer(int a, int b, u32 c, u32 d) {
     }
 }
 
-u8 *UploadPalette(u8 *palette, u32 count, int a, int layers) {
+u8 *UploadPalette(u8 *palette, u32 count, int firstIndex, int layers) {
     u8 *start = palette;
     u32 i;
     u16 *dst;
-    u8 r;
-    u8 g;
-    u8 b;
+    u8 red;
+    u8 green;
+    u8 blue;
 
     if (layers & 1) {
-        dst = (u16 *) 0x05000000 + a;
+        dst = (u16 *) 0x05000000 + firstIndex;
         for (i = 0; i < count; i++) {
-            r = palette[0] >> 3;
-            g = palette[1] >> 3;
-            b = palette[2] >> 3;
-            *dst = r + (g << 5) + (b << 10);
+            red = palette[0] >> 3;
+            green = palette[1] >> 3;
+            blue = palette[2] >> 3;
+            *dst = red + (green << 5) + (blue << 10);
             dst++;
             palette += 3;
         }
     }
     if (layers & 2) {
         palette = start;
-        dst = (u16 *) 0x05000400 + a;
+        dst = (u16 *) 0x05000400 + firstIndex;
         for (i = 0; i < count; i++) {
-            r = palette[0] >> 3;
-            g = palette[1] >> 3;
-            b = palette[2] >> 3;
-            *dst = r + (g << 5) + (b << 10);
+            red = palette[0] >> 3;
+            green = palette[1] >> 3;
+            blue = palette[2] >> 3;
+            *dst = red + (green << 5) + (blue << 10);
             dst++;
             palette += 3;
         }
@@ -2435,21 +2444,21 @@ void UpdateFade(void) {
     }
 }
 
-// Loads image `image` on both screens, sets up texture layer 1 from files b, c and a, and swaps the LCDs. Each frame
+// Loads image `image` on both screens, sets up texture layer 1 from its three files, and swaps the LCDs. Each frame
 // it draws sprite + step at (0x2c, 0x5d): the step goes up every fourth frame to 10, then loops 10 to 24 one per
 // frame. Ends when UpdateWaitForReleaseOrTimeout (0x3c, 0x78 frames) does, then fades both screens.
 // It never starts the fade to clear itself, so frames count only once UpdateSystem's automatic fade to clear
 // (mFlags 0x20000) has cleared both screens.
-void RunImageWithSprite(int a, int b, int c, u16 image, u16 sprite) {
+void RunImageWithSprite(int paletteFile, int tableFile, int blockFile, u16 image, u16 sprite) {
     int phase = 0;
-    int touched = 0;
+    int touched = FALSE;
     u32 frames = 0;
     u32 step = 0;
 
     SetFaded(3);
     LoadImage(image, 3);
     ReleaseTextureLayers();
-    SetupTextureLayer(b, c, a, 0, 1);
+    SetupTextureLayer(tableFile, blockFile, paletteFile, 0, 1);
     SetLcdSwap(1);
     while (UpdateWaitForReleaseOrTimeout(&frames, &touched, 0x3c, 0x78, 3) == 0) {
         if (phase == 0) {
@@ -2473,7 +2482,7 @@ void RunImageWithSprite(int a, int b, int c, u16 image, u16 sprite) {
     gSystemState.mFlags &= ~0x40000;
 }
 
-int IsFadeState(int layers, int state) {
+BOOL IsFadeState(int layers, int state) {
     if ((layers & 1) && gSystemState.mFadeState[0] != state) {
         return 0;
     }
@@ -2483,68 +2492,68 @@ int IsFadeState(int layers, int state) {
     return 1;
 }
 
-int TestBits(int a, int b) {
-    if (a & b) {
+BOOL TestBits(int value, int mask) {
+    if (value & mask) {
         return 1;
     }
     return 0;
 }
 
-void StartFade(int a) {
-    if (TestBits(a, 1) == 1) {
+void StartFade(int layers) {
+    if (TestBits(layers, 1) == 1) {
         gSystemState.mFadeState[0] = FADE_STATE_TO_FADED;
     }
-    if (TestBits(a, 2) == 1) {
+    if (TestBits(layers, 2) == 1) {
         gSystemState.mFadeState[1] = FADE_STATE_TO_FADED;
     }
 }
 
-void StartFadeClear(int a) {
-    if (TestBits(a, 1) == 1) {
+void StartFadeClear(int layers) {
+    if (TestBits(layers, 1) == 1) {
         if (gSystemState.mFadeState[0] != FADE_STATE_CLEAR) {
             gSystemState.mFadeState[0] = FADE_STATE_TO_CLEAR;
         }
     }
-    if (TestBits(a, 2) == 1) {
+    if (TestBits(layers, 2) == 1) {
         if (gSystemState.mFadeState[1] != FADE_STATE_CLEAR) {
             gSystemState.mFadeState[1] = FADE_STATE_TO_CLEAR;
         }
     }
 }
 
-void FadeClearAndWait(int a) {
-    StartFadeClear(a);
-    while (IsFadeState(a, FADE_STATE_CLEAR) != 1) {
+void FadeClearAndWait(int layers) {
+    StartFadeClear(layers);
+    while (IsFadeState(layers, FADE_STATE_CLEAR) != 1) {
         UpdateSystemAndWait();
     }
 }
 
-void FadeAndWait(int a) {
-    while (IsFadeState(a, FADE_STATE_FADED) != 1) {
-        StartFade(a);
+void FadeAndWait(int layers) {
+    while (IsFadeState(layers, FADE_STATE_FADED) != 1) {
+        StartFade(layers);
         UpdateSystemAndWait();
     }
 }
 
-void SetFaded(int a) {
-    if (TestBits(a, 1) == 1) {
+void SetFaded(int layers) {
+    if (TestBits(layers, 1) == 1) {
         gSystemState.mFadeState[0] = FADE_STATE_FADED;
         *(vu16 *) 0x0400006c = 0x8011;
         ResetOam(1);
     }
-    if (TestBits(a, 2) == 1) {
+    if (TestBits(layers, 2) == 1) {
         gSystemState.mFadeState[1] = FADE_STATE_FADED;
         *(vu16 *) 0x0400106c = 0x8011;
         ResetOam(2);
     }
 }
 
-void SetFadeClear(int a) {
-    if (TestBits(a, 1) == 1) {
+void SetFadeClear(int layers) {
+    if (TestBits(layers, 1) == 1) {
         gSystemState.mFadeState[0] = FADE_STATE_CLEAR;
         *(vu16 *) 0x0400006c = 0;
     }
-    if (TestBits(a, 2) == 1) {
+    if (TestBits(layers, 2) == 1) {
         gSystemState.mFadeState[1] = FADE_STATE_CLEAR;
         *(vu16 *) 0x0400106c = 0;
     }
@@ -2553,10 +2562,11 @@ void SetFadeClear(int a) {
 // One frame of a wait. Returns 1 once nothing is held (key bits 0 or 3, the touch) after something was and more than
 // minFrames frames have passed, or once *frames reaches maxFrames. *touched latches, so a press released early ends
 // the wait as soon as minFrames has passed. *frames counts only while the screens in `layers` are FADE_STATE_CLEAR.
-// RunImage and RunImageWithSprite start it at 0; func_0201fed4 at the frames elapsed since gSystemState.mUnk_324.
-int UpdateWaitForReleaseOrTimeout(u32 *frames, int *touched, u32 minFrames, u32 maxFrames, int layers) {
+// RunImage and RunImageWithSprite start it at 0; WaitForSaveCallbackScreen at the frames elapsed since
+// gSystemState.mUnk_324.
+BOOL UpdateWaitForReleaseOrTimeout(u32 *frames, int *touched, u32 minFrames, u32 maxFrames, int layers) {
     if ((gSystemState.mKeysDown & 9) || ReadTouchAndAppendTrail(0, 0) == 1) {
-        *touched = 1;
+        *touched = TRUE;
     }
     if (!(gSystemState.mKeysDown & 9) && ReadTouchAndAppendTrail(0, 0) == 0 && *frames > minFrames && *touched == 1) {
         return 1;
@@ -2570,31 +2580,31 @@ int UpdateWaitForReleaseOrTimeout(u32 *frames, int *touched, u32 minFrames, u32 
     return 0;
 }
 
-// Shows image `a` on the screens in mask e. Waits for FADE_STATE_FADED, loads the image and starts the fade to clear.
-// Then waits until a key (bits 0 or 3) or the touch is released after more than b frames, or until c frames have
-// passed (counted while the screens are clear). Then d == 0 sets the screens faded, d == 2 fades them and waits,
-// d == 1 leaves them. The VRAM banks of uses 2 and 6 are freed for screens 1 and 2.
-void RunImage(int a, int b, int c, int d, int e) {
+// Shows image `imageId` on the screens in `layers`. Waits for FADE_STATE_FADED, loads it and starts the fade to clear.
+// Then waits until a key (bits 0 or 3) or the touch is released after more than `minFrames` frames, or until
+// `maxFrames` frames have passed (counted while the screens are clear). Then `fadeMode` 0 sets them faded, 2 fades
+// them and waits, 1 leaves them. The VRAM banks of uses 2 and 6 are freed for screens 1 and 2.
+void RunImage(int imageId, int minFrames, int maxFrames, int fadeMode, int layers) {
     u32 frames = 0;
-    int touched = 0;
+    int touched = FALSE;
 
-    FadeAndWait(e);
-    LoadImage(a, e);
-    StartFadeClear(e);
-    while (UpdateWaitForReleaseOrTimeout(&frames, &touched, b, c, e) == 0) {
+    FadeAndWait(layers);
+    LoadImage(imageId, layers);
+    StartFadeClear(layers);
+    while (UpdateWaitForReleaseOrTimeout(&frames, &touched, minFrames, maxFrames, layers) == 0) {
         UpdateSystemAndWait();
     }
-    if (d != 0) {
-        if (d == 2) {
-            FadeAndWait(e);
+    if (fadeMode != 0) {
+        if (fadeMode == 2) {
+            FadeAndWait(layers);
         }
     } else {
-        SetFaded(e);
+        SetFaded(layers);
     }
-    if (e & 1) {
+    if (layers & 1) {
         FreeVramBanks(2);
     }
-    if (e & 2) {
+    if (layers & 2) {
         FreeVramBanks(6);
     }
 }
@@ -2623,24 +2633,24 @@ void MoveIndexNodeToEnd(IndexNode *list, u32 index) {
 }
 #pragma thumb on
 
-// Quadratic Bezier with the weights in 1/1024 steps: a at t = 0, b at t = 1024, c as the control point.
-int InterpolateQuadratic(int a, int b, int c, int t) {
-    int u = 1024 - t;
-    int x = a * u + c * 2 * t;
-    int y = u * x + b * t * t;
-    return y / 1024 / 1024;
+// Quadratic Bezier, weight in 1/1024 steps: startValue at 0, endValue at 1024, controlValue as the control point.
+int InterpolateQuadratic(int startValue, int endValue, int controlValue, int weight) {
+    int inverseWeight = 1024 - weight;
+    int startAndControl = startValue * inverseWeight + controlValue * 2 * weight;
+    int blended = inverseWeight * startAndControl + endValue * weight * weight;
+    return blended / 1024 / 1024;
 }
 
-u32 LengthSquared2d(int x, int y) {
-    return x * x + y * y;
+u32 LengthSquared2d(int vectorX, int vectorY) {
+    return vectorX * vectorX + vectorY * vectorY;
 }
 
-u32 Length2d(int x, int y) {
-    return SqrtU32(LengthSquared2d(x, y));
+u32 Length2d(int vectorX, int vectorY) {
+    return SqrtU32(LengthSquared2d(vectorX, vectorY));
 }
 
-s64 LengthSquared2d64(int x, int y) {
-    return (s64) x * x + (s64) y * y;
+s64 LengthSquared2d64(int vectorX, int vectorY) {
+    return (s64) vectorX * vectorX + (s64) vectorY * vectorY;
 }
 
 // Moves *value toward 0 (speed < 0) or LEVEL_FULL (speed > 0) by 1/|speed| of the distance. Within 2 * |speed| of
@@ -2661,44 +2671,44 @@ void EaseLevel(u16 *value, int speed) {
     *value += diff;
 }
 
-void AddLevel(u16 *p, int add) {
-    if (*p < LEVEL_FULL) {
-        int sum = *p + add;
+void AddLevel(u16 *level, int add) {
+    if (*level < LEVEL_FULL) {
+        int sum = *level + add;
         if (sum < LEVEL_FULL) {
-            *p = sum;
+            *level = sum;
         } else {
-            *p = LEVEL_FULL;
+            *level = LEVEL_FULL;
         }
     }
 }
 
-// Linear map of a from [0, b] to [c, d].
-int MapRangeFromZero(int a, int b, int c, int d) {
-    int r;
+// Linear map of value from [0, fromMax] to [toMin, toMax].
+int MapRangeFromZero(int value, int fromMax, int toMin, int toMax) {
+    int scaled;
     int bitsRange;
     int bitsA;
-    if (a == 0) {
-        return c;
+    if (value == 0) {
+        return toMin;
     }
-    if (a == b) {
-        return d;
+    if (value == fromMax) {
+        return toMax;
     }
-    bitsRange = 32 - LeadingZeroCount(abs(d - c));
-    bitsA = 32 - LeadingZeroCount(a);
+    bitsRange = 32 - LeadingZeroCount(abs(toMax - toMin));
+    bitsA = 32 - LeadingZeroCount(value);
     if (bitsRange + bitsA > 30) {
-        r = (s64) a * ((s64) d - c) / b;
+        scaled = (s64) value * ((s64) toMax - toMin) / fromMax;
     } else {
-        r = DivideRounded((d - c) * a, b);
+        scaled = DivideRounded((toMax - toMin) * value, fromMax);
     }
-    return c + r;
+    return toMin + scaled;
 }
 
-// Linear map of v from [a, b] to [c, d].
-int MapRange(int v, int a, int b, int c, int d) {
-    if (a == b) {
+// Linear map of value from [fromMin, fromMax] to [toMin, toMax].
+int MapRange(int value, int fromMin, int fromMax, int toMin, int toMax) {
+    if (fromMin == fromMax) {
         OS_Terminate();
     }
-    return c + DivideRounded((v - a) * (d - c), b - a);
+    return toMin + DivideRounded((value - fromMin) * (toMax - toMin), fromMax - fromMin);
 }
 
 char *FormatDecimal(int value, char *buf) {
@@ -2709,42 +2719,42 @@ char *FormatDecimal(int value, char *buf) {
 char *FormatDecimalGrouped(int value, char *buf, char separator) {
     int pow10[11] = {1000000000, 100000000, 10000000, 1000000, 100000, 10000, 1000, 100, 10, 1, 0};
     char *start = buf;
-    int *p = pow10;
-    u32 v = value;
+    int *power = pow10;
+    u32 magnitude = value;
     if (value < 0) {
         *buf++ = '-';
-        v = -value;
+        magnitude = -value;
     }
-    while (*p > v) {
-        p++;
+    while (*power > magnitude) {
+        power++;
     }
-    if (*p == 0) {
+    if (*power == 0) {
         *start = '0';
         return start + 1;
     }
     do {
-        int c = '0';
-        while (v >= *p) {
-            v -= *p;
-            c++;
+        int digit = '0';
+        while (magnitude >= *power) {
+            magnitude -= *power;
+            digit++;
         }
-        *buf++ = c;
-        if (separator != 0 && (*p == 1000 || *p == 1000000 || *p == 1000000000)) {
+        *buf++ = digit;
+        if (separator != 0 && (*power == 1000 || *power == 1000000 || *power == 1000000000)) {
             *buf++ = separator;
         }
-        p++;
-    } while (*p != 0);
+        power++;
+    } while (*power != 0);
     return buf;
 }
 
-// a / b rounded to nearest, saturated to 0x0fffffff (negated when a < 0) when b is 0.
-int DivideRounded(int a, int b) {
-    int r;
-    if (b == 0) {
-        return 0x0fffffff ^ (a >> 31);
+// numerator / denominator rounded to nearest; a denominator of 0 gives 0x0fffffff, or 0xf0000000 when numerator < 0.
+int DivideRounded(int numerator, int denominator) {
+    int doubledQuotient;
+    if (denominator == 0) {
+        return 0x0fffffff ^ (numerator >> 31);
     }
-    r = Divide(a * 2, b);
-    return (r + (r >> 31) + 1) >> 1;
+    doubledQuotient = Divide(numerator * 2, denominator);
+    return (doubledQuotient + (doubledQuotient >> 31) + 1) >> 1;
 }
 
 u32 SqrtU32(u32 value) {
@@ -2784,10 +2794,10 @@ s32 Divide(s32 numerator, s32 denominator) {
 
 // Advances the generator state: add a constant, rotate right by 3.
 u32 NextRandom(void) {
-    u32 s = gSystemState.mRandomSeed + 0x5cfae23d;
-    s = (s >> 3) + (s << 29);
-    gSystemState.mRandomSeed = s;
-    return s;
+    u32 seed = gSystemState.mRandomSeed + 0x5cfae23d;
+    seed = (seed >> 3) + (seed << 29);
+    gSystemState.mRandomSeed = seed;
+    return seed;
 }
 
 // Random value between lo and hi. With lo == hi there is no return statement: lo is still in r0, and an explicit
@@ -2805,92 +2815,92 @@ void MixRandomSeed(void) {
 
 // Reads the bits lo..hi (inclusive, bit 0 = lowest bit of the first byte) of a byte array.
 u32 ReadBits(const void *data, u32 lo, u32 hi) {
-    const u8 *base = (const u8 *) data;
+    const u8 *base = data;
     u32 result = 0;
     u32 shift = 0;
     const u8 *last = base + hi / 8;
     u32 pos = lo;
     while (pos <= hi) {
-        const u8 *p = base + pos / 8;
-        u32 n;
-        if (p != last) {
-            n = 8 - (pos & 7);
+        const u8 *bytePointer = base + pos / 8;
+        u32 count;
+        if (bytePointer != last) {
+            count = 8 - (pos & 7);
         } else {
-            n = hi - pos + 1;
+            count = hi - pos + 1;
         }
-        result |= (((int) *p >> (pos & 7)) & (u8) ((1 << n) - 1)) << shift;
-        pos += n;
-        shift += n;
+        result |= (((int) *bytePointer >> (pos & 7)) & (u8) ((1 << count) - 1)) << shift;
+        pos += count;
+        shift += count;
     }
     return result;
 }
 
 // Shortest distance between two angles.
-u32 AngleDistance(u32 a, u32 b) {
-    int d;
-    if (a < b) {
-        u32 t = a;
-        a = b;
-        b = t;
+u32 AngleDistance(u32 first, u32 second) {
+    int distance;
+    if (first < second) {
+        u32 held = first;
+        first = second;
+        second = held;
     }
-    d = a - b;
-    if (d > ANGLE_HALF) {
-        b += ANGLE_FULL;
-        d = b - a;
+    distance = first - second;
+    if (distance > ANGLE_HALF) {
+        second += ANGLE_FULL;
+        distance = second - first;
     }
-    return d;
+    return distance;
 }
 
-// Shortest signed distance from a to b (b - a, taken the short way round).
-int AngleDelta(u32 a, u32 b) {
-    int d;
+// Shortest signed distance from start to target (target - start, taken the short way round).
+int AngleDelta(u32 start, u32 target) {
+    int distance;
     int sign;
-    if (a < b) {
-        u32 t = a;
-        a = b;
-        b = t;
+    if (start < target) {
+        u32 held = start;
+        start = target;
+        target = held;
         sign = 1;
     } else {
         sign = -1;
     }
-    d = a - b;
-    if (d > ANGLE_HALF) {
-        b += ANGLE_FULL;
-        d = b - a;
+    distance = start - target;
+    if (distance > ANGLE_HALF) {
+        target += ANGLE_FULL;
+        distance = target - start;
         sign = -sign;
     }
     if (sign > 0) {
-        return d;
+        return distance;
     }
-    return -d;
+    return -distance;
 }
 
 // 1 when the short way from `from` to `to` runs upward.
-int IsAngleIncreasing(u16 to, u16 from) {
-    u32 d;
+BOOL IsAngleIncreasing(u16 to, u16 from) {
+    u32 distance;
     int up;
     if (from < to) {
-        d = to - from;
+        distance = to - from;
         up = 1;
     } else {
-        d = from - to;
+        distance = from - to;
         up = 0;
     }
-    if (d > ANGLE_FULL - d) {
+    if (distance > ANGLE_FULL - distance) {
         up ^= 1;
     }
     return up;
 }
 
-// Moves b toward a by half the shortest distance.
-u32 AngleHalfway(u16 a, u16 b) {
-    u32 d = AngleDistance(a, b);
-    int up = IsAngleIncreasing(a, b);
-    return (u16) (b + (up * 2 - 1) * (d >> 1));
+// Moves start toward target by half the shortest distance.
+u32 AngleHalfway(u16 target, u16 start) {
+    u32 distance = AngleDistance(target, start);
+    int up = IsAngleIncreasing(target, start);
+    return (u16) (start + (up * 2 - 1) * (distance >> 1));
 }
 
-u32 AngleOfVector(s32 x, s32 y) {
-    return FX_Atan2Idx(x, -y);
+u32 AngleOfVector(s32 vectorX, s32 vectorY) {
+    return FX_Atan2Idx(vectorX, -vectorY);
 }
 
 // Cross product of the vectors b->a and b->c.
@@ -2898,14 +2908,15 @@ int Cross2d(int ax, int ay, int bx, int by, int cx, int cy) {
     return (ax - bx) * (cy - by) - (cx - bx) * (ay - by);
 }
 
-void func_0201fed4(int a) {
+// Waits for the save callback's screen to be dismissed or to time out, then clears its state; no screen, no wait.
+void WaitForSaveCallbackScreen(int flags) {
     u32 elapsed;
     u32 flag;
     u32 limit;
     if (gSystemState.mUnk_32e == 0) {
         return;
     }
-    if (gSystemState.mUnk_32e == 4 && (a & 1) == 0) {
+    if (gSystemState.mUnk_32e == 4 && (flags & 1) == 0) {
         return;
     }
     elapsed = gSystemState.mElapsedFrames - gSystemState.mUnk_324;
@@ -2931,19 +2942,19 @@ int GetSaveBlockSize(u32 id) {
 }
 
 int GetSaveFieldCount(void) {
-    int d = gSystemState.mSaveLastField - gSystemState.mSaveFirstField;
+    int fieldSpan = gSystemState.mSaveLastField - gSystemState.mSaveFirstField;
     if (!(gSystemState.mSaveFirstField < gSystemState.mSaveLastField)) {
         OS_Terminate();
     }
-    return d + 1;
+    return fieldSpan + 1;
 }
 
 void *AllocSaveRecord(void) {
     return Alloc(GetSaveFieldCount() * 4);
 }
 
-void FreeSaveRecord(void *p) {
-    Free(p);
+void FreeSaveRecord(void *recordHolder) {
+    Free(recordHolder);
 }
 
 // Returns the 16-bit tag of a block: the table bytes at 2 * index and 2 * index + 1, each taken modulo the table's
@@ -2957,28 +2968,28 @@ u16 GetSaveBlockTag(int id, u32 index) {
     return (table[(index * 2) % count] << 8) + table[(index * 2 + 1) % count];
 }
 
-// Sets up the block store for set a: kind, first and last field, status callback and the value for mUnk_454 (-1
+// Sets up the block store for file `fileId`: kind, first and last field, status callback and the value for mUnk_454 (-1
 // leaves it; otherwise the callback is also called with 4). Reads every block, writes a zero record over each one
 // that does not read back intact, then waits for the store.
-void InitSaveStore(u32 a, int b, u16 c, int d, void (*fn)(u32), int e) {
-    u32 count = GetFileValue(a, d + 1);
-    u32 r;
+void InitSaveStore(u32 fileId, int kind, u16 firstField, int lastField, void (*fn)(u32), int newValue) {
+    u32 count = GetFileValue(fileId, lastField + 1);
+    u32 result;
     u32 i;
-    if (b != SAVE_STORE_SMALL && b != SAVE_STORE_LARGE) {
+    if (kind != SAVE_STORE_SMALL && kind != SAVE_STORE_LARGE) {
         OS_Terminate();
     }
     gSystemState.mSaveCallback = fn;
     gSystemState.mUnk_32e = 0;
     gSystemState.mUnk_32f = gSystemState.mUnk_32e;
-    gSystemState.mSaveFirstField = c;
-    gSystemState.mSaveLastField = d;
+    gSystemState.mSaveFirstField = firstField;
+    gSystemState.mSaveLastField = lastField;
     gSystemState.mUnk_324 = 0;
-    if (e != -1) {
-        gSystemState.mUnk_454 = e;
+    if (newValue != -1) {
+        gSystemState.mUnk_454 = newValue;
         fn(4);
     }
-    InitBackup(b);
-    if (b == SAVE_STORE_SMALL) {
+    InitBackup(kind);
+    if (kind == SAVE_STORE_SMALL) {
         gSystemState.mSaveStoreSize = SMALL_BLOCK_SIZE;
     } else {
         gSystemState.mSaveStoreSize = LARGE_BLOCK_SIZE;
@@ -2986,18 +2997,18 @@ void InitSaveStore(u32 a, int b, u16 c, int d, void (*fn)(u32), int e) {
     // Volatile read of the frame counter; the value is not used.
     gSystemState.mElapsedFrames;
     for (i = 0; i < count; i++) {
-        r = ReadSaveBlock(i, 0, a);
-        if (r == BLOCK_ID_OK) {
+        result = ReadSaveBlock(i, 0, fileId);
+        if (result == BLOCK_ID_OK) {
             gSystemState.mSaveCallback(1);
         }
-        if (r != BLOCK_INTACT) {
-            if (gSystemState.mSaveStoreSize > SMALL_BLOCK_SIZE && r != BLOCK_ID_OK) {
+        if (result != BLOCK_INTACT) {
+            if (gSystemState.mSaveStoreSize > SMALL_BLOCK_SIZE && result != BLOCK_ID_OK) {
                 gSystemState.mSaveCallback(6);
             }
-            WriteZeroSaveBlock(i, a);
+            WriteZeroSaveBlock(i, fileId);
         }
     }
-    func_0201fed4(1);
+    WaitForSaveCallbackScreen(1);
     if (gSystemState.mUnk_32f == 1) {
         gSystemState.mSaveCallback(2);
         while (ConsumeKeyOrTouchPress() == 0) {
@@ -3008,16 +3019,16 @@ void InitSaveStore(u32 a, int b, u16 c, int d, void (*fn)(u32), int e) {
     gSystemState.mUnk_450 |= 4;
 }
 
-// Reads block index of set c. Result bit 0: the checksum matches (the record is then unpacked into buf, if buf is not
-// null). Bit 1: the stored tag matches the block's tag.
-u32 ReadSaveBlock(u32 index, void *buf, int c) {
+// Reads block index of file `fileId`. Result bit 0: the checksum matches (the record is then unpacked into buf, if
+// buf is not null). Bit 1: the stored tag matches the block's tag.
+u32 ReadSaveBlock(u32 index, void *buf, int fileId) {
     u16 table[256];
     u16 crc;
-    int size = GetSaveBlockSize(c);
+    int size = GetSaveBlockSize(fileId);
     u8 *data = Alloc(size);
     u32 result = 0;
-    int check = GetSaveBlockTag(c, index);
-    if (index >= GetFileValue(c, gSystemState.mSaveLastField + 1)) {
+    int check = GetSaveBlockTag(fileId, index);
+    if (index >= GetFileValue(fileId, gSystemState.mSaveLastField + 1)) {
         OS_Terminate();
     }
     if (ReadBackup(data, index * size, size) == 0) {
@@ -3031,7 +3042,7 @@ u32 ReadSaveBlock(u32 index, void *buf, int c) {
     crc = MATH_CalcCRC16(table, data + 4, size - 4);
     if (crc == data[0] + (data[1] << 8)) {
         if (buf != 0) {
-            UnpackSaveFields(buf, (u32 *) (data + 4), c);
+            UnpackSaveFields(buf, (u32 *) (data + 4), fileId);
         }
         result |= BLOCK_CRC_OK;
     }
@@ -3039,37 +3050,37 @@ u32 ReadSaveBlock(u32 index, void *buf, int c) {
         result |= BLOCK_ID_OK;
     }
     if (gSystemState.mUnk_32e != 1) {
-        func_0201fed4(0);
+        WaitForSaveCallbackScreen(0);
     }
     Free(&data);
     return result;
 }
 
-// Writes a zero-filled record (Alloc clears it) to block index of set c and sets the block's bit in
+// Writes a zero-filled record (Alloc clears it) to block index of file `fileId` and sets the block's bit in
 // mClearedSaveBlocks.
-void WriteZeroSaveBlock(u32 index, int c) {
+void WriteZeroSaveBlock(u32 index, int fileId) {
     void *buf = Alloc(GetSaveFieldCount() * 4);
-    WriteSaveBlock(index, buf, c);
+    WriteSaveBlock(index, buf, fileId);
     Free(&buf);
     gSystemState.mClearedSaveBlocks[0] |= 1 << index;
 }
 
-// Packs the record in buf into block index of set c with its checksum and tag and writes the block.
-void WriteSaveBlock(u32 index, void *buf, int c) {
+// Packs the record in buf into block index of file `fileId` with its checksum and tag and writes the block.
+void WriteSaveBlock(u32 index, void *buf, int fileId) {
     u16 table[256];
     u16 crc;
-    int size = GetSaveBlockSize(c);
+    int size = GetSaveBlockSize(fileId);
     u8 *data = Alloc(size);
-    int payloadWritten = 1;
-    int check = GetSaveBlockTag(c, index);
+    int payloadWritten = TRUE;
+    int check = GetSaveBlockTag(fileId, index);
     int payload;
     u32 offset;
     int headWritten;
-    if (index >= GetFileValue(c, gSystemState.mSaveLastField + 1)) {
+    if (index >= GetFileValue(fileId, gSystemState.mSaveLastField + 1)) {
         OS_Terminate();
     }
     memset(data, 0, size);
-    PackSaveFields(buf, (u32 *) (data + 4), c);
+    PackSaveFields(buf, (u32 *) (data + 4), fileId);
     MATHi_CRC16InitTableRev(table, CRC_POLY);
     payload = size - 4;
     crc = MATH_CalcCRC16(table, data + 4, payload);
@@ -3089,7 +3100,7 @@ void WriteSaveBlock(u32 index, void *buf, int c) {
         }
     }
     if (gSystemState.mUnk_32e != 1) {
-        func_0201fed4(1);
+        WaitForSaveCallbackScreen(1);
     }
     Free(&data);
 }
@@ -3102,11 +3113,11 @@ void ClearBackupTimer(void) {
 // Fills order with 0..count-1, ends it with ORDER_END and sorts it by descending key (shell sort).
 void SortIndicesByKey(u32 *order, const u32 *key, int count) {
     int gap;
-    u32 t;
-    int j;
+    u32 held;
+    int offset;
     int i;
     int span;
-    int a;
+    int first;
     for (i = 0; i < count; i++) {
         order[i] = i;
     }
@@ -3114,15 +3125,15 @@ void SortIndicesByKey(u32 *order, const u32 *key, int count) {
     gap = (1 << (32 - LeadingZeroCount(count))) - 1;
     for (; gap > 0; gap = (gap - 1) / 2) {
         span = count - gap;
-        for (a = 0; a < span; a++) {
-            j = 0;
-            if (key[order[a]] < key[order[a + gap]]) {
+        for (first = 0; first < span; first++) {
+            offset = 0;
+            if (key[order[first]] < key[order[first + gap]]) {
                 do {
-                    t = order[a + j];
-                    order[a + j] = order[a + gap + j];
-                    order[a + gap + j] = t;
-                    j -= gap;
-                } while (a + j >= 0 && key[order[a + j]] < key[order[a + gap + j]]);
+                    held = order[first + offset];
+                    order[first + offset] = order[first + gap + offset];
+                    order[first + gap + offset] = held;
+                    offset -= gap;
+                } while (first + offset >= 0 && key[order[first + offset]] < key[order[first + gap + offset]]);
             }
         }
     }
@@ -3190,30 +3201,30 @@ void UnpackSaveFields(u32 *out, u32 *packed, u32 id) {
     u32 *order = Alloc((fields + 1) * 4);
     u32 list[32];
     int i;
-    int w;
-    int n;
+    int wordIndex;
+    int count;
     u64 prod;
     for (i = 0; i < fields; i++) {
         radix[i] = GetFileValue(id, gSystemState.mSaveFirstField + i) + 1;
     }
     SortIndicesByKey(order, radix, fields);
-    for (w = 0;; w++) {
+    for (wordIndex = 0;; wordIndex++) {
         i = 0;
-        n = 0;
+        count = 0;
         prod = 1;
         if (order[0] != ORDER_END) {
             do {
                 if (order[i] != ORDER_USED) {
-                    u32 f = order[i];
-                    u32 r = radix[f];
+                    u32 candidate = order[i];
+                    u32 fieldRadix = radix[candidate];
                     u64 old = prod;
-                    prod = prod * r;
+                    prod = prod * fieldRadix;
                     if (prod - 1 > 0xffffffff) {
                         prod = old;
                     } else {
                         order[i] = ORDER_USED;
-                        list[n] = f;
-                        n++;
+                        list[count] = candidate;
+                        count++;
                         if (prod * 2 - 1 > 0xffffffff) {
                             break;
                         }
@@ -3222,13 +3233,13 @@ void UnpackSaveFields(u32 *out, u32 *packed, u32 id) {
                 i++;
             } while (order[i] != ORDER_END);
         }
-        if (n == 0) {
+        if (count == 0) {
             break;
         }
-        while (n-- != 0) {
-            u32 f = list[n];
-            out[f] = packed[w] % radix[f];
-            packed[w] = packed[w] / radix[f];
+        while (count-- != 0) {
+            u32 field = list[count];
+            out[field] = packed[wordIndex] % radix[field];
+            packed[wordIndex] = packed[wordIndex] / radix[field];
         }
     }
     Free(&radix);
@@ -3236,16 +3247,16 @@ void UnpackSaveFields(u32 *out, u32 *packed, u32 id) {
 }
 #pragma thumb on
 
-// Sets (a == 1) or clears the LCD swap bit of the power control register.
-void SetLcdSwap(int a) {
-    if (a == 1) {
+// Sets (swap == 1) or clears the LCD swap bit of the power control register.
+void SetLcdSwap(int swap) {
+    if (swap == 1) {
         *(vu16 *) 0x04000304 |= POWCNT1_SWAP_LCDS;
     } else {
         *(vu16 *) 0x04000304 &= ~POWCNT1_SWAP_LCDS;
     }
 }
 
-int IsLcdSwapped(void) {
+BOOL IsLcdSwapped(void) {
     if (*(vu16 *) 0x04000304 & POWCNT1_SWAP_LCDS) {
         return 1;
     }
@@ -3253,7 +3264,7 @@ int IsLcdSwapped(void) {
 }
 
 // Only while both screens are FADE_STATE_CLEAR: returns 1 for a press of key bit 0 or of the touch, and clears both.
-int ConsumeKeyOrTouchPress(void) {
+BOOL ConsumeKeyOrTouchPress(void) {
     if (gSystemState.mFadeState[0] == FADE_STATE_CLEAR && gSystemState.mFadeState[1] == FADE_STATE_CLEAR &&
         ((gSystemState.mKeysPressed & 1) || gSystemState.mTouchPressed == 1)) {
         gSystemState.mKeysPressed &= ~1;
@@ -3264,32 +3275,34 @@ int ConsumeKeyOrTouchPress(void) {
 }
 
 // Sets the sound ids and key mask of the newest button (or of the first one when ids are inserted in front).
-void SetTouchButtonSoundsAndKeys(int flags, u16 a, u16 b, u16 c) {
+void SetTouchButtonSoundsAndKeys(int flags, u16 pressSoundId, u16 releaseSoundId, u16 keys) {
     int index;
     if ((flags & TOUCH_ADD_FRONT) == 0) {
         index = gTouchInput.mTrail.mTouchState.mButtonCount - 1;
     } else {
         index = 0;
     }
-    gTouchInput.mButtons[index].mReleaseSoundId = b;
-    gTouchInput.mButtons[index].mPressSoundId = a;
-    gTouchInput.mButtons[index].mKeys = c;
+    gTouchInput.mButtons[index].mReleaseSoundId = releaseSoundId;
+    gTouchInput.mButtons[index].mPressSoundId = pressSoundId;
+    gTouchInput.mButtons[index].mKeys = keys;
 }
 
 // Under SYSTEM_TOUCH_LOCK no button is added, but the sounds and key mask still go to the newest button in the list.
-void AddTouchButtonEx(int a, int b, int c, int d, int e, int f, u16 g, u16 h, u16 i) {
-    AddTouchButtonWithSounds(a, b, c, d, e, f, g, h);
-    SetTouchButtonSoundsAndKeys(a, g, h, i);
+void AddTouchButtonEx(int buttonId, int posX, int posY, int maxX, int maxY, int spriteId, u16 pressSoundId,
+                      u16 releaseSoundId, u16 keys) {
+    AddTouchButtonWithSounds(buttonId, posX, posY, maxX, maxY, spriteId, pressSoundId, releaseSoundId);
+    SetTouchButtonSoundsAndKeys(buttonId, pressSoundId, releaseSoundId, keys);
 }
 
-void AddTouchButtonWithSounds(int a, int b, int c, int d, int e, int f, u16 g, u16 h) {
+void AddTouchButtonWithSounds(int buttonId, int posX, int posY, int maxX, int maxY, int spriteId, u16 pressSoundId,
+                              u16 releaseSoundId) {
     if (!(gSystemState.mFlags & SYSTEM_TOUCH_LOCK)) {
-        AddTouchButton(a, b, c, d, e, f);
-        SetTouchButtonSoundsAndKeys(a, g, h, 0);
+        AddTouchButton(buttonId, posX, posY, maxX, maxY, spriteId);
+        SetTouchButtonSoundsAndKeys(buttonId, pressSoundId, releaseSoundId, 0);
     }
 }
 
-void AddTouchButton(int id, int x, int y, int a, int b, int c) {
+void AddTouchButton(int id, int posX, int posY, int maxX, int maxY, int spriteId) {
     s32 rect[4];
     int index;
     int shifting;
@@ -3314,23 +3327,23 @@ void AddTouchButton(int id, int x, int y, int a, int b, int c) {
     button->mReleaseSoundId = 0;
     button->mPressSoundId = 0;
     button->mKeys = 0;
-    if (c == -1) {
-        button->mMinY = y;
-        button->mMaxY = b;
-        button->mMinX = x;
-        button->mMaxX = a;
+    if (spriteId == -1) {
+        button->mMinY = posY;
+        button->mMaxY = maxY;
+        button->mMinX = posX;
+        button->mMaxX = maxX;
     } else if (!(id & TOUCH_SHAPE)) {
-        if (GetSpriteRect(c, 0, rect) == 0) {
+        if (GetSpriteRect(spriteId, 0, rect) == 0) {
             return;
         }
-        button->mMinY = y + rect[1];
-        button->mMaxY = y + rect[3];
-        button->mMinX = x + rect[0];
-        button->mMaxX = x + rect[2];
+        button->mMinY = posY + rect[1];
+        button->mMaxY = posY + rect[3];
+        button->mMinX = posX + rect[0];
+        button->mMaxX = posX + rect[2];
     } else {
-        button->mMinX = x;
-        button->mMinY = y;
-        button->mMaxY = c;
+        button->mMinX = posX;
+        button->mMinY = posY;
+        button->mMaxY = spriteId;
     }
     if (gTouchInput.mTrail.mTouchState.mCornerSpriteId != 0) {
         int layer = IsLcdSwapped() == 1 ? 2 : 1;
@@ -3343,9 +3356,9 @@ void AddTouchButton(int id, int x, int y, int a, int b, int c) {
     }
 }
 
-int IsTouchInShape(int x, int y, int shape) {
+BOOL IsTouchInShape(int shapeX, int shapeY, int shape) {
     if (gSystemState.mTouchDown) {
-        return IsPointInShape(x, y, shape, gSystemState.mTouchX, gSystemState.mTouchY);
+        return IsPointInShape(shapeX, shapeY, shape, gSystemState.mTouchX, gSystemState.mTouchY);
     }
     return 0;
 }
@@ -3355,8 +3368,8 @@ typedef struct TouchPoint {
     s32 y;
 } TouchPoint;
 
-// Tests whether the point (px, py) lies inside any of the polygons the shape table describes, placed at (x, y).
-int IsPointInShape(int x, int y, int shape, int px, int py) {
+// Tests whether the point (px, py) lies inside a polygon of the shape table, placed at (shapeX, shapeY).
+BOOL IsPointInShape(int shapeX, int shapeY, int shape, int px, int py) {
     int found = 1;
     int next = 0;
     int inside;
@@ -3364,7 +3377,7 @@ int IsPointInShape(int x, int y, int shape, int px, int py) {
     TouchPoint points[16];
     s32 corner[2];
     u32 count;
-    TouchPoint *p;
+    TouchPoint *point;
     while (next == 0 || found == 1) {
         count = 0;
         inside = 0;
@@ -3373,21 +3386,21 @@ int IsPointInShape(int x, int y, int shape, int px, int py) {
             if (found != 1) {
                 break;
             }
-            if (count != 0 && points[0].x == x + corner[0] && points[0].y == y + corner[1]) {
+            if (count != 0 && points[0].x == shapeX + corner[0] && points[0].y == shapeY + corner[1]) {
                 break;
             }
-            points[count].x = x + corner[0];
-            points[count++].y = y + corner[1];
+            points[count].x = shapeX + corner[0];
+            points[count++].y = shapeY + corner[1];
         }
         if (count != 0 && count <= 2) {
             OS_Terminate();
         }
         if (count > 2) {
             points[count] = points[0];
-            p = points;
+            point = points;
             for (i = 0; i < count; i++) {
-                inside = inside * 2 + ((Cross2d(p[0].x, p[0].y, p[1].x, p[1].y, px, py) >> 31) & 1);
-                p++;
+                inside = inside * 2 + ((Cross2d(point[0].x, point[0].y, point[1].x, point[1].y, px, py) >> 31) & 1);
+                point++;
             }
             if (inside == (1 << count) - 1) {
                 return 1;
@@ -3500,23 +3513,23 @@ void ResetTouchTrail(void) {
     MIi_CpuClear16(0xffff, gTouchInput.mTrail.mPoints, sizeof(gTouchInput.mTrail.mPoints));
 }
 
-void ResetTouchButtons(u16 a, int b) {
+void ResetTouchButtons(u16 cornerSpriteId, int unused) {
     gTouchInput.mTrail.mTouchState.mHitId = TOUCH_NONE;
     gTouchInput.mTrail.mTouchState.mButtonCount = 0;
     gTouchInput.mTrail.mTouchState.mPrevDown = 0;
     gTouchInput.mTrail.mTouchState.mPressFrame = 0;
-    gTouchInput.mTrail.mTouchState.mCornerSpriteId = a;
+    gTouchInput.mTrail.mTouchState.mCornerSpriteId = cornerSpriteId;
     gTouchInput.mTrail.mTouchState.mButtonState = TOUCH_NONE;
     ResetTouchTrail();
 }
 
-int ReadTouchAndAppendTrail(u8 *x, u8 *y) {
+BOOL ReadTouchAndAppendTrail(u8 *outX, u8 *outY) {
     if (gSystemState.mTouchDown == 0) {
-        if (x != 0) {
-            *x = 0xff;
+        if (outX != 0) {
+            *outX = 0xff;
         }
-        if (y != 0) {
-            *y = 0xff;
+        if (outY != 0) {
+            *outY = 0xff;
         }
         if (gTouchInput.mTrail.mTouchState.mUnk_18 == 1) {
             gTouchInput.mTrail.mTouchState.mUnk_00[2] = gSystemState.mTouchX;
@@ -3535,29 +3548,29 @@ int ReadTouchAndAppendTrail(u8 *x, u8 *y) {
     }
     {
         u8 px = gSystemState.mTouchX;
-        u32 n = gTouchInput.mTrail.mTouchState.mTrailCount;
-        gTouchInput.mTrail.mPoints[n].mX = px;
-        gTouchInput.mTrail.mPoints[n].mY = gSystemState.mTouchY;
+        u32 pointIndex = gTouchInput.mTrail.mTouchState.mTrailCount;
+        gTouchInput.mTrail.mPoints[pointIndex].mX = px;
+        gTouchInput.mTrail.mPoints[pointIndex].mY = gSystemState.mTouchY;
         gTouchInput.mTrail.mTouchState.mTrailCount = (gTouchInput.mTrail.mTouchState.mTrailCount + 1) & 0x7f;
-        if (x != 0) {
-            *x = px;
+        if (outX != 0) {
+            *outX = px;
         }
     }
-    if (y != 0) {
-        *y = gSystemState.mTouchY;
+    if (outY != 0) {
+        *outY = gSystemState.mTouchY;
     }
     return 1;
 }
 
 // Marks the backup memory as ready after taking the card lock id and checking the backup type.
-void InitBackup(u32 a) {
+void InitBackup(u32 kind) {
     int ok;
     if (!(gSystemState.mFlags & SYSTEM_BACKUP_READY)) {
         gSystemState.mBackupTimer = 0xb4;
         CARD_Init();
         gSystemState.mBackupLockId = OS_GetLockID();
         CARD_LockBackup(gSystemState.mBackupLockId);
-        ok = CARD_IdentifyBackup(a);
+        ok = CARD_IdentifyBackup(kind);
         CARD_UnlockBackup(gSystemState.mBackupLockId);
         if (ok != 0) {
             gSystemState.mFlags |= SYSTEM_BACKUP_READY;
@@ -3589,7 +3602,7 @@ int ReadBackup(void *buf, u32 address, u32 size) {
     return result;
 }
 
-void SetupMic(int size, int b) {
+void SetupMic(int size, int gain) {
     if (gSystemState.mFlags & MIC_FLAG_ACTIVE) {
         ReleaseMic();
     }
@@ -3598,16 +3611,16 @@ void SetupMic(int size, int b) {
     gSystemState.mMicSamples = Alloc(size);
     MIC_Init();
     PM_SetAmp(1);
-    PM_SetAmpGain(b);
+    PM_SetAmpGain(gain);
     gSystemState.mFlags |= MIC_FLAG_ACTIVE;
     ClearMicBands();
 }
 
-void func_02021054(int a) {
+void SetMicGain(int gain) {
     if ((gSystemState.mFlags & MIC_FLAG_ACTIVE) == 0) {
         OS_Terminate();
     }
-    PM_SetAmpGain(a);
+    PM_SetAmpGain(gain);
 }
 
 void StartMicSampling(int rate, int type) {
@@ -3715,15 +3728,15 @@ void SumMicBands(const u8 *spectrum, const u16 *ranges, u32 count, u32 *totals, 
     }
 }
 
-typedef struct Unk_Complex {
+typedef struct FftComplex {
     fx32 re;
     fx32 im;
-} Unk_Complex;
+} FftComplex;
 
 void ComputeMicSpectrum(u8 *out, u32 nShift) {
     u32 count = 1 << nShift;
     fx16 sinTable[(3 << MAX_SHIFT) / 4];
-    Unk_Complex buf[1 << MAX_SHIFT];
+    FftComplex buf[1 << MAX_SHIFT];
     u32 i;
     if (nShift > MAX_SHIFT) {
         OS_Terminate();
@@ -3741,8 +3754,8 @@ void ComputeMicSpectrum(u8 *out, u32 nShift) {
     }
 }
 
-u32 GetMicSpectrumIndex(u32 x) {
-    return (x << gSystemState.mMicSpectrumShift) / gSystemState.mMicParam.rate;
+u32 GetMicSpectrumIndex(u32 rangeBound) {
+    return (rangeBound << gSystemState.mMicSpectrumShift) / gSystemState.mMicParam.rate;
 }
 
 u32 GetMicBandAverage(u32 index) {
@@ -3759,23 +3772,26 @@ void UpdateMicBands(void) {
     SumMicBands(spectrum, gMicBandRanges, 4, gSystemState.mMicBandHistoryTotals, gSystemState.mMicBandSums);
 }
 
-int func_020213e8(u32 a) {
-    int v0;
-    int v1;
-    int v2;
-    int v3;
+// Updates the mic bands; returns 0, or 1 to 7 when the first band average exceeds `threshold` and the others fit.
+int UpdateMicBandsAndGetLevel(u32 threshold) {
+    int firstBandAverage;
+    int secondBandAverage;
+    int thirdBandAverage;
+    int fourthBandAverage;
     u32 limit;
     UpdateMicBands();
-    v0 = GetMicBandAverage(0);
-    v1 = GetMicBandAverage(1);
-    v2 = GetMicBandAverage(2);
-    v3 = GetMicBandAverage(3);
-    if (v0 > a && 40 * v3 > v0 && v3 < v0 && v1 < v0 && abs(v1 - v2) < v1 / 2 && v0 > 2 * v3) {
-        limit = a * 6;
-        if (v0 >= limit) {
-            v0 = limit;
+    firstBandAverage = GetMicBandAverage(0);
+    secondBandAverage = GetMicBandAverage(1);
+    thirdBandAverage = GetMicBandAverage(2);
+    fourthBandAverage = GetMicBandAverage(3);
+    if (firstBandAverage > threshold && 40 * fourthBandAverage > firstBandAverage &&
+        fourthBandAverage < firstBandAverage && secondBandAverage < firstBandAverage &&
+        abs(secondBandAverage - thirdBandAverage) < secondBandAverage / 2 && firstBandAverage > 2 * fourthBandAverage) {
+        limit = threshold * 6;
+        if (firstBandAverage >= limit) {
+            firstBandAverage = limit;
         }
-        return MapRangeFromZero(v0, limit, 1, 7);
+        return MapRangeFromZero(firstBandAverage, limit, 1, 7);
     }
     return 0;
 }

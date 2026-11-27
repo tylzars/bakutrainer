@@ -198,7 +198,7 @@ u32 FindOrLoadTex(u32 kind, u32 key, u32 size, u32 srcSize) {
                 QueueTransferEx(GetBlockFile(), kind, gGxState.mTexNodes[node].mOffset | 0xa0000000, size, 0, shift,
                                 flag);
             } else if (kind == 2) {
-                off = key - func_0201c550();
+                off = key - GetBlockKeyEnd();
                 QueueTransferEx(gSystemState.mUnk_42c, off, gGxState.mTexNodes[node].mOffset | 0xa0000000, srcSize,
                                 size, 0, 0);
             } else {

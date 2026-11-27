@@ -156,7 +156,7 @@ Numbering (traced with gdb on the stock compiler):
   statement order, and the local's declaration position changes nothing (ComputePoseMatrices' sin/cos locals). A
   value used in a join block keeps its variable's number: the declared one for the variable's first assignment, the
   web group (below the IR temporaries) for a later assignment that starts a new web. So a value held in a dead or
-  reused earlier local is numbered low (DrawModelFileEx, func_0201e56c). [sp2p3, traced]
+  reused earlier local is numbered low (DrawModelFileEx, DecodeJpegToLayers). [sp2p3, traced]
 
 Colouring (traced with `--simplify`):
 - Scans visit the virtual registers in increasing number and push each node with fewer conflicts than there are

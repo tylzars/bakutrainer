@@ -36,7 +36,7 @@ Unk_020c6adc data_020c6adc;
 #define COMM_PENDING 0x53
 // Bytes of file data in one packet.
 #define COMM_CHUNK 0x1f7
-// Bit 9 of data_020c9e04: a packet is out.
+// Bit 9 of gLinkBufferFlags: a packet is out.
 #define COMM_BUSY 0x200
 // Bit 23 of gSystemState.mUnk_2c8. Where the code tests it, the test survives but whatever it guarded does not, so it
 // is written as a conditional expression whose value is unused.
@@ -217,7 +217,7 @@ void ServeCommFiles(void) {
     u32 idxA;
     u32 idxB;
     u8 *buf;
-    Unk_020c1b0c *c;
+    CommFileWork *c;
     Unk_CommRecord *rec;
     u32 a;
     u32 b;
@@ -238,7 +238,7 @@ void ServeCommFiles(void) {
     c = &gSystemState.mUnk_250;
     for (i = 0; i < 1; i++) {
         idxA = order[i];
-        if (gSystemState.mUnk_250.mUnk_10[idxA] == COMM_PENDING && (data_020c9e04 & COMM_BUSY) == 0) {
+        if (gSystemState.mUnk_250.mUnk_10[idxA] == COMM_PENDING && (gLinkBufferFlags & COMM_BUSY) == 0) {
             buf = data_020c66d4->mPacket;
             len = c->mUnk_1c[idxA];
 
@@ -249,7 +249,7 @@ void ServeCommFiles(void) {
             WriteU32Bytes(c->mUnk_14[idxA], buf + 1);
             FS_SeekFile(&gBankFile, c->mUnk_14[idxA], 0);
             FS_ReadFile(&gBankFile, buf + 5, len);
-            data_020c9e04 |= COMM_BUSY;
+            gLinkBufferFlags |= COMM_BUSY;
             buf = data_020c66d4->mPacket;
             if (WM_SetMPDataToPortEx(PacketSentCallback, 0, buf, len + 5, 3, 10, 0) == 2) {
                 c->mUnk_14[idxA] += len;

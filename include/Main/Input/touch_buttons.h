@@ -59,19 +59,21 @@ typedef struct TouchInput {
 } TouchInput;
 extern TouchInput gTouchInput;
 
-int IsLcdSwapped(void);
-int ConsumeKeyOrTouchPress(void);
-void SetTouchButtonSoundsAndKeys(int flags, u16 a, u16 b, u16 c);
-void AddTouchButtonEx(int a, int b, int c, int d, int e, int f, u16 g, u16 h, u16 i);
-void AddTouchButtonWithSounds(int a, int b, int c, int d, int e, int f, u16 g, u16 h);
-void AddTouchButton(int id, int x, int y, int a, int b, int c);
-int IsTouchInShape(int x, int y, int shape);
-int IsPointInShape(int x, int y, int shape, int px, int py);
+BOOL IsLcdSwapped(void);
+BOOL ConsumeKeyOrTouchPress(void);
+void SetTouchButtonSoundsAndKeys(int flags, u16 pressSoundId, u16 releaseSoundId, u16 keys);
+void AddTouchButtonEx(int buttonId, int posX, int posY, int maxX, int maxY, int spriteId, u16 pressSoundId,
+                      u16 releaseSoundId, u16 keys);
+void AddTouchButtonWithSounds(int buttonId, int posX, int posY, int maxX, int maxY, int spriteId, u16 pressSoundId,
+                              u16 releaseSoundId);
+void AddTouchButton(int id, int posX, int posY, int maxX, int maxY, int spriteId);
+BOOL IsTouchInShape(int shapeX, int shapeY, int shape);
+BOOL IsPointInShape(int shapeX, int shapeY, int shape, int px, int py);
 void ClearTouchButtons(void);
 u32 UpdateTouchButtons(u32 mask);
 void ResetTouchTrail(void);
-void ResetTouchButtons(u16 a, int b);
-int ReadTouchAndAppendTrail(u8 *x, u8 *y);
+void ResetTouchButtons(u16 cornerSpriteId, int unused);
+BOOL ReadTouchAndAppendTrail(u8 *outX, u8 *outY);
 
 #ifdef __cplusplus
 }

@@ -7,7 +7,7 @@
 extern "C" {
 #endif
 
-void InitBackup(u32 a);
+void InitBackup(u32 kind);
 int WriteBackup(const void *buf, u32 address, u32 size);
 
 int ReadBackup(void *buf, u32 address, u32 size);

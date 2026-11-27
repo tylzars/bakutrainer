@@ -811,7 +811,7 @@ void UpdatePanel(int stage) {
             if (!(gSystemState.mFlags & 0x800)) {
                 OS_Terminate();
             }
-            if (func_020213e8(((int) (7 - data_020b1084.mUnk_08) + 1) * 25)) {
+            if (UpdateMicBandsAndGetLevel(((int) (7 - data_020b1084.mUnk_08) + 1) * 25)) {
                 if (data_020b6ee0.mUnk_a114 < 3) {
                     data_020b6ee0.mUnk_a114++;
                 }

@@ -745,7 +745,8 @@ void UpdateTitleScreen(void) {
                     if (!(gSystemState.mFlags & 0x800)) {
                         OS_Terminate();
                     }
-                    v = MapRangeFromZero(func_020213e8((sMicRanges[1].mMax - sMicEdit.mUnk_04 + 1) * 25), 7, 0, 0x1f);
+                    v = MapRangeFromZero(UpdateMicBandsAndGetLevel((sMicRanges[1].mMax - sMicEdit.mUnk_04 + 1) * 25), 7,
+                                         0, 0x1f);
                 } else {
                     v = 0;
                 }
@@ -764,9 +765,9 @@ void UpdateTitleScreen(void) {
             DrawButton(0xff, (gTitleScreen.mSlideOffsets[4] >> 8) + 0xa1, 0x101, 0x15, 0, 0, 0x17d, flag);
             DrawButton(0, (gTitleScreen.mSlideOffsets[4] >> 8) + 0xa1, 0x102, 0xe, 0, 0, 0x5a, flag);
             if (TestButton(0x20000000, 0x709)) {
-                func_02021054(--sMicEdit.mUnk_00);
+                SetMicGain(--sMicEdit.mUnk_00);
             } else if (TestButton(0x20000000, 0x70a)) {
-                func_02021054(++sMicEdit.mUnk_00);
+                SetMicGain(++sMicEdit.mUnk_00);
             } else if (TestButton(0x20000000, 0x70b)) {
                 sMicEdit.mUnk_04--;
             } else if (TestButton(0x20000000, 0x70c)) {

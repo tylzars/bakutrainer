@@ -2,12 +2,12 @@
 ;   - an error screen on the sub display (Thumb): OpenTextScreen shows a message, PrintTextScreenRow prints a line;
 ;   - unpackers: a byte run-length format (UnpackRle, UnpackRlePart) and three packed formats with a
 ;     four-byte tag, "EZ00" (Huffman-coded runs), "EZ01" and "EZ10" (two bit-flag LZ formats), UnpackEz;
-;   - the JPEG block decoder (func_02028980) and the colour conversion of a 16x16 block (func_02028b8c);
+;   - the JPEG block decoder (DecodeJpegBlock) and the colour conversion of a 16x16 block (ConvertJpegBlocksToColor);
 ;   - small helpers: leading-zero count, palette row remapping, 4bpp to 8bpp tile conversion.
 ; Many routines pass values in registers and do not follow the C calling convention; each one says what it
 ; takes and returns. The C-callable ones are func_02027fb8, OpenTextScreen, ScrollAndPrintTextScreen,
 ; PrintTextScreenRow, UnpackRle, UnpackRlePart, LeadingZeroCount, func_02028258, GetEzUnpackedSize, UnpackEz,
-; UnpackEz10, RemapPaletteRows, func_02028980, func_02028b8c, func_02028d48 and func_02028df4. Most of them save and
+; UnpackEz10, RemapPaletteRows, DecodeJpegBlock, ConvertJpegBlocksToColor, func_02028d48 and func_02028df4. Most of them save and
 ; restore every register they use, the argument registers included.
 ; The bytes of the packed samples and of the font are read from the ROM at build time.
 ; Each routine's "Not compiled" lines say why the compiler cannot have produced it. They rest on two facts about
@@ -17,9 +17,9 @@
 ;     one that also makes it return with ldm ^), and such a function saves every register it writes.
 ;   - Each compiled function starts its own 4-byte-aligned section with its own literal pool.
 
-	.extern data_020c1818
-	.extern data_020c1820
-	.extern data_020c1824
+	.extern gJpegBitCount
+	.extern gJpegReadPointer
+	.extern gJpegBitBuffer
 
 	.text
 
@@ -1051,20 +1051,20 @@ RemapPaletteRows:
 	.size RemapPaletteRows, .-RemapPaletteRows
 
 ; ---- JPEG ----
-; Bit reader (func_02028980 and its helpers): r4 = bit buffer (next bit in bit 31), r5 = bits in it, r6 = next
+; Bit reader (DecodeJpegBlock and its helpers): r4 = bit buffer (next bit in bit 31), r5 = bits in it, r6 = next
 ; input byte; a 0xff byte is followed by a stuffed byte, which is skipped. Kept between blocks in
-; data_020c1824, data_020c1818 and data_020c1820.
+; gJpegBitBuffer, gJpegBitCount and gJpegReadPointer.
 
-; func_02028980(block, component, maxcode, valptr, mincode, huffval, dc, zigzag): decodes one 8x8 block of
+; DecodeJpegBlock(block, component, maxcode, valptr, mincode, huffval, dc, zigzag): decodes one 8x8 block of
 ; coefficients into the 64 halfwords at block. Tables: index 0/1 the DC codes of luma/chroma, 2/3 the AC
 ; codes (component 2 uses the chroma tables like 1); maxcode, mincode: 32 halfwords per table, valptr: 32
 ; bytes, huffval: 256 bytes. dc[component] is the running DC value; zigzag maps the coefficient order to
 ; positions in the block. Keeps every register.
 ; Not compiled: uses the value func_02028b24 and func_02028a8c return in r1. Keeps the bit reader in r4-r6
 ; across the helper calls, which read and update it. func_02028aac reads this routine's stack frame.
-	.global func_02028980
-	.type func_02028980, @function
-func_02028980:
+	.global DecodeJpegBlock
+	.type DecodeJpegBlock, @function
+DecodeJpegBlock:
 	stmfd sp!, {r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}
 	mov r12, #0
 	mov r11, #0
@@ -1134,12 +1134,12 @@ func_02028980:
 	ldmfd sp!, {r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}
 	bx lr
 .Lbit_buffer:
-	.word data_020c1824
+	.word gJpegBitBuffer
 .Lbit_count:
-	.word data_020c1818
+	.word gJpegBitCount
 .Lread_pointer:
-	.word data_020c1820
-	.size func_02028980, .-func_02028980
+	.word gJpegReadPointer
+	.size DecodeJpegBlock, .-DecodeJpegBlock
 
 ; func_02028a8c: sign-extends the r0-bit value in r1 (JPEG: values below 1 << (r0 - 1) are negative,
 ; r1 - (1 << r0) + 1). Returns it in r1; uses r2.
@@ -1157,12 +1157,12 @@ func_02028a8c:
 	bx lr
 	.size func_02028a8c, .-func_02028a8c
 
-; func_02028aac: decodes one Huffman symbol with table r12 and returns it in r0. Called by func_02028980
+; func_02028aac: decodes one Huffman symbol with table r12 and returns it in r0. Called by DecodeJpegBlock
 ; only: reads that routine's maxcode, valptr, mincode and huffval arguments from its stack frame. Codes
 ; grow a bit at a time until the code is at most maxcode[length] (-1: no code of that length); the symbol is
 ; huffval[code + valptr[length] - mincode[length]]. Uses r1-r3, r7 and r10.
-; Not compiled: reads func_02028980's saved r2/r3 and stack arguments ([sp, #12], [sp, #16], [sp, #60],
-; [sp, #64]), loads func_02028b8c's pool word .Lmaxcode_mask, and takes r12 and r4-r6 as inputs.
+; Not compiled: reads DecodeJpegBlock's saved r2/r3 and stack arguments ([sp, #12], [sp, #16], [sp, #60],
+; [sp, #64]), loads ConvertJpegBlocksToColor's pool word .Lmaxcode_mask, and takes r12 and r4-r6 as inputs.
 	.global func_02028aac
 	.type func_02028aac, @function
 func_02028aac:
@@ -1245,7 +1245,7 @@ func_02028b60:
 	b .Lbit_take
 	.size func_02028b60, .-func_02028b60
 
-; func_02028b8c: converts a 16x16 block to 15-bit colour: r0 = four 8x8 luma blocks (Y, 64 bytes each:
+; ConvertJpegBlocksToColor: converts a 16x16 block to 15-bit colour: r0 = four 8x8 luma blocks (Y, 64 bytes each:
 ; top left, top right, bottom left, bottom right), followed by the 8x8 Cb and Cr blocks; r1 = output in rows
 ; of 512 pixels; r2 = clamp table to 0..255, indexed by Y plus an offset (-256..511). Each Cb/Cr pair covers
 ; 2x2 pixels:
@@ -1253,9 +1253,9 @@ func_02028b60:
 ;   factors in 13-bit fixed point), each clamped and cut to 5 bits; bit 15 set. Keeps r1-r12.
 ; Not compiled: func_02028aac loads its pool word .Lmaxcode_mask. It also moves sp inside its loop
 ; (stmfd/ldmfd of r10-r12).
-	.global func_02028b8c
-	.type func_02028b8c, @function
-func_02028b8c:
+	.global ConvertJpegBlocksToColor
+	.type ConvertJpegBlocksToColor, @function
+ConvertJpegBlocksToColor:
 	stmfd sp!, {r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12}
 	add r8, r0, #256		; Cb
 	mov r4, r2
@@ -1377,7 +1377,7 @@ func_02028b8c:
 	.word 0x0b03			; 0.344
 .Lfactor_g_cr:
 	.word 0x16da			; 0.714
-	.size func_02028b8c, .-func_02028b8c
+	.size ConvertJpegBlocksToColor, .-ConvertJpegBlocksToColor
 
 ; ---- Tiles ----
 

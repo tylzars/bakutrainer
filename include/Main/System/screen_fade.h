@@ -21,20 +21,20 @@ typedef struct IndexNode16 {
     u8 mUnk_e[2];
 } IndexNode16;
 
-void SetupImageLayer(int a, int b, u32 c, u32 d);
-u8 *UploadPalette(u8 *palette, u32 count, int a, int layers);
+void SetupImageLayer(int layers, int colorMode, u32 width, u32 height);
+u8 *UploadPalette(u8 *palette, u32 count, int firstIndex, int layers);
 void UpdateFade(void);
-void RunImageWithSprite(int a, int b, int c, u16 image, u16 sprite);
-int IsFadeState(int layers, int state);
-int TestBits(int a, int b);
-void StartFade(int a);
-void StartFadeClear(int a);
-void FadeClearAndWait(int a);
-void FadeAndWait(int a);
-void SetFaded(int a);
-void SetFadeClear(int a);
-int UpdateWaitForReleaseOrTimeout(u32 *frames, int *touched, u32 minFrames, u32 maxFrames, int layers);
-void RunImage(int a, int b, int c, int d, int e);
+void RunImageWithSprite(int paletteFile, int tableFile, int blockFile, u16 image, u16 sprite);
+BOOL IsFadeState(int layers, int state);
+BOOL TestBits(int value, int mask);
+void StartFade(int layers);
+void StartFadeClear(int layers);
+void FadeClearAndWait(int layers);
+void FadeAndWait(int layers);
+void SetFaded(int layers);
+void SetFadeClear(int layers);
+BOOL UpdateWaitForReleaseOrTimeout(u32 *frames, int *touched, u32 minFrames, u32 maxFrames, int layers);
+void RunImage(int imageId, int minFrames, int maxFrames, int fadeMode, int layers);
 void MoveIndexNode16ToEnd(IndexNode16 *list, u32 index);
 
 typedef struct IndexNode {
