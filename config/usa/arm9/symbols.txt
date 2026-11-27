@@ -35,10 +35,10 @@ main kind:function(thumb,size=0x194) addr:0x02003000
 GetFallingBlocksValue kind:function(thumb,size=0x18) addr:0x02003194
 CellToBoardPos kind:function(thumb,size=0x1c) addr:0x020031ac
 BoardPosToCell kind:function(thumb,size=0x26) addr:0x020031c8
-func_020031f0 kind:function(thumb,size=0x28) addr:0x020031f0
-func_02003218 kind:function(thumb,size=0x28) addr:0x02003218
-func_02003240 kind:function(thumb,size=0x18) addr:0x02003240
-func_02003258 kind:function(thumb,size=0x24) addr:0x02003258
+PickRaisedGap kind:function(thumb,size=0x28) addr:0x020031f0
+DecrementRaisedGapAndRaiseType kind:function(thumb,size=0x28) addr:0x02003218
+PickRemoverGap kind:function(thumb,size=0x18) addr:0x02003240
+DecrementRemoverGapAndSetRemover kind:function(thumb,size=0x24) addr:0x02003258
 PickPieceType kind:function(thumb,size=0x36) addr:0x0200327c
 SetPieceType kind:function(thumb,size=0x30) addr:0x020032b4
 DrawPiece kind:function(thumb,size=0x54) addr:0x020032e4
@@ -162,16 +162,16 @@ GetEntryStartWaveId kind:function(thumb,size=0x44) addr:0x02008950
 UpdateBattleEntryPick kind:function(thumb,size=0xd94) addr:0x02008994
 UpdateBattleStagePick kind:function(thumb,size=0x8c0) addr:0x02009728
 UpdateBattleKindValues kind:function(thumb,size=0x39c) addr:0x02009fe8
-func_0200a384 kind:function(thumb,size=0x70) addr:0x0200a384
-func_0200a3f4 kind:function(thumb,size=0x8) addr:0x0200a3f4
-func_0200a3fc kind:function(thumb,size=0x1d0) addr:0x0200a3fc
-func_0200a5cc kind:function(thumb,size=0x24) addr:0x0200a5cc
-func_0200a5f0 kind:function(thumb,size=0x380) addr:0x0200a5f0
+SetupSlotNodeStages kind:function(thumb,size=0x70) addr:0x0200a384
+LeaveSlotNodeStages kind:function(thumb,size=0x8) addr:0x0200a3f4
+UpdateSlotNodeStages kind:function(thumb,size=0x1d0) addr:0x0200a3fc
+StartSlotNodeStagesState kind:function(thumb,size=0x24) addr:0x0200a5cc
+UpdateSlotNodeStagesState kind:function(thumb,size=0x380) addr:0x0200a5f0
 GetParticleKindValue kind:function(thumb,size=0x18) addr:0x0200a970
 GetParticleGameValue kind:function(thumb,size=0x14) addr:0x0200a988
-func_0200a99c kind:function(thumb,size=0x90) addr:0x0200a99c
-func_0200aa2c kind:function(thumb,size=0x3c) addr:0x0200aa2c
-func_0200aa68 kind:function(thumb,size=0x32) addr:0x0200aa68
+SetDrawParamsSecondAngle kind:function(thumb,size=0x90) addr:0x0200a99c
+UpdateAndDrawModelOrthoSecondAngle kind:function(thumb,size=0x3c) addr:0x0200aa2c
+DrawModelFileOrthoSecondAngle kind:function(thumb,size=0x32) addr:0x0200aa68
 PickParticleKind kind:function(thumb,size=0x40) addr:0x0200aa9c
 AddParticle kind:function(thumb,size=0x220) addr:0x0200aadc
 SetParticleDirection kind:function(thumb,size=0x68) addr:0x0200acfc
@@ -411,7 +411,7 @@ UpdateThreeInRowBoard kind:function(thumb,size=0x328) addr:0x020159ac
 SetupThreeInRow kind:function(thumb,size=0x58) addr:0x02015cd4
 UpdateThreeInRow kind:function(thumb,size=0x8) addr:0x02015d2c
 LeaveThreeInRow kind:function(thumb,size=0x14) addr:0x02015d34
-func_02015d48 kind:function(thumb,size=0x2) addr:0x02015d48
+StageCameraActionNop kind:function(thumb,size=0x2) addr:0x02015d48
 ClearPanelState kind:function(thumb,size=0xc) addr:0x02015d4c
 SetStageCameraFar kind:function(thumb,size=0xb0) addr:0x02015d58
 SetStageCameraNear kind:function(thumb,size=0x8c) addr:0x02015e08
@@ -2143,7 +2143,7 @@ gPageViewState kind:bss addr:0x02098d74
 sWavePlayed$2044 kind:bss addr:0x02098d80 local
 gBattleView kind:bss addr:0x02098d84
 gBattleSlotStages kind:bss addr:0x020990e0
-data_02099770 kind:bss addr:0x02099770
+gSlotNodeStages kind:bss addr:0x02099770
 gParticleGame kind:bss addr:0x020997a4
 gSceneObject kind:bss addr:0x020ab7e0
 gSlotCounters kind:bss addr:0x020abfc0

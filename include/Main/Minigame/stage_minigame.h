@@ -10,30 +10,39 @@
 extern "C" {
 #endif
 
-// State of the stage choice screen. The code reads it both through the outer object and through a pointer to the
-// inner one.
-typedef struct Unk_02099774 {
-    s32 mUnk_00;
+// The full value of an mLevels entry; a level goes from 0 to this.
+#define STAGE_LEVEL_FULL 0x4000
+// Value of mState: draws the sprites 0xfa8 + mStateFrames up to 0xfb3, then starts the next state.
+#define SLOT_NODE_STATE_SPRITES 0
+// Value of mState: draws the stages of mNodeStages one after the other.
+#define SLOT_NODE_STATE_NODES 2
+// Value of mState: draws the stages of mSlotStages one after the other.
+#define SLOT_NODE_STATE_SLOTS 1
+// State of the screen that shows the slot stages and then the node stages. The code reads it both through the outer
+// object and through a pointer to the inner one.
+typedef struct SlotNodeStagesState {
+    s32 mStageInfosOutClear;
     // 0..2; the switches also have cases 3 and 4, which are never set in this build.
     s32 mState;
-    s32 mUnk_08;
-    s32 mUnk_0c;
+    s32 mButton101Visible;
+// Only ever written 0, so the 0x102 button is never drawn in this build.
+    s32 mButton102Visible;
     // Frames in the state, counted only while both screens' fades are clear; in state 0 also the offset of the
     // picture shown.
     s32 mStateFrames;
-    u32 mUnk_14;
+    u32 mStageIndex;
     u16 mLevels[3];
     u8 mUnk_1e[2];
     s32 mUnk_20;
     s32 mUnk_24;
     s32 mUnk_28;
     s32 mUnk_2c;
-} Unk_02099774;
+} SlotNodeStagesState;
 
-typedef struct Unk_02099770 {
+typedef struct SlotNodeStages {
     u8 mUnk_00[4];
-    Unk_02099774 mIn;
-} Unk_02099770;
+    SlotNodeStagesState mIn;
+} SlotNodeStages;
 
 // One of the 256 moving pieces; the sprite is drawn at the piece's position.
 typedef struct Particle {
@@ -84,25 +93,27 @@ typedef struct ParticleGame {
     u32 mWeights[3][5];
 } ParticleGame;
 
-extern Unk_02099770 data_02099770;
+extern SlotNodeStages gSlotNodeStages;
 extern ParticleGame gParticleGame;
 
-void func_0200a384(void);
-void func_0200a3f4(void);
-void func_0200a3fc(void);
-void func_0200a5cc(int value);
-void func_0200a5f0(void);
-int GetParticleKindValue(int a, int b);
-int GetParticleGameValue(int a, int b);
-void func_0200a99c(DrawParams *p, u32 a, u32 b, u32 c, s32 d, u16 e, u8 f, u8 g, s32 h);
-void func_0200aa2c(Model *obj, u32 a, u32 b, s32 c, u16 d, s32 e);
-void func_0200aa68(u16 id, u32 a, u32 b, u32 c, s32 d, u16 e, u8 f, s32 g);
+void SetupSlotNodeStages(void);
+void LeaveSlotNodeStages(void);
+void UpdateSlotNodeStages(void);
+void StartSlotNodeStagesState(int state);
+void UpdateSlotNodeStagesState(void);
+int GetParticleKindValue(int row, int column);
+int GetParticleGameValue(int tableRow, int column);
+void SetDrawParamsSecondAngle(DrawParams *drawParams, u32 posX, u32 posY, u32 posZ, s32 scale, u16 secondAngle,
+                              u8 drawMode, u8 frame, s32 flags);
+void UpdateAndDrawModelOrthoSecondAngle(Model *obj, u32 posX, u32 posY, s32 scale, u16 secondAngle, s32 flags);
+void DrawModelFileOrthoSecondAngle(u16 id, u32 posX, u32 posY, u32 posZ, s32 scale, u16 secondAngle, u8 frame,
+                                   s32 flags);
 int PickParticleKind(void);
-int AddParticle(Particle *src, int kind);
-void SetParticleDirection(Particle *p, int angle);
-void RemoveParticle(Particle *p, int flag);
-void ApplyParticleNearHit(Particle *p);
-void ApplyParticleFacingHit(Particle *p, int angle);
+BOOL AddParticle(Particle *src, int kind);
+void SetParticleDirection(Particle *particle, int angle);
+void RemoveParticle(Particle *particle, int flag);
+void ApplyParticleNearHit(Particle *particle);
+void ApplyParticleFacingHit(Particle *particle, int angle);
 void DrawParticles(void);
 void UpdateParticles(void);
 void SpawnParticles(void);

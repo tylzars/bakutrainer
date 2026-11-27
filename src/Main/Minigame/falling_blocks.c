@@ -20,44 +20,52 @@
 
 Board gBoard;
 
-int GetFallingBlocksValue(int a, int b) {
-    return GetFileValue(0xd66, b + a * 12);
+// Value in column `column` of row `tableRow` of the mode's table file.
+int GetFallingBlocksValue(int tableRow, int column) {
+    return GetFileValue(0xd66, column + tableRow * 12);
 }
 
+// Converts a board cell to its position, with 8 fractional bits.
 void CellToBoardPos(s8 col, s8 row, Vec2i *out) {
     out->x = (col * 20 + 0x4d) << 8;
     out->y = (row * 20 - 4) << 8;
 }
 
+// Converts a position with 8 fractional bits to its board cell.
 void BoardPosToCell(const Vec2i *pos, s8 *col, s8 *row) {
     *col = ((pos->x >> 8) - 0x4d) / 20;
     *row = ((pos->y >> 8) + 4) / 20;
 }
 
-u16 func_020031f0(void) {
-    return (NextRandom() % 10 == 0) ? 0 : RandomRange(gBoard.mUnk_896a, gBoard.mUnk_896c);
+// Picks how many picked pieces pass before the next raised type; 0 once in ten times.
+u16 PickRaisedGap(void) {
+    return (NextRandom() % 10 == 0) ? 0 : RandomRange(gBoard.mRaisedGapMin, gBoard.mRaisedGapLimit);
 }
 
-void func_02003218(u8 *p) {
-    gBoard.mUnk_8968--;
-    if (gBoard.mUnk_8968 <= 0) {
-        *p += 7;
-        gBoard.mUnk_8968 = func_020031f0();
+// Counts one picked piece down; at 0 or below raises the type by 7 and picks the next gap.
+void DecrementRaisedGapAndRaiseType(u8 *type) {
+    gBoard.mRaisedGapRemaining--;
+    if (gBoard.mRaisedGapRemaining <= 0) {
+        *type += 7;
+        gBoard.mRaisedGapRemaining = PickRaisedGap();
     }
 }
 
-u16 func_02003240(void) {
-    return RandomRange(gBoard.mUnk_8970, gBoard.mUnk_8972);
+// Picks how many picked pieces pass before the next remover type.
+u16 PickRemoverGap(void) {
+    return RandomRange(gBoard.mRemoverGapMin, gBoard.mRemoverGapLimit);
 }
 
-void func_02003258(u8 *p) {
-    gBoard.mUnk_896e--;
-    if (gBoard.mUnk_896e <= 0) {
-        *p = 0xe;
-        gBoard.mUnk_896e = func_02003240();
+// Counts one picked piece down; at 0 or below makes the type the remover type and picks the next gap.
+void DecrementRemoverGapAndSetRemover(u8 *type) {
+    gBoard.mRemoverGapRemaining--;
+    if (gBoard.mRemoverGapRemaining <= 0) {
+        *type = 0xe;
+        gBoard.mRemoverGapRemaining = PickRemoverGap();
     }
 }
 
+// Picks a type from lo to hi by a roll of 1..100: one type per step of 100 / (hi - lo + 1), lo first; hi gets the rest.
 u8 PickPieceType(u8 lo, u8 hi) {
     int roll = RandomRange(1, 100);
     int span = hi - lo;
@@ -76,9 +84,9 @@ u8 PickPieceType(u8 lo, u8 hi) {
 
 // Sets the piece's type, cancels a removal marker (mRemovalState = -1) and, for a type other than 0, starts the type's
 // sprite.
-void SetPieceType(Piece *p, u8 type) {
-    p->mType = type;
-    p->mRemovalState = -1;
+void SetPieceType(Piece *piece, u8 type) {
+    piece->mType = type;
+    piece->mRemovalState = -1;
     if (type != 0) {
         u32 idx;
 
@@ -87,31 +95,31 @@ void SetPieceType(Piece *p, u8 type) {
         } else {
             idx = type + 11;
         }
-        StartSprite(&p->mSprite, gSpriteScripts[(u16) idx]);
+        StartSprite(&piece->mSprite, gSpriteScripts[(u16) idx]);
     }
 }
 
-void DrawPiece(Piece *p, int x, int y, int layer, int flag) {
+void DrawPiece(Piece *piece, int screenX, int screenY, int layer, int flag) {
     int prio;
     int frame;
 
-    if (p->mType != 0) {
+    if (piece->mType != 0) {
         if (layer == 1) {
             prio = 0x1ff;
         } else {
             prio = 0xff;
         }
-        if (p->mRemovalState >= 0) {
+        if (piece->mRemovalState >= 0) {
             prio -= 5;
         }
-        frame = UpdateSprite(&p->mSprite);
+        frame = UpdateSprite(&piece->mSprite);
         if (layer == 2) {
             frame++;
             if (flag == 0) {
                 prio--;
             }
         }
-        DrawSpriteReturnOne(frame, x, y, prio, -1, layer);
+        DrawSpriteReturnOne(frame, screenX, screenY, prio, -1, layer);
     }
 }
 
@@ -133,57 +141,57 @@ void PlacePiece(const Piece *src, u8 col, u8 row, int unused, Vec2i *out) {
     }
 }
 
-void StartPieceRemoval(Piece *p) {
-    if (p->mRemovalState < 0 && p->mType != 0) {
+void StartPieceRemoval(Piece *piece) {
+    if (piece->mRemovalState < 0 && piece->mType != 0) {
         gBoard.mRemovingCount++;
-        p->mRemovalState = 1;
-        p->mSprite.mUnk_14 |= 1;
-        if (p->mType < 7) {
-            s32 left = gBoard.mTypeRemovalsRemaining[p->mType - 1] - 1;
+        piece->mRemovalState = 1;
+        piece->mSprite.mUnk_14 |= 1;
+        if (piece->mType < 7) {
+            s32 left = gBoard.mTypeRemovalsRemaining[piece->mType - 1] - 1;
 
             if (left < 0) {
                 left = 0;
             }
-            gBoard.mTypeRemovalsRemaining[p->mType - 1] = left;
+            gBoard.mTypeRemovalsRemaining[piece->mType - 1] = left;
         }
         PlayWaveKeepAlive(0x56, 0x4b, 0, 0x40, 0xffff, 0);
-        if (p->mType < 7) {
+        if (piece->mType < 7) {
             AddCappedAt999Shifted(&gBoard.mScore, gBoard.mPieceScore, 0);
         }
         gBoard.mRemovedCount++;
     }
 }
 
-BOOL DropPiece(Piece *p) {
+BOOL DropPiece(Piece *piece) {
     s8 cell[2];
 
-    p->mPos.y += 0x640;
-    BoardPosToCell(&p->mPos, &cell[1], &cell[0]);
+    piece->mPos.y += 0x640;
+    BoardPosToCell(&piece->mPos, &cell[1], &cell[0]);
     if (cell[0] + 1 >= BOARD_ROWS || !IsCellEmpty(cell[1], cell[0] + 1)) {
-        PlacePiece(p, cell[1], cell[0], 0, NULL);
+        PlacePiece(piece, cell[1], cell[0], 0, NULL);
         return TRUE;
     }
     return FALSE;
 }
 
 // Restarts the land timer when it is running (above 0) and resets remain, using one.
-void ResetLandTimer(Pair *pr) {
-    if (pr->mLandTimer > 0 && pr->mLandResetsRemaining != 0) {
-        pr->mLandTimer = 0x12;
-        pr->mLandResetsRemaining--;
+void ResetLandTimer(Pair *pair) {
+    if (pair->mLandTimer > 0 && pair->mLandResetsRemaining != 0) {
+        pair->mLandTimer = 0x12;
+        pair->mLandResetsRemaining--;
     }
 }
 
-void SwapPairPieces(Pair *pr) {
-    Piece tmp = pr->mPiece[0];
+void SwapPairPieces(Pair *pair) {
+    Piece tmp = pair->mPiece[0];
 
-    pr->mPiece[0] = pr->mPiece[1];
-    pr->mPiece[1] = tmp;
+    pair->mPiece[0] = pair->mPiece[1];
+    pair->mPiece[1] = tmp;
 }
 
-void GetPairSecondPos(const Pair *pr, Vec2i *out) {
-    *out = pr->mPos;
-    switch (pr->mDir) {
+void GetPairSecondPos(const Pair *pair, Vec2i *out) {
+    *out = pair->mPos;
+    switch (pair->mDir) {
         case PAIR_DIR_UP:
             out->y -= 5 << 10;
             break;
@@ -199,29 +207,29 @@ void GetPairSecondPos(const Pair *pr, Vec2i *out) {
     }
 }
 
-void LandPair(Pair *pr, Piece *unused) {
+void LandPair(Pair *pair, Piece *unused) {
     s8 cell[2];
 
-    if (pr->mLandTimer < 0) {
-        pr->mLandTimer = 0x12;
+    if (pair->mLandTimer < 0) {
+        pair->mLandTimer = 0x12;
         PlayWaveKeepAlive(0x57, 0x4b, 0, 0x40, 0xffff, 0);
     }
-    BoardPosToCell(&pr->mPos, &cell[1], &cell[0]);
-    CellToBoardPos(cell[1], cell[0], &pr->mPos);
+    BoardPosToCell(&pair->mPos, &cell[1], &cell[0]);
+    CellToBoardPos(cell[1], cell[0], &pair->mPos);
 }
 
-void MovePairLeft(Pair *pr) {
+void MovePairLeft(Pair *pair) {
     Vec2i pos;
     s8 cell[2];
 
-    if (pr->mSplit == 0) {
-        if (pr->mDir == PAIR_DIR_LEFT) {
-            GetPairSecondPos(pr, &pos);
+    if (pair->mSplit == 0) {
+        if (pair->mDir == PAIR_DIR_LEFT) {
+            GetPairSecondPos(pair, &pos);
         } else {
-            pos = pr->mPos;
+            pos = pair->mPos;
         }
         BoardPosToCell(&pos, &cell[1], &cell[0]);
-        if (pr->mDir == PAIR_DIR_DOWN) {
+        if (pair->mDir == PAIR_DIR_DOWN) {
             cell[0]++;
         }
         if (cell[1] > 0 && IsCellEmpty(cell[1] - 1, cell[0])) {
@@ -233,26 +241,26 @@ void MovePairLeft(Pair *pr) {
                 free = IsCellEmpty(cell[1] - 1, cell[0] + 1);
             }
             if (free) {
-                pr->mPos.x -= 5 << 10;
-                ResetLandTimer(pr);
+                pair->mPos.x -= 5 << 10;
+                ResetLandTimer(pair);
             }
         }
         PlayWaveKeepAlive(0x10c, 0x4b, 0, 0x40, 0xffff, 0);
     }
 }
 
-void MovePairRight(Pair *pr) {
+void MovePairRight(Pair *pair) {
     Vec2i pos;
     s8 cell[2];
 
-    if (pr->mSplit == 0) {
-        if (pr->mDir == PAIR_DIR_RIGHT) {
-            GetPairSecondPos(pr, &pos);
+    if (pair->mSplit == 0) {
+        if (pair->mDir == PAIR_DIR_RIGHT) {
+            GetPairSecondPos(pair, &pos);
         } else {
-            pos = pr->mPos;
+            pos = pair->mPos;
         }
         BoardPosToCell(&pos, &cell[1], &cell[0]);
-        if (pr->mDir == PAIR_DIR_DOWN) {
+        if (pair->mDir == PAIR_DIR_DOWN) {
             cell[0]++;
         }
         if (cell[1] < BOARD_COLS - 1 && IsCellEmpty(cell[1] + 1, cell[0])) {
@@ -266,113 +274,115 @@ void MovePairRight(Pair *pr) {
                 free = IsCellEmpty(cell[1] + 1, cell[0] + 1);
             }
             if (free) {
-                pr->mPos.x += 5 << 10;
-                ResetLandTimer(pr);
+                pair->mPos.x += 5 << 10;
+                ResetLandTimer(pair);
             }
         }
         PlayWaveKeepAlive(0x10c, 0x4b, 0, 0x40, 0xffff, 0);
     }
 }
 
-void TurnPairTo(Pair *pr, u8 dir) {
+void TurnPairTo(Pair *pair, u8 dir) {
     s8 cell[2];
     s8 row;
     s8 row1;
     s8 row2;
 
-    BoardPosToCell(&pr->mPos, &cell[1], &cell[0]);
+    BoardPosToCell(&pair->mPos, &cell[1], &cell[0]);
     row = cell[0];
     row1 = row < BOARD_ROWS - 1 ? row + 1 : row;
     row2 = row1 < BOARD_ROWS - 1 ? row1 + 1 : row1;
     switch (dir) {
         case PAIR_DIR_UP:
-            pr->mDir = dir;
-            ResetLandTimer(pr);
+            pair->mDir = dir;
+            ResetLandTimer(pair);
             return;
         case PAIR_DIR_RIGHT:
             if (cell[1] < BOARD_COLS - 1 && IsCellEmpty(cell[1] + 1, row) && IsCellEmpty(cell[1] + 1, row1)) {
-                pr->mDir = dir;
+                pair->mDir = dir;
                 return;
             }
             if (cell[1] > 0 && IsCellEmpty(cell[1] - 1, cell[0]) && IsCellEmpty(cell[1] - 1, row1)) {
-                pr->mDir = dir;
-                pr->mPos.x -= 5 << 10;
-                ResetLandTimer(pr);
+                pair->mDir = dir;
+                pair->mPos.x -= 5 << 10;
+                ResetLandTimer(pair);
                 return;
             }
-            SwapPairPieces(pr);
-            ResetLandTimer(pr);
+            SwapPairPieces(pair);
+            ResetLandTimer(pair);
             return;
         case PAIR_DIR_DOWN:
             if (row < BOARD_ROWS - 1 && IsCellEmpty(cell[1], row1) && IsCellEmpty(cell[1], row2)) {
-                pr->mDir = dir;
-                ResetLandTimer(pr);
+                pair->mDir = dir;
+                ResetLandTimer(pair);
                 return;
             }
-            pr->mDir = dir;
-            pr->mPos.y -= 5 << 10;
-            ResetLandTimer(pr);
+            pair->mDir = dir;
+            pair->mPos.y -= 5 << 10;
+            ResetLandTimer(pair);
             return;
         case PAIR_DIR_LEFT:
             if (cell[1] > 0 && IsCellEmpty(cell[1] - 1, cell[0]) && IsCellEmpty(cell[1] - 1, row1)) {
-                pr->mDir = dir;
-                ResetLandTimer(pr);
+                pair->mDir = dir;
+                ResetLandTimer(pair);
                 return;
             }
             if (cell[1] < BOARD_COLS - 1 && IsCellEmpty(cell[1] + 1, cell[0]) && IsCellEmpty(cell[1] + 1, row1)) {
-                pr->mDir = dir;
-                pr->mPos.x += 5 << 10;
-                ResetLandTimer(pr);
+                pair->mDir = dir;
+                pair->mPos.x += 5 << 10;
+                ResetLandTimer(pair);
                 return;
             }
-            SwapPairPieces(pr);
-            ResetLandTimer(pr);
+            SwapPairPieces(pair);
+            ResetLandTimer(pair);
             return;
     }
 }
 
-void TurnPairClockwise(Pair *pr) {
-    if (pr->mSplit == 0) {
-        TurnPairTo(pr, (pr->mDir + 1) % 4);
+void TurnPairClockwise(Pair *pair) {
+    if (pair->mSplit == 0) {
+        TurnPairTo(pair, (pair->mDir + 1) % 4);
         PlayWaveKeepAlive(0x17b, 0x4b, 0, 0x40, 0xffff, 0);
     }
 }
 
-void TurnPairCounterclockwise(Pair *pr) {
-    if (pr->mSplit == 0) {
+void TurnPairCounterclockwise(Pair *pair) {
+    if (pair->mSplit == 0) {
         int dir;
 
-        if (pr->mDir == PAIR_DIR_UP) {
+        if (pair->mDir == PAIR_DIR_UP) {
             dir = PAIR_DIR_LEFT;
         } else {
-            dir = (pr->mDir - 1) % 4;
+            dir = (pair->mDir - 1) % 4;
         }
-        TurnPairTo(pr, dir);
+        TurnPairTo(pair, dir);
         PlayWaveKeepAlive(0x17b, 0x4b, 0, 0x40, 0xffff, 0);
     }
 }
 
+// Fills the next pair with two picked types, upright, at the start position.
 void PickNextPair(void) {
-    Pair *pr = &gBoard.mNextPair;
+    Pair *pair = &gBoard.mNextPair;
     u8 type[2];
 
     type[1] = PickPieceType(1, gBoard.mTypeCount);
-    func_02003218(&type[1]);
-    func_02003258(&type[1]);
+    DecrementRaisedGapAndRaiseType(&type[1]);
+    DecrementRemoverGapAndSetRemover(&type[1]);
     type[0] = PickPieceType(1, gBoard.mTypeCount);
-    func_02003218(&type[0]);
-    func_02003258(&type[0]);
-    SetPieceType(&pr->mPiece[0], type[1]);
-    SetPieceType(&pr->mPiece[1], type[0]);
-    pr->mDir = PAIR_DIR_UP;
-    pr->mSplit = 0;
-    pr->mSpeed = gBoard.mFallSpeed;
-    pr->mLandTimer = -1;
-    pr->mLandResetsRemaining = 3;
-    pr->mPos.x = 0x37 << 10;
-    pr->mPos.y = 0x45 << 8;
+    DecrementRaisedGapAndRaiseType(&type[0]);
+    DecrementRemoverGapAndSetRemover(&type[0]);
+    SetPieceType(&pair->mPiece[0], type[1]);
+    SetPieceType(&pair->mPiece[1], type[0]);
+    pair->mDir = PAIR_DIR_UP;
+    pair->mSplit = FALSE;
+    pair->mSpeed = gBoard.mFallSpeed;
+    pair->mLandTimer = -1;
+    pair->mLandResetsRemaining = 3;
+    pair->mPos.x = 0x37 << 10;
+    pair->mPos.y = 0x45 << 8;
 }
 
+// Makes the next pair the current one, picks a new next pair and puts the current one above column 2.
 void TakeNextPair(void) {
     gBoard.mPair = gBoard.mNextPair;
     PickNextPair();
@@ -381,23 +391,25 @@ void TakeNextPair(void) {
     gBoard.mPairState = 0;
 }
 
-void DrawPair(Pair *pr, int a, int b) {
+// Draws the pair's pieces and, when showMarker is set, the pair marker over the first piece.
+void DrawPair(Pair *pair, int pairKind, int showMarker) {
     Vec2i pos;
 
-    if (a == 2 || gBoard.mPairState < 2) {
-        DrawPiece(&pr->mPiece[0], pr->mPos.x >> 8, pr->mPos.y >> 8, 1, 0);
-        if (pr->mSplit == 0) {
-            GetPairSecondPos(pr, &pos);
-            DrawPiece(&pr->mPiece[1], pos.x >> 8, pos.y >> 8, 1, 1);
-            if (b != 0) {
+    if (pairKind == 2 || gBoard.mPairState < 2) {
+        DrawPiece(&pair->mPiece[0], pair->mPos.x >> 8, pair->mPos.y >> 8, 1, 0);
+        if (pair->mSplit == 0) {
+            GetPairSecondPos(pair, &pos);
+            DrawPiece(&pair->mPiece[1], pos.x >> 8, pos.y >> 8, 1, 1);
+            if (showMarker != 0) {
                 UpdateSprite(&gBoard.mPairMarker);
-                DrawSpriteReturnOne(gBoard.mPairMarker.mUnk_04, pr->mPos.x >> 8, pr->mPos.y >> 8, 0xfa, -1, 1);
+                DrawSpriteReturnOne(gBoard.mPairMarker.mUnk_04, pair->mPos.x >> 8, pair->mPos.y >> 8, 0xfa, -1, 1);
             }
         }
     }
 }
 
-BOOL DropPair(Pair *pr) {
+// Lowers the pair and places its pieces when they land; returns TRUE once it has landed or while the board is busy.
+BOOL DropPair(Pair *pair) {
     BOOL result = FALSE;
     s32 speed;
     Vec2i partner;
@@ -407,16 +419,16 @@ BOOL DropPair(Pair *pr) {
     if (gBoard.mPairState != 0 || gBoard.mRemovingCount != 0 || gBoard.mCount != 0) {
         return TRUE;
     }
-    if (pr->mSplit != 0) {
+    if (pair->mSplit != 0) {
         speed = 0x19 << 12;
     } else {
-        speed = pr->mSpeed;
+        speed = pair->mSpeed;
     }
-    pr->mPos.y += (speed << 4) / 1024;
-    GetPairSecondPos(pr, &partner);
-    pr->mPiece[0].mPos = pr->mPos;
-    pr->mPiece[1].mPos = partner;
-    BoardPosToCell(&pr->mPos, &cell[3], &cell[2]);
+    pair->mPos.y += (speed << 4) / 1024;
+    GetPairSecondPos(pair, &partner);
+    pair->mPiece[0].mPos = pair->mPos;
+    pair->mPiece[1].mPos = partner;
+    BoardPosToCell(&pair->mPos, &cell[3], &cell[2]);
     BoardPosToCell(&partner, &cell[1], &cell[0]);
     if (cell[2] < 0 || cell[0] < 0) {
         return FALSE;
@@ -425,76 +437,76 @@ BOOL DropPair(Pair *pr) {
         cell[2]--;
         cell[0]--;
     }
-    if (pr->mLandTimer > 0) {
-        pr->mLandTimer--;
+    if (pair->mLandTimer > 0) {
+        pair->mLandTimer--;
     }
-    if (cell[2] + 1 >= BOARD_ROWS || (pr->mSplit == 0 && cell[0] + 1 >= BOARD_ROWS)) {
+    if (cell[2] + 1 >= BOARD_ROWS || (pair->mSplit == 0 && cell[0] + 1 >= BOARD_ROWS)) {
         result = TRUE;
-        if (pr->mLandTimer == 0) {
-            PlacePiece(&pr->mPiece[0], cell[3], cell[2], 1, &gBoard.mFirstPieceCell);
-            if (pr->mSplit == 0) {
-                PlacePiece(&pr->mPiece[1], cell[1], cell[0], 1, &gBoard.mSecondPieceCell);
+        if (pair->mLandTimer == 0) {
+            PlacePiece(&pair->mPiece[0], cell[3], cell[2], 1, &gBoard.mFirstPieceCell);
+            if (pair->mSplit == 0) {
+                PlacePiece(&pair->mPiece[1], cell[1], cell[0], 1, &gBoard.mSecondPieceCell);
             } else {
                 PlayWaveKeepAlive(0x57, 0x4b, 0, 0x40, 0xffff, 0);
             }
             gBoard.mPairState = 1;
             return TRUE;
         }
-        LandPair(pr, (pr->mSplit != 0 || cell[2] + 1 >= BOARD_ROWS) ? &pr->mPiece[0] : &pr->mPiece[1]);
+        LandPair(pair, (pair->mSplit != 0 || cell[2] + 1 >= BOARD_ROWS) ? &pair->mPiece[0] : &pair->mPiece[1]);
     }
-    if (pr->mSplit == 0 && !IsCellEmpty(cell[1], cell[0] + 1)) {
+    if (pair->mSplit == 0 && !IsCellEmpty(cell[1], cell[0] + 1)) {
         result = TRUE;
-        if (pr->mLandTimer == 0) {
-            PlacePiece(&pr->mPiece[1], cell[1], cell[0], 1, &gBoard.mSecondPieceCell);
-            if (pr->mDir == PAIR_DIR_LEFT || pr->mDir == PAIR_DIR_RIGHT) {
-                pr->mSplit = 1;
-                pr->mSplitFrame = gSystemState.mElapsedFrames;
-                pr->mLandTimer = 0;
+        if (pair->mLandTimer == 0) {
+            PlacePiece(&pair->mPiece[1], cell[1], cell[0], 1, &gBoard.mSecondPieceCell);
+            if (pair->mDir == PAIR_DIR_LEFT || pair->mDir == PAIR_DIR_RIGHT) {
+                pair->mSplit = TRUE;
+                pair->mSplitFrame = gSystemState.mElapsedFrames;
+                pair->mLandTimer = 0;
             } else {
-                PlacePiece(&pr->mPiece[0], cell[3], cell[2], 1, &gBoard.mFirstPieceCell);
+                PlacePiece(&pair->mPiece[0], cell[3], cell[2], 1, &gBoard.mFirstPieceCell);
                 gBoard.mPairState = result;
                 return result;
             }
         } else {
-            LandPair(pr, &pr->mPiece[1]);
+            LandPair(pair, &pair->mPiece[1]);
         }
     }
     if (!IsCellEmpty(cell[3], cell[2] + 1)) {
         result = TRUE;
-        if (pr->mLandTimer == 0) {
-            PlacePiece(&pr->mPiece[0], cell[3], cell[2], 1, &gBoard.mFirstPieceCell);
-            if (pr->mSplit == 0) {
-                if (pr->mDir == PAIR_DIR_LEFT || pr->mDir == PAIR_DIR_RIGHT) {
-                    pr->mSplit = 1;
-                    pr->mSplitFrame = gSystemState.mElapsedFrames;
-                    pr->mLandTimer = 0;
-                    pr->mPiece[0] = pr->mPiece[1];
-                    pr->mPos = partner;
+        if (pair->mLandTimer == 0) {
+            PlacePiece(&pair->mPiece[0], cell[3], cell[2], 1, &gBoard.mFirstPieceCell);
+            if (pair->mSplit == 0) {
+                if (pair->mDir == PAIR_DIR_LEFT || pair->mDir == PAIR_DIR_RIGHT) {
+                    pair->mSplit = TRUE;
+                    pair->mSplitFrame = gSystemState.mElapsedFrames;
+                    pair->mLandTimer = 0;
+                    pair->mPiece[0] = pair->mPiece[1];
+                    pair->mPos = partner;
                     swap = gBoard.mFirstPieceCell;
                     gBoard.mFirstPieceCell = gBoard.mSecondPieceCell;
                     gBoard.mSecondPieceCell = swap;
                 } else {
-                    PlacePiece(&pr->mPiece[1], cell[1], cell[0], 1, &gBoard.mSecondPieceCell);
+                    PlacePiece(&pair->mPiece[1], cell[1], cell[0], 1, &gBoard.mSecondPieceCell);
                     gBoard.mPairState = result;
                     return result;
                 }
             } else {
                 gBoard.mPairState = result;
-                if (gSystemState.mElapsedFrames - pr->mSplitFrame > 1) {
+                if (gSystemState.mElapsedFrames - pair->mSplitFrame > 1) {
                     PlayWaveKeepAlive(0x57, 0x4b, 0, 0x40, 0xffff, 0);
                 }
                 return TRUE;
             }
         } else {
-            LandPair(pr, pr->mPiece);
+            LandPair(pair, pair->mPiece);
         }
     }
     return result;
 }
 
-void DropPairUntilLanded(Pair *pr) {
+void DropPairUntilLanded(Pair *pair) {
     do {
-    } while (!DropPair(pr));
+    } while (!DropPair(pair));
 }
 
 BOOL IsBoardSettled(void) {
@@ -590,20 +602,21 @@ void StartPieceFall(u8 col, u8 row) {
 }
 
 BOOL PiecesMatch(u8 col, u8 row, u8 col2, u8 row2) {
-    Piece *a = &gBoard.mGrid[col][row];
-    Piece *b = &gBoard.mGrid[col2][row2];
+    Piece *piece = &gBoard.mGrid[col][row];
+    Piece *neighbor = &gBoard.mGrid[col2][row2];
 
-    if (a->mType == 0 || b->mType == 0) {
+    if (piece->mType == 0 || neighbor->mType == 0) {
         return FALSE;
     }
-    if (a->mRemovalState > 0 && a->mSprite.mUnk_04 == gBoard.mUnk_8974 && b->mType == a->mType &&
-        b->mRemovalState < 0) {
+    if (piece->mRemovalState > 0 && piece->mSprite.mUnk_04 == gBoard.mUnk_8974 && neighbor->mType == piece->mType &&
+        neighbor->mRemovalState < 0) {
         return TRUE;
     }
-    if (a->mType < 7 && b->mType == a->mType + 7) {
+    if (piece->mType < 7 && neighbor->mType == piece->mType + 7) {
         return TRUE;
     }
-    if (a->mType > 7 && a->mType != 14 && (b->mType == a->mType - 7 || b->mType == a->mType)) {
+    if (piece->mType > 7 && piece->mType != 14 &&
+        (neighbor->mType == piece->mType - 7 || neighbor->mType == piece->mType)) {
         return TRUE;
     }
     return FALSE;
@@ -615,15 +628,15 @@ void RemoveMatchesAt(u8 col, u8 row) {
     if (cell->mType != 0) {
         if (cell->mType == 14) {
             if (row < BOARD_ROWS - 1) {
-                u8 x = 0;
-                u8 t = gBoard.mGrid[col][row + 1].mType;
+                u8 removeType = 0;
+                u8 belowType = gBoard.mGrid[col][row + 1].mType;
 
-                if (t < 7) {
-                    x = t;
-                } else if (t > 7) {
-                    x = t - 7;
+                if (belowType < 7) {
+                    removeType = belowType;
+                } else if (belowType > 7) {
+                    removeType = belowType - 7;
                 }
-                RemovePiecesOfType(x);
+                RemovePiecesOfType(removeType);
                 StartPieceRemoval(cell);
                 return;
             }
@@ -631,35 +644,35 @@ void RemoveMatchesAt(u8 col, u8 row) {
             return;
         }
         if (col != 0) {
-            int c1 = col - 1;
+            int leftCol = col - 1;
 
-            if (PiecesMatch(col, row, c1, row)) {
+            if (PiecesMatch(col, row, leftCol, row)) {
                 StartPieceRemoval(cell);
-                StartPieceRemoval(&gBoard.mGrid[c1][row]);
+                StartPieceRemoval(&gBoard.mGrid[leftCol][row]);
             }
         }
         if (col < BOARD_COLS - 1) {
-            int c1 = col + 1;
+            int rightCol = col + 1;
 
-            if (PiecesMatch(col, row, c1, row)) {
+            if (PiecesMatch(col, row, rightCol, row)) {
                 StartPieceRemoval(cell);
-                StartPieceRemoval(&gBoard.mGrid[c1][row]);
+                StartPieceRemoval(&gBoard.mGrid[rightCol][row]);
             }
         }
         if (row != 0) {
-            int r1 = row - 1;
+            int upRow = row - 1;
 
-            if (PiecesMatch(col, row, col, r1)) {
+            if (PiecesMatch(col, row, col, upRow)) {
                 StartPieceRemoval(cell);
-                StartPieceRemoval(&gBoard.mGrid[col][r1]);
+                StartPieceRemoval(&gBoard.mGrid[col][upRow]);
             }
         }
         if (row < BOARD_ROWS - 1) {
-            int r1 = row + 1;
+            int downRow = row + 1;
 
-            if (PiecesMatch(col, row, col, r1)) {
+            if (PiecesMatch(col, row, col, downRow)) {
                 StartPieceRemoval(cell);
-                StartPieceRemoval(&gBoard.mGrid[col][r1]);
+                StartPieceRemoval(&gBoard.mGrid[col][downRow]);
             }
         }
     }
@@ -723,14 +736,14 @@ void UpdateBoard(void) {
         for (i = 0; i < BOARD_COLS; i++) {
             for (k = BOARD_ROWS - 1; k >= 0; k--) {
                 if (gBoard.mGrid[i][k].mType != 0) {
-                    Piece *c = &gBoard.mGrid[i][k];
-                    if (c->mRemovalState > 0) {
-                        if (c->mSprite.mUnk_de != 0) {
-                            c->mRemovalState = 0;
+                    Piece *piece = &gBoard.mGrid[i][k];
+                    if (piece->mRemovalState > 0) {
+                        if (piece->mSprite.mUnk_de != 0) {
+                            piece->mRemovalState = 0;
                         }
-                        if (c->mSprite.mUnk_04 == gBoard.mUnk_8974) {
+                        if (piece->mSprite.mUnk_04 == gBoard.mUnk_8974) {
                             RemoveMatchesAt(i, k);
-                        } else if (c->mRemovalState == 0) {
+                        } else if (piece->mRemovalState == 0) {
                             ClearCell(i, k);
                             gBoard.mRemovingCount--;
                         }
@@ -743,7 +756,8 @@ void UpdateBoard(void) {
     }
 }
 
-void EndFallingBlocks(int a) {
+// Starts the end slide with whether the score reached the threshold.
+void EndFallingBlocks(int unused) {
     StartModeSlide(0, gBoard.mScore >= gBoard.mScoreThreshold);
 }
 
@@ -790,12 +804,12 @@ void SetupFallingBlocks(void) {
     gBoard.mScore = 0;
     gBoard.mScoreThreshold = GetFallingBlocksValue(gBoard.mTableRow, 6);
     gBoard.mUnk_18 = 0;
-    gBoard.mUnk_896a = GetFallingBlocksValue(gBoard.mTableRow, 8);
-    gBoard.mUnk_896c = GetFallingBlocksValue(gBoard.mTableRow, 9);
-    gBoard.mUnk_8968 = func_020031f0();
-    gBoard.mUnk_8970 = GetFallingBlocksValue(gBoard.mTableRow, 10);
-    gBoard.mUnk_8972 = GetFallingBlocksValue(gBoard.mTableRow, 11);
-    gBoard.mUnk_896e = func_02003240();
+    gBoard.mRaisedGapMin = GetFallingBlocksValue(gBoard.mTableRow, 8);
+    gBoard.mRaisedGapLimit = GetFallingBlocksValue(gBoard.mTableRow, 9);
+    gBoard.mRaisedGapRemaining = PickRaisedGap();
+    gBoard.mRemoverGapMin = GetFallingBlocksValue(gBoard.mTableRow, 10);
+    gBoard.mRemoverGapLimit = GetFallingBlocksValue(gBoard.mTableRow, 11);
+    gBoard.mRemoverGapRemaining = PickRemoverGap();
     gBoard.mFallSpeed = GetFallingBlocksValue(gBoard.mTableRow, 4) << 8;
     gBoard.mPieceScore = GetFallingBlocksValue(gBoard.mTableRow, 7);
     gBoard.mRemovedCount = 0;
@@ -828,7 +842,7 @@ void DrawFallingBlocks(void) {
 }
 
 void UpdateFallingBlocks(void) {
-    static s32 data_02064824;
+    static s32 sUnused;
     static s32 sFirstPairTaken;
     char buf[32];
     int slideState;

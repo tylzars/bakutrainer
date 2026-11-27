@@ -69,6 +69,18 @@ typedef struct Pair {
 #define PAIR_DIR_DOWN 2
 #define PAIR_DIR_LEFT 3
 
+// A piece type below this value is a base type; a type raised by it is the base type's match in PiecesMatch.
+#define PIECE_RAISE_OFFSET 7
+// Board.mPairState: the matches of the placed pieces are running; the next pair comes once the board is settled.
+#define PAIR_STATE_SETTLING 2
+// Board.mPairState: the pair is falling.
+#define PAIR_STATE_FALLING 0
+// Board.mPairState: the pair's pieces were just placed and their matches are not started yet.
+#define PAIR_STATE_PLACED 1
+// Frames the land timer of a pair counts down from.
+#define PAIR_LAND_FRAMES 0x12
+// The piece type whose match removes every piece of the base type of the piece under it (see RemoveMatchesAt).
+#define PIECE_REMOVER_TYPE 14
 typedef struct Board {
     u8 mTableRow;
     u8 mTypeCount;
@@ -102,12 +114,12 @@ typedef struct Board {
     Vec2i mFirstPieceCell;
     Vec2i mSecondPieceCell;
     s32 mFallSpeed;
-    s16 mUnk_8968;
-    u16 mUnk_896a;
-    u16 mUnk_896c;
-    s16 mUnk_896e;
-    u16 mUnk_8970;
-    u16 mUnk_8972;
+    s16 mRaisedGapRemaining;
+    u16 mRaisedGapMin;
+    u16 mRaisedGapLimit;
+    s16 mRemoverGapRemaining;
+    u16 mRemoverGapMin;
+    u16 mRemoverGapLimit;
     s32 mUnk_8974;
     // Per piece type (index type - 1), set by SetupFallingBlocks. The types before type mTypeCount get a random share
     // of a random total, that type gets the rest, and the types after it get -1. StartPieceRemoval lowers it by 1
@@ -117,33 +129,33 @@ typedef struct Board {
     s32 mRemovedCount;
 } Board;
 
-int GetFallingBlocksValue(int a, int b);
+int GetFallingBlocksValue(int tableRow, int column);
 void CellToBoardPos(s8 col, s8 row, Vec2i *out);
 void BoardPosToCell(const Vec2i *pos, s8 *col, s8 *row);
-u16 func_020031f0(void);
-void func_02003218(u8 *p);
-u16 func_02003240(void);
-void func_02003258(u8 *p);
+u16 PickRaisedGap(void);
+void DecrementRaisedGapAndRaiseType(u8 *type);
+u16 PickRemoverGap(void);
+void DecrementRemoverGapAndSetRemover(u8 *type);
 u8 PickPieceType(u8 lo, u8 hi);
-void SetPieceType(Piece *p, u8 type);
-void DrawPiece(Piece *p, int x, int y, int layer, int flag);
+void SetPieceType(Piece *piece, u8 type);
+void DrawPiece(Piece *piece, int screenX, int screenY, int layer, int flag);
 void PlacePiece(const Piece *src, u8 col, u8 row, int unused, Vec2i *out);
-void StartPieceRemoval(Piece *p);
-BOOL DropPiece(Piece *p);
-void ResetLandTimer(Pair *pr);
-void SwapPairPieces(Pair *pr);
-void GetPairSecondPos(const Pair *pr, Vec2i *out);
-void LandPair(Pair *pr, Piece *unused);
-void MovePairLeft(Pair *pr);
-void MovePairRight(Pair *pr);
-void TurnPairTo(Pair *pr, u8 dir);
-void TurnPairClockwise(Pair *pr);
-void TurnPairCounterclockwise(Pair *pr);
+void StartPieceRemoval(Piece *piece);
+BOOL DropPiece(Piece *piece);
+void ResetLandTimer(Pair *pair);
+void SwapPairPieces(Pair *pair);
+void GetPairSecondPos(const Pair *pair, Vec2i *out);
+void LandPair(Pair *pair, Piece *unused);
+void MovePairLeft(Pair *pair);
+void MovePairRight(Pair *pair);
+void TurnPairTo(Pair *pair, u8 dir);
+void TurnPairClockwise(Pair *pair);
+void TurnPairCounterclockwise(Pair *pair);
 void PickNextPair(void);
 void TakeNextPair(void);
-void DrawPair(Pair *pr, int a, int b);
-BOOL DropPair(Pair *pr);
-void DropPairUntilLanded(Pair *pr);
+void DrawPair(Pair *pair, int pairKind, int showMarker);
+BOOL DropPair(Pair *pair);
+void DropPairUntilLanded(Pair *pair);
 BOOL IsBoardSettled(void);
 void AddFallingPiece(const Piece *src);
 BOOL IsCellEmpty(u8 col, u8 row);
@@ -161,7 +173,7 @@ extern Board gBoard;
 
 void DrawBoard(void);
 void UpdateBoard(void);
-void EndFallingBlocks(int a);
+void EndFallingBlocks(int unused);
 void SetupFallingBlocks(void);
 void DrawFallingBlocks(void);
 void UpdateFallingBlocks(void);

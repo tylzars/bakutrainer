@@ -1082,7 +1082,7 @@ void SetupMapObjectMode(void) {
     SetLcdSwap(0);
     InitGxPool(0x1c7, 0x1c6, 0x180, 0x10);
     SetupMap(sMapFileIds[gGameWork.mMapIndex], 0, sMapMarkerFileIds[gGameWork.mMapIndex], 0, 0, 0);
-    gMapState.mCamera.mActionCallback = func_02015d48;
+    gMapState.mCamera.mActionCallback = StageCameraActionNop;
     gMapState.mCamera.mView.mDrawLimit = 0x640;
     gMapState.mCamera.mView.mViewDistance = 0x186a000;
     RequestTrack(3, 0x4c);
@@ -1276,7 +1276,7 @@ void SetupStageMap(void) {
     SetLcdSwap(0);
     InitGxPool(0x1c7, 0x1c6, 0x180, 0x10);
     SetupMap(0x1db, 0, 0x1dc, 0, 0, 0);
-    gMapState.mCamera.mActionCallback = func_02015d48;
+    gMapState.mCamera.mActionCallback = StageCameraActionNop;
     gMapState.mCamera.mView.mDrawLimit = 0x640;
     RequestTrackDelayed(6, 0x4c, 3);
     gMapState.mCamera.mView.mViewDistance = 0x186a000;

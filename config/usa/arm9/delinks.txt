@@ -539,7 +539,7 @@ src/Main/Graphics/sprite_slots.c:
     .data       start:0x02063944 end:0x02063954
     .bss        start:0x020abfc0 end:0x020ae44c
 
-// one file: its .bss sWavePlayed..gBattleSlotStages ascends by size, and the 0x34-byte data_02099770 after the
+// one file: its .bss sWavePlayed..gBattleSlotStages ascends by size, and the 0x34-byte gSlotNodeStages after the
 // 0x690-byte gBattleSlotStages starts the next file. SetupBattleScreen, UpdateBattleCompare, UpdateBattleEntryPick
 // and UpdateBattleKindValues reach the .rodata block through one section base, and SetCameraFromModel's table is
 // its last object. Its equal-size local initializers need two objects the link strips to come out in this order
@@ -624,7 +624,7 @@ src/Main/Scene/stage_camera.c:
     .data       start:0x02063a90 end:0x02063a9c
     .bss        start:0x020b1524 end:0x020c17fc
 
-// the .rodata, strings (.data) and .bss are defined here. provisional: the end (func_02015d48 and ClearPanelState
+// the .rodata, strings (.data) and .bss are defined here. provisional: the end (StageCameraActionNop and ClearPanelState
 // may meet in either file)
 src/Main/Minigame/three_in_row.c:
     complete

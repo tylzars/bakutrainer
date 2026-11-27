@@ -25,68 +25,68 @@
 #include <nitro/os.h>
 #include <stdio.h>
 
-Unk_02099770 data_02099770;
+SlotNodeStages gSlotNodeStages;
 ParticleGame gParticleGame;
 
-void func_0200a384(void) {
-    Unk_02099774 *sel = &data_02099770.mIn;
+void SetupSlotNodeStages(void) {
+    SlotNodeStagesState *sel = &gSlotNodeStages.mIn;
     ResetAndSetupGraphics(1, 0, 0x1c8, 0x100, 16, 0, 130);
     SetupGxDisplay();
-    func_0200a5cc(0);
-    data_02099770.mIn.mUnk_14 = 0;
-    data_02099770.mIn.mUnk_00 = IsStageInfosOutClear();
-    data_02099770.mIn.mUnk_20 = -1;
-    data_02099770.mIn.mUnk_24 = 0;
-    SetupSharedModel(data_02099770.mIn.mUnk_00 ? 11 : 0, 0);
-    RequestTrack(sel->mUnk_00 ? 8 : 7, 102);
+    StartSlotNodeStagesState(0);
+    gSlotNodeStages.mIn.mStageIndex = 0;
+    gSlotNodeStages.mIn.mStageInfosOutClear = IsStageInfosOutClear();
+    gSlotNodeStages.mIn.mUnk_20 = -1;
+    gSlotNodeStages.mIn.mUnk_24 = 0;
+    SetupSharedModel(gSlotNodeStages.mIn.mStageInfosOutClear ? 11 : 0, 0);
+    RequestTrack(sel->mStageInfosOutClear ? 8 : 7, 102);
 }
 
-void func_0200a3f4(void) {
+void LeaveSlotNodeStages(void) {
     ResetScreenObjAndAnimSlots();
 }
 
-void func_0200a3fc(void) {
-    Unk_02099774 *sel = &data_02099770.mIn;
-    int done = 0;
+void UpdateSlotNodeStages(void) {
+    SlotNodeStagesState *sel = &gSlotNodeStages.mIn;
+    int done = FALSE;
     int id;
     DrawSharedModel();
-    if (data_02099770.mIn.mUnk_08 == 1) {
+    if (gSlotNodeStages.mIn.mButton101Visible == 1) {
         DrawButton(255, 161, 0x101, 21, 0, 0, 0x17d, 1);
     }
-    if (sel->mUnk_0c == 1) {
+    if (sel->mButton102Visible == 1) {
         DrawButton(0, 161, 0x102, 14, 0, 0, 90, 1);
     }
     switch (sel->mState) {
         case 0:
             id = sel->mStateFrames + 0xfa8;
             DrawSprite(id, 127, 88, 255, 2);
-            func_0200a5f0();
+            UpdateSlotNodeStagesState();
             if (id == 0xfb3) {
-                func_0200a5cc(1);
-                sel->mUnk_14 = 0;
+                StartSlotNodeStagesState(1);
+                sel->mStageIndex = 0;
             }
             break;
         case 1:
             DrawSprite(0xfb3, 127, 88, 255, 2);
-            func_0200a5f0();
+            UpdateSlotNodeStagesState();
             if (TestButton(0x20000000, 0x101)) {
                 if (gGameWork.mNodeStageCount) {
-                    func_0200a5cc(2);
-                    sel->mUnk_14 = 0;
+                    StartSlotNodeStagesState(2);
+                    sel->mStageIndex = 0;
                 } else {
-                    done = 1;
+                    done = TRUE;
                 }
             }
             break;
         case 2:
             DrawSprite(0xfb3, 127, 88, 255, 2);
-            func_0200a5f0();
+            UpdateSlotNodeStagesState();
             if (TestButton(0x20000000, 0x101)) {
-                sel->mUnk_14++;
-                if (sel->mUnk_14 < gGameWork.mNodeStageCount) {
-                    func_0200a5cc(2);
+                sel->mStageIndex++;
+                if (sel->mStageIndex < gGameWork.mNodeStageCount) {
+                    StartSlotNodeStagesState(2);
                 } else {
-                    done = 1;
+                    done = TRUE;
                 }
             }
             break;
@@ -108,14 +108,14 @@ void func_0200a3fc(void) {
     } else {
         if (IsStageInfosOutClear() == 0) {
             if (IsReachedNodeSelected() == 1) {
-                int r = GetNodeValue(gGameWork.mSelectedNodeIndex, 4);
+                int prompt = GetNodeValue(gGameWork.mSelectedNodeIndex, 4);
                 if (gGameWork.mReachedNodeIndex == 24) {
-                    gGameWork.mLastNodeDone = 1;
+                    gGameWork.mLastNodeDone = TRUE;
                     gGameWork.mUnk_a91b = 1;
-                    StartPrompt(r, 24);
+                    StartPrompt(prompt, 24);
                 } else {
                     gGameWork.mReachedNodeIndex++;
-                    StartPrompt(r, 10);
+                    StartPrompt(prompt, 10);
                 }
             } else {
                 PushState(10);
@@ -125,54 +125,54 @@ void func_0200a3fc(void) {
             PushState(10);
             PopState();
         }
-        gGameWork.mSaveRequested = 1;
+        gGameWork.mSaveRequested = TRUE;
     }
 }
 
-void func_0200a5cc(int value) {
+void StartSlotNodeStagesState(int state) {
     u32 i;
-    Unk_02099774 *sel;
-    data_02099770.mIn.mState = value;
-    data_02099770.mIn.mUnk_08 = 0;
-    data_02099770.mIn.mUnk_0c = 0;
-    data_02099770.mIn.mStateFrames = 0;
-    sel = &data_02099770.mIn;
+    SlotNodeStagesState *sel;
+    gSlotNodeStages.mIn.mState = state;
+    gSlotNodeStages.mIn.mButton101Visible = 0;
+    gSlotNodeStages.mIn.mButton102Visible = 0;
+    gSlotNodeStages.mIn.mStateFrames = 0;
+    sel = &gSlotNodeStages.mIn;
     for (i = 0; i < 3; i++) {
         sel->mLevels[i] = 0;
     }
 }
 
-// Draws the stage choice panels and moves the selection forward.
-void func_0200a5f0(void) {
-    Unk_02099774 *sel = &data_02099770.mIn;
-    u32 i;
+// Does the current state's step: draws its stages and moves on to the next one.
+void UpdateSlotNodeStagesState(void) {
+    SlotNodeStagesState *sel = &gSlotNodeStages.mIn;
+    u32 slot;
     int id;
-    switch (data_02099770.mIn.mState) {
+    switch (gSlotNodeStages.mIn.mState) {
         case 0:
-            sel->mUnk_08 = 0;
+            sel->mButton101Visible = 0;
             return;
         case 1: {
             DrawText(127, 37, gFont0751, GetText(51), 2, 256, 16, 2);
-            for (i = 0; i <= sel->mUnk_14 && i < 3; i++) {
-                u32 t[3];
+            for (slot = 0; slot <= sel->mStageIndex && slot < 3; slot++) {
+                u32 levels[3];
                 u32 k;
-                int x, y, xx, yy;
+                int x, y, flagSpriteX, flagSpriteY;
                 StageRec *rec;
                 // x holds the stage id until its record is found, then the x position
-                x = gGameWork.mSlotStages[i];
-                if (i < sel->mUnk_14) {
+                x = gGameWork.mSlotStages[slot];
+                if (slot < sel->mStageIndex) {
                     for (k = 0; k < 3; k++) {
-                        t[k] = 0x4000;
+                        levels[k] = 0x4000;
                     }
                 } else {
                     for (k = 0; k < 3; k++) {
-                        t[k] = sel->mLevels[k];
+                        levels[k] = sel->mLevels[k];
                     }
                     if (x == -1 ||
-                        (!(gGameWork.mBattleSlotFlags[i] & BATTLE_SLOT_GRADE_UP) && sel->mLevels[1] == 0x4000) ||
-                        ((gGameWork.mBattleSlotFlags[i] & BATTLE_SLOT_GRADE_UP) && sel->mLevels[2] == 0x4000)) {
-                        sel->mUnk_14 = sel->mUnk_14 + 1;
-                        func_0200a5cc(1);
+                        (!(gGameWork.mBattleSlotFlags[slot] & BATTLE_SLOT_GRADE_UP) && sel->mLevels[1] == 0x4000) ||
+                        ((gGameWork.mBattleSlotFlags[slot] & BATTLE_SLOT_GRADE_UP) && sel->mLevels[2] == 0x4000)) {
+                        sel->mStageIndex = sel->mStageIndex + 1;
+                        StartSlotNodeStagesState(1);
                     }
                 }
                 if (x == -1) {
@@ -183,26 +183,26 @@ void func_0200a5f0(void) {
                 }
                 rec = &gStages[x];
                 x = 127;
-                if (i == 0) {
+                if (slot == 0) {
                     x -= 76;
-                } else if (i == 2) {
+                } else if (slot == 2) {
                     x += 76;
                 }
-                y = MapRangeFromZero(t[0], 0x4000, -32, 106);
+                y = MapRangeFromZero(levels[0], 0x4000, -32, 106);
                 DrawSprite(rec->mInfo.mStageId + 0x1089, x, y, gSystemState.mUnk_308 - 4, 2);
                 DrawSprite(0x1088, x, 106, gSystemState.mUnk_308 - 2, 2);
-                if (i == 0) {
-                    xx = MapRangeFromZero(t[1], 0x4000, -128, x);
-                    yy = 121;
-                } else if (i == 1) {
-                    xx = x;
-                    yy = MapRangeFromZero(t[1], 0x4000, 208, 121);
+                if (slot == 0) {
+                    flagSpriteX = MapRangeFromZero(levels[1], 0x4000, -128, x);
+                    flagSpriteY = 121;
+                } else if (slot == 1) {
+                    flagSpriteX = x;
+                    flagSpriteY = MapRangeFromZero(levels[1], 0x4000, 208, 121);
                 } else {
-                    xx = MapRangeFromZero(t[1], 0x4000, 384, x);
-                    yy = 121;
+                    flagSpriteX = MapRangeFromZero(levels[1], 0x4000, 384, x);
+                    flagSpriteY = 121;
                 }
-                if (!(gGameWork.mBattleSlotFlags[i] & BATTLE_SLOT_NOT_PICKED)) {
-                    if (gGameWork.mBattleSlotFlags[i] & BATTLE_SLOT_KEPT) {
+                if (!(gGameWork.mBattleSlotFlags[slot] & BATTLE_SLOT_NOT_PICKED)) {
+                    if (gGameWork.mBattleSlotFlags[slot] & BATTLE_SLOT_KEPT) {
                         id = gLanguageMicAndSaveSlot.mLanguage + 0xfd9;
                     } else {
                         id = gLanguageMicAndSaveSlot.mLanguage + 0xfd0;
@@ -210,16 +210,16 @@ void func_0200a5f0(void) {
                 } else {
                     id = 0xfd6;
                 }
-                DrawSprite(id, xx, yy, gSystemState.mUnk_308 - 4, 2);
-                if (gGameWork.mBattleSlotFlags[i] & BATTLE_SLOT_GRADE_UP) {
-                    gGameWork.mUnk_c6c[i] = -1;
-                    if (i == 0) {
-                        x = MapRangeFromZero(t[2], 0x4000, -128, x);
+                DrawSprite(id, flagSpriteX, flagSpriteY, gSystemState.mUnk_308 - 4, 2);
+                if (gGameWork.mBattleSlotFlags[slot] & BATTLE_SLOT_GRADE_UP) {
+                    gGameWork.mUnk_c6c[slot] = -1;
+                    if (slot == 0) {
+                        x = MapRangeFromZero(levels[2], 0x4000, -128, x);
                         y = 48;
-                    } else if (i == 1) {
-                        y = MapRangeFromZero(t[2], 0x4000, -128, 48);
+                    } else if (slot == 1) {
+                        y = MapRangeFromZero(levels[2], 0x4000, -128, 48);
                     } else {
-                        x = MapRangeFromZero(t[2], 0x4000, 384, x);
+                        x = MapRangeFromZero(levels[2], 0x4000, 384, x);
                         y = 48;
                     }
                     DrawSprite(0xfca, x, y, gSystemState.mUnk_308 - 8, 2);
@@ -227,14 +227,14 @@ void func_0200a5f0(void) {
                                2);
                 }
             }
-            if (sel->mUnk_14 == 3) {
-                sel->mUnk_08 = 1;
+            if (sel->mStageIndex == 3) {
+                sel->mButton101Visible = 1;
             }
             return;
         }
         case 2: {
             StageRec *rec;
-            id = gGameWork.mNodeStages[sel->mUnk_14];
+            id = gGameWork.mNodeStages[sel->mStageIndex];
             if (id == -1 || id >= 39) {
                 OS_Terminate();
             }
@@ -246,7 +246,7 @@ void func_0200a5f0(void) {
             DrawText(127, MapRangeFromZero(sel->mLevels[0], 0x4000, 208, 135), gFont02f6,
                      GetText(rec->mInfo.mStageId + 98), 2, 256, 16, 2);
             if (sel->mLevels[0] == 0x4000) {
-                sel->mUnk_08 = 1;
+                sel->mButton101Visible = 1;
             }
             return;
         }
@@ -256,92 +256,96 @@ void func_0200a5f0(void) {
     }
 }
 
-int GetParticleKindValue(int a, int b) {
-    return GetFileValue(0xd5f, b + a * 10);
+int GetParticleKindValue(int row, int column) {
+    return GetFileValue(0xd5f, column + row * 10);
 }
 
-int GetParticleGameValue(int a, int b) {
-    return GetFileValue(0xd60, b + a * 20);
+int GetParticleGameValue(int tableRow, int column) {
+    return GetFileValue(0xd60, column + tableRow * 20);
 }
 
-void func_0200a99c(DrawParams *p, u32 a, u32 b, u32 c, s32 d, u16 e, u8 f, u8 g, s32 h) {
-    p->mUnk_41 = 0;
-    p->mUnk_28 = d;
-    p->mUnk_43_4 = 0;
-    p->mUnk_43_3 = p->mUnk_43_4;
-    p->mUnk_38 = 0;
-    p->mUnk_3a = e;
-    p->mUnk_3c = 0;
-    p->mUnk_43 = f;
-    p->mPos.x = a;
-    p->mPos.z = c;
-    p->mPos.y = b;
-    if (h & 0x100) {
-        p->mUnk_2c = -1;
-        p->mUnk_34 = -1;
-        p->mUnk_30 = -1;
+// SetDrawParams with the angle stored as the second angle (mUnk_3a) and the first angle (mUnk_38) cleared.
+void SetDrawParamsSecondAngle(DrawParams *drawParams, u32 posX, u32 posY, u32 posZ, s32 scale, u16 secondAngle,
+                              u8 drawMode, u8 frame, s32 flags) {
+    drawParams->mUnk_41 = 0;
+    drawParams->mUnk_28 = scale;
+    drawParams->mUnk_43_4 = 0;
+    drawParams->mUnk_43_3 = drawParams->mUnk_43_4;
+    drawParams->mUnk_38 = 0;
+    drawParams->mUnk_3a = secondAngle;
+    drawParams->mUnk_3c = 0;
+    drawParams->mUnk_43 = drawMode;
+    drawParams->mPos.x = posX;
+    drawParams->mPos.z = posZ;
+    drawParams->mPos.y = posY;
+    if (flags & 0x100) {
+        drawParams->mUnk_2c = -1;
+        drawParams->mUnk_34 = -1;
+        drawParams->mUnk_30 = -1;
     } else {
-        p->mUnk_2c = 0;
-        p->mUnk_34 = 0;
-        p->mUnk_30 = 0;
+        drawParams->mUnk_2c = 0;
+        drawParams->mUnk_34 = 0;
+        drawParams->mUnk_30 = 0;
     }
-    p->mUnk_3e = g;
+    drawParams->mUnk_3e = frame;
 }
 
-void func_0200aa2c(Model *obj, u32 a, u32 b, s32 c, u16 d, s32 e) {
+void UpdateAndDrawModelOrthoSecondAngle(Model *obj, u32 posX, u32 posY, s32 scale, u16 secondAngle, s32 flags) {
     DrawParams params;
-    func_0200a99c(&params, a, b, 0, c, d, 4, 255, e);
+    SetDrawParamsSecondAngle(&params, posX, posY, 0, scale, secondAngle, 4, 255, flags);
     UpdateModelScript(obj);
-    DrawModelFileEx(obj->mId, &params, obj, e);
+    DrawModelFileEx(obj->mId, &params, obj, flags);
 }
 
-void func_0200aa68(u16 id, u32 a, u32 b, u32 c, s32 d, u16 e, u8 f, s32 g) {
+void DrawModelFileOrthoSecondAngle(u16 id, u32 posX, u32 posY, u32 posZ, s32 scale, u16 secondAngle, u8 frame,
+                                   s32 flags) {
     DrawParams params;
-    func_0200a99c(&params, a, b, c, d, e, 4, f, g);
-    DrawModelFileEx(id, &params, 0, g);
+    SetDrawParamsSecondAngle(&params, posX, posY, posZ, scale, secondAngle, 4, frame, flags);
+    DrawModelFileEx(id, &params, NULL, flags);
 }
 
+// Picks a kind by a roll of 1..100 against the kind weights; -1 when no weight covers the roll.
 int PickParticleKind(void) {
-    u8 i;
+    u8 kind;
     u8 sum = 0;
-    u8 r = RandomRange(1, 100);
-    for (i = 0; i < 5; i++) {
-        u32 w = gParticleGame.mWeights[0][i];
-        sum += w;
-        if (w != 0 && r <= sum) {
-            return i;
+    u8 roll = RandomRange(1, 100);
+    for (kind = 0; kind < 5; kind++) {
+        u32 weight = gParticleGame.mWeights[0][kind];
+        sum += weight;
+        if (weight != 0 && roll <= sum) {
+            return kind;
         }
     }
     return -1;
 }
 
-int AddParticle(Particle *src, int kind) {
+BOOL AddParticle(Particle *src, int kind) {
     int i;
     for (i = 0; i < PARTICLE_COUNT; i++) {
-        Particle *p = &gParticleGame.mParts[i];
-        if (p->mPresent == 0) {
-            if (src != 0) {
-                *p = *src;
+        Particle *particle = &gParticleGame.mParts[i];
+        if (particle->mPresent == 0) {
+            if (src != NULL) {
+                *particle = *src;
                 gParticleGame.mCount++;
-                return 1;
+                return TRUE;
             }
-            p->mPresent = 1;
-            p->mEntered = 0;
-            p->mFacingHitTimer = 0;
+            particle->mPresent = TRUE;
+            particle->mEntered = FALSE;
+            particle->mFacingHitTimer = 0;
             if (kind < 0) {
-                p->mKind = PickParticleKind();
+                particle->mKind = PickParticleKind();
             } else {
                 if (kind >= 5) {
                     OS_Terminate();
                 }
-                p->mKind = kind;
+                particle->mKind = kind;
             }
-            if (p->mKind >= 3) {
+            if (particle->mKind >= 3) {
                 u32 j;
                 u32 near = 0;
                 u8 mask = 0;
                 u8 list[4];
-                u8 n;
+                u8 listCount;
                 u8 pick;
                 for (j = 0; j < PARTICLE_COUNT; j++) {
                     if (gParticleGame.mParts[j].mPresent != 0 && gParticleGame.mParts[j].mKind == 3) {
@@ -356,154 +360,156 @@ int AddParticle(Particle *src, int kind) {
                     if (gParticleGame.mY >> 8 > 96) {
                         mask |= 2;
                     }
-                    n = 0;
+                    listCount = 0;
                     for (k = 0; k < 4; k++) {
                         if (k != mask) {
-                            list[n] = k;
-                            n++;
+                            list[listCount] = k;
+                            listCount++;
                         }
                     }
                     pick = list[RandomRange(0, 2)];
-                    p->mPos.x = RandomRange(0, 64) + 32;
-                    p->mPos.y = RandomRange(0, 32) + 32;
+                    particle->mPos.x = RandomRange(0, 64) + 32;
+                    particle->mPos.y = RandomRange(0, 32) + 32;
                     if (pick & 1) {
-                        p->mPos.x += 128;
+                        particle->mPos.x += 128;
                     }
                     if (pick & 2) {
-                        p->mPos.y += 96;
+                        particle->mPos.y += 96;
                     }
-                    p->mPos.x <<= 8;
-                    p->mPos.y <<= 8;
-                    p->mVel.x = 0;
-                    p->mVel.y = 0;
+                    particle->mPos.x <<= 8;
+                    particle->mPos.y <<= 8;
+                    particle->mVel.x = 0;
+                    particle->mVel.y = 0;
                 } else {
-                    p->mKind = 0;
+                    particle->mKind = 0;
                 }
             }
-            if (p->mKind < 3) {
+            if (particle->mKind < 3) {
                 int dx;
                 int dy;
                 int dist;
-                p->mPos.x = RandomRange(0, 0x13f) - 32;
-                p->mPos.y = RandomRange(0, 255) - 32;
+                particle->mPos.x = RandomRange(0, 0x13f) - 32;
+                particle->mPos.y = RandomRange(0, 255) - 32;
                 if (!(NextRandom() & 1)) {
-                    p->mPos.y = (NextRandom() & 1) == 0 ? -32 : 223;
+                    particle->mPos.y = (NextRandom() & 1) == 0 ? -32 : 223;
                 } else {
-                    p->mPos.x = (NextRandom() & 1) == 0 ? -32 : 287;
+                    particle->mPos.x = (NextRandom() & 1) == 0 ? -32 : 287;
                 }
-                p->mPos.x <<= 8;
-                p->mPos.y <<= 8;
-                dx = (gParticleGame.mX - p->mPos.x) >> 8;
-                dy = (gParticleGame.mY - p->mPos.y) >> 8;
+                particle->mPos.x <<= 8;
+                particle->mPos.y <<= 8;
+                dx = (gParticleGame.mX - particle->mPos.x) >> 8;
+                dy = (gParticleGame.mY - particle->mPos.y) >> 8;
                 dist = SqrtU32(dx * dx + dy * dy);
-                p->mVel.x =
-                    ((int) RandomRange(gParticleGame.mWeights[1][p->mKind], gParticleGame.mWeights[2][p->mKind]) * dx /
-                     (dist + 1))
-                    << 8;
-                p->mVel.y =
-                    ((int) RandomRange(gParticleGame.mWeights[1][p->mKind], gParticleGame.mWeights[2][p->mKind]) * dy /
-                     (dist + 1))
-                    << 8;
+                particle->mVel.x = ((int) RandomRange(gParticleGame.mWeights[1][particle->mKind],
+                                                      gParticleGame.mWeights[2][particle->mKind]) *
+                                    dx / (dist + 1))
+                                   << 8;
+                particle->mVel.y = ((int) RandomRange(gParticleGame.mWeights[1][particle->mKind],
+                                                      gParticleGame.mWeights[2][particle->mKind]) *
+                                    dy / (dist + 1))
+                                   << 8;
             }
-            StartSprite(&p->mSprite, gSpriteScripts[p->mKind + 6]);
+            StartSprite(&particle->mSprite, gSpriteScripts[particle->mKind + 6]);
             gParticleGame.mCount++;
-            return 1;
+            return TRUE;
         }
     }
-    return 0;
+    return FALSE;
 }
 
-void SetParticleDirection(Particle *p, int angle) {
-    int len = SqrtU32(p->mVel.x * p->mVel.x + p->mVel.y * p->mVel.y);
+// Points the velocity along angle and keeps its length.
+void SetParticleDirection(Particle *particle, int angle) {
+    int len = SqrtU32(particle->mVel.x * particle->mVel.x + particle->mVel.y * particle->mVel.y);
     int len2;
-    p->mVel.x = -FX_SinCosTable_[(angle >> 4) * 2];
-    p->mVel.y = -FX_SinCosTable_[(angle >> 4) * 2 + 1];
-    len2 = SqrtU32(p->mVel.x * p->mVel.x + p->mVel.y * p->mVel.y);
-    p->mVel.x = p->mVel.x * (len + 1) / (len2 + 1);
-    p->mVel.y = p->mVel.y * (len + 1) / (len2 + 1);
+    particle->mVel.x = -FX_SinCosTable_[(angle >> 4) * 2];
+    particle->mVel.y = -FX_SinCosTable_[(angle >> 4) * 2 + 1];
+    len2 = SqrtU32(particle->mVel.x * particle->mVel.x + particle->mVel.y * particle->mVel.y);
+    particle->mVel.x = particle->mVel.x * (len + 1) / (len2 + 1);
+    particle->mVel.y = particle->mVel.y * (len + 1) / (len2 + 1);
 }
 
-void RemoveParticle(Particle *p, int flag) {
-    p->mPresent = 0;
+// Removes the particle; with flag set it also adds an animation slot at its position (12 for kind 2, else 11).
+void RemoveParticle(Particle *particle, int flag) {
+    particle->mPresent = FALSE;
     if (flag) {
-        if (p->mKind == 2) {
-            AddAnimObjSlotEx(12, 1 << 23, p->mPos.x >> 8, p->mPos.y >> 8, 0, 0, 30, 1);
+        if (particle->mKind == 2) {
+            AddAnimObjSlotEx(12, 1 << 23, particle->mPos.x >> 8, particle->mPos.y >> 8, 0, 0, 30, 1);
         } else {
-            AddAnimObjSlotEx(11, 1 << 23, p->mPos.x >> 8, p->mPos.y >> 8, 0, 0, 30, 1);
+            AddAnimObjSlotEx(11, 1 << 23, particle->mPos.x >> 8, particle->mPos.y >> 8, 0, 0, 30, 1);
         }
     }
     gParticleGame.mCount--;
 }
 
-void ApplyParticleNearHit(Particle *p) {
+void ApplyParticleNearHit(Particle *particle) {
     char buf[32];
-    switch (p->mKind) {
+    switch (particle->mKind) {
         case 0:
         case 1:
         case 2: {
-            u32 loss = 60000 * gParticleGame.mKindSeconds[p->mKind] / 1000;
+            u32 loss = 60000 * gParticleGame.mKindSeconds[particle->mKind] / 1000;
             if (loss >= gParticleGame.mEndTimer) {
                 gParticleGame.mEndTimer = 1;
             } else {
                 gParticleGame.mEndTimer -= loss;
             }
-            sprintf(buf, "-%d'", gParticleGame.mKindSeconds[p->mKind]);
-            AddTextObjSlot(buf, 2, gFont02f6, 30, p->mPos.x >> 8, p->mPos.y >> 8, 0, -128, 100, 1, 0);
+            sprintf(buf, "-%d'", gParticleGame.mKindSeconds[particle->mKind]);
+            AddTextObjSlot(buf, 2, gFont02f6, 30, particle->mPos.x >> 8, particle->mPos.y >> 8, 0, -128, 100, 1, 0);
             PlayWaveKeepAlive(47, 100, 0, 64, 0xffff, 0);
-            RemoveParticle(p, 1);
+            RemoveParticle(particle, 1);
             break;
         }
         case 3:
-            AddCappedAt999Shifted(&gParticleGame.mScore, gParticleGame.mKindScores[p->mKind], 0);
-            RemoveParticle(p, 0);
+            AddCappedAt999Shifted(&gParticleGame.mScore, gParticleGame.mKindScores[particle->mKind], 0);
+            RemoveParticle(particle, 0);
             PlayWaveKeepAlive(224, 100, 0, 64, 0xffff, 0);
             break;
         case 4:
-            AddCappedAt5999(&gParticleGame.mEndTimer, 60000 * gParticleGame.mKindSeconds[p->mKind] / 1000);
-            sprintf(buf, "+%d'", gParticleGame.mKindSeconds[p->mKind]);
-            AddTextObjSlot(buf, 2, gFont02f6, 30, p->mPos.x >> 8, p->mPos.y >> 8, 0, -128, 100, 1, 0);
-            RemoveParticle(p, 0);
+            AddCappedAt5999(&gParticleGame.mEndTimer, 60000 * gParticleGame.mKindSeconds[particle->mKind] / 1000);
+            sprintf(buf, "+%d'", gParticleGame.mKindSeconds[particle->mKind]);
+            AddTextObjSlot(buf, 2, gFont02f6, 30, particle->mPos.x >> 8, particle->mPos.y >> 8, 0, -128, 100, 1, 0);
+            RemoveParticle(particle, 0);
             PlayWaveKeepAlive(224, 100, 0, 64, 0xffff, 0);
             break;
     }
 }
 
-void ApplyParticleFacingHit(Particle *p, int angle) {
-    Particle q;
+void ApplyParticleFacingHit(Particle *particle, int angle) {
+    Particle child;
     u16 base;
-    switch (p->mKind) {
+    switch (particle->mKind) {
         case 3:
         case 4:
-            ApplyParticleNearHit(p);
+            ApplyParticleNearHit(particle);
             return;
         case 1:
-            base = AngleHalfway((u16) angle, gParticleGame.mAngle);
-            q = *p;
-            q.mKind = 0;
-            q.mFacingHitTimer = 16;
-            SetParticleDirection(&q, base);
-            StartSprite(&q.mSprite, gSpriteScripts[q.mKind + 6]);
-            AddParticle(&q, -1);
-            q = *p;
-            q.mKind = 0;
-            q.mFacingHitTimer = 16;
-            SetParticleDirection(&q, (u16) (base - 0x2000));
-            StartSprite(&q.mSprite, gSpriteScripts[q.mKind + 6]);
-            AddParticle(&q, -1);
-            q = *p;
-            q.mKind = 0;
-            q.mFacingHitTimer = 16;
-            SetParticleDirection(&q, (u16) (base + 0x2000));
-            StartSprite(&q.mSprite, gSpriteScripts[q.mKind + 6]);
-            AddParticle(&q, -1);
-            AddCappedAt999Shifted(&gParticleGame.mScore, gParticleGame.mKindScores[p->mKind], 0);
-            RemoveParticle(p, 1);
+            base = AngleHalfway(angle, gParticleGame.mAngle);
+            child = *particle;
+            child.mKind = 0;
+            child.mFacingHitTimer = 16;
+            SetParticleDirection(&child, base);
+            StartSprite(&child.mSprite, gSpriteScripts[child.mKind + 6]);
+            AddParticle(&child, -1);
+            child = *particle;
+            child.mKind = 0;
+            child.mFacingHitTimer = 16;
+            SetParticleDirection(&child, (u16) (base - 0x2000));
+            StartSprite(&child.mSprite, gSpriteScripts[child.mKind + 6]);
+            AddParticle(&child, -1);
+            child = *particle;
+            child.mKind = 0;
+            child.mFacingHitTimer = 16;
+            SetParticleDirection(&child, (u16) (base + 0x2000));
+            StartSprite(&child.mSprite, gSpriteScripts[child.mKind + 6]);
+            AddParticle(&child, -1);
+            AddCappedAt999Shifted(&gParticleGame.mScore, gParticleGame.mKindScores[particle->mKind], 0);
+            RemoveParticle(particle, 1);
             PlayWaveKeepAlive(217, 100, 0, 64, 0xffff, 0);
             return;
         case 0:
         case 2:
-            AddCappedAt999Shifted(&gParticleGame.mScore, gParticleGame.mKindScores[p->mKind], 0);
-            RemoveParticle(p, 1);
+            AddCappedAt999Shifted(&gParticleGame.mScore, gParticleGame.mKindScores[particle->mKind], 0);
+            RemoveParticle(particle, 1);
             PlayWaveKeepAlive(217, 100, 0, 64, 0xffff, 0);
             return;
     }
@@ -512,10 +518,10 @@ void ApplyParticleFacingHit(Particle *p, int angle) {
 void DrawParticles(void) {
     int i;
     for (i = 0; i < PARTICLE_COUNT; i++) {
-        Particle *p = &gParticleGame.mParts[i];
-        if (p->mPresent) {
-            UpdateSprite(&p->mSprite);
-            DrawSprite(p->mSprite.mUnk_04 + (1 << 23), p->mPos.x >> 8, p->mPos.y >> 8, 100, 1);
+        Particle *particle = &gParticleGame.mParts[i];
+        if (particle->mPresent) {
+            UpdateSprite(&particle->mSprite);
+            DrawSprite(particle->mSprite.mUnk_04 + (1 << 23), particle->mPos.x >> 8, particle->mPos.y >> 8, 100, 1);
         }
     }
 }
@@ -523,63 +529,64 @@ void DrawParticles(void) {
 void UpdateParticles(void) {
     int i;
     for (i = 0; i < PARTICLE_COUNT; i++) {
-        Particle *p = &gParticleGame.mParts[i];
+        Particle *particle = &gParticleGame.mParts[i];
         Vec2i old;
-        if (p->mPresent == 0) {
+        if (particle->mPresent == 0) {
             continue;
         }
-        old = p->mPos;
-        p->mPos.x += p->mVel.x / 60;
-        p->mPos.y += p->mVel.y / 60;
-        if (p->mEntered == 0) {
-            if (p->mPos.x > 0 && p->mPos.x <= 0xff00 && p->mPos.y > 0 && p->mPos.y <= 0xbf00) {
-                p->mEntered = 1;
+        old = particle->mPos;
+        particle->mPos.x += particle->mVel.x / 60;
+        particle->mPos.y += particle->mVel.y / 60;
+        if (particle->mEntered == 0) {
+            if (particle->mPos.x > 0 && particle->mPos.x <= 0xff00 && particle->mPos.y > 0 &&
+                particle->mPos.y <= 0xbf00) {
+                particle->mEntered = TRUE;
             }
         } else {
-            int bounced = 0;
+            int bounced = FALSE;
             int dx;
             int dy;
             int dist2;
             int flag;
-            if (p->mPos.x < 0) {
-                bounced = 1;
-                p->mPos.x = 0;
-                p->mVel.x = -p->mVel.x;
-            } else if (p->mPos.x > 0xff00) {
-                bounced = 1;
-                p->mPos.x = 0xff00;
-                p->mVel.x = -p->mVel.x;
+            if (particle->mPos.x < 0) {
+                bounced = TRUE;
+                particle->mPos.x = 0;
+                particle->mVel.x = -particle->mVel.x;
+            } else if (particle->mPos.x > 0xff00) {
+                bounced = TRUE;
+                particle->mPos.x = 0xff00;
+                particle->mVel.x = -particle->mVel.x;
             }
-            if (p->mPos.y < 0) {
-                bounced = 1;
-                p->mPos.y = 0;
-                p->mVel.y = -p->mVel.y;
-            } else if (p->mPos.y > 0xc000) {
-                bounced = 1;
-                p->mPos.y = 0xc000;
-                p->mVel.y = -p->mVel.y;
+            if (particle->mPos.y < 0) {
+                bounced = TRUE;
+                particle->mPos.y = 0;
+                particle->mVel.y = -particle->mVel.y;
+            } else if (particle->mPos.y > 0xc000) {
+                bounced = TRUE;
+                particle->mPos.y = 0xc000;
+                particle->mVel.y = -particle->mVel.y;
             }
             if (bounced) {
                 PlayWaveKeepAlive(88, 100, 0, 64, 0xffff, 0);
             }
-            dx = (p->mPos.x - gParticleGame.mX) >> 8;
-            dy = (p->mPos.y - gParticleGame.mY) >> 8;
+            dx = (particle->mPos.x - gParticleGame.mX) >> 8;
+            dy = (particle->mPos.y - gParticleGame.mY) >> 8;
             dist2 = dx * dx + dy * dy;
-            flag = 0;
-            if (p->mFacingHitTimer == 0) {
+            flag = FALSE;
+            if (particle->mFacingHitTimer == 0) {
                 if (dist2 <= 576) {
                     u16 angle =
                         0xffff - AngleOfVector((old.x - gParticleGame.mX) >> 8, (old.y - gParticleGame.mY) >> 8);
                     if (AngleDistance(gParticleGame.mAngle, angle) <= 16000) {
-                        flag = 1;
-                        ApplyParticleFacingHit(p, angle);
+                        flag = TRUE;
+                        ApplyParticleFacingHit(particle, angle);
                     }
                 }
             } else {
-                p->mFacingHitTimer--;
+                particle->mFacingHitTimer--;
             }
             if (!flag && dist2 <= 196) {
-                ApplyParticleNearHit(p);
+                ApplyParticleNearHit(particle);
             }
         }
     }
@@ -588,7 +595,7 @@ void UpdateParticles(void) {
 void SpawnParticles(void) {
     if (gParticleGame.mCount < gParticleGame.mParticleLimit) {
         if (gParticleGame.mSpawnTimer == 0) {
-            AddParticle(0, -1);
+            AddParticle(NULL, -1);
             gParticleGame.mSpawnTimer = RandomRange(gParticleGame.mSpawnDelayMin, gParticleGame.mSpawnDelayLimit);
         } else {
             gParticleGame.mSpawnTimer--;
@@ -605,9 +612,9 @@ void SetupParticleGame(void) {
     gParticleGame.mInfo = gStages[level].mInfo;
     gModeInfo.mTableRow = gParticleGame.mInfo.mGrade - 1;
     {
-        BOOL ok = 0;
+        BOOL ok = FALSE;
         if (gModeInfo.mTableRow >= 0 && gModeInfo.mTableRow < 12) {
-            ok = 1;
+            ok = TRUE;
         }
         if (ok == 0) {
             OS_Terminate();
@@ -623,7 +630,7 @@ void SetupParticleGame(void) {
     gParticleGame.mVelY = 0;
     InitModel(&gParticleGame.mModel, 0, 0, 0, gSceneModelScripts[8]);
     for (i = 0; i < PARTICLE_COUNT; i++) {
-        gParticleGame.mParts[i].mPresent = 0;
+        gParticleGame.mParts[i].mPresent = FALSE;
     }
     gParticleGame.mCount = 0;
     gParticleGame.mKindScores[0] = GetParticleKindValue(0, 2);
@@ -666,12 +673,12 @@ void SetupParticleGame(void) {
 void DrawParticleGame(void) {
     DrawModeScoreAndTime(gGameWork.mSelectedStageIndex, gParticleGame.mScore, gModeSelectState.mScoreThreshold,
                          gParticleGame.mEndTimer, 2);
-    func_0200aa68(gParticleGame.mInfo.mKind + 0xd28, 256, 0, 0x1000, 0x1000, 0, 255, 256);
-    func_0200aa68(gParticleGame.mInfo.mStageId + 0xd31, gParticleGame.mX >> 8, gParticleGame.mY >> 8, 0, 0x6000,
-                  gParticleGame.mAngle, 255, 0);
-    func_0200aa68(0xd2e, gParticleGame.mX >> 8, gParticleGame.mY >> 8, 0, 0x6000, 0, 255, 0);
-    func_0200aa2c(&gParticleGame.mModel, gParticleGame.mX >> 8, gParticleGame.mY >> 8, 0x6000, gParticleGame.mAngle,
-                  256);
+    DrawModelFileOrthoSecondAngle(gParticleGame.mInfo.mKind + 0xd28, 256, 0, 0x1000, 0x1000, 0, 255, 256);
+    DrawModelFileOrthoSecondAngle(gParticleGame.mInfo.mStageId + 0xd31, gParticleGame.mX >> 8, gParticleGame.mY >> 8, 0,
+                                  0x6000, gParticleGame.mAngle, 255, 0);
+    DrawModelFileOrthoSecondAngle(0xd2e, gParticleGame.mX >> 8, gParticleGame.mY >> 8, 0, 0x6000, 0, 255, 0);
+    UpdateAndDrawModelOrthoSecondAngle(&gParticleGame.mModel, gParticleGame.mX >> 8, gParticleGame.mY >> 8, 0x6000,
+                                       gParticleGame.mAngle, 256);
     DrawParticles();
 }
 
@@ -690,57 +697,57 @@ void UpdateParticleGame(void) {
     }
     {
         s32 lim = 51200;
-        s32 v = gParticleGame.mVelX;
-        if (v < lim) {
-            lim = v;
+        s32 velX = gParticleGame.mVelX;
+        if (velX < lim) {
+            lim = velX;
         }
         if (lim < -51200) {
-            v = -51200;
-        } else if (v >= 51200) {
-            v = 51200;
+            velX = -51200;
+        } else if (velX >= 51200) {
+            velX = 51200;
         }
-        gParticleGame.mVelX = v;
+        gParticleGame.mVelX = velX;
     }
     {
         s32 lim = 51200;
-        s32 v = gParticleGame.mVelY;
-        if (v < lim) {
-            lim = v;
+        s32 velY = gParticleGame.mVelY;
+        if (velY < lim) {
+            lim = velY;
         }
         if (lim < -51200) {
-            v = -51200;
-        } else if (v >= 51200) {
-            v = 51200;
+            velY = -51200;
+        } else if (velY >= 51200) {
+            velY = 51200;
         }
-        gParticleGame.mVelY = v;
+        gParticleGame.mVelY = velY;
     }
     gParticleGame.mX += gParticleGame.mVelX / 60;
     gParticleGame.mY += gParticleGame.mVelY / 60;
     {
         s32 lim = 0xff00;
-        s32 v = gParticleGame.mX;
-        if (v < lim) {
-            lim = v;
+        s32 posX = gParticleGame.mX;
+        if (posX < lim) {
+            lim = posX;
         }
         if (lim < 0) {
-            v = 0;
-        } else if (v >= 0xff00) {
-            v = 0xff00;
+            posX = 0;
+        } else if (posX >= 0xff00) {
+            posX = 0xff00;
         }
-        gParticleGame.mX = v;
+        gParticleGame.mX = posX;
     }
     {
-        s32 v = gParticleGame.mY;
+        s32 posY = gParticleGame.mY;
         s32 lim = 0xbf00;
-        if (v < lim) {
-            lim = v;
+        if (posY < lim) {
+            lim = posY;
         }
         if (lim < 0) {
-            v = 0;
-        } else if (v >= 0xbf00) {
-            v = 0xbf00;
+            posY = 0;
+        } else if (posY >= 0xbf00) {
+            posY = 0xbf00;
         }
-        gParticleGame.mY = v;
+        gParticleGame.mY = posY;
     }
     if (gSystemState.mKeysDown & 0x10) {
         gParticleGame.mVelX += 0x1000;

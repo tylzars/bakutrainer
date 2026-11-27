@@ -21,6 +21,8 @@ extern "C" {
 #define CELL_FREE 1
 #define CELL_HUMAN 2
 #define CELL_COMPUTER 3
+// The low nibble of a board cell holds its state (CELL_*); the high nibble the piece it belongs to.
+#define CELL_STATE_MASK 0xf
 
 #define PIECE_GONE 99
 #define SCORE_WIN 1000
@@ -62,7 +64,7 @@ extern ThreeInRow gThreeInRow;
 
 int PlaceRandomShapes(u8 *boards, ShapeRec *recs);
 int CheckAndClearLineOrFilledShape(int count, ShapeRec *recs, u8 *board, int player);
-int EvaluateMove(u8 *board, int player, ShapeRec *recs, int x, int y);
+int EvaluateMove(u8 *board, int player, ShapeRec *recs, int moveCol, int moveRow);
 int FindBestMove(ShapeRec *recs, u8 *board, int player, u32 depth);
 void StartThreeInRowBoard(void);
 void UpdateThreeInRowBoard(void);
@@ -70,7 +72,7 @@ void SetupThreeInRow(void);
 
 void UpdateThreeInRow(void);
 void LeaveThreeInRow(void);
-void func_02015d48(void);
+void StageCameraActionNop(void);
 #ifdef __cplusplus
 }
 #endif
