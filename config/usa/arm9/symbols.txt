@@ -2220,7 +2220,7 @@ data_020c9e18 kind:bss addr:0x020c9e18
 gLinkRecvCopy kind:bss(size=0x4) addr:0x020c9e1c
 gLinkDataSharing kind:bss addr:0x020c9e60
 data_020ca680 kind:bss addr:0x020ca680
-data_020ca6a4 kind:bss addr:0x020ca6a4
+gSavedDispMode kind:bss addr:0x020ca6a4
 data_020ca6a8 kind:bss addr:0x020ca6a8
 lockInitialized$248 kind:bss addr:0x020ca708 local
 data_020ca70c kind:bss addr:0x020ca70c

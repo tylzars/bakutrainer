@@ -58,7 +58,7 @@ extern s32 data_020644a4;
 u16 GX_VBlankIntr(BOOL enable);
 void GX_DispOff(void);
 void GX_DispOn(void);
-void GX_SetGraphicsMode(u32 dispMode, u32 bgMode, u32 bg0_2d3d);
+void GX_SetGraphicsMode(u32 dispMode, u32 bgMode, u32 bg0As);
 
 // Copies 12 / 16 words to one fixed address (a FIFO port).
 void GX_SendFifo48B(const void *src, volatile void *dst);
@@ -74,7 +74,7 @@ void G3X_ClearFifo(void);
 void G3X_InitMtxStack(void);
 void G3X_ResetMtxStack(void);
 void G3X_SetFog(BOOL enable, int fogMode, int fogSlope, int fogOffset);
-void G3X_SetFogTable(const u16 *table);
+void G3X_SetFogTable(const u16 *fogTable);
 void G3X_SetClearColor(int rgb, int alpha, int depth, int polygonID, BOOL fog);
 void G3X_InitTable(void);
 int G3X_GetMtxStackLevelPV(u32 *level);
@@ -84,7 +84,8 @@ int G3X_GetPositionTestResult(Vec3 *vec, fx32 *w);
 void GXi_NopClearFifo128_(volatile void *fifo);
 
 void G3i_PerspectiveW_(fx32 fovySin, fx32 fovyCos, fx32 aspect, fx32 n, fx32 f, fx32 scaleW, BOOL draw, MtxFx44 *mtx);
-void G3i_OrthoW_(fx32 t, fx32 b, fx32 l, fx32 r, fx32 n, fx32 f, fx32 scaleW, BOOL draw, MtxFx44 *mtx);
+void G3i_OrthoW_(fx32 top, fx32 bottom, fx32 left, fx32 right, fx32 nearPlane, fx32 farPlane, fx32 scaleW, BOOL draw,
+                 MtxFx44 *mtx);
 void G3i_LookAt_(const Vec3 *camPos, const Vec3 *camUp, const Vec3 *target, BOOL draw, MtxFx43 *mtx);
 void G3_RotZ(fx32 sin, fx32 cos);
 

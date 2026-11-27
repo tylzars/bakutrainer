@@ -7,6 +7,8 @@
 
 s32 data_020644a4 = 3;
 
+// Resets the geometry engine and its registers to the start state: clears the FIFO and the matrix stacks, sets the
+// clear color, depth, fog and BG0 registers, clears the tables and sets the default polygon attributes.
 void G3X_Init(void) {
     G3X_ClearFifo();
     reg_G3X_END_VTXS = 0;
@@ -35,7 +37,8 @@ void G3X_Init(void) {
     *(vu32 *) 0x040004ac = 0;
 }
 
-// Resets the geometry engine: waits for it to go idle, clears the error flags and matrix stacks.
+// Waits for the geometry engine, resets the matrix stacks and sets the default polygon attributes, texture
+// parameters and palette base.
 void G3X_Reset(void) {
     while (reg_G3X_GXSTAT & G3X_GXSTAT_BUSY) {
     }
@@ -48,18 +51,25 @@ void G3X_Reset(void) {
     *(vu32 *) 0x040004ac = 0;
 }
 
+// Writes 128 zero words to the geometry FIFO, then waits for the geometry engine.
 void G3X_ClearFifo(void) {
-    GXi_NopClearFifo128_(&reg_G3X_GXFIFO);
-    while (reg_G3X_GXSTAT & G3X_GXSTAT_BUSY) {
+    GXi_NopClearFifo128_((void *) &reg_G3X_GXFIFO);
+    while (reg_G3X_GXSTAT & 0x8000000) {
     }
 }
 
+// Pops the projection and position vector stacks to their bottom and loads the identity matrix into the texture,
+// projection and position vector matrices.
 void G3X_InitMtxStack(void) {
-    u32 pv;
+    u32 positionLevel;
     u32 pj;
     reg_G3X_GXSTAT |= G3X_GXSTAT_ERROR_CLEAR;
-    while (G3X_GetMtxStackLevelPV(&pv) != 0) {
+// Reads the position/vector matrix stack level (GXSTAT bits 8-12) into *level. Returns -1 while the stack is busy
+// (GXSTAT bit 14 set).
+    while (G3X_GetMtxStackLevelPV(&positionLevel) != 0) {
     }
+// Reads the projection matrix stack level (GXSTAT bit 13) into *level. Returns -1 while the stack is busy
+// (GXSTAT bit 14 set).
     while (G3X_GetMtxStackLevelPJ(&pj) != 0) {
     }
     reg_G3X_MTX_MODE = 3;
@@ -70,16 +80,16 @@ void G3X_InitMtxStack(void) {
     }
     reg_G3X_MTX_IDENTITY = 0;
     reg_G3X_MTX_MODE = 2;
-    reg_G3X_MTX_POP = pv;
+    reg_G3X_MTX_POP = positionLevel;
     reg_G3X_MTX_IDENTITY = 0;
 }
 
-// Resets the projection and position/vector matrix stacks to identity, popping each back to its base level.
+// As G3X_InitMtxStack, except that the projection matrix does not get the identity matrix.
 void G3X_ResetMtxStack(void) {
-    u32 pv;
+    u32 positionLevel;
     u32 pj;
     reg_G3X_GXSTAT |= G3X_GXSTAT_ERROR_CLEAR;
-    while (G3X_GetMtxStackLevelPV(&pv) != 0) {
+    while (G3X_GetMtxStackLevelPV(&positionLevel) != 0) {
     }
     while (G3X_GetMtxStackLevelPJ(&pj) != 0) {
     }
@@ -90,11 +100,12 @@ void G3X_ResetMtxStack(void) {
         reg_G3X_MTX_POP = pj;
     }
     reg_G3X_MTX_MODE = 2;
-    reg_G3X_MTX_POP = pv;
+    reg_G3X_MTX_POP = positionLevel;
     reg_G3X_MTX_IDENTITY = 0;
 }
 
-// Fog control: enable, blend mode, depth slope and offset.
+// With enable nonzero, sets the fog offset and the fog mode and slope bits of DISP3DCNT and turns the fog on;
+// otherwise clears the fog bits.
 void G3X_SetFog(BOOL enable, int fogMode, int fogSlope, int fogOffset) {
     if (enable) {
         reg_G3X_FOG_OFFSET = (u16) fogOffset;
@@ -104,22 +115,24 @@ void G3X_SetFog(BOOL enable, int fogMode, int fogSlope, int fogOffset) {
     }
 }
 
-// Writes the 32-entry fog density table.
-void G3X_SetFogTable(const u16 *table) {
-    MI_Copy32B(table, (void *) 0x04000360);
+// Copies the 8 words of fogTable to the fog table registers.
+void G3X_SetFogTable(const u16 *fogTable) {
+    MI_Copy32B(fogTable, (void *) 0x4000360);
 }
 
 void G3X_SetClearColor(int rgb, int alpha, int depth, int polygonID, BOOL fog) {
-    u32 v = rgb | (alpha << 16) | (polygonID << 24);
-    if (fog) {
-        v |= 0x8000;
+    u32 value;
+
+    value = rgb | (alpha << 16) | (polygonID << 24);
+    if (fog != 0) {
+        value |= 0x8000;
     }
-    reg_G3X_CLEAR_COLOR = v;
-    reg_G3X_CLEAR_DEPTH = (u16) depth;
+    reg_G3X_CLEAR_COLOR = value;
+    reg_G3X_CLEAR_DEPTH = depth;
 }
 
 void G3X_InitTable(void) {
-    int i;
+    int writeIndex;
     if (data_020644a4 != -1) {
         MI_DmaFill32Async(data_020644a4, (void *) 0x04000330, 0, 0x10, 0, 0);
         MI_DmaFill32(data_020644a4, (void *) 0x04000360, 0, 0x60);
@@ -127,11 +140,13 @@ void G3X_InitTable(void) {
         MIi_CpuClear32(0, (void *) 0x04000330, 0x10);
         MIi_CpuClear32(0, (void *) 0x04000360, 0x60);
     }
-    for (i = 0; i < 32; i++) {
+    for (writeIndex = 0; writeIndex < 32; writeIndex++) {
         *(vu32 *) 0x040004d0 = 0;
     }
 }
 
+// Reads the position/vector matrix stack level (GXSTAT bits 8-12) into *level. Returns -1 while the stack is busy
+// (GXSTAT bit 14 set).
 int G3X_GetMtxStackLevelPV(u32 *level) {
     if (reg_G3X_GXSTAT & 0x4000) {
         return -1;
@@ -140,6 +155,8 @@ int G3X_GetMtxStackLevelPV(u32 *level) {
     return 0;
 }
 
+// Reads the projection matrix stack level (GXSTAT bit 13) into *level. Returns -1 while the stack is busy
+// (GXSTAT bit 14 set).
 int G3X_GetMtxStackLevelPJ(u32 *level) {
     if (reg_G3X_GXSTAT & 0x4000) {
         return -1;
