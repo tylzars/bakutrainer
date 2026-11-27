@@ -27,10 +27,18 @@ typedef struct TouchButton {
     u16 mKeys;
 } TouchButton;
 
-// The touch state that follows the trail. mUnk_00 holds the stroke's start x and y, then its end x and y; mUnk_18 is
-// the stroke step (1 while touching, 2 once released with the end stored, then 3).
+// TouchState.mStrokeState: no stroke (ResetTouchTrail).
+#define TOUCH_STROKE_NONE 0
+// TouchState.mStrokeState: released, the end point stored.
+#define TOUCH_STROKE_RELEASED 2
+// TouchState.mStrokeState: the frame after the release.
+#define TOUCH_STROKE_AFTER_RELEASE 3
+// TouchState.mStrokeState: the stroke is being touched.
+#define TOUCH_STROKE_TOUCHING 1
+// The touch state that follows the trail. mStrokeEnds holds the stroke's start x and y, then its end x and y;
+// mStrokeState is the stroke's state (TOUCH_STROKE_*): 1 while touching, 2 once released with the end stored, then 3.
 typedef struct TouchState {
-    u8 mUnk_00[4];
+    u8 mStrokeEnds[4];
     u32 mButtonState;
     u32 mButtonCount;
     // Frame (gSystemState.mElapsedFrames) of the last touch-down.
@@ -42,7 +50,7 @@ typedef struct TouchState {
     // Sprite drawn at two corners of each button added while it is non-zero; never set in this build (both
     // ResetTouchButtons calls pass 0).
     u16 mCornerSpriteId;
-    u8 mUnk_18;
+    u8 mStrokeState;
 } TouchState;
 
 // The touch trail (the points ReadTouchAndAppendTrail appends; their count is mTouchState.mTrailCount, wrapping at

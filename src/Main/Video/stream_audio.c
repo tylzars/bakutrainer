@@ -63,7 +63,7 @@ void StartVideo(const char *path, int layer) {
         StopVideo();
     }
     gVideoState.mLayer = layer;
-    gVideoState.mUnk_ac = 0;
+    gVideoState.mQueuedFrames = 0;
     gVideoState.mAudioStarted = FALSE;
     gVideoState.mScreensOff = FALSE;
     gSystemState.mFlags |= 0x20;
@@ -86,7 +86,7 @@ void StartVideo(const char *path, int layer) {
     if (FS_OpenFile(&gVideoState.mFile, path) == FALSE) {
         OS_Terminate();
     }
-    gVideoState.mUnk_98 = 6;
+    gVideoState.mAudioStartFrameCount = 6;
     gVideoState.mPlayer = func_02039e08(&gVideoState.mFile, 6);
     if (gVideoState.mPlayer == NULL) {
         OS_Terminate();
@@ -97,8 +97,8 @@ void StartVideo(const char *path, int layer) {
         audioRate = func_02039f10(gVideoState.mPlayer);
         playerRate = func_02039f28(gVideoState.mPlayer);
         entryLength = gVideoState.mAudioEntryLength;
-        gVideoState.mUnk_a0 = (u32) (((u64) audioRate << 24) / ((u64) entryLength * playerRate)) + 1;
-        gVideoState.mAudioEntryCount = gVideoState.mUnk_a0 * (gVideoState.mUnk_98 + 1);
+        gVideoState.mEntriesPerFrame = (u32) (((u64) audioRate << 24) / ((u64) entryLength * playerRate)) + 1;
+        gVideoState.mAudioEntryCount = gVideoState.mEntriesPerFrame * (gVideoState.mAudioStartFrameCount + 1);
         gVideoState.mAudioBuffer = Alloc(gVideoState.mAudioEntryCount * gVideoState.mAudioEntryLength * 2);
         gVideoState.mAudioCallbackCount = 0;
         gVideoState.mAudioWritePos = 0;
@@ -113,7 +113,7 @@ void StartVideo(const char *path, int layer) {
         }
     }
     gVideoState.mUnk_44 = 0;
-    gVideoState.mUnk_a8 = 0;
+    gVideoState.mUnk_a8 = FALSE;
 }
 
 // Decodes the next movie frame and its audio into the ring, starts the audio once enough frames are queued, and
@@ -125,10 +125,10 @@ BOOL UpdateVideo(void) {
             return FALSE;
         }
         func_02039f94(gVideoState.mPlayer);
-        gVideoState.mUnk_ac++;
+        gVideoState.mQueuedFrames++;
     }
-    gVideoState.mUnk_b0 = func_0203a000(gVideoState.mPlayer);
-    for (i = 0; i < gVideoState.mUnk_b0; i++) {
+    gVideoState.mFrameAudioEntryCount = func_0203a000(gVideoState.mPlayer);
+    for (i = 0; i < gVideoState.mFrameAudioEntryCount; i++) {
         if (gVideoState.mAudioStarted != FALSE && gVideoState.mAudioCallbackCount < gVideoState.mAudioWriteCount) {
             while (gVideoState.mAudioEntryCount - (gVideoState.mAudioWriteCount - gVideoState.mAudioCallbackCount) ==
                    0) {
@@ -141,22 +141,23 @@ BOOL UpdateVideo(void) {
             gVideoState.mAudioWritePos = 0;
         }
         gVideoState.mAudioWriteCount++;
-        if (gVideoState.mAudioStarted == FALSE && gVideoState.mUnk_ac >= gVideoState.mUnk_98) {
+        if (gVideoState.mAudioStarted == FALSE && gVideoState.mQueuedFrames >= gVideoState.mAudioStartFrameCount) {
             StartVideoAudio(func_02039f10(gVideoState.mPlayer), gVideoState.mAudioEntryLength);
             gVideoState.mAudioStarted = TRUE;
         }
     }
     if (gVideoState.mAudioStarted == TRUE || func_02039f10(gVideoState.mPlayer) == 0) {
         s32 queued = gVideoState.mAudioWriteCount - gVideoState.mAudioCallbackCount;
-        if (gVideoState.mScreensOff != FALSE || (queued <= gVideoState.mUnk_a0 * 3 && gVideoState.mUnk_a8 == 0 &&
-                                                 func_02039f10(gVideoState.mPlayer) != 0)) {
-            gVideoState.mUnk_ac--;
+        if (gVideoState.mScreensOff != FALSE ||
+            (queued <= gVideoState.mEntriesPerFrame * 3 && gVideoState.mUnk_a8 == FALSE &&
+             func_02039f10(gVideoState.mPlayer) != 0)) {
+            gVideoState.mQueuedFrames--;
             func_02039fdc(gVideoState.mPlayer);
-            gVideoState.mUnk_a8 = 1;
+            gVideoState.mUnk_a8 = TRUE;
         } else {
-            gVideoState.mUnk_ac--;
+            gVideoState.mQueuedFrames--;
             func_02039fb8(gVideoState.mPlayer, GetImageLayerAddr(gVideoState.mLayer), 0x100, 0);
-            gVideoState.mUnk_a8 = 0;
+            gVideoState.mUnk_a8 = FALSE;
         }
     }
     return TRUE;

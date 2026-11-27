@@ -49,13 +49,13 @@ typedef struct PromptScreen {
 } PromptScreen;
 extern PromptScreen gPromptScreen;
 
-// A prompt (0x49 of them, indexed by the prompt number, flow value 0x14). mUnk_08 goes to SetupSharedModel with
+// A prompt (0x49, indexed by the prompt number, flow value 0x14). mSharedModelLoop goes to SetupSharedModel with
 // mSharedModelIndex when that is not negative. mNextPromptIndex -1 means none. language_menu.c and game_system.c each
 // hold a copy of the table.
 typedef struct Prompt {
     /* 00 */ s32 mLineId;
     /* 04 */ s32 mSharedModelIndex;
-    /* 08 */ s32 mUnk_08;
+    /* 08 */ s32 mSharedModelLoop;
     /* 0c */ s32 mNextPromptIndex;
 } Prompt;
 

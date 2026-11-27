@@ -6,10 +6,10 @@
 extern "C" {
 #endif
 
-// State block of the comm link; the halfword at 0x0c is written by SetCommLinkState and returned by GetCommLinkState.
+// State block of the comm link; mStatus is written by SetCommLinkState and returned by GetCommLinkState.
 typedef struct CommLinkState {
     u8 mUnk_00[0xc];
-    u16 mUnk_0c;
+    u16 mStatus;
     u8 mUnk_0e[0x38 - 0xe];
 } CommLinkState;
 

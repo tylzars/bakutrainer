@@ -50,7 +50,7 @@ typedef struct WaveChannel {
     // the channel at 1.
     /* 0c */ u8 mKeepAlive;
     /* 0d */ u8 mUsed : 1;
-    u8 mUnk_0d_1 : 1;
+    u8 mScalesVolume : 1;
     u8 mRepeat : 1;
     // Only ever 0 in this build (PlayWaveData clears it).
     u8 mFading : 1;

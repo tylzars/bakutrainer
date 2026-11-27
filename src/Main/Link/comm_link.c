@@ -49,7 +49,7 @@ CommLinkState gCommLinkState;
 typedef struct CommRecord {
     u16 mKind;
     u16 mUnk_2;
-    u16 mUnk_4;
+    u16 mFileIndex;
     u8 mUnk_6[COMM_RECORD_SIZE - 6];
 } CommRecord;
 
@@ -276,9 +276,9 @@ void ServeCommFiles(void) {
                 rec->mKind = 0;
                 reply[0] = COMM_REPLY;
                 reply[2] = receiveSlot;
-                *(u16 *) (reply + 4) = rec->mUnk_4;
-                WriteU32AsHalfwords(((FileEntry *) gSystemState.mFileTable)[rec->mUnk_4].mOffset, reply + 6);
-                WriteU32AsHalfwords(((FileEntry *) gSystemState.mFileTable)[rec->mUnk_4].mStoredSize, reply + 10);
+                *(u16 *) (reply + 4) = rec->mFileIndex;
+                WriteU32AsHalfwords(((FileEntry *) gSystemState.mFileTable)[rec->mFileIndex].mOffset, reply + 6);
+                WriteU32AsHalfwords(((FileEntry *) gSystemState.mFileTable)[rec->mFileIndex].mStoredSize, reply + 10);
                 WriteU32AsHalfwords(gSystemState.mFileTableSize, reply + 14);
                 (void) ((gSystemState.mTraceFlags & COMM_TRACE) ? 0 : 0);
                 break;
@@ -341,11 +341,11 @@ void StartCommShutDownStep(void) {
 }
 
 void SetCommLinkState(u16 value) {
-    gCommLinkState.mUnk_0c = value;
+    gCommLinkState.mStatus = value;
 }
 
 int GetCommLinkState(void) {
-    return gCommLinkState.mUnk_0c;
+    return gCommLinkState.mStatus;
 }
 
 #pragma thumb on

@@ -183,14 +183,14 @@ typedef struct TrackerChannel {
     u8 mStartKind;
     u8 mStartTicks;
     u8 mStartTickCount;
-    u8 mUnk_4f;
+    u8 mStartFlag;
     u8 mStartPan;
     u16 mStartVolume;
     u32 mStartData;
     u32 mUnk_58;
     u32 mStartLoopLength;
-    u32 mUnk_60;
-    u32 mUnk_64;
+    u32 mStartTimerValue;
+    u32 mTimerValue;
     // The converted volume last handed to the channel's sound command (low byte and high byte as two arguments).
     u16 mSentVolume;
     u16 mLastParams[14];

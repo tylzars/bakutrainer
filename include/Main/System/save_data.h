@@ -23,9 +23,9 @@ typedef struct SaveRecord {
     // Per stage slot: the stage id + 1, 0 = empty.
     s32 mSlotStageIdHandles[3];
     s32 mProgressState;
-    s32 mUnk_2c;
-    s32 mUnk_30;
-    s32 mUnk_34;
+    s32 mButton0aDrawState;
+    s32 mButton0cDrawState;
+    s32 mButton0dDrawState;
     s32 mUnk_38;
     // 99 and 999 stand for -1. While gGameWork.mTextId is -1, WriteSaveSlot writes the saved copies
     // (mSavedTextImageIndex, mSavedTextId) instead; ReadSaveSlot restores gGameWork.mTextImageIndex and mTextId.

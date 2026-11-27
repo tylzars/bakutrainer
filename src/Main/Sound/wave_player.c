@@ -107,7 +107,7 @@ void PlayWaveData(const WaveInfo *info, const void *data, u32 id, int start, u32
     ch->mRepeat = repeat;
     timer = 0xffb0ff / rate;
     loopStart = 0;
-    ch->mUnk_0d_1 = 0;
+    ch->mScalesVolume = FALSE;
     gWavePlayer.mChannels[index].mTimer = timer;
     gWavePlayer.mChannels[index].mVolume = volume;
     ch->mFading = FALSE;
@@ -116,7 +116,7 @@ void PlayWaveData(const WaveInfo *info, const void *data, u32 id, int start, u32
     }
     switch (format) {
         case 0:
-            ch->mUnk_0d_1 = 1;
+            ch->mScalesVolume = TRUE;
             mode = 2;
             if (repeat == 1) {
                 loopStart = 4;
@@ -202,7 +202,7 @@ void SetWaveVolume(u32 id, u32 volume) {
         u32 out = volume;
         for (i = 0; i < gWavePlayer.mChannelCount; i++) {
             // Tests the channel number itself against the mask, not its bit.
-            if ((mask & i) && gWavePlayer.mChannels[i].mUnk_0d_1 == 1) {
+            if ((mask & i) && gWavePlayer.mChannels[i].mScalesVolume == TRUE) {
                 out = volume * 0x30 >> 8;
                 gWavePlayer.mChannels[i].mVolume = out;
             }
@@ -366,7 +366,7 @@ void PlayWaveKeepAlive(int id, int volume, int repeat, int pan, int mask, int lo
             bit = 1 << i;
             SND_SetChannelPan(bit, pan);
             if (volume != gWavePlayer.mChannels[index].mVolume) {
-                if (gWavePlayer.mChannels[index].mUnk_0d_1 == 1) {
+                if (gWavePlayer.mChannels[index].mScalesVolume == TRUE) {
                     volume = ((u32) volume * 0x30) >> 8;
                 }
                 SND_SetChannelVolume(bit, ((u32) volume * 0x145) >> 8, 0);

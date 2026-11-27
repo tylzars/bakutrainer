@@ -23,14 +23,14 @@ typedef struct VideoState {
     u8 mUnk_48[4];
     /* 4c */ struct Player *mPlayer;
     /* 50 */ FSFile mFile;
-    /* 98 */ u32 mUnk_98;
+    /* 98 */ u32 mAudioStartFrameCount;
     // The length of one audio entry, in halfwords.
     /* 9c */ u32 mAudioEntryLength;
-    /* a0 */ s32 mUnk_a0;
+    /* a0 */ s32 mEntriesPerFrame;
     /* a4 */ int mUnk_a4;
     /* a8 */ u32 mUnk_a8;
-    /* ac */ u32 mUnk_ac;
-    /* b0 */ u32 mUnk_b0;
+    /* ac */ u32 mQueuedFrames;
+    /* b0 */ u32 mFrameAudioEntryCount;
     /* b4 */ u8 mAudioStarted;
     // 1 once UpdateScreensForLid has turned the screens off for a closed lid; 0 again once TurnScreensOn has turned
     // them on, or after StartVideo. While it and mAudioStarted are set, UpdateVideo reads no new frame and holds the

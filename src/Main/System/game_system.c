@@ -984,9 +984,9 @@ BOOL ReadSaveSlot(u32 slot) {
         work->mReachedNodeIndex = rec->mReachedNodeIndex;
         work->mLastNodeDone = rec->mLastNodeDone;
         work->mProgressState = rec->mProgressState;
-        work->mButton0aDrawState = rec->mUnk_2c;
-        work->mButton0cDrawState = rec->mUnk_30;
-        work->mButton0dDrawState = rec->mUnk_34;
+        work->mButton0aDrawState = rec->mButton0aDrawState;
+        work->mButton0cDrawState = rec->mButton0cDrawState;
+        work->mButton0dDrawState = rec->mButton0dDrawState;
         work->mUnk_a56f = rec->mUnk_38;
         textValue = rec->mTextImageIndex;
         if (textValue == 99) {
@@ -1059,9 +1059,9 @@ void WriteSaveSlot(u32 slot) {
     rec->mReachedNodeIndex = gGameWork.mReachedNodeIndex;
     rec->mLastNodeDone = gGameWork.mLastNodeDone;
     rec->mProgressState = gGameWork.mProgressState;
-    rec->mUnk_2c = gGameWork.mButton0aDrawState;
-    rec->mUnk_30 = gGameWork.mButton0cDrawState;
-    rec->mUnk_34 = gGameWork.mButton0dDrawState;
+    rec->mButton0aDrawState = gGameWork.mButton0aDrawState;
+    rec->mButton0cDrawState = gGameWork.mButton0cDrawState;
+    rec->mButton0dDrawState = gGameWork.mButton0dDrawState;
     rec->mUnk_38 = gGameWork.mUnk_a56f;
     if (gGameWork.mTextId == -1) {
         value = work->mSavedTextId;

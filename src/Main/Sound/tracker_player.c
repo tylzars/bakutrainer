@@ -1362,26 +1362,26 @@ void AdvanceTracker(void) {
                                     goto next;
                                 }
                                 if (trackerChannel->mStartKind != 0) {
-                                    trackerChannel->mUnk_4f = (noteSample->mFlags & 0x10) ? TRUE : FALSE;
+                                    trackerChannel->mStartFlag = (noteSample->mFlags & 0x10) ? TRUE : FALSE;
                                     trackerChannel->mStartData = data + sampleOffset;
                                     trackerChannel->mUnk_58 = (trackerChannel->mSample->mLength - sampleOffset) >> 2;
                                     trackerChannel->mStartLoopLength = 0;
                                     trackerChannel->mStartVolume = chVol;
-                                    trackerChannel->mUnk_60 = 0xffb0ff / freq;
+                                    trackerChannel->mStartTimerValue = 0xffb0ff / freq;
                                     trackerChannel->mStartPan =
                                         ComputePan(trackerChannel->mPan, trackerChannel->mPanEnvState.mValue) >> 1;
                                 }
                                 if (trackerChannel->mStartKind == TRACKER_START_DELAYED) {
                                     goto next;
                                 }
-                                trackerChannel->mUnk_64 = 0xffb0ff / freq;
+                                trackerChannel->mTimerValue = 0xffb0ff / freq;
                                 trackerChannel->mSentVolume = chVol;
                                 SND_SetupChannelPcm(
                                     gTrackerPlayer.mFirstChannel + i,
                                     (trackerChannel->mSample->mFlags & 0x10) ? TRUE : FALSE, data + sampleOffset, 2, 0,
                                     (trackerChannel->mSample->mLength - sampleOffset) >> 2,
                                     trackerChannel->mSentVolume & 0xff, trackerChannel->mSentVolume >> 8,
-                                    trackerChannel->mUnk_64,
+                                    trackerChannel->mTimerValue,
                                     ComputePan(trackerChannel->mPan, trackerChannel->mPanEnvState.mValue) >> 1);
                                 SND_StartTimer(1 << (gTrackerPlayer.mFirstChannel + i), 0, 0, 0);
                             } else {
@@ -1390,26 +1390,26 @@ void AdvanceTracker(void) {
                                     goto next;
                                 }
                                 if (trackerChannel->mStartKind != 0) {
-                                    trackerChannel->mUnk_4f = (noteSample->mFlags & 0x10) ? TRUE : FALSE;
+                                    trackerChannel->mStartFlag = (noteSample->mFlags & 0x10) ? TRUE : FALSE;
                                     trackerChannel->mStartData = data;
                                     trackerChannel->mUnk_58 = trackerChannel->mSample->mLoopStart >> 2;
                                     trackerChannel->mStartLoopLength = trackerChannel->mSample->mLoopLength >> 2;
                                     trackerChannel->mStartVolume = chVol;
-                                    trackerChannel->mUnk_60 = 0xffb0ff / freq;
+                                    trackerChannel->mStartTimerValue = 0xffb0ff / freq;
                                     trackerChannel->mStartPan =
                                         ComputePan(trackerChannel->mPan, trackerChannel->mPanEnvState.mValue) >> 1;
                                 }
                                 if (trackerChannel->mStartKind == TRACKER_START_DELAYED) {
                                     goto next;
                                 }
-                                trackerChannel->mUnk_64 = 0xffb0ff / freq;
+                                trackerChannel->mTimerValue = 0xffb0ff / freq;
                                 trackerChannel->mSentVolume = chVol;
                                 noteSample = trackerChannel->mSample;
                                 SND_SetupChannelPcm(
                                     gTrackerPlayer.mFirstChannel + i, (noteSample->mFlags & 0x10) ? TRUE : FALSE, data,
                                     1, noteSample->mLoopStart >> 2, noteSample->mLoopLength >> 2,
                                     trackerChannel->mSentVolume & 0xff, trackerChannel->mSentVolume >> 8,
-                                    trackerChannel->mUnk_64,
+                                    trackerChannel->mTimerValue,
                                     ComputePan(trackerChannel->mPan, trackerChannel->mPanEnvState.mValue) >> 1);
                                 SND_StartTimer(1 << (gTrackerPlayer.mFirstChannel + i), 0, 0, 0);
                             }
@@ -1436,9 +1436,10 @@ void AdvanceTracker(void) {
                                 panUpd = TRUE;
                             }
                             if (periodUpd == TRUE) {
-                                trackerChannel->mUnk_64 =
+                                trackerChannel->mTimerValue =
                                     0xffb0ff / GetPeriodRate(period, (gTrackerPlayer.mFlags & 1) ? TRUE : FALSE);
-                                SND_SetChannelTimer(1 << (gTrackerPlayer.mFirstChannel + i), trackerChannel->mUnk_64);
+                                SND_SetChannelTimer(1 << (gTrackerPlayer.mFirstChannel + i),
+                                                    trackerChannel->mTimerValue);
                             }
                             if (volUpd == TRUE) {
                                 trackerChannel->mSentVolume = SND_CalcChannelVolume(gVolumeTable[ComputeVolumeIndex(
@@ -1522,15 +1523,15 @@ void AdvanceTracker(void) {
                         }
                         SND_StopTimer(1 << (gTrackerPlayer.mFirstChannel + i), 0, 0, 0);
                         if (trackerChannel->mStartLoopLength == 0) {
-                            SND_SetupChannelPcm(gTrackerPlayer.mFirstChannel + i, trackerChannel->mUnk_4f,
+                            SND_SetupChannelPcm(gTrackerPlayer.mFirstChannel + i, trackerChannel->mStartFlag,
                                                 trackerChannel->mStartData, 2, 0, trackerChannel->mUnk_58,
                                                 trackerChannel->mStartVolume & 0xff, trackerChannel->mStartVolume >> 8,
-                                                trackerChannel->mUnk_60, trackerChannel->mStartPan);
+                                                trackerChannel->mStartTimerValue, trackerChannel->mStartPan);
                         } else {
-                            SND_SetupChannelPcm(gTrackerPlayer.mFirstChannel + i, trackerChannel->mUnk_4f,
+                            SND_SetupChannelPcm(gTrackerPlayer.mFirstChannel + i, trackerChannel->mStartFlag,
                                                 trackerChannel->mStartData, 1, trackerChannel->mUnk_58,
                                                 trackerChannel->mStartLoopLength, trackerChannel->mStartVolume & 0xff,
-                                                trackerChannel->mStartVolume >> 8, trackerChannel->mUnk_60,
+                                                trackerChannel->mStartVolume >> 8, trackerChannel->mStartTimerValue,
                                                 trackerChannel->mStartPan);
                         }
                         SND_StartTimer(1 << (gTrackerPlayer.mFirstChannel + i), 0, 0, 0);
@@ -1639,9 +1640,9 @@ void AdvanceTracker(void) {
                     tickPanUpd = TRUE;
                 }
                 if (tickPeriodUpd == TRUE) {
-                    trackerChannel->mUnk_64 =
+                    trackerChannel->mTimerValue =
                         0xffb0ff / GetPeriodRate(period, (gTrackerPlayer.mFlags & 1) ? TRUE : FALSE);
-                    SND_SetChannelTimer(1 << (gTrackerPlayer.mFirstChannel + i), trackerChannel->mUnk_64);
+                    SND_SetChannelTimer(1 << (gTrackerPlayer.mFirstChannel + i), trackerChannel->mTimerValue);
                 }
                 if (volUpd == TRUE) {
                     trackerChannel->mSentVolume = SND_CalcChannelVolume(gVolumeTable[ComputeVolumeIndex(

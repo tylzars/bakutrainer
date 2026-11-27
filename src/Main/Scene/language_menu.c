@@ -92,7 +92,7 @@ void SetupPrompt(void) {
     u32 v;
     ResetAndSetupLayers(0x180, 1, 1);
     if (sPrompts[idx].mSharedModelIndex >= 0) {
-        SetupSharedModel(sPrompts[idx].mSharedModelIndex, sPrompts[idx].mUnk_08);
+        SetupSharedModel(sPrompts[idx].mSharedModelIndex, sPrompts[idx].mSharedModelLoop);
         gScriptWork.mUnk_280.mHasSharedModel = TRUE;
     } else {
         gScriptWork.mUnk_280.mHasSharedModel = FALSE;

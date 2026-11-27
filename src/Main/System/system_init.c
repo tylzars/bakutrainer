@@ -3510,7 +3510,7 @@ u32 UpdateTouchButtons(u32 mask) {
 }
 
 void ResetTouchTrail(void) {
-    gTouchInput.mTrail.mTouchState.mUnk_18 = 0;
+    gTouchInput.mTrail.mTouchState.mStrokeState = TOUCH_STROKE_NONE;
     gTouchInput.mTrail.mTouchState.mTrailCount = 0;
     MIi_CpuClear16(0xffff, gTouchInput.mTrail.mPoints, sizeof(gTouchInput.mTrail.mPoints));
 }
@@ -3533,20 +3533,20 @@ BOOL ReadTouchAndAppendTrail(u8 *outX, u8 *outY) {
         if (outY != 0) {
             *outY = 0xff;
         }
-        if (gTouchInput.mTrail.mTouchState.mUnk_18 == 1) {
-            gTouchInput.mTrail.mTouchState.mUnk_00[2] = gSystemState.mTouchX;
-            gTouchInput.mTrail.mTouchState.mUnk_00[3] = gSystemState.mTouchY;
-            gTouchInput.mTrail.mTouchState.mUnk_18 = 2;
-        } else if (gTouchInput.mTrail.mTouchState.mUnk_18 == 2) {
-            gTouchInput.mTrail.mTouchState.mUnk_18 = 3;
+        if (gTouchInput.mTrail.mTouchState.mStrokeState == TOUCH_STROKE_TOUCHING) {
+            gTouchInput.mTrail.mTouchState.mStrokeEnds[2] = gSystemState.mTouchX;
+            gTouchInput.mTrail.mTouchState.mStrokeEnds[3] = gSystemState.mTouchY;
+            gTouchInput.mTrail.mTouchState.mStrokeState = TOUCH_STROKE_RELEASED;
+        } else if (gTouchInput.mTrail.mTouchState.mStrokeState == TOUCH_STROKE_RELEASED) {
+            gTouchInput.mTrail.mTouchState.mStrokeState = TOUCH_STROKE_AFTER_RELEASE;
         }
         return 0;
     }
-    if (gTouchInput.mTrail.mTouchState.mUnk_18 != 1) {
+    if (gTouchInput.mTrail.mTouchState.mStrokeState != TOUCH_STROKE_TOUCHING) {
         ResetTouchTrail();
-        gTouchInput.mTrail.mTouchState.mUnk_00[0] = gSystemState.mTouchX;
-        gTouchInput.mTrail.mTouchState.mUnk_00[1] = gSystemState.mTouchY;
-        gTouchInput.mTrail.mTouchState.mUnk_18 = 1;
+        gTouchInput.mTrail.mTouchState.mStrokeEnds[0] = gSystemState.mTouchX;
+        gTouchInput.mTrail.mTouchState.mStrokeEnds[1] = gSystemState.mTouchY;
+        gTouchInput.mTrail.mTouchState.mStrokeState = TOUCH_STROKE_TOUCHING;
     }
     {
         u8 px = gSystemState.mTouchX;
