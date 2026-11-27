@@ -284,8 +284,8 @@ void ServeCommFiles(void) {
                 break;
             }
             case COMM_RANGE:
-                rangeStart = ReadU32FromHalfwords((u8 *) rec + 6);
-                rangeLength = ReadU32FromHalfwords((u8 *) rec + 2);
+                rangeStart = ReadU32FromHalfwords(rec->mUnk_6);
+                rangeLength = ReadU32FromHalfwords(&rec->mUnk_2);
                 rec->mKind = 0;
                 state = COMM_PENDING;
                 for (otherSlot = 1; otherSlot < 2; otherSlot++) {
@@ -329,13 +329,13 @@ BOOL IsCommReading(void) {
 
 // Sets the comm link state to 6, then reacts to the wireless status when its first halfword is 7, 9 or 26.
 void StartCommShutDownStep(void) {
-    u8 buf[2000];
+    u16 buf[1000];
 
     SetCommLinkState(6);
     if (WM_ReadStatus(buf) != 0) {
         return;
     }
-    if (*(u16 *) buf == 7 || *(u16 *) buf == 9 || *(u16 *) buf == 26) {
+    if (buf[0] == 7 || buf[0] == 9 || buf[0] == 26) {
         func_02047d00();
     }
 }
