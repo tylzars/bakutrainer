@@ -3,43 +3,43 @@
 /* fills n bytes with the low byte of val, a word at a time when n is large */
 extern void FillBytes(void *dst, int val, size_t n);
 
-void *memcpy(void *dst, const void *s, size_t n) {
-    char *d = dst;
-    const char *src = s;
-    if (n) {
+void *memcpy(void *dst, const void *s, size_t count) {
+    char *dstBytes = dst;
+    const char *srcBytes = s;
+    if (count) {
         do {
-            *d++ = *src++;
-        } while (--n);
+            *dstBytes++ = *srcBytes++;
+        } while (--count);
     }
     return dst;
 }
 
-void *memset(void *dst, int c, size_t n) {
-    FillBytes(dst, c, n);
+void *memset(void *dst, int value, size_t count) {
+    FillBytes(dst, value, count);
     return dst;
 }
 
-void *memchr(const void *p, int c, size_t n) {
-    const unsigned char *s = p;
-    unsigned char ch = c;
-    if (n) {
+void *memchr(const void *buffer, int value, size_t count) {
+    const unsigned char *s = buffer;
+    unsigned char ch = value;
+    if (count) {
         do {
             if (*s++ == ch) {
                 return (void *) (s - 1);
             }
-        } while (--n);
+        } while (--count);
     }
     return 0;
 }
 
-int memcmp(const void *a, const void *b, size_t n) {
-    const unsigned char *p = a, *q = b;
-    if (n) {
+int memcmp(const void *left, const void *right, size_t count) {
+    const unsigned char *p = left, *q = right;
+    if (count) {
         do {
             if (*p++ != *q++) {
                 return (p[-1] < q[-1]) ? -1 : 1;
             }
-        } while (--n);
+        } while (--count);
     }
     return 0;
 }

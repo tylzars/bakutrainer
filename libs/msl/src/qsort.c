@@ -15,18 +15,18 @@
 /* heap sort */
 void qsort(void *base, size_t count, size_t size, int (*cmp)(const void *, const void *)) {
     char *a = base;
-    size_t l, n = count, j;
+    size_t heapIndex, n = count, j;
     char *p, *c, *lp, *rp;
 
     if (n < 2) {
         return;
     }
-    l = (n >> 1) + 1;
-    lp = a + size * (l - 1);
+    heapIndex = (n >> 1) + 1;
+    lp = a + size * (heapIndex - 1);
     rp = a + size * (n - 1);
     for (;;) {
-        if (l > 1) {
-            l--;
+        if (heapIndex > 1) {
+            heapIndex--;
             lp -= size;
         } else {
             SWAP_BYTES(lp, rp, size);
@@ -36,7 +36,7 @@ void qsort(void *base, size_t count, size_t size, int (*cmp)(const void *, const
             }
             rp -= size;
         }
-        j = l;
+        j = heapIndex;
         c = a + size * (j - 1);
         while (2 * j <= n) {
             p = c;

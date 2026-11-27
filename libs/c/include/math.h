@@ -10,9 +10,9 @@
 extern "C" {
 #endif
 
-double copysign(double x, double y);
-double fabs(double x);
-double frexp(double x, int *eptr);
+double copysign(double magnitude, double sign);
+double fabs(double value);
+double frexp(double value, int *exponentOut);
 double scalbn(double x, int n);
 
 #ifdef __cplusplus

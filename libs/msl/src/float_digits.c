@@ -263,40 +263,39 @@ void SetDigitsPow2(DecDigits *d, int n) {
     }
 }
 
-// Converts a double to DecDigits digits, up to 32 of them rounded to nearest even; zero, infinity and NaN
-// are marked with text 0, 'I' and 'N'.
-void DoubleToDigits(DecDigits *d, double x) {
-    char sign = DoubleSignBit(x) != 0;
+// Fills out with the decimal digits of value.
+void DoubleToDigits(DecDigits *out, double value) {
+    char sign = DoubleSignBit(value) != 0;
     DecDigits iv, p2;
-    int e, n;
-    double f, t;
+    int binaryExponent, n;
+    double mantissa, t;
     unsigned long long bits;
 
-    if (x == 0.0) {
-        d->sign = sign;
-        d->exp = 0;
-        d->len = 1;
-        d->text[0] = 0;
+    if (value == 0.0) {
+        out->sign = sign;
+        out->exp = 0;
+        out->len = 1;
+        out->text[0] = 0;
         return;
     }
-    if (DoubleFpClassify(x) <= FP_INFINITE) {
-        d->sign = sign;
-        d->exp = 0;
-        d->len = 1;
-        d->text[0] = (DoubleFpClassify(x) == FP_NAN) ? 'N' : 'I';
+    if (DoubleFpClassify(value) <= FP_INFINITE) {
+        out->sign = sign;
+        out->exp = 0;
+        out->len = 1;
+        out->text[0] = (DoubleFpClassify(value) == FP_NAN) ? 'N' : 'I';
         return;
     }
     if (sign) {
-        x = -x;
+        value = -value;
     }
-    f = frexp(x, &e);
-    t = f;
+    mantissa = frexp(value, &binaryExponent);
+    t = mantissa;
     bits = *(unsigned long long *) &t | 0x0010000000000000ULL;
     n = 53 - PopCount64((bits & -bits) - 1);
-    SetDigitsPow2(&p2, e - n);
-    SetDigitsFromU64(&iv, (unsigned long long) scalbn(f, n));
-    MultiplyDigits(d, &iv, &p2);
-    d->sign = sign;
+    SetDigitsPow2(&p2, binaryExponent - n);
+    SetDigitsFromU64(&iv, (unsigned long long) scalbn(mantissa, n));
+    MultiplyDigits(out, &iv, &p2);
+    out->sign = sign;
 }
 
 // Converts a double to digits as asked by the format: rounded to form->ndigits, then as ASCII characters.

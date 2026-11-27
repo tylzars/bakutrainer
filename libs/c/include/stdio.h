@@ -6,9 +6,9 @@
 extern "C" {
 #endif
 
-int vsnprintf(char *buf, size_t size, const char *format, char *args);
+int vsnprintf(char *buf, size_t size, const char *fmt, char *va);
 int vsprintf(char *buf, const char *format, char *args);
-int sprintf(char *buf, const char *format, ...);
+int sprintf(char *buf, const char *fmt, ...);
 
 #ifdef __cplusplus
 }

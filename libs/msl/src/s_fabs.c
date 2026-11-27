@@ -13,7 +13,8 @@
 
 #define __HI(x) *(1 + (int *) &x)
 
-double fabs(double x) {
-    __HI(x) &= 0x7fffffff;
-    return x;
+// Clears the sign bit of value.
+double fabs(double value) {
+    __HI(value) &= 0x7fffffff;
+    return value;
 }

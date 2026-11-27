@@ -2,27 +2,27 @@
 #include <string.h>
 #include <runtime.h>
 
-int mbtowc(wchar_t *pwc, const char *s, size_t n) {
-    if (s == 0) {
+int mbtowc(wchar_t *dst, const char *src, size_t n) {
+    if (src == 0) {
         return 0;
     }
     if (n == 0) {
         return -1;
     }
-    if (pwc) {
-        *pwc = *(unsigned char *) s;
+    if (dst) {
+        *dst = *(unsigned char *) src;
     }
-    if (*s == 0) {
+    if (*src == 0) {
         return 0;
     }
     return 1;
 }
 
-int wctomb(char *s, wchar_t wc) {
-    if (s == 0) {
+int wctomb(char *dst, wchar_t wc) {
+    if (dst == 0) {
         return 0;
     }
-    *s = wc;
+    *dst = wc;
     return 1;
 }
 
@@ -31,7 +31,7 @@ int WcToMbLocale(char *s, wchar_t wc) {
     return data_02064520.conv->wctomb(s, wc);
 }
 
-size_t wcstombs(char *dst, const wchar_t *src, size_t n) {
+size_t wcstombs(char *dst, const wchar_t *src, size_t count) {
     char tmp[4];
     size_t len = 0;
     size_t cl;
@@ -44,12 +44,12 @@ size_t wcstombs(char *dst, const wchar_t *src, size_t n) {
             break;
         }
         cl = WcToMbLocale(tmp, *src++);
-        if (len + cl > n) {
+        if (len + cl > count) {
             break;
         }
         strncpy(dst + len, tmp, cl);
         len += cl;
-        if (len > n) {
+        if (len > count) {
             break;
         }
     }

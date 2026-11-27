@@ -49,7 +49,7 @@ void SetDigitsFromU64(DecDigits *d, unsigned long long v);
 void MultiplyDigits(DecDigits *res, const DecDigits *a, const DecDigits *b);
 void SetDigitsFromString(DecDigits *d, const char *s, short exp);
 void SetDigitsPow2(DecDigits *d, int n);
-void DoubleToDigits(DecDigits *d, double x);
+void DoubleToDigits(DecDigits *out, double value);
 void DoubleToAsciiDigits(const DecForm *form, double x, DecDigits *d);
 int PopCount64(unsigned long long x);
 

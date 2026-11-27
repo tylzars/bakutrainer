@@ -14,9 +14,9 @@ extern "C" {
 #endif
 
 int abs(int x);
-int mbtowc(wchar_t *pwc, const char *s, size_t n);
-int wctomb(char *s, wchar_t wc);
-size_t wcstombs(char *dst, const wchar_t *src, size_t n);
+int mbtowc(wchar_t *dst, const char *src, size_t n);
+int wctomb(char *dst, wchar_t wc);
+size_t wcstombs(char *dst, const wchar_t *src, size_t count);
 void free(void *ptr);
 void qsort(void *base, size_t count, size_t size, int (*cmp)(const void *, const void *));
 

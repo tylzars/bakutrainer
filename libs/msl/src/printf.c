@@ -1053,13 +1053,13 @@ int AppendToBuffer(void *arg, const char *src, size_t n) {
     return 1;
 }
 
-int vsnprintf(char *buf, size_t size, const char *format, char *args) {
-    StrWriteCtx c;
+int vsnprintf(char *buf, size_t size, const char *fmt, char *va) {
+    StrWriteCtx st;
     size_t n;
-    c.buf = buf;
-    c.size = size;
-    c.pos = 0;
-    n = FormatOutput(AppendToBuffer, &c, format, args);
+    st.buf = buf;
+    st.size = size;
+    st.pos = 0;
+    n = FormatOutput(AppendToBuffer, &st, fmt, va);
     if (buf == 0) {
         return n;
     }
@@ -1077,7 +1077,7 @@ int vsprintf(char *buf, const char *format, char *args) {
     return vsnprintf(buf, -1, format, args);
 }
 
-int sprintf(char *buf, const char *format, ...) {
-    char *ap = (char *) ((unsigned) &format & ~3) + 4;
-    return vsnprintf(buf, -1, format, ap);
+int sprintf(char *buf, const char *fmt, ...) {
+    char *ap = (char *) ((unsigned) &fmt & ~3) + 4;
+    return vsnprintf(buf, -1, fmt, ap);
 }

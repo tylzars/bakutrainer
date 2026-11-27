@@ -1,21 +1,21 @@
 #include <string.h>
 
-size_t strlen(const char *s) {
-    int n = -1;
+size_t strlen(const char *string) {
+    int length = -1;
     do {
-        n++;
-    } while (*s++);
-    return n;
+        length++;
+    } while (*string++);
+    return length;
 }
 
 char *strcpy(char *dst, const char *src) {
     unsigned char c;
     unsigned sa = (unsigned) src & 3;
-    unsigned da = (unsigned) dst & 3;
+    unsigned dstAlign = (unsigned) dst & 3;
     unsigned k;
     const unsigned char *s = (const unsigned char *) src;
     unsigned char *d = (unsigned char *) dst;
-    if (da == sa) {
+    if (dstAlign == sa) {
         if (sa != 0) {
             c = *s;
             *d = c;
@@ -65,35 +65,35 @@ char *strcpy(char *dst, const char *src) {
     return dst;
 }
 
-char *strncpy(char *dst, const char *src, size_t n) {
-    char *d = dst;
-    if (n == 0) {
+char *strncpy(char *dst, const char *src, size_t count) {
+    char *cursor = dst;
+    if (count == 0) {
         return dst;
     }
     do {
-        if ((*d++ = *src++) == 0) {
-            if (--n == 0) {
+        if ((*cursor++ = *src++) == 0) {
+            if (--count == 0) {
                 return dst;
             }
             do {
-                *d++ = 0;
-            } while (--n);
+                *cursor++ = 0;
+            } while (--count);
             return dst;
         }
-    } while (--n);
+    } while (--count);
     return dst;
 }
 
 char *strchr(const char *s, int c) {
     char ch = c;
-    char v = *s++;
-    if (v) {
+    char current = *s++;
+    if (current) {
         do {
-            if (v == ch) {
+            if (current == ch) {
                 return (char *) (s - 1);
             }
-            v = *s++;
-        } while (v);
+            current = *s++;
+        } while (current);
     }
     if (ch != 0) {
         return 0;
