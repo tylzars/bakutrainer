@@ -71,56 +71,56 @@ typedef struct {
 
 // Archive flags.
 #define FS_ARCHIVE_REGISTERED 0x001
-#define FS_ARCHIVE_LOADED 0x002
+#define ARCHIVE_FLAG_LOADED 0x002
 #define FS_ARCHIVE_STOPPED 0x008
-#define FS_ARCHIVE_RUNNING 0x010
-#define FS_ARCHIVE_CANCEL_PENDING 0x020
+#define ARCHIVE_FLAG_RUNNING 0x010
+#define ARCHIVE_FLAG_CANCEL_PENDING 0x020
 #define FS_ARCHIVE_STOP_REQUESTED 0x040
-#define FS_ARCHIVE_CLOSED 0x080
+#define ARCHIVE_FLAG_UNLOADING 0x080
 #define FS_ARCHIVE_ASYNC_BUSY 0x100
 #define FS_ARCHIVE_SYNC_BUSY 0x200
 
 // File flags.
-#define FS_FILE_BUSY 0x01
+#define FILE_STAT_BUSY 0x01
 #define FS_FILE_CANCEL_REQUESTED 0x02
-#define FS_FILE_SYNC 0x04
-#define FS_FILE_EXECUTING 0x08
-#define FS_FILE_IS_FILE 0x10
-#define FS_FILE_IS_DIR 0x20
-#define FS_FILE_STARTED 0x40
+#define FILE_STAT_SYNC 0x04
+#define FILE_STAT_ASYNC 0x08
+#define FILE_STAT_IS_FILE 0x10
+#define FILE_STAT_IS_DIRECTORY 0x20
+#define FILE_STAT_STARTED 0x40
 // The flags a finished command clears.
-#define FS_FILE_DONE_MASK (FS_FILE_BUSY | FS_FILE_CANCEL_REQUESTED | FS_FILE_SYNC | FS_FILE_EXECUTING | FS_FILE_STARTED)
+#define FILE_STAT_COMMAND_MASK (FILE_STAT_BUSY | FS_FILE_CANCEL_REQUESTED | FILE_STAT_SYNC | FILE_STAT_ASYNC | FILE_STAT_STARTED)
 
 // Commands.
 #define FS_COMMAND_READ 0
 #define FS_COMMAND_WRITE 1
-#define FS_COMMAND_SEEK_DIR 2
-#define FS_COMMAND_READ_DIR 3
+#define ARCHIVE_COMMAND_MOVE_DIR_CURSOR 2
+#define ARCHIVE_COMMAND_LIST_DIR_ENTRY 3
 #define FS_COMMAND_FIND_PATH 4
 #define FS_COMMAND_GET_PATH 5
 #define FS_COMMAND_OPEN_BY_ID 6
-#define FS_COMMAND_OPEN_RANGE 7
+#define ARCHIVE_COMMAND_OPEN_BY_RANGE 7
 #define FS_COMMAND_CLOSE 8
-#define FS_COMMAND_NONE 0xe
+#define ARCHIVE_COMMAND_UNSET 0xe
 
 // Commands 2 to 8 are always run to completion before the caller continues.
-#define FS_COMMANDS_SYNC_MASK 0x1fc
+#define ARCHIVE_SYNC_COMMANDS_MASK 0x1fc
 
 // Events handed to an archive's callback in addition to the commands: a command sequence starts or ends.
-#define FS_EVENT_START 9
-#define FS_EVENT_END 10
+#define ARCHIVE_COMMAND_START_RUN 9
+#define ARCHIVE_COMMAND_STOP_RUN 10
 
-// Results of a command. An archive's callback answers FS_RESULT_DEFAULT to leave the command to the built-in
-// handler, or FS_RESULT_DEFAULT_ALWAYS to leave it to the built-in handler from now on.
-#define FS_RESULT_OK 0
-#define FS_RESULT_FAILURE 1
-#define FS_RESULT_IN_PROGRESS 2
-#define FS_RESULT_CANCELED 3
-#define FS_RESULT_UNSUPPORTED 4
+// Results of a command. An archive's callback answers ARCHIVE_RESULT_USE_DEFAULT to leave the command to the built-in
+// handler, or ARCHIVE_RESULT_NOT_HANDLED to leave it to the built-in handler from now on.
+#define ARCHIVE_RESULT_SUCCESS 0
+#define ARCHIVE_RESULT_FAILED 1
+#define ARCHIVE_RESULT_PENDING 2
+#define ARCHIVE_RESULT_CANCELED 3
+#define ARCHIVE_RESULT_UNSUPPORTED 4
 #define FS_RESULT_ERROR 5
-#define FS_RESULT_ASYNC 6
-#define FS_RESULT_DEFAULT 7
-#define FS_RESULT_DEFAULT_ALWAYS 8
+#define ARCHIVE_RESULT_RUNNING_IN_BACKGROUND 6
+#define ARCHIVE_RESULT_USE_DEFAULT 7
+#define ARCHIVE_RESULT_NOT_HANDLED 8
 
 struct FSArchive {
     union {
@@ -239,59 +239,59 @@ struct FSFile {
 #define FS_FILE_HAS(file, mask) ((((file)->stat & (mask))) ? TRUE : FALSE)
 
 // Commands and their built-in handlers (fs_command.c).
-void FSi_ReleaseCommand(FSFile *p_file, FSResult ret);
-FSResult FSi_TranslateCommand(FSFile *p_file, FSCommandType command);
+void FSi_ReleaseCommand(FSFile *file, FSResult result);
+FSResult FSi_TranslateCommand(FSFile *file, FSCommandType command);
 int FSi_StrNICmp(const u8 *str1, const u8 *str2, u32 len);
-FSResult FSi_ReadTable(FSiSyncReadParam *p, void *dst, u32 len);
-void FSi_SeekDirDirect(FSFile *p_dir, u32 id);
+FSResult FSi_ReadTable(FSiSyncReadParam *param, void *dst, u32 len);
+void FSi_SeekDirDirect(FSFile *dir, u32 id);
 FSResult FSi_ReadFileCommand(FSFile *p_file);
 FSResult FSi_WriteFileCommand(FSFile *p_file);
 FSResult FSi_SeekDirCommand(FSFile *p_dir);
 FSResult FSi_ReadDirCommand(FSFile *p_dir);
 FSResult FSi_FindPathCommand(FSFile *p_dir);
 FSResult FSi_GetPathCommand(FSFile *p_file);
-FSResult FSi_OpenFileFastCommand(FSFile *p_file);
+FSResult FSi_OpenFileFastCommand(FSFile *file);
 FSResult FSi_OpenFileDirectCommand(FSFile *p_file);
-FSResult FSi_CloseFileCommand(FSFile *p_file);
+FSResult FSi_CloseFileCommand(FSFile *file);
 
 // Archives (fs_archive.c)
-u32 FSi_GetPackedName(const u8 *name, int name_len);
-FSResult FSi_ReadMemCallback(FSArchive *p_arc, void *dst, u32 pos, u32 size);
-FSResult FSi_WriteMemCallback(FSArchive *p_arc, const void *src, u32 pos, u32 size);
-FSFile *FSi_NextCommand(FSArchive *p_arc);
-void FSi_ExecuteAsyncCommand(FSFile *p_file);
-BOOL FSi_ExecuteSyncCommand(FSFile *p_file);
-BOOL FSi_SendCommand(FSFile *p_file, FSCommandType command);
-void FS_InitArchive(FSArchive *p_arc);
-FSArchive *FS_FindArchive(const char *name, int name_len);
-BOOL FS_RegisterArchiveName(FSArchive *p_arc, const char *name, u32 name_len);
-BOOL FS_LoadArchive(FSArchive *p_arc, u32 base, u32 fat, u32 fat_size, u32 fnt, u32 fnt_size,
+u32 FSi_GetPackedName(const u8 *name, int nameLen);
+FSResult FSi_ReadMemCallback(FSArchive *archive, void *dst, u32 pos, u32 size);
+FSResult FSi_WriteMemCallback(FSArchive *archive, const void *src, u32 pos, u32 size);
+FSFile *FSi_NextCommand(FSArchive *archive);
+void FSi_ExecuteAsyncCommand(FSFile *file);
+BOOL FSi_ExecuteSyncCommand(FSFile *file);
+BOOL FSi_SendCommand(FSFile *file, FSCommandType command);
+void FS_InitArchive(FSArchive *archive);
+FSArchive *FS_FindArchive(const char *name, int nameLen);
+BOOL FS_RegisterArchiveName(FSArchive *archive, const char *name, u32 nameLen);
+BOOL FS_LoadArchive(FSArchive *archive, u32 base, u32 fat, u32 fat_size, u32 fnt, u32 fnt_size,
                     FS_ARCHIVE_READ_FUNC read_func, FS_ARCHIVE_WRITE_FUNC write_func);
-void FS_SetArchiveProc(FSArchive *p_arc, FS_ARCHIVE_PROC_FUNC proc, u32 flags);
-void FS_NotifyArchiveAsyncEnd(FSArchive *p_arc, FSResult ret);
+void FS_SetArchiveProc(FSArchive *archive, FS_ARCHIVE_PROC_FUNC proc, u32 flags);
+void FS_NotifyArchiveAsyncEnd(FSArchive *p_arc, FSResult result);
 
 // Files (fs_file.c)
-void FS_Init(u32 default_dma_no);
-void FS_InitFile(FSFile *p_file);
-BOOL FSi_FindPath(FSFile *p_dir, const u8 *path, FSFileID *p_file_id, FSDirPos *p_dir_pos);
+void FS_Init(u32 dmaNo);
+void FS_InitFile(FSFile *file);
+BOOL FSi_FindPath(FSFile *p_dir, const u8 *path, FSFileID *fileID, FSDirPos *dirPos);
 s32 FSi_ReadFileCore(FSFile *p_file, void *dst, s32 len, BOOL async);
-BOOL FS_ConvertPathToFileID(FSFileID *p_file_id, const char *path);
-BOOL FS_OpenFileFast(FSFile *p_file, FSFileID file_id);
-BOOL FS_OpenFile(FSFile *p_file, const char *path);
-BOOL FS_CloseFile(FSFile *p_file);
-BOOL FS_WaitAsync(FSFile *p_file);
-s32 FS_ReadFileAsync(FSFile *p_file, void *dst, s32 len);
-s32 FS_ReadFile(FSFile *p_file, void *dst, s32 len);
+BOOL FS_ConvertPathToFileID(FSFileID *fileID, const char *path);
+BOOL FS_OpenFileFast(FSFile *file, FSFileID fileID);
+BOOL FS_OpenFile(FSFile *file, const char *path);
+BOOL FS_CloseFile(FSFile *file);
+BOOL FS_WaitAsync(FSFile *file);
+s32 FS_ReadFileAsync(FSFile *file, void *dst, s32 len);
+s32 FS_ReadFile(FSFile *file, void *dst, s32 len);
 BOOL FS_SeekFile(FSFile *p_file, s32 offset, FSSeekFileMode origin);
 
 // The ROM archive (fs_rom.c)
 void FSi_OnRomReadDone(void *p_arc);
-FSResult FSi_ReadRomCallback(FSArchive *p_arc, void *dst, u32 src, u32 len);
-FSResult FSi_WriteDummyCallback(FSArchive *p_arc, const void *src, u32 dst, u32 len);
-FSResult FSi_RomArchiveProc(FSFile *p_file, FSCommandType cmd);
-FSResult FSi_ReadDummyCallback(FSArchive *p_arc, void *dst, u32 src, u32 len);
-FSResult FSi_EmptyArchiveProc(FSFile *p_file, FSCommandType cmd);
-void FSi_InitRom(u32 default_dma_no);
+FSResult FSi_ReadRomCallback(FSArchive *archive, void *dst, u32 src, u32 len);
+FSResult FSi_WriteDummyCallback(FSArchive *archive, const void *src, u32 dst, u32 len);
+FSResult FSi_RomArchiveProc(FSFile *file, FSCommandType command);
+FSResult FSi_ReadDummyCallback(FSArchive *archive, void *dst, u32 src, u32 len);
+FSResult FSi_EmptyArchiveProc(FSFile *file, FSCommandType command);
+void FSi_InitRom(u32 dmaNo);
 
 #ifdef __cplusplus
 }

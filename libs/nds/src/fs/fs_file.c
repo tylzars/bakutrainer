@@ -2,29 +2,31 @@
 
 extern FSDirPos current_dir_pos;
 
-static int fs_initialized;
+static int is_init;
 
 // Initializes the file system once.
-void FS_Init(u32 default_dma_no) {
-    if (fs_initialized) {
+void FS_Init(u32 dmaNo) {
+    if (is_init != 0) {
         return;
     }
-    fs_initialized = 1;
-    FSi_InitRom(default_dma_no);
+    is_init = 1;
+    FSi_InitRom(dmaNo);
 }
 
-void FS_InitFile(FSFile *p_file) {
-    p_file->link.prev = NULL;
-    p_file->link.next = NULL;
-    p_file->queue.head = p_file->queue.tail = NULL;
-    p_file->arc = NULL;
-    p_file->command = FS_COMMAND_NONE;
-    p_file->stat = 0;
+// Clears a file record so it is idle and not linked to an archive.
+void FS_InitFile(FSFile *file) {
+    file->link.prev = NULL;
+    file->link.next = NULL;
+    file->queue.head = file->queue.tail = NULL;
+    file->arc = NULL;
+    file->command = ARCHIVE_COMMAND_UNSET;
+    file->stat = 0;
 }
 
-// The path may begin with an archive name and a colon, or with a slash. The file id or the directory position is
-// stored in p_file_id or p_dir_pos (one of them is NULL).
-BOOL FSi_FindPath(FSFile *p_dir, const u8 *path, FSFileID *p_file_id, FSDirPos *p_dir_pos) {
+// Starts a path lookup: a leading slash starts at the root of the current archive, an optional "name:" prefix picks a
+// loaded archive (returns 0 if it is unknown or not loaded), otherwise it starts at the current directory; the result
+// goes to dirPos when that is set, else to fileID.
+BOOL FSi_FindPath(FSFile *p_dir, const u8 *path, FSFileID *fileID, FSDirPos *dirPos) {
     FSDirPos pos;
     int i;
     if (path[0] == '/' || path[0] == '\\') {
@@ -45,7 +47,7 @@ BOOL FSi_FindPath(FSFile *p_dir, const u8 *path, FSFileID *p_file_id, FSDirPos *
                 if (arc == NULL) {
                     return FALSE;
                 }
-                if (!FS_ARCHIVE_HAS(arc, FS_ARCHIVE_LOADED)) {
+                if (!FS_ARCHIVE_HAS(arc, ARCHIVE_FLAG_LOADED)) {
                     return FALSE;
                 }
                 pos.arc = arc;
@@ -63,20 +65,20 @@ BOOL FSi_FindPath(FSFile *p_dir, const u8 *path, FSFileID *p_file_id, FSDirPos *
     p_dir->arc = pos.arc;
     p_dir->arg.findpath.path = path;
     p_dir->arg.findpath.pos = pos;
-    if (p_dir_pos != NULL) {
+    if (dirPos != NULL) {
         p_dir->arg.findpath.find_directory = 1;
-        p_dir->arg.findpath.result.dir = p_dir_pos;
+        p_dir->arg.findpath.result.dir = dirPos;
     } else {
         p_dir->arg.findpath.find_directory = 0;
-        p_dir->arg.findpath.result.file = p_file_id;
+        p_dir->arg.findpath.result.file = fileID;
     }
     return FSi_SendCommand(p_dir, FS_COMMAND_FIND_PATH);
 }
 
-// Waits for completion unless async is set. Returns the byte count read, or -1 when the read failed.
+// Reads up to len bytes from the file position; waits for the result unless async is set.
 s32 FSi_ReadFileCore(FSFile *p_file, void *dst, s32 len, BOOL async) {
-    u32 pos = p_file->prop.file.pos;
-    int remain = p_file->prop.file.bottom - pos;
+    u32 start = p_file->prop.file.pos;
+    int remain = p_file->prop.file.bottom - start;
     int requested = len;
     p_file->arg.readfile.dst = dst;
     if (len > remain) {
@@ -88,12 +90,14 @@ s32 FSi_ReadFileCore(FSFile *p_file, void *dst, s32 len, BOOL async) {
     p_file->arg.readfile.len_org = requested;
     p_file->arg.readfile.len = len;
     if (!async) {
-        p_file->stat |= FS_FILE_SYNC;
+        p_file->stat |= FILE_STAT_SYNC;
     }
     FSi_SendCommand(p_file, FS_COMMAND_READ);
     if (!async) {
+// Waits until the file has no command pending; runs the command itself if it has neither started nor been
+        // marked to wait. Returns 1 when the command finished without error.
         if (FS_WaitAsync(p_file)) {
-            len = p_file->prop.file.pos - pos;
+            len = p_file->prop.file.pos - start;
         } else {
             len = -1;
         }
@@ -101,78 +105,86 @@ s32 FSi_ReadFileCore(FSFile *p_file, void *dst, s32 len, BOOL async) {
     return len;
 }
 
-BOOL FS_ConvertPathToFileID(FSFileID *p_file_id, const char *path) {
+// Looks up a path and stores the archive and file index.
+BOOL FS_ConvertPathToFileID(FSFileID *fileID, const char *path) {
     FSFile file;
+
     FS_InitFile(&file);
-    return FSi_FindPath(&file, (const u8 *) path, p_file_id, NULL) ? TRUE : FALSE;
+    return FSi_FindPath(&file, path, fileID, 0) != 0;
 }
 
-BOOL FS_OpenFileFast(FSFile *p_file, FSFileID file_id) {
-    FSArchive *arc = file_id.arc;
+// Opens a file from the archive and index found by FS_ConvertPathToFileID.
+BOOL FS_OpenFileFast(FSFile *file, FSFileID fileID) {
+    FSArchive *arc = fileID.arc;
     if (arc == NULL) {
         return FALSE;
     }
-    p_file->arc = arc;
-    p_file->arg.openfilefast.id = file_id;
-    if (!FSi_SendCommand(p_file, FS_COMMAND_OPEN_BY_ID)) {
+    file->arc = arc;
+    file->arg.openfilefast.id = fileID;
+    if (!FSi_SendCommand(file, FS_COMMAND_OPEN_BY_ID)) {
         return FALSE;
     }
-    p_file->stat = (p_file->stat | FS_FILE_IS_FILE) & ~FS_FILE_IS_DIR;
+    file->stat = (file->stat | FILE_STAT_IS_FILE) & ~FILE_STAT_IS_DIRECTORY;
     return TRUE;
 }
 
-BOOL FS_OpenFile(FSFile *p_file, const char *path) {
-    FSFileID id;
-    if (FS_ConvertPathToFileID(&id, path) && FS_OpenFileFast(p_file, id)) {
-        return TRUE;
+BOOL FS_OpenFile(FSFile *file, const char *path) {
+    FSFileID fileID;
+
+    if (FS_ConvertPathToFileID(&fileID, path) != 0) {
+        if (FS_OpenFileFast(file, fileID) != 0) {
+            return 1;
+        }
     }
-    return FALSE;
+    return 0;
 }
 
-BOOL FS_CloseFile(FSFile *p_file) {
-    if (!FSi_SendCommand(p_file, FS_COMMAND_CLOSE)) {
+BOOL FS_CloseFile(FSFile *file) {
+    if (!FSi_SendCommand(file, FS_COMMAND_CLOSE)) {
         return FALSE;
     }
-    p_file->arc = NULL;
-    p_file->command = FS_COMMAND_NONE;
-    p_file->stat &= ~(FS_FILE_IS_FILE | FS_FILE_IS_DIR);
+    file->arc = NULL;
+    file->command = ARCHIVE_COMMAND_UNSET;
+    file->stat &= ~(FILE_STAT_IS_FILE | FILE_STAT_IS_DIRECTORY);
     return TRUE;
 }
 
 // Waits until the file's pending command is done; returns whether it succeeded.
-BOOL FS_WaitAsync(FSFile *p_file) {
-    BOOL sync = FALSE;
+BOOL FS_WaitAsync(FSFile *file) {
+    BOOL needsRun = FALSE;
     OSIntrMode intr = OS_DisableInterrupts();
-    if (FS_FILE_HAS(p_file, FS_FILE_BUSY)) {
-        sync = !(p_file->stat & (FS_FILE_STARTED | FS_FILE_SYNC));
-        if (sync) {
-            p_file->stat |= FS_FILE_SYNC;
+    if (FS_FILE_HAS(file, FILE_STAT_BUSY)) {
+        needsRun = !(file->stat & (FILE_STAT_STARTED | FILE_STAT_SYNC));
+        if (needsRun) {
+            file->stat |= FILE_STAT_SYNC;
             do {
-                OS_SleepThread(&p_file->queue);
-            } while (!(p_file->stat & FS_FILE_STARTED));
+                OS_SleepThread(&file->queue);
+            } while (!(file->stat & FILE_STAT_STARTED));
         } else {
             do {
-                OS_SleepThread(&p_file->queue);
-            } while (FS_FILE_HAS(p_file, FS_FILE_BUSY));
+                OS_SleepThread(&file->queue);
+            } while (FS_FILE_HAS(file, FILE_STAT_BUSY));
         }
     }
     OS_RestoreInterrupts(intr);
-    if (sync) {
-        return FSi_ExecuteSyncCommand(p_file);
+    if (needsRun) {
+        return FSi_ExecuteSyncCommand(file);
     }
-    return p_file->error == 0;
+    return file->error == 0;
 }
 
-s32 FS_ReadFileAsync(FSFile *p_file, void *dst, s32 len) {
-    return FSi_ReadFileCore(p_file, dst, len, TRUE);
+// Starts a read without waiting for it; returns the byte count that will be read, cut to the end of the file.
+s32 FS_ReadFileAsync(FSFile *file, void *dst, s32 len) {
+    return FSi_ReadFileCore(file, dst, len, 1);
 }
 
-s32 FS_ReadFile(FSFile *p_file, void *dst, s32 len) {
-    return FSi_ReadFileCore(p_file, dst, len, FALSE);
+// Reads and waits; returns the byte count or -1.
+s32 FS_ReadFile(FSFile *file, void *dst, s32 len) {
+    return FSi_ReadFileCore(file, dst, len, 0);
 }
 
-// origin is the start (0), the current position (1) or the end (2) of the file. The position is clamped to the
-// file; any other origin returns FALSE.
+// Moves the file position, clamped to the file range; origin 0 is the start, 1 the current position, 2 the end; any
+// other origin returns 0 and moves nothing.
 BOOL FS_SeekFile(FSFile *p_file, s32 offset, FSSeekFileMode origin) {
     switch (origin) {
         case 0:

@@ -7,32 +7,31 @@ static FSResult (*const fsi_default_command[])(FSFile *) = {
     FSi_GetPathCommand,  FSi_OpenFileFastCommand, FSi_OpenFileDirectCommand, FSi_CloseFileCommand,
 };
 
-// Unlinks the file from its archive's queue, clears its run flags, stores the result and wakes the waiting threads.
-void FSi_ReleaseCommand(FSFile *p_file, FSResult ret) {
-    OSIntrMode intr = OS_DisableInterrupts();
-    FSFile *prev = p_file->link.prev;
-    FSFile *next = p_file->link.next;
+// Unlinks a finished command from its archive list, stores the result and wakes the waiting threads.
+void FSi_ReleaseCommand(FSFile *file, FSResult result) {
+    OSIntrMode enabled = OS_DisableInterrupts();
+    FSFile *prev = file->link.prev;
+    FSFile *next = file->link.next;
     if (prev != NULL) {
         prev->link.next = next;
     }
     if (next != NULL) {
         next->link.prev = prev;
     }
-    p_file->link.prev = NULL;
-    p_file->link.next = NULL;
-    p_file->stat &= ~FS_FILE_DONE_MASK;
-    p_file->error = ret;
-    OS_WakeupThread(&p_file->queue);
-    OS_RestoreInterrupts(intr);
+    file->link.prev = NULL;
+    file->link.next = NULL;
+    file->stat &= ~FILE_STAT_COMMAND_MASK;
+    file->error = result;
+    OS_WakeupThread(&file->queue);
+    OS_RestoreInterrupts(enabled);
 }
 
-// The archive's callback gets the first go; the built-in handler runs when it answers FS_RESULT_DEFAULT or does not
-// take the command. A synchronous caller waits here for an asynchronous handler to finish.
-FSResult FSi_TranslateCommand(FSFile *p_file, FSCommandType command) {
-    FSResult ret;
-    FSArchive *arc = p_file->arc;
-    u32 bit = 1 << command;
-    BOOL isSync = FS_FILE_HAS(p_file, FS_FILE_SYNC);
+// Runs a command through FSArchive.mProc when it handles it, else through the default command table.
+FSResult FSi_TranslateCommand(FSFile *file, FSCommandType command) {
+    FSResult result;
+    FSArchive *arc = file->arc;
+    u32 mask = 1 << command;
+    BOOL isSync = FS_FILE_HAS(file, FILE_STAT_SYNC);
     u32 flags = arc->flag;
     if (isSync != 0) {
         flags |= FS_ARCHIVE_SYNC_BUSY;
@@ -40,106 +39,111 @@ FSResult FSi_TranslateCommand(FSFile *p_file, FSCommandType command) {
         flags |= FS_ARCHIVE_ASYNC_BUSY;
     }
     arc->flag = flags;
-    if (arc->proc_flag & bit) {
-        ret = arc->proc(p_file, command);
-        switch (ret) {
-            case FS_RESULT_OK:
-            case FS_RESULT_FAILURE:
-            case FS_RESULT_UNSUPPORTED:
-                p_file->error = ret;
+    if (arc->proc_flag & mask) {
+        result = arc->proc(file, command);
+        switch (result) {
+            case ARCHIVE_RESULT_SUCCESS:
+            case ARCHIVE_RESULT_FAILED:
+            case ARCHIVE_RESULT_UNSUPPORTED:
+                file->error = result;
                 break;
-            case FS_RESULT_DEFAULT_ALWAYS:
-                arc->proc_flag &= ~bit;
-                ret = FS_RESULT_DEFAULT;
+            case ARCHIVE_RESULT_NOT_HANDLED:
+                arc->proc_flag &= ~mask;
+                result = ARCHIVE_RESULT_USE_DEFAULT;
                 break;
             default:
                 break;
         }
     } else {
-        ret = FS_RESULT_DEFAULT;
+        result = ARCHIVE_RESULT_USE_DEFAULT;
     }
-    if (ret == FS_RESULT_DEFAULT) {
-        ret = fsi_default_command[command](p_file);
+    if (result == ARCHIVE_RESULT_USE_DEFAULT) {
+        result = fsi_default_command[command](file);
     }
-    if (ret == FS_RESULT_ASYNC) {
-        if (FS_FILE_HAS(p_file, FS_FILE_SYNC) != 0) {
+    if (result == ARCHIVE_RESULT_RUNNING_IN_BACKGROUND) {
+        if (FS_FILE_HAS(file, FILE_STAT_SYNC) != 0) {
             OSIntrMode intr = OS_DisableInterrupts();
             if (FS_ARCHIVE_HAS(arc, FS_ARCHIVE_SYNC_BUSY) != 0) {
                 do {
                     OS_SleepThread(&arc->sync_q);
                 } while (FS_ARCHIVE_HAS(arc, FS_ARCHIVE_SYNC_BUSY) != 0);
             }
-            ret = p_file->error;
+            result = file->error;
             OS_RestoreInterrupts(intr);
         }
     } else {
-        if (FS_FILE_HAS(p_file, FS_FILE_SYNC) == 0) {
+        if (FS_FILE_HAS(file, FILE_STAT_SYNC) == 0) {
             arc->flag &= ~FS_ARCHIVE_ASYNC_BUSY;
-            FSi_ReleaseCommand(p_file, ret);
+            FSi_ReleaseCommand(file, result);
         } else {
             arc->flag &= ~FS_ARCHIVE_SYNC_BUSY;
-            p_file->error = ret;
+            file->error = result;
         }
     }
-    return ret;
+    return result;
 }
 
-// Compares len characters, ignoring ASCII case; returns the difference of the first pair that differs.
+// Compares two names for len characters, ignoring case; returns the difference of the first pair that differs.
 int FSi_StrNICmp(const u8 *str1, const u8 *str2, u32 len) {
-    u32 i;
-    for (i = 0; i < len; i++) {
-        int x = str1[i] - 'A';
-        int y = str2[i] - 'A';
-        if ((u32) x <= 25) {
-            x += 32;
+    u32 charIndex;
+    u32 firstChar;
+    u32 secondChar;
+
+    for (charIndex = 0; charIndex < len; charIndex++) {
+        firstChar = str1[charIndex] - 0x41;
+        secondChar = str2[charIndex] - 0x41;
+        if (firstChar <= 0x19) {
+            firstChar += 0x20;
         }
-        if ((u32) y <= 25) {
-            y += 32;
+        if (secondChar <= 0x19) {
+            secondChar += 0x20;
         }
-        if (x != y) {
-            return x - y;
+        if (firstChar != secondChar) {
+            return firstChar - secondChar;
         }
     }
     return 0;
 }
 
-// Reads len bytes of an archive table through the archive's table function (waiting for an asynchronous one) and
-// advances the position.
-FSResult FSi_ReadTable(FSiSyncReadParam *p, void *dst, u32 len) {
-    FSArchive *arc = p->arc;
+// Reads len bytes of the archive tables through FSArchive.mTable, waiting if it runs in the background; advances
+// the position.
+FSResult FSi_ReadTable(FSiSyncReadParam *param, void *dst, u32 len) {
+    FSArchive *archive = param->arc;
     FSResult result;
-    arc->flag |= FS_ARCHIVE_SYNC_BUSY;
-    result = arc->table_func(arc, dst, p->pos, len);
+    archive->flag |= FS_ARCHIVE_SYNC_BUSY;
+    result = archive->table_func(archive, dst, param->pos, len);
     switch (result) {
-        case FS_RESULT_OK:
-        case FS_RESULT_FAILURE:
-            arc->flag &= ~FS_ARCHIVE_SYNC_BUSY;
+        case ARCHIVE_RESULT_SUCCESS:
+        case ARCHIVE_RESULT_FAILED:
+            archive->flag &= ~FS_ARCHIVE_SYNC_BUSY;
             break;
-        case FS_RESULT_ASYNC: {
-            OSIntrMode intr = OS_DisableInterrupts();
-            if (FS_ARCHIVE_HAS(arc, FS_ARCHIVE_SYNC_BUSY) != 0) {
+        case ARCHIVE_RESULT_RUNNING_IN_BACKGROUND: {
+            OSIntrMode savedInterrupts = OS_DisableInterrupts();
+            if (FS_ARCHIVE_HAS(archive, FS_ARCHIVE_SYNC_BUSY) != 0) {
                 do {
-                    OS_SleepThread(&arc->sync_q);
-                } while (FS_ARCHIVE_HAS(arc, FS_ARCHIVE_SYNC_BUSY) != 0);
+                    OS_SleepThread(&archive->sync_q);
+                } while (FS_ARCHIVE_HAS(archive, FS_ARCHIVE_SYNC_BUSY) != 0);
             }
-            OS_RestoreInterrupts(intr);
-            result = arc->list.next->error;
+            OS_RestoreInterrupts(savedInterrupts);
+            result = archive->list.next->error;
             break;
         }
     }
-    p->pos += len;
+    param->pos += len;
     return result;
 }
 
-void FSi_SeekDirDirect(FSFile *p_dir, u32 id) {
-    p_dir->stat |= FS_FILE_SYNC;
-    p_dir->arg.seekdir.pos.arc = p_dir->arc;
-    p_dir->arg.seekdir.pos.pos = 0;
-    p_dir->arg.seekdir.pos.index = 0;
-    p_dir->arg.seekdir.pos.own_id = id;
-    FSi_TranslateCommand(p_dir, FS_COMMAND_SEEK_DIR);
+// Moves a directory file to the directory with the given number.
+void FSi_SeekDirDirect(FSFile *dir, u32 id) {
+    dir->stat |= FILE_STAT_SYNC;
+    dir->arg.seekdir.pos.arc = dir->arc;
+    dir->arg.seekdir.pos.pos = 0;
+    dir->arg.seekdir.pos.index = 0;
+    dir->arg.seekdir.pos.own_id = id;
+    FSi_TranslateCommand(dir, ARCHIVE_COMMAND_MOVE_DIR_CURSOR);
 }
 
+// File read command: advances FSFile position and calls FSArchive.mRead.
 FSResult FSi_ReadFileCommand(FSFile *p_file) {
     u32 pos = p_file->prop.file.pos;
     u32 len = p_file->arg.readfile.len;
@@ -149,6 +153,7 @@ FSResult FSi_ReadFileCommand(FSFile *p_file) {
     return arc->read_func(arc, dst, pos, len);
 }
 
+// File write command: advances FSFile position and calls FSArchive.mWrite.
 FSResult FSi_WriteFileCommand(FSFile *p_file) {
     u32 pos = p_file->prop.file.pos;
     u32 len = p_file->arg.writefile.len;
@@ -158,28 +163,29 @@ FSResult FSi_WriteFileCommand(FSFile *p_file) {
     return arc->write_func(arc, src, pos, len);
 }
 
-// Reads the directory's table entry and makes it the current directory.
+// Directory seek command: copies FSFile.mArg to mProp, taking mProp's index and position from the directory table entry
+// only when both are 0, and sets mParentId from it.
 FSResult FSi_SeekDirCommand(FSFile *p_dir) {
     FSArchive *arc = p_dir->arc;
-    FSArchiveFNT entry;
+    FSArchiveFNT tableEntry;
     FSiSyncReadParam param;
     FSDirPos *dirPos = &p_dir->arg.seekdir.pos;
     FSResult result;
     param.arc = arc;
     param.pos = arc->fnt + dirPos->own_id * 8;
-    result = FSi_ReadTable(&param, &entry, 8);
-    if (result == FS_RESULT_OK) {
+    result = FSi_ReadTable(&param, &tableEntry, 8);
+    if (result == ARCHIVE_RESULT_SUCCESS) {
         p_dir->prop.dir.pos = *dirPos;
         if (dirPos->index == 0 && dirPos->pos == 0) {
-            p_dir->prop.dir.pos.index = entry.index;
-            p_dir->prop.dir.pos.pos = arc->fnt + entry.start;
+            p_dir->prop.dir.pos.index = tableEntry.index;
+            p_dir->prop.dir.pos.pos = arc->fnt + tableEntry.start;
         }
-        p_dir->prop.dir.parent = entry.parent & 0xfff;
+        p_dir->prop.dir.parent = tableEntry.parent & 0xfff;
     }
     return result;
 }
 
-// Reads the next entry of the current directory; FS_RESULT_FAILURE marks the end of the directory.
+// Directory read command: reads the next entry of the directory into the FSDirEntry in FSFile.mArg.
 FSResult FSi_ReadDirCommand(FSFile *p_dir) {
     FSDirEntry *entry = p_dir->arg.readdir.p_entry;
     u8 header;
@@ -189,17 +195,17 @@ FSResult FSi_ReadDirCommand(FSFile *p_dir) {
     param.arc = p_dir->arc;
     param.pos = p_dir->prop.dir.pos.pos;
     result = FSi_ReadTable(&param, &header, 1);
-    if (result != FS_RESULT_OK) {
+    if (result != ARCHIVE_RESULT_SUCCESS) {
         return result;
     }
     entry->name_len = header & 0x7f;
     entry->is_directory = (header >> 7) & 1;
     if (entry->name_len == 0) {
-        return FS_RESULT_FAILURE;
+        return ARCHIVE_RESULT_FAILED;
     }
     if (p_dir->arg.readdir.skip_string == 0) {
         result = FSi_ReadTable(&param, entry->name, entry->name_len);
-        if (result != FS_RESULT_OK) {
+        if (result != ARCHIVE_RESULT_SUCCESS) {
             return result;
         }
         entry->name[entry->name_len] = 0;
@@ -208,7 +214,7 @@ FSResult FSi_ReadDirCommand(FSFile *p_dir) {
     }
     if (entry->is_directory != 0) {
         result = FSi_ReadTable(&param, &dirId, 2);
-        if (result != FS_RESULT_OK) {
+        if (result != ARCHIVE_RESULT_SUCCESS) {
             return result;
         }
         entry->id.dir_id.arc = p_dir->arc;
@@ -224,39 +230,40 @@ FSResult FSi_ReadDirCommand(FSFile *p_dir) {
     return result;
 }
 
-static inline BOOL IsPathNameChar(u32 c) {
-    BOOL result = FALSE;
-    if (c != 0 && c != '/' && c != '\\') {
-        result = TRUE;
+static inline BOOL IsPathNameChar(u32 character) {
+    int result;
+
+    result = 0;
+    if (character != 0 && character != 0x2f && character != 0x5c) {
+        result = 1;
     }
     return result;
 }
 
-// Walks a path (dot and double-dot parts allowed, separated by / or \) from the start directory and stores the file
-// id, or the directory position when a directory is wanted.
+// Path search command: walks the path through the directory entries and stores the file or directory found.
 FSResult FSi_FindPathCommand(FSFile *p_dir) {
     FSDirEntry entry;
     const u8 *path = p_dir->arg.findpath.path;
-    u32 wantDir = p_dir->arg.findpath.find_directory;
-    FSi_TranslateCommand(p_dir, FS_COMMAND_SEEK_DIR);
+    u32 wantsDir = p_dir->arg.findpath.find_directory;
+    FSi_TranslateCommand(p_dir, ARCHIVE_COMMAND_MOVE_DIR_CURSOR);
     while (*path != 0) {
-        int len = 0;
+        int nameLen = 0;
         u32 terminator;
-        while (IsPathNameChar(terminator = path[len])) {
-            len++;
+        while (IsPathNameChar(terminator = path[nameLen])) {
+            nameLen++;
         }
-        if (terminator != 0 || wantDir != 0) {
+        if (terminator != 0 || wantsDir != 0) {
             terminator = 1;
         }
-        if (len == 0) {
-            return FS_RESULT_FAILURE;
+        if (nameLen == 0) {
+            return ARCHIVE_RESULT_FAILED;
         }
         if (*path == '.') {
-            if (len == 1) {
+            if (nameLen == 1) {
                 path += 1;
                 goto next;
             }
-            if ((len == 2) & (path[1] == '.')) {
+            if ((nameLen == 2) & (path[1] == '.')) {
                 if (p_dir->prop.dir.pos.own_id != 0) {
                     FSi_SeekDirDirect(p_dir, p_dir->prop.dir.parent);
                 }
@@ -264,36 +271,36 @@ FSResult FSi_FindPathCommand(FSFile *p_dir) {
                 goto next;
             }
         }
-        if (len > FS_NAME_MAX) {
-            return FS_RESULT_FAILURE;
+        if (nameLen > FS_NAME_MAX) {
+            return ARCHIVE_RESULT_FAILED;
         }
         p_dir->arg.readdir.p_entry = &entry;
         p_dir->arg.readdir.skip_string = 0;
         do {
-            if (FSi_TranslateCommand(p_dir, FS_COMMAND_READ_DIR) != 0) {
-                return FS_RESULT_FAILURE;
+            if (FSi_TranslateCommand(p_dir, ARCHIVE_COMMAND_LIST_DIR_ENTRY) != 0) {
+                return ARCHIVE_RESULT_FAILED;
             }
-        } while (terminator != entry.is_directory || len != entry.name_len ||
-                 FSi_StrNICmp(path, (u8 *) entry.name, len) != 0);
+        } while (terminator != entry.is_directory || nameLen != entry.name_len ||
+                 FSi_StrNICmp(path, (u8 *) entry.name, nameLen) != 0);
         if (terminator != 0) {
             p_dir->arg.seekdir.pos = entry.id.dir_id;
-            path += len;
-            FSi_TranslateCommand(p_dir, FS_COMMAND_SEEK_DIR);
+            path += nameLen;
+            FSi_TranslateCommand(p_dir, ARCHIVE_COMMAND_MOVE_DIR_CURSOR);
         } else {
-            if (wantDir != 0) {
-                return FS_RESULT_FAILURE;
+            if (wantsDir != 0) {
+                return ARCHIVE_RESULT_FAILED;
             }
             *p_dir->arg.findpath.result.file = entry.id.file_id;
-            return FS_RESULT_OK;
+            return ARCHIVE_RESULT_SUCCESS;
         }
     next:
         path += (*path != 0);
     }
-    if (wantDir == 0) {
-        return FS_RESULT_FAILURE;
+    if (wantsDir == 0) {
+        return ARCHIVE_RESULT_FAILED;
     }
     *p_dir->arg.findpath.result.dir = p_dir->prop.dir.pos;
-    return FS_RESULT_OK;
+    return ARCHIVE_RESULT_SUCCESS;
 }
 
 static char data_020644bc[] = ":/";
@@ -301,8 +308,7 @@ static char data_020644bc[] = ":/";
 // Stands for "no directory": the object a path is built for is a directory itself, or it was not found.
 #define FS_NO_DIR 0x10000
 
-// Builds the archive-qualified path of the open file or directory into the buffer and records its length; with no
-// buffer it only measures.
+// Path query command: sizes and writes the full path of a file or directory, starting with the archive name.
 FSResult FSi_GetPathCommand(FSFile *p_file) {
     FSArchive *arc = p_file->arc;
     FSDirEntry entry;
@@ -311,14 +317,14 @@ FSResult FSi_GetPathCommand(FSFile *p_file) {
     u8 *buf;
     u32 target;
     int result;
-    u32 i;
+    u32 dirIndex;
     u32 dirCount;
     u32 j;
     int len;
     u32 dir;
     FS_InitFile(&tmp);
     tmp.arc = p_file->arc;
-    if (FS_FILE_HAS(p_file, FS_FILE_IS_DIR)) {
+    if (FS_FILE_HAS(p_file, FILE_STAT_IS_DIRECTORY)) {
         dir = p_file->prop.dir.pos.own_id;
         target = FS_NO_DIR;
     } else {
@@ -326,35 +332,35 @@ FSResult FSi_GetPathCommand(FSFile *p_file) {
         if (p_file->arg.getpath.total_len != 0) {
             dir = p_file->arg.getpath.dir_id;
         } else {
-            i = 0;
+            dirIndex = 0;
             dirCount = 0;
             dir = FS_NO_DIR;
             do {
-                FSi_SeekDirDirect(&tmp, i);
-                if (i == 0) {
+                FSi_SeekDirDirect(&tmp, dirIndex);
+                if (dirIndex == 0) {
                     // The root directory's parent field holds the number of directories.
                     dirCount = tmp.prop.dir.parent;
                 }
                 tmp.arg.readdir.p_entry = &entry;
                 tmp.arg.readdir.skip_string = 1;
-                if (FSi_TranslateCommand(&tmp, FS_COMMAND_READ_DIR) == 0) {
+                if (FSi_TranslateCommand(&tmp, ARCHIVE_COMMAND_LIST_DIR_ENTRY) == 0) {
                     do {
                         if (entry.is_directory == 0 && entry.id.file_id.file_id == target) {
                             dir = tmp.prop.dir.pos.own_id;
                             break;
                         }
-                    } while (FSi_TranslateCommand(&tmp, FS_COMMAND_READ_DIR) == 0);
+                    } while (FSi_TranslateCommand(&tmp, ARCHIVE_COMMAND_LIST_DIR_ENTRY) == 0);
                 }
                 if (dir != FS_NO_DIR) {
                     break;
                 }
-                i++;
-            } while (i < dirCount);
+                dirIndex++;
+            } while (dirIndex < dirCount);
         }
     }
     if (dir == FS_NO_DIR) {
         p_file->arg.getpath.total_len = 0;
-        return FS_RESULT_FAILURE;
+        return ARCHIVE_RESULT_FAILED;
     }
     if (p_file->arg.getpath.total_len == 0) {
         u32 name;
@@ -378,13 +384,13 @@ FSResult FSi_GetPathCommand(FSFile *p_file) {
                 FSi_SeekDirDirect(&tmp, tmp.prop.dir.parent);
                 tmp.arg.readdir.p_entry = &entry;
                 tmp.arg.readdir.skip_string = 1;
-                if (FSi_TranslateCommand(&tmp, FS_COMMAND_READ_DIR) == 0) {
+                if (FSi_TranslateCommand(&tmp, ARCHIVE_COMMAND_LIST_DIR_ENTRY) == 0) {
                     do {
                         if (entry.is_directory != 0 && entry.id.dir_id.own_id == j) {
                             len += entry.name_len + 1;
                             break;
                         }
-                    } while (FSi_TranslateCommand(&tmp, FS_COMMAND_READ_DIR) == 0);
+                    } while (FSi_TranslateCommand(&tmp, ARCHIVE_COMMAND_LIST_DIR_ENTRY) == 0);
                 }
                 j = tmp.prop.dir.pos.own_id;
             } while (j != 0);
@@ -394,11 +400,11 @@ FSResult FSi_GetPathCommand(FSFile *p_file) {
     }
     buf = p_file->arg.getpath.buf;
     if (buf == NULL) {
-        return FS_RESULT_OK;
+        return ARCHIVE_RESULT_SUCCESS;
     }
     pos = p_file->arg.getpath.total_len;
     if (p_file->arg.getpath.buf_len < pos) {
-        return FS_RESULT_FAILURE;
+        return ARCHIVE_RESULT_FAILED;
     }
     {
         u32 name = arc->name.pack;
@@ -418,12 +424,12 @@ FSResult FSi_GetPathCommand(FSFile *p_file) {
     if (target != FS_NO_DIR) {
         tmp.arg.readdir.p_entry = &entry;
         tmp.arg.readdir.skip_string = 0;
-        if (FSi_TranslateCommand(&tmp, FS_COMMAND_READ_DIR) == 0) {
+        if (FSi_TranslateCommand(&tmp, ARCHIVE_COMMAND_LIST_DIR_ENTRY) == 0) {
             do {
                 if (entry.is_directory == 0 && entry.id.file_id.file_id == target) {
                     break;
                 }
-            } while (FSi_TranslateCommand(&tmp, FS_COMMAND_READ_DIR) == 0);
+            } while (FSi_TranslateCommand(&tmp, ARCHIVE_COMMAND_LIST_DIR_ENTRY) == 0);
         }
         result = entry.name_len + 1;
         MI_CpuCopy8(entry.name, buf + pos - result, result);
@@ -438,7 +444,7 @@ FSResult FSi_GetPathCommand(FSFile *p_file) {
         tmp.arg.readdir.skip_string = 0;
         *(buf + pos - 1) = '/';
         pos--;
-        if (FSi_TranslateCommand(&tmp, FS_COMMAND_READ_DIR) == 0) {
+        if (FSi_TranslateCommand(&tmp, ARCHIVE_COMMAND_LIST_DIR_ENTRY) == 0) {
             do {
                 if (entry.is_directory != 0 && entry.id.dir_id.own_id == dir) {
                     dir = entry.name_len;
@@ -446,44 +452,46 @@ FSResult FSi_GetPathCommand(FSFile *p_file) {
                     pos -= dir;
                     break;
                 }
-            } while (FSi_TranslateCommand(&tmp, FS_COMMAND_READ_DIR) == 0);
+            } while (FSi_TranslateCommand(&tmp, ARCHIVE_COMMAND_LIST_DIR_ENTRY) == 0);
         }
         dir = tmp.prop.dir.pos.own_id;
     }
-    return FS_RESULT_OK;
+    return ARCHIVE_RESULT_SUCCESS;
 }
 
-// Reads the file's allocation table entry and opens that range.
-FSResult FSi_OpenFileFastCommand(FSFile *p_file) {
-    FSArchive *arc = p_file->arc;
-    u32 index = p_file->arg.openfilefast.id.file_id;
+// Open command by file number: reads the file range from the file table and opens it.
+FSResult FSi_OpenFileFastCommand(FSFile *file) {
+    FSArchive *arc = file->arc;
+    u32 index = file->arg.openfilefast.id.file_id;
     u32 pos = index * 8;
     FSArchiveFAT entry;
     FSiSyncReadParam param;
     FSResult result;
     if (pos >= arc->fat_size) {
-        return FS_RESULT_FAILURE;
+        return ARCHIVE_RESULT_FAILED;
     }
     param.arc = arc;
     param.pos = arc->fat + pos;
     result = FSi_ReadTable(&param, &entry, 8);
-    if (result != FS_RESULT_OK) {
+    if (result != ARCHIVE_RESULT_SUCCESS) {
         return result;
     }
-    p_file->arg.openfiledirect.top = entry.top;
-    p_file->arg.openfiledirect.bottom = entry.bottom;
-    p_file->arg.openfiledirect.index = index;
-    return FSi_TranslateCommand(p_file, FS_COMMAND_OPEN_RANGE);
+    file->arg.openfiledirect.top = entry.top;
+    file->arg.openfiledirect.bottom = entry.bottom;
+    file->arg.openfiledirect.index = index;
+    return FSi_TranslateCommand(file, ARCHIVE_COMMAND_OPEN_BY_RANGE);
 }
 
+// Open command by byte range: sets the file range and position.
 FSResult FSi_OpenFileDirectCommand(FSFile *p_file) {
     p_file->prop.file.top = p_file->arg.openfiledirect.top;
     p_file->prop.file.pos = p_file->arg.openfiledirect.top;
     p_file->prop.file.bottom = p_file->arg.openfiledirect.bottom;
     p_file->prop.file.own_id = p_file->arg.openfiledirect.index;
-    return FS_RESULT_OK;
+    return ARCHIVE_RESULT_SUCCESS;
 }
 
-FSResult FSi_CloseFileCommand(FSFile *p_file) {
-    return FS_RESULT_OK;
+// Close command: nothing to do.
+FSResult FSi_CloseFileCommand(FSFile *file) {
+    return ARCHIVE_RESULT_SUCCESS;
 }

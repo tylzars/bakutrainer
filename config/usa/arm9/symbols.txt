@@ -2080,7 +2080,7 @@ data_020644a4 kind:data(any) addr:0x020644a4
 data_020644a8 kind:data(any) addr:0x020644a8
 data_020644b8 kind:data(any) addr:0x020644b8 local
 data_020644bc kind:data(any) addr:0x020644bc local
-data_020644c0 kind:data(any) addr:0x020644c0 local
+gRomArchiveLabel kind:data(any) addr:0x020644c0 local
 pmWaitFunc kind:data(any) addr:0x020644c4
 data_020644c8 kind:data(any) addr:0x020644c8
 @47 kind:data(any) addr:0x020644cc local
@@ -2252,7 +2252,7 @@ pxiInitialized kind:bss addr:0x020cc624 local
 pxiCallback kind:bss addr:0x020cc628 local
 arc_list kind:bss addr:0x020cc6a8
 current_dir_pos kind:bss addr:0x020cc6ac
-fs_initialized kind:bss addr:0x020cc6b8 local
+is_init kind:bss addr:0x020cc6b8 local
 data_020cc6bc kind:bss addr:0x020cc6bc
 fsi_arc_rom kind:bss addr:0x020cc6d4
 tpWork kind:bss addr:0x020cc730

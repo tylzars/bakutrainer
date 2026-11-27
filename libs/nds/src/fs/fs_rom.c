@@ -29,52 +29,55 @@ typedef struct {
 FSRomWork data_020cc6bc;
 FSArchive fsi_arc_rom;
 
-static char data_020644c0[] = "rom";
+static char gRomArchiveLabel[] = "rom";
 
-// Ends the pending command with the card's result.
+// Ends the asynchronous ROM read of an archive.
 void FSi_OnRomReadDone(void *p_arc) {
-    FS_NotifyArchiveAsyncEnd(p_arc, CARD_IsPulledOut() ? FS_RESULT_ERROR : FS_RESULT_OK);
+    FS_NotifyArchiveAsyncEnd(p_arc, CARD_IsPulledOut() ? FS_RESULT_ERROR : ARCHIVE_RESULT_SUCCESS);
 }
 
-// Starts a DMA transfer from the card and completes later.
-FSResult FSi_ReadRomCallback(FSArchive *p_arc, void *dst, u32 src, u32 len) {
-    CARDi_ReadRom(data_020cc6bc.dma, src, dst, len, FSi_OnRomReadDone, p_arc, 1);
-    return FS_RESULT_ASYNC;
+// Archive read callback that reads from the card in the background.
+FSResult FSi_ReadRomCallback(FSArchive *archive, void *dst, u32 src, u32 len) {
+    CARDi_ReadRom(data_020cc6bc.dma, src, dst, len, FSi_OnRomReadDone, archive, 1);
+    return ARCHIVE_RESULT_RUNNING_IN_BACKGROUND;
 }
 
-FSResult FSi_WriteDummyCallback(FSArchive *p_arc, const void *src, u32 dst, u32 len) {
-    return FS_RESULT_FAILURE;
+// Archive write callback that always fails.
+FSResult FSi_WriteDummyCallback(FSArchive *archive, const void *src, u32 dst, u32 len) {
+    return ARCHIVE_RESULT_FAILED;
 }
 
-// Takes the card lock around a command sequence and refuses writes.
-FSResult FSi_RomArchiveProc(FSFile *p_file, FSCommandType cmd) {
-    switch (cmd) {
-        case FS_EVENT_START:
+// ROM archive callback: locks and unlocks the card.
+FSResult FSi_RomArchiveProc(FSFile *file, FSCommandType command) {
+    switch (command) {
+        case ARCHIVE_COMMAND_START_RUN:
             CARD_LockRom((u16) data_020cc6bc.lock_id);
-            return FS_RESULT_OK;
-        case FS_EVENT_END:
+            return ARCHIVE_RESULT_SUCCESS;
+        case ARCHIVE_COMMAND_STOP_RUN:
             CARD_UnlockRom((u16) data_020cc6bc.lock_id);
-            return FS_RESULT_OK;
+            return ARCHIVE_RESULT_SUCCESS;
         case FS_COMMAND_WRITE:
-            return FS_RESULT_UNSUPPORTED;
+            return ARCHIVE_RESULT_UNSUPPORTED;
     }
-    return FS_RESULT_DEFAULT_ALWAYS;
+    return ARCHIVE_RESULT_NOT_HANDLED;
 }
 
-FSResult FSi_ReadDummyCallback(FSArchive *p_arc, void *dst, u32 src, u32 len) {
-    return FS_RESULT_FAILURE;
+// Archive read callback that always fails.
+FSResult FSi_ReadDummyCallback(FSArchive *archive, void *dst, u32 src, u32 len) {
+    return ARCHIVE_RESULT_FAILED;
 }
 
-FSResult FSi_EmptyArchiveProc(FSFile *p_file, FSCommandType cmd) {
-    return FS_RESULT_UNSUPPORTED;
+// Archive callback that rejects every command.
+FSResult FSi_EmptyArchiveProc(FSFile *file, FSCommandType command) {
+    return ARCHIVE_RESULT_UNSUPPORTED;
 }
 
-// Registers the card ROM archive under the name "rom"; the mode word selects an archive with no tables.
-void FSi_InitRom(u32 default_dma_no) {
+// Registers the "rom" archive and loads its tables from the ROM header.
+void FSi_InitRom(u32 dmaNo) {
     volatile FSRomInfo *header;
     FSModeAddr addr;
     u32 fnt, fat;
-    data_020cc6bc.dma = default_dma_no;
+    data_020cc6bc.dma = dmaNo;
     data_020cc6bc.lock_id = OS_GetLockID();
     data_020cc6bc.mUnk_08 = 0;
     data_020cc6bc.mUnk_0c = 0;
@@ -82,7 +85,7 @@ void FSi_InitRom(u32 default_dma_no) {
     data_020cc6bc.mUnk_14 = 0;
     CARD_Init();
     FS_InitArchive(&fsi_arc_rom);
-    FS_RegisterArchiveName(&fsi_arc_rom, data_020644c0, 3);
+    FS_RegisterArchiveName(&fsi_arc_rom, gRomArchiveLabel, 3);
     addr = FS_MODE_ADDR;
     header = (volatile FSRomInfo *) addr;
     if (header->mode == FS_MODE_NO_TABLES) {
@@ -94,7 +97,7 @@ void FSi_InitRom(u32 default_dma_no) {
         FS_LoadArchive(&fsi_arc_rom, 0, 0, 0, 0, 0, FSi_ReadDummyCallback, FSi_WriteDummyCallback);
     } else {
         FS_SetArchiveProc(&fsi_arc_rom, FSi_RomArchiveProc,
-                          (1 << FS_COMMAND_WRITE) | (1 << FS_EVENT_START) | (1 << FS_EVENT_END));
+                          (1 << FS_COMMAND_WRITE) | (1 << ARCHIVE_COMMAND_START_RUN) | (1 << ARCHIVE_COMMAND_STOP_RUN));
         fnt = header->fnt;
         if (fnt != -1 && fnt != 0) {
             fat = header->fat;
