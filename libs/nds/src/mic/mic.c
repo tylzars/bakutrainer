@@ -4,9 +4,9 @@
 
 #define MIC_PXI_TAG 9
 
-// Shared memory words the other processor fills in: a status word and the address of the latest sample.
-#define MIC_SHARED_STATUS ((vu32 *) 0x027fff90)
-#define MIC_SHARED_LAST ((vu16 *) 0x027fff94)
+// Shared memory words the other processor fills in: the sampling-buffer address it reached last, and the latest sample.
+#define MIC_SHARED_LAST_ADDRESS ((vu32 *) 0x027fff90)
+#define MIC_SHARED_SAMPLE ((vu16 *) 0x027fff94)
 
 typedef struct {
     /* 00 */ u16 init;
@@ -32,7 +32,7 @@ void MIC_Init(void) {
     PXI_Init();
     while (!PXI_IsCallbackReady(MIC_PXI_TAG, 1)) {
     }
-    *MIC_SHARED_STATUS = 0;
+    *MIC_SHARED_LAST_ADDRESS = 0;
     PXI_SetFifoRecvCallback(MIC_PXI_TAG, MicCommonCallback);
 }
 
@@ -175,7 +175,7 @@ void MicCommonCallback(int tag, u32 data, BOOL err) {
     }
     if (cmd == 0x40) {
         if (gMicrophoneCommand.lastAddr) {
-            *gMicrophoneCommand.lastAddr = *MIC_SHARED_LAST;
+            *gMicrophoneCommand.lastAddr = *MIC_SHARED_SAMPLE;
         }
     }
     if (gMicrophoneCommand.busy) {
