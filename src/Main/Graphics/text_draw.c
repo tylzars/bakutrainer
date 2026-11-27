@@ -181,13 +181,13 @@ int DrawTextEx(int x, int y, const FontRange *const *fonts, u8 fontIndex, const 
     }
     if (dirMode != TEXT_DIR_HORIZONTAL) {
         if (dirMode == TEXT_DIR_VERTICAL) {
-            int t = x;
+            int oldX = x;
             x = y;
-            y = 0x100 - t;
+            y = 0x100 - oldX;
         } else {
-            int t = x;
+            int oldX = x;
             x = y;
-            y = t;
+            y = oldX;
         }
     }
     gSystemState.mUseTextEscapes = (flags & TEXT_ESCAPES) ? TRUE : FALSE;

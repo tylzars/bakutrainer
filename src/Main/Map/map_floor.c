@@ -15,7 +15,7 @@ int GetFloorHeightEx(fx32 x, fx32 z, fx32 y, int allowedBelow, u32 mask, u8 *out
     int idx;
     int k;
     int count;
-    int x0;
+    int cellOffsetX;
     int ha;
     int pointIndex;
     int off;
@@ -28,8 +28,8 @@ int GetFloorHeightEx(fx32 x, fx32 z, fx32 y, int allowedBelow, u32 mask, u8 *out
     int h10;
     MapFloorRegion *region;
     int h11;
-    int h;
-    int z0;
+    int floorHeight;
+    int cellOffsetZ;
     int ix;
     int cx;
     u8 *data;
@@ -166,12 +166,12 @@ int GetFloorHeightEx(fx32 x, fx32 z, fx32 y, int allowedBelow, u32 mask, u8 *out
                     ix = dx * (res - 1) / width;
                     iz = dz * (res - 1) / depth;
                     inv = 0x10000 / (res - 1);
-                    x0 = ix * width * inv >> 16;
-                    cw = ((ix + 1) * width * inv >> 16) - x0;
-                    dx -= x0;
-                    z0 = iz * depth * inv >> 16;
-                    ch = ((iz + 1) * depth * inv >> 16) - z0;
-                    dz -= z0;
+                    cellOffsetX = ix * width * inv >> 16;
+                    cw = ((ix + 1) * width * inv >> 16) - cellOffsetX;
+                    dx -= cellOffsetX;
+                    cellOffsetZ = iz * depth * inv >> 16;
+                    ch = ((iz + 1) * depth * inv >> 16) - cellOffsetZ;
+                    dz -= cellOffsetZ;
                     idx = iz * res + ix;
                     if (!(info & MAP_FLOOR_WIDE)) {
                         idx2 = idx + res;
@@ -275,7 +275,7 @@ int GetFloorHeightEx(fx32 x, fx32 z, fx32 y, int allowedBelow, u32 mask, u8 *out
                 if (!miss) {
                     int slot;
 
-                    h = (region->mMinY + ((region->mMaxY - region->mMinY) * sample >> bits)) << 9;
+                    floorHeight = (region->mMinY + ((region->mMaxY - region->mMinY) * sample >> bits)) << 9;
                     if (count >= 12) {
                         OS_Terminate();
                     }
@@ -284,13 +284,14 @@ int GetFloorHeightEx(fx32 x, fx32 z, fx32 y, int allowedBelow, u32 mask, u8 *out
                     attrp++;
                     normp++;
                     count++;
-                    heights[slot] = h;
+                    heights[slot] = floorHeight;
                 }
             }
         }
-        h = *entry;
+// floorHeight is reused here: the list entry word, tested for MAP_FLOOR_LAST.
+        floorHeight = *entry;
         entry++;
-    } while (!(h & MAP_FLOOR_LAST));
+    } while (!(floorHeight & MAP_FLOOR_LAST));
 
     last = count - 1;
     for (i = 0; i < last; i++) {
@@ -314,13 +315,13 @@ int GetFloorHeightEx(fx32 x, fx32 z, fx32 y, int allowedBelow, u32 mask, u8 *out
     best = NULL;
     attr = MAP_FLOOR_NONE;
     for (i = 0; i < count; i++) {
-        h = heights[i];
-        if (y > h - allowedBelow) {
-            if (y <= h || allowedBelow == 0) {
+        floorHeight = heights[i];
+        if (y > floorHeight - allowedBelow) {
+            if (y <= floorHeight || allowedBelow == 0) {
                 attr = attrs[i];
             }
             best = &normals[i];
-            y = h;
+            y = floorHeight;
             break;
         }
     }

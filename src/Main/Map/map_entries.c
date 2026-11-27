@@ -1278,8 +1278,8 @@ void WalkMapArea(u32 posX, u32 posZ) {
     int cz;
     int neighborRow;
     u32 colMask;
-    u32 b1;
-    u32 b2;
+    u32 boxSecondWord;
+    u32 boxThirdWord;
     int col;
     int row;
     u32 idx;
@@ -1290,7 +1290,7 @@ void WalkMapArea(u32 posX, u32 posZ) {
     s16 box[6];
     u16 queue[256];
     u32 queueEntry;
-    u32 v;
+    u32 cellWord;
     u32 cellX;
     u32 cellZ;
     int areaCount;
@@ -1348,17 +1348,17 @@ void WalkMapArea(u32 posX, u32 posZ) {
     queue[tail++] = startIndex;
     if (tail != head) {
         colMask = (1 << shift) - 1;
-        b1 = *(u32 *) &box[2];
-        b2 = *(u32 *) &box[4];
+        boxSecondWord = *(u32 *) &box[2];
+        boxThirdWord = *(u32 *) &box[4];
         do {
             queueEntry = queue[head];
             head = (u8) (head + 1);
             row = queueEntry >> shift;
             col = queueEntry & colMask;
-            v = ((MapArea *) area)->mCells[col + row * cellCountX];
+            cellWord = ((MapArea *) area)->mCells[col + row * cellCountX];
             cellX = gMapState.mCamera.mCellSize * (col + areaCellX);
             cellZ = gMapState.mCamera.mCellSize * (row + areaCellZ);
-            if ((v & MAP_AREA_CELL_OBJECT) == 0) {
+            if ((cellWord & MAP_AREA_CELL_OBJECT) == 0) {
                 gMapState.mCamera.mEmptyCellFound = TRUE;
                 gMapState.mEmptyCellX = cellX;
                 gMapState.mEmptyCellZ = cellZ;
@@ -1366,16 +1366,16 @@ void WalkMapArea(u32 posX, u32 posZ) {
                 gMapState.mMarkers[gMapState.mMarkerCount].mX = cellX;
                 gMapState.mMarkers[gMapState.mMarkerCount].mZ = cellZ;
                 gMapState.mMarkers[gMapState.mMarkerCount].mModelFile =
-                    gMapState.mCamera.mMarkerFileBase - 1 + FindMapPairValueOrKey(v & MAP_AREA_CELL_OBJECT);
+                    gMapState.mCamera.mMarkerFileBase - 1 + FindMapPairValueOrKey(cellWord & MAP_AREA_CELL_OBJECT);
                 gMapState.mMarkerCount++;
                 if (gMapState.mMarkerCount >= 0x180) {
                     OS_Terminate();
                 }
             }
             direction = 0;
-            v &= MAP_AREA_CELL_LINKS;
-            while (v != 0) {
-                if (v & 0x8000) {
+            cellWord &= MAP_AREA_CELL_LINKS;
+            while (cellWord != 0) {
+                if (cellWord & 0x8000) {
                     int neighborCol;
                     u32 bit;
                     u32 word;
@@ -1396,8 +1396,8 @@ void WalkMapArea(u32 posX, u32 posZ) {
                         reg_G3X_BEGIN_VTXS = 0;
                         reg_G3X_END_VTXS = 0;
                         reg_G3X_BOX_TEST = *(u32 *) &box[0];
-                        reg_G3X_BOX_TEST = b1;
-                        reg_G3X_BOX_TEST = b2;
+                        reg_G3X_BOX_TEST = boxSecondWord;
+                        reg_G3X_BOX_TEST = boxThirdWord;
                         while (G3X_GetBoxTestResult(&result) != 0) {
                         }
                         if (result != 0 && TrySetMapCellReach(neighborCol, neighborRow, cellCountX, cx, cz) != FALSE) {
@@ -1407,7 +1407,7 @@ void WalkMapArea(u32 posX, u32 posZ) {
                         }
                     }
                 }
-                v = (v << 1) & MAP_AREA_CELL_LINKS;
+                cellWord = (cellWord << 1) & MAP_AREA_CELL_LINKS;
                 direction++;
             }
         } while (tail != head);
@@ -2198,10 +2198,10 @@ void SetFogEx(int fogDepth, int fogSpan, int fogColor, const u16 *table) {
     }
 }
 
-// Light 0: colour (r, g, b, 5 bits each) and a direction with only a -z component (in 1/8 units, 10 bits), under the
-// identity matrix. Marks light 0 as on in the camera object.
-void SetLight0(int r, int g, int b, int z) {
-    u32 color = (u16) (r | g << 5 | b << 10);
+// Light 0: colour (red, green, blue, 5 bits each) and a direction with only a -z component (in 1/8 units, 10 bits),
+// under the identity matrix. Marks light 0 as on in the camera object.
+void SetLight0(int red, int green, int blue, int z) {
+    u32 color = (u16) (red | green << 5 | blue << 10);
     s16 neg = -z;
 
     reg_G3X_MTX_IDENTITY = 0;

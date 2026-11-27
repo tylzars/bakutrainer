@@ -1233,11 +1233,11 @@ void SplitAnimFrameAndAdvance(u16 id, u16 *frame, u32 count, int step, s32 *whol
 // Wraps or holds the play frames at the end of the model file's first texture animation; returns 1 when it ended.
 BOOL WrapOrHoldModelTexAnim(Model *model) {
     u16 *data = FindOrLoadCachedFile(model->mId);
-    u16 *r;
+    u16 *limitBlock;
     int scale, limit, count;
     data = (u16 *) ((u8 *) data + ((*(u32 *) data & 0xffff) * 4 + 1) * 4);
-    r = data + data[1];
-    limit = r[1];
+    limitBlock = data + data[1];
+    limit = limitBlock[1];
     count = model->mFirstAnim.mFramesPerAnimFrame;
     scale = data[2];
     if ((u32) ((model->mFirstAnim.mPlayFrames << 8) / (scale * count)) >= limit) {

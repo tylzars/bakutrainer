@@ -18,7 +18,7 @@ typedef struct GxFileHeader {
 } GxFileHeader;
 
 void InitGxPool(int texFile, int plttFile, int texVramSizeKb, int plttVramSizeKb) {
-    int v;
+    int cacheResult;
     GxFileHeader hdr;
     if (gSystemState.mFlags & POOL_FLAG) {
         return;
@@ -33,26 +33,27 @@ void InitGxPool(int texFile, int plttFile, int texVramSizeKb, int plttVramSizeKb
     *(vu32 *) 0x04000060 |= 9;
     gGxState.mTexFile = texFile;
     gGxState.mPlttFile = plttFile;
-    v = FindCachedFile(texFile);
-    if (v < 0) {
-        SeekBank(-v);
+    cacheResult = FindCachedFile(texFile);
+    if (cacheResult < 0) {
+        SeekBank(-cacheResult);
         ReadBank(&hdr, 8);
     } else {
-        hdr.mMagic = ((GxFileHeader *) v)->mMagic;
-        hdr.mKeysOffset = ((GxFileHeader *) v)->mKeysOffset;
+        hdr.mMagic = ((GxFileHeader *) cacheResult)->mMagic;
+        hdr.mKeysOffset = ((GxFileHeader *) cacheResult)->mKeysOffset;
     }
     if (hdr.mMagic != TEX_MAGIC) {
         OS_Terminate();
     }
     gGxState.mTexFileKeyCount = (GetStoredFileSize(texFile) - hdr.mKeysOffset) >> 2;
-    v = FindCachedFile(plttFile);
-    if (v < 0) {
-        SeekBank(4 - v);
-        ReadBank(&v, 4);
+    cacheResult = FindCachedFile(plttFile);
+    if (cacheResult < 0) {
+        SeekBank(4 - cacheResult);
+        ReadBank(&cacheResult, 4);
     } else {
-        v = ((GxFileHeader *) v)->mKeysOffset;
+// cacheResult is reused here: the palette file's keys offset.
+        cacheResult = ((GxFileHeader *) cacheResult)->mKeysOffset;
     }
-    gGxState.mPlttFileKeyCount = (GetStoredFileSize(plttFile) - v) >> 2;
+    gGxState.mPlttFileKeyCount = (GetStoredFileSize(plttFile) - cacheResult) >> 2;
     gGxState.mStopNodeIndex = POSE_NODE_NONE;
     ResetTexCache();
     ResetPlttCache();

@@ -400,7 +400,7 @@ void SetFog(int fogDepth, int fogSpan, int fogColor);
 // Sets the fog (off when fogDepth and fogSpan are 0), its colour and the clear colour, and loads a density table.
 void SetFogEx(int fogDepth, int fogSpan, int fogColor, const u16 *table);
 // Sets light 0's colour and a -z direction and marks it on.
-void SetLight0(int r, int g, int b, int z);
+void SetLight0(int red, int green, int blue, int z);
 void ClearLightMask(void);
 
 #ifdef __cplusplus
