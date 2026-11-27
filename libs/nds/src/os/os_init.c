@@ -16,10 +16,10 @@ asm void OSi_WaitVCount0(void) {
     mov ip, #0x4000000
     ldr r1, [ip, #0x208]    // save IME
     str ip, [ip, #0x208]    // bit 0 clear: interrupts off
-L1:
+waitCounterZero:
     ldrh r0, [ip, #6]       // VCOUNT
     cmp r0, #0
-    bne L1
+    bne waitCounterZero
     str r1, [ip, #0x208]    // restore IME
     bx lr
 }

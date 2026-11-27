@@ -228,8 +228,8 @@ void OS_InitThread(void) {
     data_020ca70c.ti.idleThread.state = THREAD_STATE_RUNNABLE;
 }
 
-static inline void OS_InitThreadQueue(OSThreadQueue *q) {
-    q->head = q->tail = NULL;
+static inline void OS_InitThreadQueue(OSThreadQueue *queue) {
+    queue->head = queue->tail = NULL;
 }
 
 // Sets up thread to run func with arg on the given stack at priority prio, and links it into the thread list.

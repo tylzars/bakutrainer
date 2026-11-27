@@ -230,10 +230,10 @@ void MicGetResultCallback(u32 result, void *arg) {
 // clang-format off
 asm void MicWaitBusy(void) {
     ldr ip, =gMicrophoneCommand+4
-L1:
+waitWhileBusy:
     ldr r0, [ip, #0]
     cmp r0, #1
-    beq L1
+    beq waitWhileBusy
     bx lr
 }
 // clang-format on

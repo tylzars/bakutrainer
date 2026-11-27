@@ -8,17 +8,17 @@
 // clang-format off
 asm void DC_StoreAll(void) {
     mov r1, #0
-L1:                             // outer: next segment
+nextSegment:                             // outer: next segment
     mov r0, #0
-L2:                             // inner: next line
+nextLine:                             // inner: next line
     orr r2, r1, r0
     mcr p15, 0, r2, c7, c10, 2
     add r0, r0, #0x20
     cmp r0, #0x400
-    blt L2
+    blt nextLine
     add r1, r1, #0x40000000
     cmp r1, #0
-    bne L1
+    bne nextSegment
     bx lr
 }
 // clang-format on
@@ -31,18 +31,18 @@ L2:                             // inner: next line
 asm void DC_FlushAll(void) {
     mov ip, #0
     mov r1, #0
-L1:
+nextSegment:
     mov r0, #0
-L2:
+nextLine:
     orr r2, r1, r0
     mcr p15, 0, ip, c7, c10, 4  // drain write buffer
     mcr p15, 0, r2, c7, c14, 2  // clean + invalidate line by set/way
     add r0, r0, #0x20
     cmp r0, #0x400
-    blt L2
+    blt nextLine
     add r1, r1, #0x40000000
     cmp r1, #0
-    bne L1
+    bne nextSegment
     bx lr
 }
 // clang-format on
@@ -53,11 +53,11 @@ L2:
 asm void DC_InvalidateRange(void *addr, u32 size) {
     add r1, r1, r0              // end address
     bic r0, r0, #0x1f
-L1:
+nextLine:
     mcr p15, 0, r0, c7, c6, 1
     add r0, r0, #0x20
     cmp r0, r1
-    blt L1
+    blt nextLine
     bx lr
 }
 // clang-format on
@@ -68,11 +68,11 @@ L1:
 asm void DC_StoreRange(const void*addr, u32 size) {
     add r1, r1, r0
     bic r0, r0, #0x1f
-L1:
+nextLine:
     mcr p15, 0, r0, c7, c10, 1
     add r0, r0, #0x20
     cmp r0, r1
-    blt L1
+    blt nextLine
     bx lr
 }
 // clang-format on
@@ -86,12 +86,12 @@ asm void DC_FlushRange(const void*addr, u32 size) {
     mov ip, #0
     add r1, r1, r0              // end address
     bic r0, r0, #0x1f
-L1:
+nextLine:
     mcr p15, 0, ip, c7, c10, 4  // drain write buffer
     mcr p15, 0, r0, c7, c14, 1  // clean + invalidate line
     add r0, r0, #0x20
     cmp r0, r1
-    blt L1
+    blt nextLine
     bx lr
 }
 // clang-format on
@@ -122,11 +122,11 @@ asm void IC_InvalidateAll(void) {
 asm void IC_InvalidateRange(void *addr, u32 size) {
     add r1, r1, r0
     bic r0, r0, #0x1f
-L1:
+nextLine:
     mcr p15, 0, r0, c7, c5, 1
     add r0, r0, #0x20
     cmp r0, r1
-    blt L1
+    blt nextLine
     bx lr
 }
 // clang-format on

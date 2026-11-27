@@ -68,7 +68,7 @@ void SetDigitsFromU64(DecDigits *d, unsigned long long v) {
     if (v != 0) {
         do {
             int k = d->len++;
-            d->text[k] = (unsigned char) (v % 10);
+            d->text[k] = v % 10;
             v = v / 10;
         } while (v != 0);
     }
@@ -137,12 +137,12 @@ void MultiplyDigits(DecDigits *res, const DecDigits *a, const DecDigits *b) {
         return;
     }
     if (*p == 5) {
-        const unsigned char *q = p + 1;
-        while (q < end) {
-            if (*q != 0) {
+        const unsigned char *tail = p + 1;
+        while (tail < end) {
+            if (*tail != 0) {
                 goto up;
             }
-            q++;
+            tail++;
         }
         if (!(p[-1] & 1)) {
             return;
@@ -266,7 +266,7 @@ void SetDigitsPow2(DecDigits *d, int n) {
 // Fills out with the decimal digits of value.
 void DoubleToDigits(DecDigits *out, double value) {
     char sign = DoubleSignBit(value) != 0;
-    DecDigits iv, p2;
+    DecDigits iv, powerOfTwo;
     int binaryExponent, n;
     double mantissa, t;
     unsigned long long bits;
@@ -292,9 +292,9 @@ void DoubleToDigits(DecDigits *out, double value) {
     t = mantissa;
     bits = *(unsigned long long *) &t | 0x0010000000000000ULL;
     n = 53 - PopCount64((bits & -bits) - 1);
-    SetDigitsPow2(&p2, binaryExponent - n);
-    SetDigitsFromU64(&iv, (unsigned long long) scalbn(mantissa, n));
-    MultiplyDigits(out, &iv, &p2);
+    SetDigitsPow2(&powerOfTwo, binaryExponent - n);
+    SetDigitsFromU64(&iv, scalbn(mantissa, n));
+    MultiplyDigits(out, &iv, &powerOfTwo);
     out->sign = sign;
 }
 
@@ -327,5 +327,5 @@ int PopCount64(unsigned long long x) {
     x = x + (x >> 8);
     x = x + (x >> 16);
     x = x + (x >> 32);
-    return (int) (x & 0xff);
+    return x & 0xff;
 }

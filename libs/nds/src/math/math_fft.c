@@ -22,21 +22,21 @@ void MATHi_FFT(fx32 *data, u32 nShift, const fx16 *sinTable) {
     u32 i;
     u32 step;
     u32 k;
-    u32 n2;
+    u32 elementCount;
     u32 angle;
     s32 top;
     u32 m;
     u32 n;
 
     n = 1 << nShift;
-    n2 = n << 1;
+    elementCount = n << 1;
     quarter = n >> 2;
     step = n;
     rev = 0;
     top = 0x80000000;
     shift = 31 - nShift;
 
-    for (i = 0; i < n2; i += 2) {
+    for (i = 0; i < elementCount; i += 2) {
         u32 r = rev >> shift;
         if (i < r) {
             fx32 t = data[i];
@@ -49,9 +49,9 @@ void MATHi_FFT(fx32 *data, u32 nShift, const fx16 *sinTable) {
         rev ^= top >> CountLeadingZeros(~rev);
     }
 
-    for (m = 2; m < n2; m <<= 1) {
+    for (m = 2; m < elementCount; m <<= 1) {
         step >>= 1;
-        for (i = 0; i < n2; i += m << 1) {
+        for (i = 0; i < elementCount; i += m << 1) {
             u32 j = i + m;
             fx32 c = data[i + 1];
             fx32 a = data[i];
@@ -71,7 +71,7 @@ void MATHi_FFT(fx32 *data, u32 nShift, const fx16 *sinTable) {
                 angle += step;
                 csMinusSn = cs + -sn;
                 csPlusSn = cs - -sn;
-                for (i = k; i < n2; i += m << 1) {
+                for (i = k; i < elementCount; i += m << 1) {
                     u32 j = i + m;
                     fx32 x = data[j];
                     fx32 y = data[j + 1];
@@ -87,7 +87,7 @@ void MATHi_FFT(fx32 *data, u32 nShift, const fx16 *sinTable) {
                 }
             } else {
                 angle += step;
-                for (i = k; i < n2; i += m << 1) {
+                for (i = k; i < elementCount; i += m << 1) {
                     u32 j = i + m;
                     fx32 a = data[i];
                     fx32 b = data[i + 1];
@@ -105,11 +105,11 @@ void MATHi_FFT(fx32 *data, u32 nShift, const fx16 *sinTable) {
 
 /* runs the transform, then divides every element by 2^nShift */
 void MATH_FFT(fx32 *data, u32 nShift, const fx16 *sinTable) {
-    u32 n2 = (1 << nShift) << 1;
+    u32 elementCount = (1 << nShift) << 1;
     u32 i;
 
     MATHi_FFT(data, nShift, sinTable);
-    for (i = 0; i < n2; i++) {
+    for (i = 0; i < elementCount; i++) {
         data[i] >>= nShift;
     }
 }

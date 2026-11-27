@@ -106,7 +106,7 @@ void RtcCommonCallback(int tag, u32 data, BOOL err) {
         res = 0;
         switch (gClockRequest.command) {
             case 0: {
-                RTCDate *d = (RTCDate *) gClockRequest.p1;
+                RTCDate *d = gClockRequest.p1;
                 d->year = RtcBCD2HEX(RAW_DATE->year);
                 d->month = RtcBCD2HEX(RAW_DATE->month);
                 d->day = RtcBCD2HEX(RAW_DATE->day);
@@ -114,27 +114,27 @@ void RtcCommonCallback(int tag, u32 data, BOOL err) {
                 break;
             }
             case 1: {
-                RTCTime *t = (RTCTime *) gClockRequest.p1;
+                RTCTime *t = gClockRequest.p1;
                 t->hour = RtcBCD2HEX(RAW_TIME->hour);
                 t->minute = RtcBCD2HEX(RAW_TIME->minute);
                 t->second = RtcBCD2HEX(RAW_TIME->second);
                 break;
             }
             case 2: {
-                RTCDate *d = (RTCDate *) gClockRequest.p1;
+                RTCDate *d = gClockRequest.p1;
                 RTCTime *t;
                 d->year = RtcBCD2HEX((u8) * (vu32 *) 0x027ffde8);
                 d->month = RtcBCD2HEX(RAW_DATE->month);
                 d->day = RtcBCD2HEX(RAW_DATE->day);
                 d->week = RTC_GetDayOfWeek(d);
-                t = (RTCTime *) gClockRequest.p2;
+                t = gClockRequest.p2;
                 t->hour = RtcBCD2HEX(RAW_TIME->hour);
                 t->minute = RtcBCD2HEX(RAW_TIME->minute);
                 t->second = RtcBCD2HEX(RAW_TIME->second);
                 break;
             }
             case 6: {
-                s32 *p = (s32 *) gClockRequest.p1;
+                s32 *p = gClockRequest.p1;
                 switch (RAW_STAT->mode) {
                     case 4:
                         *p = 1;
@@ -146,7 +146,7 @@ void RtcCommonCallback(int tag, u32 data, BOOL err) {
                 break;
             }
             case 7: {
-                s32 *p = (s32 *) gClockRequest.p1;
+                s32 *p = gClockRequest.p1;
                 if (RAW_STAT->flag) {
                     *p = 1;
                 } else {
@@ -155,7 +155,7 @@ void RtcCommonCallback(int tag, u32 data, BOOL err) {
                 break;
             }
             case 8: {
-                s32 *p = (s32 *) gClockRequest.p1;
+                s32 *p = gClockRequest.p1;
                 p[0] = RAW_ALARM->week;
                 p[1] = RtcBCD2HEX(RAW_ALARM->hour);
                 p[2] = RtcBCD2HEX(RAW_ALARM->minute);

@@ -10,8 +10,8 @@ BOOL func_02047d74(void) {
 void func_02047d90(WMTask *task, u32 a, void *b, u32 prio) {
     WMTaskThread *t = data_020cdbe0;
     u32 e;
-    WMTask *p;
-    WMTask *q;
+    WMTask *queued;
+    WMTask *following;
     if (!func_02047d74()) {
         return;
     }
@@ -42,22 +42,22 @@ void func_02047d90(WMTask *task, u32 a, void *b, u32 prio) {
         t->queue = task;
         OS_WakeupThreadDirect(&t->thread);
     } else {
-        p = t->queue;
+        queued = t->queue;
         if (task == &t->exitTask) {
-            while (p->next != 0) {
-                p = p->next;
+            while (queued->next != 0) {
+                queued = queued->next;
             }
-            p->next = task;
+            queued->next = task;
             data_020cdbe0 = 0;
-        } else if (prio < p->prio) {
+        } else if (prio < queued->prio) {
             t->queue = task;
-            task->next = p;
+            task->next = queued;
         } else {
-            while ((q = p->next) != 0 && prio >= q->prio) {
-                p = q;
+            while ((following = queued->next) != 0 && prio >= following->prio) {
+                queued = following;
             }
-            task->next = q;
-            p->next = task;
+            task->next = following;
+            queued->next = task;
         }
     }
     OS_RestoreInterrupts(e);

@@ -1,7 +1,8 @@
 #include <nitro/mi.h>
 
 // Two reasons recur in the "Not compiled" lines below:
-// - Branch pair: `blt L2; b L3; L2:` jumps over a lone `b` that nothing else reaches. With optimisation on, the
+// - Branch pair: `blt storeHalfword; b testAdvance; storeHalfword:` jumps over a lone `b` that nothing else reaches.
+// With optimisation on, the
 //   compiler turns every such pair into one inverted branch. The merges that run after that could only leave a
 //   moved instruction in front of the first branch or at the `b` target; the routines that cite this say why
 //   neither is the case there. Without optimisation no parameter stays in its incoming register unless an asm
@@ -11,33 +12,33 @@
 //   never adds writeback.
 
 // Stores the halfword data over size bytes at dest, two bytes at a time.
-// Not compiled: branch pairs; only the compare is in front of `blt L2`, and L3 starts with a branch.
-// As a counted C loop, -O2 and up give `strhlt; addlt; blt` (predicated, no branch pairs), -O1 gives `bxge lr`
+// Not compiled: branch pairs; only the compare is in front of `blt storeHalfword`, and testAdvance starts with a
+// branch. As a counted C loop, -O2 and up give `strhlt; addlt; blt` (predicated, no branch pairs), -O1 gives `bxge lr`
 // and an unconditional loop (also with `#pragma peephole off`), -O0 spills r0-r2.
 // clang-format off
 asm void MIi_CpuClear16(u16 data, void *dest, u32 size) {
     // r3 = offset
     mov r3, #0
     // while offset < size: store the halfword, step 2; each step sits behind its own branch pair
-L1:
+loop:
     cmp r3, r2
-    blt L2
-    b L3
-L2:
+    blt storeHalfword
+    b testAdvance
+storeHalfword:
     strh r0, [r1, r3]
-L3:
-    blt L4
-    b L5
-L4:
+testAdvance:
+    blt advance
+    b testLoop
+advance:
     add r3, r3, #2
-L5:
-    blt L1
+testLoop:
+    blt loop
     bx lr
 }
 // clang-format on
 
 // Copies size bytes from src to dest as halfwords.
-// Not compiled: branch pairs; only the compare is in front of `blt L2`, and L3 starts with a branch.
+// Not compiled: branch pairs; only the compare is in front of `blt loadHalfword`, and testStore starts with a branch.
 // As a counted C loop, -O2 and up give `ldrhlt; strhlt; addlt; blt`, -O1 gives `bxge lr` and an unconditional
 // loop.
 // clang-format off
@@ -45,24 +46,24 @@ asm void MIi_CpuCopy16(const void *src, void *dest, u32 size) {
     // ip = offset
     mov ip, #0
     // while offset < size: load a halfword, store it, step 2; each step sits behind its own branch pair
-L1:
+loop:
     cmp ip, r2
-    blt L2
-    b L3
-L2:
+    blt loadHalfword
+    b testStore
+loadHalfword:
     ldrh r3, [r0, ip]
-L3:
-    blt L4
-    b L5
-L4:
+testStore:
+    blt storeHalfword
+    b testAdvance
+storeHalfword:
     strh r3, [r1, ip]
-L5:
-    blt L6
-    b L7
-L6:
+testAdvance:
+    blt advance
+    b testLoop
+advance:
     add ip, ip, #2
-L7:
-    blt L1
+testLoop:
+    blt loop
     bx lr
 }
 // clang-format on
@@ -72,14 +73,14 @@ L7:
 // clang-format off
 asm void MIi_CpuClear32(u32 data, void *dest, u32 size) {
     add ip, r1, r2
-L1:
+loop:
     cmp r1, ip
-    blt L2
-    b L3
-L2:
+    blt storeWord
+    b testLoop
+storeWord:
     stmia r1!, {r0}
-L3:
-    blt L1
+testLoop:
+    blt loop
     bx lr
 }
 // clang-format on
@@ -91,19 +92,19 @@ asm void MIi_CpuCopy32(const void *src, void *dest, u32 size) {
     // ip = end of dest
     add ip, r1, r2
     // while dest < end: copy a word; the load and the store each sit behind a branch pair
-L1:
+loop:
     cmp r1, ip
-    blt L2
-    b L3
-L2:
+    blt loadWord
+    b testStore
+loadWord:
     ldmia r0!, {r2}
-L3:
-    blt L4
-    b L5
-L4:
+testStore:
+    blt storeWord
+    b testLoop
+storeWord:
     stmia r1!, {r2}
-L5:
-    blt L1
+testLoop:
+    blt loop
     bx lr
 }
 // clang-format on
@@ -126,23 +127,23 @@ asm void MIi_CpuClearFast(u32 data, void *dest, u32 size) {
     mov r7, r2
     mov r8, r2
     // store eight words at a time up to the block end
-L1:
+blockLoop:
     cmp r1, ip
-    blt L2
-    b L3
-L2:
+    blt storeBlock
+    b testBlockLoop
+storeBlock:
     stmia r1!, {r0, r2, r3, r4, r5, r6, r7, r8}
-L3:
-    blt L1
+testBlockLoop:
+    blt blockLoop
     // store single words up to the end
-L4:
+wordLoop:
     cmp r1, r9
-    blt L5
-    b L6
-L5:
+    blt storeWord
+    b testWordLoop
+storeWord:
     stmia r1!, {r0}
-L6:
-    blt L4
+testWordLoop:
+    blt wordLoop
     ldmfd sp!, {r4, r5, r6, r7, r8, r9}
     bx lr
 }
@@ -159,33 +160,33 @@ asm void MIi_CpuCopyFast(const void *src, void *dest, u32 size) {
     mov ip, r2, lsr #5
     add ip, r1, ip, lsl #5
     // copy eight words at a time up to the block end
-L1:
+blockLoop:
     cmp r1, ip
-    blt L2
-    b L3
-L2:
+    blt loadBlock
+    b testStoreBlock
+loadBlock:
     ldmia r0!, {r2, r3, r4, r5, r6, r7, r8, r9}
-L3:
-    blt L4
-    b L5
-L4:
+testStoreBlock:
+    blt storeBlock
+    b testBlockLoop
+storeBlock:
     stmia r1!, {r2, r3, r4, r5, r6, r7, r8, r9}
-L5:
-    blt L1
+testBlockLoop:
+    blt blockLoop
     // copy single words up to the end
-L6:
+wordLoop:
     cmp r1, r10
-    blt L7
-    b L8
-L7:
+    blt loadWord
+    b testStoreWord
+loadWord:
     ldmia r0!, {r2}
-L8:
-    blt L9
-    b L10
-L9:
+testStoreWord:
+    blt storeWord
+    b testWordLoop
+storeWord:
     stmia r1!, {r2}
-L10:
-    blt L6
+testWordLoop:
+    blt wordLoop
     ldmfd sp!, {r4, r5, r6, r7, r8, r9, r10}
     bx lr
 }
@@ -238,71 +239,71 @@ asm void MI_Copy48B(const void *src, void *dest) {
 
 // Fills size bytes at dest with the low byte of data using halfword and word stores. An odd first or last byte
 // is merged into its halfword by read-modify-write. Does nothing when size is 0.
-// Not compiled: branch pairs (`beq L1; b L2; L1: bx lr`); only the compare is in front of `beq L1`, and L1
-// returns instead of falling into L2. In C at -O4,p each skipped instruction comes out predicated (`bxeq lr`,
-// `strhne r3, [r0], #2`).
+// Not compiled: branch pairs (`beq returnSizeZero; b checkOddDest; returnSizeZero: bx lr`); only the compare is in
+// front of `beq returnSizeZero`, and returnSizeZero returns instead of falling into checkOddDest. In C at -O4,p each
+// skipped instruction comes out predicated (`bxeq lr`, `strhne r3, [r0], #2`).
 // clang-format off
 asm void MI_CpuFill8(void *dest, u8 data, u32 size) {
     // size 0: return
     cmp r2, #0
-    beq L1
-    b L2
-L1:
+    beq returnSizeZero
+    b checkOddDest
+returnSizeZero:
     bx lr
     // odd dest: put the byte in the high half of the halfword at dest - 1; step 1, return if nothing is left
-L2:
+checkOddDest:
     tst r0, #1
-    beq L4
+    beq startHalfwords
     ldrh ip, [r0, #-1]
     and ip, ip, #0xff
     orr r3, ip, r1, lsl #8
     strh r3, [r0, #-1]
     add r0, r0, #1
     subs r2, r2, #1
-    beq L3
-    b L4
-L3:
+    beq returnAfterOddByte
+    b startHalfwords
+returnAfterOddByte:
     bx lr
     // under 2 bytes left: go to the last byte. Otherwise repeat the byte into a halfword, and store one
     // halfword if dest is not word aligned; return if nothing is left
-L4:
+startHalfwords:
     cmp r2, #2
-    bcc L10
+    bcc tailByte
     orr r1, r1, r1, lsl #8
     tst r0, #2
-    beq L6
+    beq fillWords
     strh r1, [r0], #2
     subs r2, r2, #2
-    beq L5
-    b L6
-L5:
+    beq returnAfterHalfword
+    b fillWords
+returnAfterHalfword:
     bx lr
     // repeat the halfword into a word and store words for the whole words of size
-L6:
+fillWords:
     orr r1, r1, r1, lsl #16
     bics r3, r2, #3
-    beq L8
+    beq tailHalfword
     sub r2, r2, r3
     add ip, r3, r0
-L7:
+wordStoreLoop:
     str r1, [r0], #4
     cmp r0, ip
-    bcc L7
+    bcc wordStoreLoop
     // a halfword left: store it
-L8:
+tailHalfword:
     tst r2, #2
-    bne L9
-    b L10
-L9:
+    bne storeTailHalfword
+    b tailByte
+storeTailHalfword:
     strh r1, [r0], #2
     // a byte left: put it in the low half of the halfword at dest, keeping the high half
-L10:
+tailByte:
     tst r2, #1
-    beq L11
-    b L12
-L11:
+    beq returnNoTailByte
+    b mergeTailByte
+returnNoTailByte:
     bx lr
-L12:
+mergeTailByte:
     ldrh r3, [r0]
     and r3, r3, #0xff00
     and r1, r1, #0xff
@@ -323,133 +324,133 @@ L12:
 asm void MI_CpuCopy8(const void *src, void *dest, u32 size) {
     // size 0: return
     cmp r2, #0
-    beq L1
-    b L2
-L1:
+    beq returnSizeZero
+    b checkOddDest
+returnSizeZero:
     bx lr
     // odd dest: ip = the byte below dest; r3 = the src byte (high half of the halfword at src - 1 for an odd
     // src, low half of the halfword at src for an even one)
-L2:
+checkOddDest:
     tst r1, #1
-    beq L10
+    beq checkParity
     ldrh ip, [r1, #-1]
     and ip, ip, #0xff
     tst r0, #1
-    bne L3
-    b L4
-L3:
+    bne loadOddSrc
+    b testShiftOddSrc
+loadOddSrc:
     ldrh r3, [r0, #-1]
-L4:
-    bne L5
-    b L6
-L5:
+testShiftOddSrc:
+    bne shiftOddSrc
+    b testLoadEvenSrc
+shiftOddSrc:
     mov r3, r3, lsr #8
-L6:
-    beq L7
-    b L8
-L7:
+testLoadEvenSrc:
+    beq loadEvenSrc
+    b storeFirstByte
+loadEvenSrc:
     ldrh r3, [r0]
     // store the two bytes as the halfword at dest - 1; step 1, return if nothing is left
-L8:
+storeFirstByte:
     orr r3, ip, r3, lsl #8
     strh r3, [r1, #-1]
     add r0, r0, #1
     add r1, r1, #1
     subs r2, r2, #1
-    beq L9
-    b L10
-L9:
+    beq returnAfterFirstByte
+    b checkParity
+returnAfterFirstByte:
     bx lr
     // dest is even here. src odd: align src down, r3 = its first byte
-L10:
+checkParity:
     eor ip, r1, r0
     tst ip, #1
-    beq L15
+    beq checkWordAlign
     bic r0, r0, #1
     ldrh ip, [r0], #2
     mov r3, ip, lsr #8
     subs r2, r2, #2
-    bcc L12
+    bcc shiftedTail
     // per halfword: next src halfword, store the carried byte with its low byte above it, carry its high byte
-L11:
+shiftedLoop:
     ldrh ip, [r0], #2
     orr ip, r3, ip, lsl #8
     strh ip, [r1], #2
     mov r3, ip, lsr #16
     subs r2, r2, #2
-    bcs L11
+    bcs shiftedLoop
     // a byte left: put the carried byte in the low half of the halfword at dest
-L12:
+shiftedTail:
     tst r2, #1
-    beq L13
-    b L14
-L13:
+    beq returnNoShiftedByte
+    b mergeShiftedByte
+returnNoShiftedByte:
     bx lr
-L14:
+mergeShiftedByte:
     ldrh ip, [r1]
     and ip, ip, #0xff00
     orr ip, ip, r3
     strh ip, [r1]
     bx lr
     // same parity but not the same word alignment: copy halfwords, then the last byte
-L15:
+checkWordAlign:
     tst ip, #2
-    beq L17
+    beq startSameAlign
     bics r3, r2, #1
-    beq L25
+    beq tailByte
     sub r2, r2, r3
     add ip, r3, r1
-L16:
+halfwordLoop:
     ldrh r3, [r0], #2
     strh r3, [r1], #2
     cmp r1, ip
-    bcc L16
-    b L25
+    bcc halfwordLoop
+    b tailByte
     // same word alignment: under 2 bytes left, go to the last byte; copy a halfword if dest is not word
     // aligned, return if nothing is left
-L17:
+startSameAlign:
     cmp r2, #2
-    bcc L25
+    bcc tailByte
     tst r1, #2
-    beq L19
+    beq copyWords
     ldrh r3, [r0], #2
     strh r3, [r1], #2
     subs r2, r2, #2
-    beq L18
-    b L19
-L18:
+    beq returnAfterHalfword
+    b copyWords
+returnAfterHalfword:
     bx lr
     // copy words for the whole words of size
-L19:
+copyWords:
     bics r3, r2, #3
-    beq L21
+    beq tailHalfword
     sub r2, r2, r3
     add ip, r3, r1
-L20:
+wordLoop:
     ldr r3, [r0], #4
     str r3, [r1], #4
     cmp r1, ip
-    bcc L20
+    bcc wordLoop
     // a halfword left: copy it
-L21:
+tailHalfword:
     tst r2, #2
-    bne L22
-    b L23
-L22:
+    bne loadTailHalfword
+    b testStoreTailHalfword
+loadTailHalfword:
     ldrh r3, [r0], #2
-L23:
-    bne L24
-    b L25
-L24:
+testStoreTailHalfword:
+    bne storeTailHalfword
+    b tailByte
+storeTailHalfword:
     strh r3, [r1], #2
     // a byte left: put the src byte in the low half of the halfword at dest
-L25:
+tailByte:
     tst r2, #1
-    beq L26
-    b L27
-L26:
+    beq returnNoTailByte
+    b mergeTailByte
+returnNoTailByte:
     bx lr
-L27:
+mergeTailByte:
     ldrh r2, [r1]
     ldrh r0, [r0]
     and r2, r2, #0xff00

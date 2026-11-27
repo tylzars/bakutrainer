@@ -410,8 +410,8 @@ u32 CARD_GetBackupSectorSize(void) {
 // CARDiCommandArg.mResult is 0. A type of 0 ends in OS_Terminate.
 int CARD_IdentifyBackup(u32 type) {
     CARDiCommon *common = (CARDiCommon *) data_020cc880;
-    u32 e;
-    u32 e2;
+    u32 enabled;
+    u32 enabledAfter;
     void *arg;
     void (*fn)(void *);
     OSi_ReferSymbol(BuildInfo.mBackupTag);
@@ -419,14 +419,14 @@ int CARD_IdentifyBackup(u32 type) {
         OS_Terminate();
     }
     CARD_CheckEnabled();
-    e = OS_DisableInterrupts();
+    enabled = OS_DisableInterrupts();
     while (common->flags & ACCESS_FLAG_BUSY) {
         OS_SleepThread(&common->queue);
     }
     common->flags |= ACCESS_FLAG_BUSY;
     common->callback = NULL;
     common->cbArg = NULL;
-    OS_RestoreInterrupts(e);
+    OS_RestoreInterrupts(enabled);
     CARDi_IdentifyBackupCore(type);
     ((CARDiCommon *) data_020cc880)->curThread = data_020ca730.current;
     CARDi_Request(common, 2, 1);
@@ -436,13 +436,13 @@ int CARD_IdentifyBackup(u32 type) {
     CARDi_Request(common, 6, 1);
     fn = common->callback;
     arg = common->cbArg;
-    e2 = OS_DisableInterrupts();
+    enabledAfter = OS_DisableInterrupts();
     common->flags &= ~(ACCESS_FLAG_BUSY | ACCESS_FLAG_TASK_PENDING | ACCESS_FLAG_STOP_REQUESTED);
     OS_WakeupThread(&common->queue);
     if (common->flags & ACCESS_FLAG_WAKE_WORKER) {
         OS_WakeupThreadDirect(&common->thread);
     }
-    OS_RestoreInterrupts(e2);
+    OS_RestoreInterrupts(enabledAfter);
     if (fn) {
         fn(arg);
     }

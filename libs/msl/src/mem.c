@@ -25,7 +25,7 @@ void *memchr(const void *buffer, int value, size_t count) {
     if (count) {
         do {
             if (*s++ == ch) {
-                return (void *) (s - 1);
+                return (s - 1);
             }
         } while (--count);
     }
@@ -33,11 +33,11 @@ void *memchr(const void *buffer, int value, size_t count) {
 }
 
 int memcmp(const void *left, const void *right, size_t count) {
-    const unsigned char *p = left, *q = right;
+    const unsigned char *leftBytes = left, *rightBytes = right;
     if (count) {
         do {
-            if (*p++ != *q++) {
-                return (p[-1] < q[-1]) ? -1 : 1;
+            if (*leftBytes++ != *rightBytes++) {
+                return (leftBytes[-1] < rightBytes[-1]) ? -1 : 1;
             }
         } while (--count);
     }
@@ -52,7 +52,7 @@ void FillBytes(void *dst, int val, size_t n) {
         if (a) {
             n -= a;
             do {
-                *p++ = (unsigned char) v;
+                *p++ = v;
             } while (--a);
         }
         if (v) {
@@ -88,6 +88,6 @@ void FillBytes(void *dst, int val, size_t n) {
         return;
     }
     do {
-        *p++ = (unsigned char) v;
+        *p++ = v;
     } while (--n);
 }

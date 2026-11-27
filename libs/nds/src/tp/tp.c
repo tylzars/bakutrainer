@@ -256,22 +256,22 @@ int TP_WaitCalibratedResult(TPData *result) {
     return TP_GetCalibratedResult(result);
 }
 
-int TP_CalcCalibrateParam(TPCalibrateParam *calibrate, u16 rawX1, u16 rawY1, u16 dx1, u16 dy1, u16 x2, u16 rawY2,
+int TP_CalcCalibrateParam(TPCalibrateParam *calibrate, u16 rawX1, u16 rawY1, u16 dx1, u16 dy1, u16 rawX2, u16 rawY2,
                           u16 dx2, u16 dy2) {
     u32 e;
     s32 r, dy, ty;
     u16 lx2, lpx2, lpy2, lpy1, ly2;
-    if (!(rawX1 < 0x1000 && rawY1 < 0x1000 && x2 < 0x1000 && rawY2 < 0x1000)) {
+    if (!(rawX1 < 0x1000 && rawY1 < 0x1000 && rawX2 < 0x1000 && rawY2 < 0x1000)) {
         return 1;
     }
     if (!(dx1 < 0x100 && dx2 < 0x100 && dy1 < 0xc0 && dy2 < 0xc0)) {
         return 1;
     }
-    if (dx1 == dx2 || dy1 == dy2 || rawX1 == x2 || rawY1 == rawY2) {
+    if (dx1 == dx2 || dy1 == dy2 || rawX1 == rawX2 || rawY1 == rawY2) {
         return 1;
     }
     e = OS_DisableInterrupts();
-    lx2 = x2;
+    lx2 = rawX2;
     lpx2 = dx2;
     lpy2 = dy2;
     lpy1 = dy1;

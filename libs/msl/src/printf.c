@@ -407,7 +407,7 @@ char *FormatHexFloat(double x, char *end, FmtSpec spec) {
     int i, n, bit, ex;
     double ld;
     unsigned snum;
-    char *q;
+    char *valueBytes;
     ld = x;
     if (spec.prec > 509) {
         return 0;
@@ -464,11 +464,11 @@ char *FormatHexFloat(double x, char *end, FmtSpec spec) {
     e.width = 0;
     e.prec = 1;
     e.conv = 'd';
-    q = (char *) &x;
+    valueBytes = (char *) &x;
     for (i = 0; i < 4; i++) {
-        char t = q[i];
-        q[i] = q[7 - i];
-        q[7 - i] = t;
+        char t = valueBytes[i];
+        valueBytes[i] = valueBytes[7 - i];
+        valueBytes[7 - i] = t;
     }
     snum = XB[0] << 25;
     snum |= XB[1] << 17;
@@ -545,11 +545,11 @@ void RoundDigitText(DecDigits *d, int n) {
     p = t + n + 1;
     c = (char) (*--p - '0');
     if (c == 5) {
-        char *q = t + len;
+        char *tail = t + len;
         do {
-            q--;
-        } while (q > p && *q == '0');
-        if (q == p) {
+            tail--;
+        } while (tail > p && *tail == '0');
+        if (tail == p) {
             carry = p[-1] & 1;
         } else {
             carry = 1;
@@ -586,7 +586,7 @@ char *FormatFloat(double x, char *end, FmtSpec spec) {
     int prec;
     int conv;
     char *p;
-    char *q;
+    char *digitPos;
     DecForm f;
     DecDigits d;
     int ex, n, i, k;
@@ -603,8 +603,8 @@ char *FormatFloat(double x, char *end, FmtSpec spec) {
     f.mode = 0;
     f.ndigits = 32;
     DoubleToAsciiDigits(&f, x, &d);
-    q = d.text + d.len;
-    while (d.len > 1 && *--q == '0') {
+    digitPos = d.text + d.len;
+    while (d.len > 1 && *--digitPos == '0') {
         d.len--;
         d.exp++;
     }
@@ -707,9 +707,9 @@ char *FormatFloat(double x, char *end, FmtSpec spec) {
                     *--p = '0';
                 }
             }
-            q = d.text + d.len;
+            digitPos = d.text + d.len;
             for (i = d.len - 1; i != 0; i--) {
-                *--p = *--q;
+                *--p = *--digitPos;
             }
             if (prec != 0 || alt != 0) {
                 *--p = '.';
@@ -744,12 +744,12 @@ char *FormatFloat(double x, char *end, FmtSpec spec) {
             if (whole + frac > 509) {
                 return 0;
             }
-            q = d.text + d.len;
+            digitPos = d.text + d.len;
             for (i = 0; i < prec - frac; i++) {
                 *--p = '0';
             }
             for (i = 0; i < frac && i < d.len; i++) {
-                *--p = *--q;
+                *--p = *--digitPos;
             }
             for (; i < frac; i++) {
                 *--p = '0';
@@ -762,7 +762,7 @@ char *FormatFloat(double x, char *end, FmtSpec spec) {
                     *--p = '0';
                 }
                 for (; k < whole; k++) {
-                    *--p = *--q;
+                    *--p = *--digitPos;
                 }
             } else {
                 *--p = '0';

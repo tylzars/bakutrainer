@@ -50,10 +50,10 @@ void SND_SetChannelPan(u32 a, u32 b) {
 }
 
 // Sets up channel chNo to play PCM wave data; the settings are packed into the last three words.
-void SND_SetupChannelPcm(u32 chNo, u32 p1, const void *p2, u32 p3, u32 loopStart, u32 loopLen, u32 volume, u32 p7,
-                         u32 timer, u32 pan) {
-    PushCommand_impl(0xe, chNo | (timer << 16), p2, (volume << 24) | (p7 << 22) | loopLen,
-                     (p3 << 26) | (p1 << 24) | (pan << 16) | loopStart);
+void SND_SetupChannelPcm(u32 chNo, u32 format, const void *dataaddr, u32 loop, u32 loopStart, u32 loopLen, u32 volume,
+                         u32 shift, u32 timer, u32 pan) {
+    PushCommand_impl(0xe, chNo | (timer << 16), dataaddr, (volume << 24) | (shift << 22) | loopLen,
+                     (loop << 26) | (format << 24) | (pan << 16) | loopStart);
 }
 
 // Sets the master volume.
