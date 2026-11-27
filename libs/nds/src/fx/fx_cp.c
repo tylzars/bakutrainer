@@ -5,7 +5,7 @@
 #define REG_DIV_DENOM (*(vs64 *) 0x04000298)
 #define REG_DIV_RESULT (*(s64 *) 0x040002a0)
 
-#define DIVCNT_BUSY 0x8000
+#define REG_CP_DIVCNT_BUSY_MASK 0x8000
 #define DIVCNT_MODE_64_32 1
 
 fx32 FX_Div(fx32 num, fx32 den) {
@@ -14,14 +14,14 @@ fx32 FX_Div(fx32 num, fx32 den) {
 }
 
 fx64 FX_GetDivResultFx64c(void) {
-    while (REG_DIVCNT & DIVCNT_BUSY) {
+    while (REG_DIVCNT & REG_CP_DIVCNT_BUSY_MASK) {
     }
     return REG_DIV_RESULT;
 }
 
 fx32 FX_GetDivResult(void) {
     s64 r;
-    while (REG_DIVCNT & DIVCNT_BUSY) {
+    while (REG_DIVCNT & REG_CP_DIVCNT_BUSY_MASK) {
     }
     r = REG_DIV_RESULT;
     return (fx32) ((r + 0x80000) >> 20);

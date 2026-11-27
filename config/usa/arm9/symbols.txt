@@ -2255,7 +2255,7 @@ current_dir_pos kind:bss addr:0x020cc6ac
 is_init kind:bss addr:0x020cc6b8 local
 data_020cc6bc kind:bss addr:0x020cc6bc
 fsi_arc_rom kind:bss addr:0x020cc6d4
-tpWork kind:bss addr:0x020cc730
+gTouchPanelState kind:bss addr:0x020cc730
 gMicrophoneCommand kind:bss addr:0x020cc76c
 pmWork kind:bss addr:0x020cc78c
 gClockRequest kind:bss addr:0x020cc7b8

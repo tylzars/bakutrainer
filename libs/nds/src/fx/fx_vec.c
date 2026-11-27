@@ -8,7 +8,7 @@
 #define REG_SQRT_RESULT (*(s32 *) 0x040002b4)
 #define REG_SQRT_PARAM (*(s64 *) 0x040002b8)
 
-#define DIVCNT_BUSY 0x8000
+#define REG_CP_DIVCNT_BUSY_MASK 0x8000
 #define DIVCNT_MODE_64_64 2
 #define SQRTCNT_BUSY 0x8000
 #define SQRTCNT_MODE_64 1
@@ -41,7 +41,7 @@ void VEC_Normalize(const VecFx32 *src, VecFx32 *dst) {
     while (REG_SQRTCNT & SQRTCNT_BUSY) {
     }
     s = REG_SQRT_RESULT;
-    while (REG_DIVCNT & DIVCNT_BUSY) {
+    while (REG_DIVCNT & REG_CP_DIVCNT_BUSY_MASK) {
     }
     t = REG_DIV_RESULT * s;
     dst->x = (fx32) ((t * src->x + (0x1000LL << 32)) >> 45);
