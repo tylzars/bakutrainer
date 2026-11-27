@@ -107,8 +107,8 @@ void ShowCommError(int showMessage) {
         ReleaseTextureLayers();
         ReleaseGxPool();
         SetLcdSwap(0);
-        FreeVramBanks(2);
-        FreeVramBanks(6);
+        FreeVramBanks(VRAM_USE_IMAGE_LAYER1);
+        FreeVramBanks(VRAM_USE_IMAGE_LAYER2);
         gSystemState.mFlags &= ~0x20000;
         SetFadeClear(2);
         SetLcdSwap(1);

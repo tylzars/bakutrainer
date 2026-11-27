@@ -21,7 +21,8 @@ s32 gKeepSelectedMode;
 
 static const u32 sThresholdNotMetWaveIds[2] = {0xe9, 0xf0};
 static const u32 sThresholdMetWaveIds[3] = {0xf7, 0xfe, 0x105};
-static const s32 sModeStates[5] = {14, 15, 16, 17, 4};
+static const s32 sModeStates[5] = {GAME_STATE_SCENE, GAME_STATE_PARTICLE_GAME, GAME_STATE_FIELD,
+                                   GAME_STATE_FALLING_BLOCKS, GAME_STATE_MAP_OBJECT_MODE};
 static const s32 sModePrompts[5] = {41, 40, 42, 43, 44};
 static const s32 sModeButtonIds[5] = {MODE_BUTTON_SCENE, MODE_BUTTON_PARTICLE_GAME, MODE_BUTTON_FIELD,
                                       MODE_BUTTON_FALLING_BLOCKS, MODE_BUTTON_MAP_OBJECT};
@@ -116,7 +117,7 @@ void DrawModeSelect(void) {
 void UpdateModeSelect(void) {
     int idx;
     if (TestButton(TOUCH_RELEASED, 0x102)) {
-        PushState(10);
+        PushState(GAME_STATE_STAGE_MAP);
         PopState();
     }
     if (TestButton(TOUCH_RELEASED, MODE_BUTTON_PARTICLE_GAME)) {
@@ -153,7 +154,7 @@ void LeaveModeSelect(void) {
 void StartResultScreen(int scoreThresholdMet, u32 score) {
     gModeInfo.mScoreThresholdMet = scoreThresholdMet;
     gModeInfo.mScore = score;
-    PushState(18);
+    PushState(GAME_STATE_RESULT_SCREEN);
     PopState();
 }
 

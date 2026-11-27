@@ -1601,7 +1601,7 @@ void LeaveStageMap(void) {
 }
 
 void StoreStageOffsets(void) {
-    if (GetState() == 10) {
+    if (GetState() == GAME_STATE_STAGE_MAP) {
         Vec3 pos;
         StageRec *rec;
         int i;

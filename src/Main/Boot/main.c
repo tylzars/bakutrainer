@@ -48,12 +48,12 @@ void main(void) {
     gGameWork.mViewerReturnsToMap = FALSE;
     RunImageSequence();
     gGameWork.mFirstTitleSetup = TRUE;
-    PushState(1);
+    PushState(GAME_STATE_TITLE_SCREEN);
     PopState();
 
     while (1) {
-        while (flow->mState != flow->mNextState || flow->mReenterRequested == 1) {
-            flow->mReenterRequested = 0;
+        while (flow->mState != flow->mNextState || flow->mReenterRequested == TRUE) {
+            flow->mReenterRequested = FALSE;
             if (gStateLeaveFuncs[flow->mState] != NULL) {
                 gStateLeaveFuncs[flow->mState]();
             }

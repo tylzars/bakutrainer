@@ -28,6 +28,17 @@ void ComputeInverseDctBlock(s16 *in, s16 *quant, u8 *out, u8 *clamp);
 void GetJpegSize(u8 *data, u32 *width, u32 *height);
 void DecodeJpegToLayers(u8 *data, int layers, void *lut);
 
+// Uses of a VRAM bank record (VramBankRecord mUse) and the type argument of the VRAM bank functions; the top nibble of
+// a queued transfer's destination carries the same value. Records 1, 4, 8 and 12 have no named use here.
+#define VRAM_USE_LCDC 0
+#define VRAM_USE_IMAGE_LAYER1 2
+#define VRAM_USE_BLOCKS_LAYER1 3
+#define VRAM_USE_PLTT_LAYER1 5
+#define VRAM_USE_IMAGE_LAYER2 6
+#define VRAM_USE_BLOCKS_LAYER2 7
+#define VRAM_USE_PLTT_LAYER2 9
+#define VRAM_USE_TEX_GROUP 10
+#define VRAM_USE_PLTT_GROUP 11
 void ResetVramBanks(void);
 void FreeVramBanks(int type);
 void ReallocVramBanks(int type, int size, int addr);

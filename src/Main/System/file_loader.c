@@ -25,9 +25,6 @@
 #define DIFF_MAGIC 0x46464944
 #define DIFF_VERSION 0x3830
 
-// Bit 9 of the system flags: set when the start-up code did not read the file table from bank.bin. Headers of
-// stored files are then read up to FILE_HEADER_MAX bytes instead of FILE_HEADER_MIN.
-#define SYSTEM_FLAG_NO_BANK 0x200
 #define FILE_HEADER_MIN 0x20
 #define FILE_HEADER_MAX 0x1f7
 
@@ -113,7 +110,7 @@ void RemoveCacheEntry(u32 key, FileCache *cache) {
     FileCacheNode *nodes;
 
     n = cache->mHashBits;
-    idx = (key << (32 - n)) >> (32 - n);
+    idx = KEEP_LOW_BITS(key, n);
     n = gHashSteps[(key >> n) & 0x7f];
     slots = cache->mSlots;
     nodes = cache->mNodes;
@@ -139,15 +136,13 @@ void RemoveCacheEntry(u32 key, FileCache *cache) {
             slots[idx].mKey = -1;
         }
         idx += n;
-        idx = (idx << (32 - cache->mHashBits)) >> (32 - cache->mHashBits);
+        idx = KEEP_LOW_BITS(idx, cache->mHashBits);
     }
 }
 
-// The search is the one RemoveCacheEntry uses. A hit found past a removed slot moves into that slot, and the slots
-// in between lose one path. A hit's node moves to the front of the list.
-// A miss takes the first removed slot seen (else the free slot that ended the search) and the least recently used
-// node, adds one path to each slot passed, and calls the load callback. A miss with id, offset and size all -1
-// returns -1 and loads nothing.
+// Searches as RemoveCacheEntry does. A hit past a removed slot moves into it and its node moves to the front; a miss
+// takes the first removed slot seen (else the free slot that ended the search) and the least recently used node, then
+// loads through the callback. id, offset and size all -1 return -1 and load nothing.
 void *FindOrLoadCacheEntry(u32 key, u32 id, u32 offset, u32 size, FileCache *cache) {
     u32 bits = cache->mHashBits;
     FileCacheSlot *slots = cache->mSlots;
@@ -155,7 +150,7 @@ void *FindOrLoadCacheEntry(u32 key, u32 id, u32 offset, u32 size, FileCache *cac
     u32 step, home, idx;
     u32 firstFree = -1;
 
-    home = (key << (32 - bits)) >> (32 - bits);
+    home = KEEP_LOW_BITS(key, bits);
     step = gHashSteps[(key >> bits) & 0x7f];
     idx = home;
 
@@ -168,7 +163,7 @@ void *FindOrLoadCacheEntry(u32 key, u32 id, u32 offset, u32 size, FileCache *cac
 
                 if (idx != firstFree) {
                     do {
-                        probeIndex = ((probeIndex - step) << (32 - cache->mHashBits)) >> (32 - cache->mHashBits);
+                        probeIndex = KEEP_LOW_BITS(probeIndex - step, cache->mHashBits);
                         slots[probeIndex].mPathCount--;
                         if (slots[probeIndex].mPathCount == 0 && slots[probeIndex].mKey == -2) {
                             slots[probeIndex].mKey = -1;
@@ -202,7 +197,7 @@ void *FindOrLoadCacheEntry(u32 key, u32 id, u32 offset, u32 size, FileCache *cac
             slots[idx].mNodeIndex = nodeIndex;
             nodes[nodeIndex].mSlotIndex = idx;
             while (idx != home) {
-                idx = ((idx - step) << (32 - cache->mHashBits)) >> (32 - cache->mHashBits);
+                idx = KEEP_LOW_BITS(idx - step, cache->mHashBits);
                 slots[idx].mPathCount++;
             }
             cache->mLoad(id, &nodes[nodeIndex], size, offset);
@@ -211,7 +206,7 @@ void *FindOrLoadCacheEntry(u32 key, u32 id, u32 offset, u32 size, FileCache *cac
         if (slotKey == -2 && firstFree == -1) {
             firstFree = idx;
         }
-        idx = ((idx + step) << (32 - cache->mHashBits)) >> (32 - cache->mHashBits);
+        idx = KEEP_LOW_BITS(idx + step, cache->mHashBits);
     }
 }
 
@@ -266,10 +261,8 @@ void ReadFileBytes(u32 file, void *dst, u32 size, u32 offset) {
     }
 }
 
-// The first bytes are read to see the tag. "EZ10" data is unpacked in place: it is read to the end of a new buffer
-// big enough for the unpacked size (and at least the margin word of the header) and unpacked to its start.
-// "EZ00", "EZ01" and "QRK" data are read into `dst`, unpacked into a new buffer, and `dst` is freed.
-// Any other data stays in `dst`.
+// Reads the stored bytes and unpacks them by their tag ("EZ10" in place, "EZ00", "EZ01" and "QRK" into a new buffer);
+// any other data stays in `dst`.
 void *ReadAndUnpackFile(u32 file, void *dst, u32 size, u32 offset) {
     u32 hdr[FILE_HEADER_MAX];
     void *work;

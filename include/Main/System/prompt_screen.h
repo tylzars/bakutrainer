@@ -49,6 +49,8 @@ typedef struct PromptScreen {
 } PromptScreen;
 extern PromptScreen gPromptScreen;
 
+// Number of prompts: sPrompts holds this many entries and StartPrompt rejects a prompt number from here up.
+#define PROMPT_COUNT 0x49
 // A prompt (0x49, indexed by the prompt number, flow value 0x14). mSharedModelLoop goes to SetupSharedModel with
 // mSharedModelIndex when that is not negative. mNextPromptIndex -1 means none. language_menu.c and game_system.c each
 // hold a copy of the table.

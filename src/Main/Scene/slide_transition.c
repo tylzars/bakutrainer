@@ -640,12 +640,12 @@ void UpdateTitleScreen(void) {
                         RequestTitleState(3, -1);
                     } else {
                         ResetAllProgress();
-                        PushState(10);
+                        PushState(GAME_STATE_STAGE_MAP);
                         PopState();
                     }
                 } else {
                     ResetAndReadSaveSlot();
-                    PushState(10);
+                    PushState(GAME_STATE_STAGE_MAP);
                     PopState();
                 }
             }
@@ -662,7 +662,7 @@ void UpdateTitleScreen(void) {
             if (TestButton(TOUCH_RELEASED, 0x101)) {
                 ResetAllProgress();
                 RunSaveScreen(0);
-                PushState(10);
+                PushState(GAME_STATE_STAGE_MAP);
                 PopState();
             }
             if (TestButton(TOUCH_RELEASED, 0x102)) {
@@ -686,7 +686,7 @@ void UpdateTitleScreen(void) {
             }
             if (TestButton(TOUCH_RELEASED, 0x703)) {
                 titleScreen->mReturnState = titleScreen->mState;
-                PushState(0x18);
+                PushState(GAME_STATE_PAGE_VIEWER);
                 PopState();
             }
             if (TestButton(TOUCH_RELEASED, 0x708)) {

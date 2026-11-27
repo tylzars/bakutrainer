@@ -35,9 +35,9 @@ typedef struct DrawParams {
 void DrawFormattedTextOnLayer2(int textX, int textY, const char *format, ...);
 void DrawFormattedTextOnLayer1(int textX, int textY, const char *format, ...);
 void LangMenuFormatNop(int line, const char *format, ...);
-int EaseToward(s32 *value, s32 target, int steps);
+BOOL EaseToward(s32 *value, s32 target, int steps);
 int EaseVecToward(Vec3 *vec, Vec3 target, int steps);
-int EaseAngleToward(s32 *angle, s32 target, int steps);
+BOOL EaseAngleToward(s32 *angle, s32 target, int steps);
 int MoveTowardZero(s32 *value, int delta);
 void DrawModelFileAtPos(u32 modelFileId, const Vec3 *pos, u32 framePlusOne, u32 angle, int scale, int flags);
 void DrawModelFileAtMapEntry(u32 modelFileId, int index, int framePlusOne, int angle, int scale, int flags);
@@ -47,8 +47,8 @@ u32 MaxAbsDeltaXz(const Vec3 *start, const Vec3 *end);
 void DrawButton(int screenX, int screenY, int buttonId, int spriteId, int textId, int keyMask, int waveId,
                 int touchEnabled);
 void DrawButtonHeldWhenSelected(int screenX, int screenY, int halfWidth, int halfHeight, int prio, int buttonId,
-                                int selectedButtonId, int spriteId, int text, int keyMask, int waveId, int touchEnabled,
-                                int spriteHidden, int noHeldSprite, int heldMode);
+                                int selectedButtonId, int spriteId, const char *text, int keyMask, int waveId,
+                                int touchEnabled, int spriteHidden, int noHeldSprite, int heldMode);
 void DrawButtonIfStateSet(int screenX, int screenY, int halfWidth, int halfHeight, int prio, int buttonId, int spriteId,
                           const char *text, const void *customFont, int align, int keyMask, int waveId,
                           int touchEnabled, int spriteHidden, int noHeldSprite, int heldMode, const u8 *drawState);

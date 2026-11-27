@@ -60,7 +60,7 @@ ResultState gResultState;
 void RunSaveScreenAndCloseResultScreen(void) {
     SetRandomStageSpritesAddPercent();
     RunSaveScreen(0);
-    PushState(10);
+    PushState(GAME_STATE_STAGE_MAP);
     PopState();
 }
 

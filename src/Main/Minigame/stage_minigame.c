@@ -118,11 +118,11 @@ void UpdateSlotNodeStages(void) {
                     StartPrompt(prompt, 10);
                 }
             } else {
-                PushState(10);
+                PushState(GAME_STATE_STAGE_MAP);
                 PopState();
             }
         } else {
-            PushState(10);
+            PushState(GAME_STATE_STAGE_MAP);
             PopState();
         }
         gGameWork.mSaveRequested = TRUE;

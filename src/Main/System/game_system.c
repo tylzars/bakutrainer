@@ -40,7 +40,7 @@
 #include <Main/Scene/stage_map_menu.h>
 
 // The prompts (this file's copy).
-static const Prompt sPrompts[0x49] = {
+static const Prompt sPrompts[PROMPT_COUNT] = {
     {0x6c, -1, 0, -1},      {0x71, -1, 0, -1},  {0x96, -1, 0, 0x2f},    {0xb1, -1, 0, -1},      {0xc2, -1, 0, -1},
     {0xef, -1, 0, -1},      {0x10b, -1, 0, -1}, {0x148, -1, 0, -1},     {0x16f, -1, 0, -1},     {0x174, -1, 0, -1},
     {0x17d, -1, 0, -1},     {0x186, -1, 0, -1}, {0x1b3, -1, 0, -1},     {0x1f0, -1, 0, -1},     {0x22d, -1, 0, -1},
@@ -321,7 +321,7 @@ void InitGameFlow(void) {
     ClearStateQueueAndFlag();
     gGameFlow.mState = 0;
     gGameFlow.mPrevState = 0;
-    gGameFlow.mReenterRequested = 0;
+    gGameFlow.mReenterRequested = FALSE;
 }
 
 void ClearStateQueueAndFlag(void) {
@@ -413,15 +413,12 @@ s32 GetStateFlag(void) {
     return gGameFlow.mStateFlag;
 }
 
-// Flag of SystemState.mFlags: the per-frame code samples the touch screen while it is set.
-#define TOUCH_SAMPLING 0x400000
-
 // Saves the display setup and button flags, then starts the prompt screen: returns 0 when there is nothing to show.
 BOOL OpenPromptScreen(int *outOtherLayer, int *outButtonLayer) {
     PromptScreen *st;
     u32 i;
 
-    if (gSystemState.mImageIds[0] != 0xffff || (gSystemState.mFlags & 0x80)) {
+    if (gSystemState.mImageIds[0] != IMAGE_ID_NONE || (gSystemState.mFlags & POOL_FLAG)) {
         st = &gPromptScreen;
         SetFaded(3);
         if (!(gSystemState.mFlags & TOUCH_SAMPLING)) {
@@ -435,7 +432,7 @@ BOOL OpenPromptScreen(int *outOtherLayer, int *outButtonLayer) {
             gSystemState.mTouchEnabled = gSystemState.mTouchDown = gSystemState.mTouchReleased =
                 gSystemState.mTouchPressed = 0;
             gSystemState.mTouchReleaseTimer = 0;
-            gSystemState.mUseTouchReleaseTimer = 1;
+            gSystemState.mUseTouchReleaseTimer = TRUE;
             gSystemState.mFlags |= TOUCH_SAMPLING;
         } else {
             st->mTouchSamplingWasOn = TRUE;
@@ -459,15 +456,15 @@ BOOL OpenPromptScreen(int *outOtherLayer, int *outButtonLayer) {
         for (i = 0; i < 2; i++) {
             st->mSavedImageIds[i] = gSystemState.mImageIds[i];
         }
-        if (st->mSavedImageIds[0] != 0xffff || st->mSavedImageIds[1] != 0xffff) {
-            if (st->mSavedImageIds[0] != 0xffff) {
+        if (st->mSavedImageIds[0] != IMAGE_ID_NONE || st->mSavedImageIds[1] != IMAGE_ID_NONE) {
+            if (st->mSavedImageIds[0] != IMAGE_ID_NONE) {
                 u16 layer1Width = GetLayerWidth(1);
                 if (layer1Width == 0x80) {
                     OS_Terminate();
                 }
                 LoadImageEx(layer1Width == 0x100 ? 0x10d3 : 0x10d4, 1, 0, 2);
             }
-            if (st->mSavedImageIds[1] != 0xffff) {
+            if (st->mSavedImageIds[1] != IMAGE_ID_NONE) {
                 u16 layer2Width = GetLayerWidth(2);
                 if (layer2Width == 0x80) {
                     OS_Terminate();
@@ -498,7 +495,7 @@ BOOL OpenPromptScreen(int *outOtherLayer, int *outButtonLayer) {
         st->mTextY = -0x8000;
         *(vu16 *) 0x04001050 = 0;
         *(vu16 *) 0x04001052 = 0;
-        gGameWork.mButtonsEnabled = 1;
+        gGameWork.mButtonsEnabled = TRUE;
         return TRUE;
     }
     return FALSE;
@@ -509,14 +506,14 @@ void ClosePromptScreen(void) {
     PromptScreen *st = &gPromptScreen;
 
     SetFaded(3);
-    if (st->mSavedImageIds[0] != 0xffff || st->mSavedImageIds[1] != 0xffff) {
+    if (st->mSavedImageIds[0] != IMAGE_ID_NONE || st->mSavedImageIds[1] != IMAGE_ID_NONE) {
         if (st->mSavedImageIds[0] == st->mSavedImageIds[1]) {
             LoadImageEx(st->mSavedImageIds[0], 3, 0, 2);
         } else {
-            if (st->mSavedImageIds[0] != 0xffff) {
+            if (st->mSavedImageIds[0] != IMAGE_ID_NONE) {
                 LoadImageEx(st->mSavedImageIds[0], 1, 0, 2);
             }
-            if (st->mSavedImageIds[1] != 0xffff) {
+            if (st->mSavedImageIds[1] != IMAGE_ID_NONE) {
                 LoadImageEx(st->mSavedImageIds[1], 2, 0, 2);
             }
         }
@@ -554,12 +551,12 @@ void DrawPromptScreen(void) {
     } else {
         flag = FALSE;
     }
-    if (gSystemState.mImageIds[0] == 0xffff) {
+    if (gSystemState.mImageIds[0] == IMAGE_ID_NONE) {
         for (i = 0; (u32) i < 12; i++) {
             DrawSprite(0x8011ea + i, (i & 3) << 6, (u32) i / 4 << 6, 250, 1);
         }
     }
-    if (gPromptScreen.mSavedImageIds[1] == 0xffff) {
+    if (gPromptScreen.mSavedImageIds[1] == IMAGE_ID_NONE) {
         for (i = 0; (u32) i < 12; i++) {
             DrawSprite(0x11ea + i, (i & 3) << 6, (u32) i / 4 << 6, 250, 2);
         }
@@ -575,10 +572,9 @@ void DrawPromptScreen(void) {
                  GetText(38), gFont02f6, 2, 0, 0, flag, 0, 0, 0);
 }
 
-// Runs the prompt screen: slides the buttons in, waits for a button, slides them out and restores the display. The
-// track volume fades down meanwhile and back up after. The second button also clears gGameWork.mNodeState,
-// releases the microphone, runs RunSaveScreen(0) and requests state 1. Key bit 3 ends it without a button once both
-// screens are FADE_STATE_CLEAR and the tracker's global fade is TRACKER_GLOBAL_FADE_NONE.
+// Runs the prompt screen while the track volume fades down; key bit 3 ends it without a button once both screens are
+// clear and the tracker's global fade is none. The second button also clears gGameWork.mNodeState, releases the mic,
+// runs RunSaveScreen(0) and requests state 1.
 void RunPromptScreen(void) {
     int result;
     int done = FALSE;
@@ -588,8 +584,8 @@ void RunPromptScreen(void) {
         StopAllWaves();
         StartVolumeFade(VOLUME_FADE_DOWN);
         do {
-            if (IsFadeState(3, FADE_STATE_CLEAR) == 1 && gTrackerPlayer.mGlobalFadeState == TRACKER_GLOBAL_FADE_NONE &&
-                (gSystemState.mKeysPressed & 8)) {
+            if (IsFadeState(3, FADE_STATE_CLEAR) == TRUE &&
+                gTrackerPlayer.mGlobalFadeState == TRACKER_GLOBAL_FADE_NONE && (gSystemState.mKeysPressed & 8)) {
                 running = FALSE;
             }
             switch (gPromptScreen.mState) {
@@ -641,11 +637,11 @@ void RunPromptScreen(void) {
                 }
             }
             DrawPromptScreen();
-            if (TestButton(0x20000000, PROMPT_SCREEN_BUTTON_FIRST)) {
+            if (TestButton(TOUCH_RELEASED, PROMPT_SCREEN_BUTTON_FIRST)) {
                 gPromptScreen.mState = PROMPT_SCREEN_STATE_SLIDE_OUT;
                 gPromptScreen.mReleasedButtonId = PROMPT_SCREEN_BUTTON_FIRST;
             }
-            if (TestButton(0x20000000, PROMPT_SCREEN_BUTTON_SECOND)) {
+            if (TestButton(TOUCH_RELEASED, PROMPT_SCREEN_BUTTON_SECOND)) {
                 gPromptScreen.mState = PROMPT_SCREEN_STATE_SLIDE_OUT;
                 gPromptScreen.mReleasedButtonId = PROMPT_SCREEN_BUTTON_SECOND;
             }
@@ -659,7 +655,7 @@ void RunPromptScreen(void) {
                         gGameWork.mNodeState = running;
                         ReleaseMic();
                         RunSaveScreen(running);
-                        PushState(1);
+                        PushState(GAME_STATE_TITLE_SCREEN);
                         PopState();
                         break;
                 }
@@ -672,21 +668,20 @@ void RunPromptScreen(void) {
     }
 }
 
-// One frame of the save screen (RunSaveScreen). Draws a 4 x 3 grid of sprites 64 pixels apart on layer 1 while
-// gSystemState.mImageIds[0] is 0xffff, and on layer 2 while gPromptScreen.mSavedImageIds[1] is 0xffff. Then draws a
-// status message, entry mSaveLastField + 10 + language * 10 of file SAVE_BLOCK_ID, centred at (128, 90): on layer 2
-// while the LCDs are swapped, else layer 1.
+// One frame of the save screen (RunSaveScreen): a 4 x 3 sprite grid on layer 1 while gSystemState.mImageIds[0] is
+// IMAGE_ID_NONE and on layer 2 while gPromptScreen.mSavedImageIds[1] is, then the status message at (128, 90) on layer
+// 2 while the LCDs are swapped, else layer 1.
 void DrawSaveScreen(void) {
     int i;
     int layer;
     int id = gSystemState.mSaveLastField + 4 + gLanguageMicAndSaveSlot.mLanguage * 10;
 
-    if (gSystemState.mImageIds[0] == 0xffff) {
+    if (gSystemState.mImageIds[0] == IMAGE_ID_NONE) {
         for (i = 0; (u32) i < 12; i++) {
             DrawSprite(0x8011ea + i, (i & 3) << 6, (u32) i / 4 << 6, 250, 1);
         }
     }
-    if (gPromptScreen.mSavedImageIds[1] == 0xffff) {
+    if (gPromptScreen.mSavedImageIds[1] == IMAGE_ID_NONE) {
         for (i = 0; (u32) i < 12; i++) {
             DrawSprite(0x11ea + i, (i & 3) << 6, (u32) i / 4 << 6, 250, 2);
         }
@@ -719,24 +714,24 @@ void ResetScreenObjAndAnimSlots(void) {
     *(vu16 *) 0x04000050 = 0;
     ClearObjSlots();
     ClearAnimSlots();
-    if (gSystemState.mFlags & 0x80) {
+    if (gSystemState.mFlags & POOL_FLAG) {
         ReleaseGxPool();
     }
-    gGameWork.mButtonsEnabled = 1;
+    gGameWork.mButtonsEnabled = TRUE;
 }
 
 void StartPrompt(int prompt, int nextState) {
     if (prompt >= 0x49) {
         OS_Terminate();
     }
-    SetFlowValue(0x14, prompt);
+    SetFlowValue(FLOW_VALUE_PROMPT, prompt);
     StartPromptAtLine(sPrompts[prompt].mLineId, nextState);
 }
 
 void StartPromptAtLine(int lineId, int nextState) {
-    SetFlowValue(0x17, lineId);
-    SetFlowValue(0x16, nextState);
-    PushState(3);
+    SetFlowValue(FLOW_VALUE_LINE_ID, lineId);
+    SetFlowValue(FLOW_VALUE_NEXT_STATE, nextState);
+    PushState(GAME_STATE_PROMPT);
     PopState();
 }
 
@@ -801,7 +796,7 @@ void UpdateSoundCtl(void) {
         ctl->mVolumeFadeState = VOLUME_FADE_NONE;
         ctl->mTargetVolume = ctl->mNextVolume;
         ctl->mTrack = ctl->mNextTrack;
-        if (ctl->mTrack >= 9) {
+        if (ctl->mTrack >= SOUND_CTL_TRACK_COUNT) {
             OS_Terminate();
         }
         if (ctl->mTrack == 0) {
@@ -809,7 +804,7 @@ void UpdateSoundCtl(void) {
             return;
         }
         {
-            static const u16 ids[9] = {0, 362, 49, 364, 363, 216, 92, 228, 227};
+            static const u16 ids[SOUND_CTL_TRACK_COUNT] = {0, 362, 49, 364, 363, 216, 92, 228, 227};
             PlayTrack(ids[ctl->mTrack], 0x10d7, ctl->mTargetVolume, 0, 1, 0);
         }
     }
@@ -818,7 +813,7 @@ void UpdateSoundCtl(void) {
 void RequestTrack(u32 track, int volume) {
     SoundCtl *ctl = &gSoundCtl;
 
-    if (track >= 9) {
+    if (track >= SOUND_CTL_TRACK_COUNT) {
         OS_Terminate();
     }
     ctl->mDelayTimer = 0;
@@ -829,7 +824,7 @@ void RequestTrack(u32 track, int volume) {
 void RequestTrackDelayed(u32 track, int volume, int delay) {
     SoundCtl *ctl = &gSoundCtl;
 
-    if (track >= 9) {
+    if (track >= SOUND_CTL_TRACK_COUNT) {
         OS_Terminate();
     }
     ctl->mDelayTimer = delay;
@@ -929,8 +924,8 @@ void ShowSaveStatusMessage(u32 status) {
             SetLcdSwap(1);
             ReleaseTextureLayers();
             ReleaseGxPool();
-            FreeVramBanks(6);
-            FreeVramBanks(2);
+            FreeVramBanks(VRAM_USE_IMAGE_LAYER2);
+            FreeVramBanks(VRAM_USE_IMAGE_LAYER1);
             LoadImage(0xdaa, 3);
             SetupTextureLayer(0x10cb, 0x10ca, 0x10cc, 2, 2);
         }
@@ -1233,7 +1228,7 @@ void UpdateStateMenu(void) {
     }
     if (gStateMenu.mCardPage == 1) {
         DrawButtonEx(0xe9, 0x30, 0, 0, 0x8c, 0x202, 0xd7, "Card", 0, 2, 0, 0, 1, 0, 0, 0);
-        if (TestButton(0x20000000, 0x202)) {
+        if (TestButton(TOUCH_RELEASED, 0x202)) {
             memset(gStateMenuCardInfo.mTableEntryIds, -1, 10);
             PickTableEntries(&gStateMenuCardInfo);
         }
@@ -1265,10 +1260,10 @@ void UpdateStateMenu(void) {
     } else {
         DrawButtonEx(0xe9, 0x30, 0, 0, 0x8c, 0x200, 0xd7, "Save", 0, 2, 0, 0, 1, 0, 0, 0);
         DrawButtonEx(0xe9, 0x4e, 0, 0, 0x8c, 0x201, 0xd7, "Load", 0, 2, 0, 0, 1, 0, 0, 0);
-        if (TestButton(0x20000000, 0x200)) {
+        if (TestButton(TOUCH_RELEASED, 0x200)) {
             RunSaveScreen(0);
         }
-        if (TestButton(0x20000000, 0x201)) {
+        if (TestButton(TOUCH_RELEASED, 0x201)) {
             ResetAndReadSaveSlot();
         }
         rows = 0;
@@ -1339,54 +1334,54 @@ void UpdateStateMenu(void) {
                     gGameWork.mMapIndex = fileValue - 1;
                     gGameWork.mSelectedStageIndex = -1;
                     gModeInfo.mMode = MODE_MAP_OBJECT;
-                    PushState(4);
+                    PushState(GAME_STATE_MAP_OBJECT_MODE);
                     PopState();
                 } else if (fileValue < 200) {
-                    PushState(5);
+                    PushState(GAME_STATE_THREE_IN_ROW);
                     PopState();
                 } else if (fileValue < 300) {
-                    PushState(6);
+                    PushState(GAME_STATE_MAP_MENU);
                     PopState();
                 } else if (fileValue < 400) {
                     gStateMenu.mDepth = 0;
                 } else if (fileValue < 500) {
-                    PushState(10);
+                    PushState(GAME_STATE_STAGE_MAP);
                     PopState();
                 } else if (fileValue < 600) {
                     gStateMenu.mDepth = 0;
                 } else if (fileValue < 700) {
-                    PushState(12);
+                    PushState(GAME_STATE_LANG_MENU);
                     PopState();
                 } else if (fileValue < 800) {
                     gModeInfo.mMode = MODE_SCENE;
-                    PushState(14);
+                    PushState(GAME_STATE_SCENE);
                     PopState();
                 } else if (fileValue < 900) {
                     gModeInfo.mMode = MODE_PARTICLE_GAME;
-                    PushState(15);
+                    PushState(GAME_STATE_PARTICLE_GAME);
                     PopState();
                 } else if (fileValue < 1000) {
-                    PushState(19);
+                    PushState(GAME_STATE_BATTLE_SCREEN);
                     PopState();
                 } else if (fileValue < 1100) {
                     gModeInfo.mMode = MODE_FIELD;
-                    PushState(16);
+                    PushState(GAME_STATE_FIELD);
                     PopState();
                 } else if (fileValue < 1200) {
-                    PushState(1);
+                    PushState(GAME_STATE_TITLE_SCREEN);
                     PopState();
                 } else if (fileValue < 1300) {
                     gModeInfo.mMode = MODE_FALLING_BLOCKS;
-                    PushState(17);
+                    PushState(GAME_STATE_FALLING_BLOCKS);
                     PopState();
                 } else if (fileValue < 1400) {
-                    PushState(21);
+                    PushState(GAME_STATE_SHARED_MODEL_VIEWER);
                     PopState();
                 } else if (fileValue < 1500) {
-                    PushState(22);
+                    PushState(GAME_STATE_BATTLE_MODEL_VIEWER);
                     PopState();
                 } else if (fileValue < 1600) {
-                    PushState(23);
+                    PushState(GAME_STATE_SPHERE_MODEL);
                     PopState();
                 }
             }

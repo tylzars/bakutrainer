@@ -27,6 +27,8 @@ typedef struct FileCacheNode {
     u8 mUnk_f;
 } FileCacheNode;
 
+// Keeps the low `bits` bits of `value`.
+#define KEEP_LOW_BITS(value, bits) (((value) << (32 - (bits))) >> (32 - (bits)))
 typedef struct FileCache FileCache;
 typedef void (*FileCacheLoad)(u32 id, FileCacheNode *node, u32 size, u32 offset);
 

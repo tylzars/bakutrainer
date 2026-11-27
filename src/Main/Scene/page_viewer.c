@@ -72,10 +72,10 @@ void UpdatePageViewer(void) {
             if (TestButton(TOUCH_RELEASED, PAGE_VIEWER_BUTTON_LEAVE) != 0) {
                 if (gGameWork.mViewerReturnsToMap != FALSE) {
                     gGameWork.mViewerReturnsToMap = FALSE;
-                    PushState(10);
+                    PushState(GAME_STATE_STAGE_MAP);
                     PopState();
                 } else {
-                    PushState(1);
+                    PushState(GAME_STATE_TITLE_SCREEN);
                     PopState();
                 }
             }

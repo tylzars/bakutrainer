@@ -183,7 +183,7 @@ void StopVideo(void) {
     Free(&gVideoState.mAudioBuffer);
     func_02039ef0(gVideoState.mPlayer);
     FS_CloseFile(&gVideoState.mFile);
-    FreeVramBanks(gVideoState.mLayer == 1 ? 2 : 6);
+    FreeVramBanks(gVideoState.mLayer == 1 ? VRAM_USE_IMAGE_LAYER1 : VRAM_USE_IMAGE_LAYER2);
     TurnScreensOn();
     gSystemState.mFlags &= ~0x20;
 }

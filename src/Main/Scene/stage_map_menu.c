@@ -149,7 +149,7 @@ void UpdateMapMenuInput(void) {
             mapMenu->mTargetBlend = 0x200;
             q->mMapButtonOffsetX = 0x28;
         } else {
-            PushState(10);
+            PushState(GAME_STATE_STAGE_MAP);
             PopState();
         }
     }

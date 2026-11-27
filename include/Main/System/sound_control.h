@@ -12,6 +12,10 @@ extern "C" {
 #define VOLUME_FADE_UP 2             // up to the target volume
 #define VOLUME_FADE_DOWN_TO_TARGET 3 // down to the target volume (0x40); no caller passes it in this build
 
+// Tracks InitSoundCtl / RequestTrack accept (ids 0 to SOUND_CTL_TRACK_COUNT - 1; 0 = none).
+#define SOUND_CTL_TRACK_COUNT 9
+// Number of VOLUME_FADE_* values; StartVolumeFade rejects a value from here up.
+#define VOLUME_FADE_COUNT 4
 // Volume and track control.
 typedef struct SoundCtl {
     u32 mVolumeFadeState;

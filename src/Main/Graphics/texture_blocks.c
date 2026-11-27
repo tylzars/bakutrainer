@@ -574,12 +574,12 @@ void SetupTextureLayer(int tableFile, int blockFile, int paletteFile, u32 mode, 
         regValue = (regValue & ~0x300000) | (mode << 20);
         *reg = regValue;
         if (sub == 1) {
-            ReallocVramBanks(layer == 1 ? 5 : 9, 0x10, -1);
+            ReallocVramBanks(layer == 1 ? VRAM_USE_PLTT_LAYER1 : VRAM_USE_PLTT_LAYER2, 0x10, -1);
         }
         if (textureLayer->mUnitCount < 0x400) {
             size >>= 1;
         }
-        ReallocVramBanks(layer == 1 ? 3 : 7, size, -1);
+        ReallocVramBanks(layer == 1 ? VRAM_USE_BLOCKS_LAYER1 : VRAM_USE_BLOCKS_LAYER2, size, -1);
         Free(textureLayer);
         Free(&textureLayer->mSortKeys);
         Free(&textureLayer->mMats);
@@ -656,7 +656,7 @@ void ReleaseTextureLayersEx(int freeBlockTable) {
             Free(&gTextureBlocks.mLayers[i].mBlocks);
             Free(&gTextureBlocks.mLayers[i].mMats);
             Free(&gTextureBlocks.mLayers[i].mChainTable);
-            FreeVramBanks(i == 0 ? 3 : 7);
+            FreeVramBanks(i == 0 ? VRAM_USE_BLOCKS_LAYER1 : VRAM_USE_BLOCKS_LAYER2);
         }
     }
     if (freeBlockTable == TRUE) {

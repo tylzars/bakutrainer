@@ -38,6 +38,28 @@ typedef struct GameFlow {
     s32 mStateFlag;
 } GameFlow;
 
+// Game states, as the index of gStateEnterFuncs / gStateUpdateFuncs / gStateLeaveFuncs (named after their handlers; 0,
+// 8 and 11 have no handlers). States 2 (state menu) and 7 (recap) are not named here: nothing passes their number.
+#define GAME_STATE_TITLE_SCREEN 1
+#define GAME_STATE_PROMPT 3
+#define GAME_STATE_MAP_OBJECT_MODE 4
+#define GAME_STATE_THREE_IN_ROW 5
+#define GAME_STATE_MAP_MENU 6
+#define GAME_STATE_SLOT_SCREEN 9
+#define GAME_STATE_STAGE_MAP 10
+#define GAME_STATE_LANG_MENU 12
+#define GAME_STATE_MODE_SELECT 13
+#define GAME_STATE_SCENE 14
+#define GAME_STATE_PARTICLE_GAME 15
+#define GAME_STATE_FIELD 16
+#define GAME_STATE_FALLING_BLOCKS 17
+#define GAME_STATE_RESULT_SCREEN 18
+#define GAME_STATE_BATTLE_SCREEN 19
+#define GAME_STATE_SLOT_NODE_STAGES 20
+#define GAME_STATE_SHARED_MODEL_VIEWER 21
+#define GAME_STATE_BATTLE_MODEL_VIEWER 22
+#define GAME_STATE_SPHERE_MODEL 23
+#define GAME_STATE_PAGE_VIEWER 24
 #define STATE_COUNT 25
 
 typedef void (*StateFunc)(void);

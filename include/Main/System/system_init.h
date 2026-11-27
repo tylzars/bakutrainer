@@ -301,6 +301,13 @@ typedef struct SystemState {
     s32 mWaitForNoTouch;
 } SystemState;
 
+// SystemState mImageIds value of a screen with no image loaded.
+#define IMAGE_ID_NONE 0xffff
+// SystemState mFlags: the per-frame code samples the touch screen while it is set.
+#define TOUCH_SAMPLING 0x400000
+// SystemState mFlags: the start-up code did not read the file table from bank.bin. Headers of stored files are then
+// read up to FILE_HEADER_MAX bytes instead of FILE_HEADER_MIN.
+#define SYSTEM_FLAG_NO_BANK 0x200
 extern SystemState gSystemState;
 // A file of the start-up code; comm_link.c also reads through it.
 extern FSFile gBankFile;

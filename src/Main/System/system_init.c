@@ -97,9 +97,6 @@ extern PMSleepCallbackInfo gPmCallbackInfo;
 #define TOUCH_SHAPE 0x8000
 #define TOUCH_ADD_FRONT 0x10000
 #define TOUCH_NONE 0xffff
-#define TOUCH_DOWN 0x40000000
-#define TOUCH_PRESSED 0x80000000
-#define TOUCH_RELEASED 0x20000000
 #define TOUCH_REPEAT 0x10000000
 #define TOUCH_QUICK 0x08000000
 #define TOUCH_QUICK_FRAMES 0xe
@@ -134,7 +131,7 @@ void InitSystemEx(u32 transferLimit, int unused, int nopArgument) {
     gSystemState.mTextDrawOrder = 0x80;
     gSystemState.mUnk_30a[0] = 0;
     gSystemState.mUnk_30a[1] = 0x1f;
-    gSystemState.mFrameIrqCallback = 0;
+    gSystemState.mFrameIrqCallback = NULL;
     OS_Init();
     OS_InitTick();
     RTC_Init();
@@ -150,7 +147,7 @@ void InitSystemEx(u32 transferLimit, int unused, int nopArgument) {
     gSystemState.mLowHeap = OS_CreateHeap(0, OS_GetArenaLo(0), gSystemState.mHeapBoundary);
     gSystemState.mHighHeap = OS_CreateHeap(0, gSystemState.mHeapBoundary + 1, OS_GetArenaHi(0));
     OS_SetCurrentHeap(0, gSystemState.mLowHeap);
-    if ((gSystemState.mFlags & 0x200) == 0) {
+    if ((gSystemState.mFlags & SYSTEM_FLAG_NO_BANK) == 0) {
         FS_Init(-1);
         FS_InitFile(&gBankFile);
         FS_OpenFile(&gBankFile, "bank.bin");
@@ -167,7 +164,7 @@ void InitSystemEx(u32 transferLimit, int unused, int nopArgument) {
     gSystemState.mTransferCount = 0;
     gSystemState.mTransferSize = 0;
     gSystemState.mTransferSizeLimitKb = 200;
-    gSystemState.mPlttTransferFunc = 0;
+    gSystemState.mPlttTransferFunc = NULL;
     MIi_CpuClearFast(0xc0, (void *) 0x07000000, 0x400);
     MIi_CpuClearFast(0, (void *) 0x05000000, 0x400);
     MIi_CpuClearFast(0xc0, (void *) 0x07000400, 0x400);
@@ -196,7 +193,7 @@ void InitSystemEx(u32 transferLimit, int unused, int nopArgument) {
     gSystemState.mTouchReleaseTimer = 0;
     gSystemState.mUseTouchReleaseTimer = TRUE;
     gSystemState.mWaitForNoTouch = TRUE;
-    gSystemState.mFlags |= 0x400000;
+    gSystemState.mFlags |= TOUCH_SAMPLING;
     ResetTouchButtons(0, 0);
     if (nopArgument != 0) {
         InitSystemExNop(nopArgument);
@@ -222,8 +219,8 @@ void InitSystemEx(u32 transferLimit, int unused, int nopArgument) {
     gSystemState.mCommErrorFunc = ShowCommError;
     gSystemState.mUnk_280 = 0;
     gSystemState.mUnk_2a4[0] = 0;
-    gSystemState.mIndicatorFunc = 0;
-    gSystemState.mChildDisconnectedFunc = 0;
+    gSystemState.mIndicatorFunc = NULL;
+    gSystemState.mChildDisconnectedFunc = NULL;
     gSystemState.mUnk_234 = 0;
     gSystemState.mUnk_238 = 0;
     gSystemState.mUnk_23c = 0;
@@ -314,14 +311,14 @@ void UpdateSystem(int flags) {
             ResetTextureLayer(engine == 0 ? 1 : 2);
         }
     }
-    if (gSystemState.mWaitForNoTouch == 1) {
+    if (gSystemState.mWaitForNoTouch == TRUE) {
         TP_RequestSamplingAsync();
         TP_WaitCalibratedResult(&tp2);
         if (tp2.touch == 0) {
             gSystemState.mWaitForNoTouch = FALSE;
         }
         ClearTouchButtons();
-    } else if ((flags & 3) == 0 && (gSystemState.mFlags & 0x400000)) {
+    } else if ((flags & 3) == 0 && (gSystemState.mFlags & TOUCH_SAMPLING)) {
         TP_RequestSamplingAsync();
         TP_WaitCalibratedResult(&tp);
         if (tp.touch == 0 || tp.validity == 0) {
@@ -338,7 +335,7 @@ void UpdateSystem(int flags) {
             gSystemState.mTouchReleased =
                 gSystemState.mTouchDown & (gSystemState.mTouchDown ^ gSystemState.mTouchSample);
             gSystemState.mTouchDown = gSystemState.mTouchSample;
-            if (gSystemState.mTouchReleased == 1) {
+            if (gSystemState.mTouchReleased == TRUE) {
                 gSystemState.mTouchReleaseTimer = 8;
                 if (gTouchInput.mTrail.mTouchState.mTrailCount < 10) {
                     if (LengthSquared2d(gSystemState.mTouchMaxX - gSystemState.mTouchMinX,
@@ -347,7 +344,7 @@ void UpdateSystem(int flags) {
                     }
                 }
             }
-            if (gSystemState.mTouchPressed == 1) {
+            if (gSystemState.mTouchPressed == TRUE) {
                 gSystemState.mTouchMaxX = gSystemState.mTouchMaxY = 0;
                 gSystemState.mTouchMinX = gSystemState.mTouchMinY = 0xff;
             }
@@ -382,7 +379,7 @@ void UpdateSystem(int flags) {
             }
         }
         if (gSystemState.mFlags & 0x800000) {
-            gTouchInput.mTrail.mTouchState.mButtonState = UpdateTouchButtons(0xffff);
+            gTouchInput.mTrail.mTouchState.mButtonState = UpdateTouchButtons(TOUCH_NONE);
         }
         ClearTouchButtons();
     }
@@ -435,7 +432,7 @@ void UpdateSystem(int flags) {
                     CloseWaveStream(gWavePlayer.mStream);
                 }
                 PM_GoSleepMode(0xc, 0, 0);
-                if (found == 1) {
+                if (found == TRUE) {
                     OpenWaveStream(gWavePlayer.mStream, gWavePlayer.mStream->mName, gWavePlayer.mStream->mRate);
                 }
                 UpdateSystemAfterGoSleepModeNop();
@@ -521,7 +518,7 @@ void StartPostSleepVolumeRamp(void *arg) {
 }
 
 void HandleFrameIrq(void) {
-    if (gSystemState.mFrameIrqCallback != 0) {
+    if (gSystemState.mFrameIrqCallback != NULL) {
         gSystemState.mFrameIrqCallback();
     }
     if ((gSystemState.mOamSpinFlags & 2) && gSystemState.mUnk_454 != 0xffff) {
@@ -634,12 +631,12 @@ void *AllocWithFlags(u32 size, u32 flags) {
     }
     if (size != 0) {
         block = OS_AllocFromHeap(0, -1, size);
-        while (block == 0) {
-            if (useHigh == 1) {
+        while (block == NULL) {
+            if (useHigh == TRUE) {
                 OS_SetCurrentHeap(0, gSystemState.mLowHeap);
                 useHigh = FALSE;
             } else {
-                if (first == 1) {
+                if (first == TRUE) {
                     first = FALSE;
                 }
                 RemoveLeastRecentCacheEntry();
@@ -652,7 +649,7 @@ void *AllocWithFlags(u32 size, u32 flags) {
     } else {
         block = NULL;
     }
-    if (block == 0) {
+    if (block == NULL) {
         OS_Terminate();
     }
     return block;
@@ -670,9 +667,9 @@ BOOL Free(void *holder) {
         OS_FreeToHeap(0, -1, block);
         *block = 0x43495245;
         *pp = NULL;
-        return 1;
+        return TRUE;
     }
-    return 0;
+    return FALSE;
 }
 
 u16 GetTexFileKeyCount(void) {
@@ -693,8 +690,7 @@ u32 GetPaletteFileKeyEnd(void) {
 }
 
 #pragma thumb off
-// Queues a transfer for ProcessTransfers. When the queue is full it waits for it to drain (and stops the program if
-// it stays full).
+// Queues a transfer for ProcessTransfers; when the queue is full it waits for it to drain (and stops if it stays full).
 void QueueTransferEx(u32 file, u32 src, u32 dst, u32 size, u32 unpackedSize, u8 mode, u8 flag) {
     Transfer entry;
     int limit;
@@ -771,16 +767,14 @@ void WaitForLineIfFadeClear(void) {
 #pragma thumb on
 
 #pragma thumb off
-// Runs the queued transfers. Maps the VRAM banks to LCDC when the bank layout changed and picks the entries for VRAM
-// (flags & 2) or other memory (flags & 1). Sorts them by file and offset, reads and unpacks them into one buffer
-// (packed block files, EZ10 blocks, plain file reads, memory copies) and converts textures and palettes. Then copies
-// each entry to its destination with the banks mapped. The removal of finished entries at the end never runs: it is
-// for a busy system, and while busy no entry is picked and the function returns earlier.
+// Runs the queued transfers: unpacks the picked entries into one buffer, then copies each with the VRAM banks mapped.
+// The removal of finished entries at the end never runs: it is for a busy system, and while busy no entry is picked
+// and the function returns earlier.
 // Matching: the block-run search and the plain file read take the list through its address
-// (`*(Transfer ***) &list`). The block-run search declares its block locals first (k and p), with `first` an
-// unsigned long. The plain file read takes the file id through a cast of e, and the entry as list[j - 1] after
-// j = i + 1. cachedFile and w are u32. A plain `list`, `e->mFile` or `list[i]`, a u16 cachedFile, a u32 first or an
-// int w changes the register choice or the order of loads and stores.
+// (`*(Transfer ***) &list`). The block-run search declares its block locals first (scanIndex and listAlias), with
+// `first` an unsigned long. The plain file read takes the file id through a cast of entry, and the entry as list[j - 1]
+// after j = i + 1. cachedFile and tilesWide are u32. A plain `list`, `entry->mFile` or `list[i]`, a u16 cachedFile, a
+// u32 first or an int tilesWide changes the register choice or the order of loads and stores.
 void ProcessTransfers(int flags) {
     int i;
     Transfer **list;
@@ -817,7 +811,7 @@ void ProcessTransfers(int flags) {
     cachedFile = 0;
     tmp = NULL;
     tex = NULL;
-    if (gSystemState.mVramBanksChanged == 1) {
+    if (gSystemState.mVramBanksChanged == TRUE) {
         gSystemState.mTexVramGroup.mBankCount = 0;
         gSystemState.mPlttVramGroup.mBankCount = 0;
         for (i = 0; i < 9; i++) {
@@ -829,15 +823,16 @@ void ProcessTransfers(int flags) {
                 continue;
             }
             use = gVramBankRecords[idx].mUse;
-            if (use != 11 && use != 10 && use != 5 && use != 9) {
+            if (use != VRAM_USE_PLTT_GROUP && use != VRAM_USE_TEX_GROUP && use != VRAM_USE_PLTT_LAYER1 &&
+                use != VRAM_USE_PLTT_LAYER2) {
                 continue;
             }
-            for (j = idx - 1; gVramBankRecords[j].mUse != 0; j--) {
+            for (j = idx - 1; gVramBankRecords[j].mUse != VRAM_USE_LCDC; j--) {
             }
             head = &gVramBankRecords[j];
             rec = &gVramBankRecords[idx];
             switch (use) {
-                case 11:
+                case VRAM_USE_PLTT_GROUP:
                     gSystemState.mPlttVramGroup.mCtrl[gSystemState.mPlttVramGroup.mBankCount] =
                         (vu8 *) (gVramCtrlAddrs[head->mBank] + (gVramCtrlBitOffsets[head->mBank] / 8));
                     gSystemState.mPlttVramGroup.mCtrlValue[gSystemState.mPlttVramGroup.mBankCount] =
@@ -845,7 +840,7 @@ void ProcessTransfers(int flags) {
                     gSystemState.mPlttVramGroup.mAddr[gSystemState.mPlttVramGroup.mBankCount] = head->mAddr;
                     gSystemState.mPlttVramGroup.mBankCount++;
                     break;
-                case 10:
+                case VRAM_USE_TEX_GROUP:
                     gSystemState.mTexVramGroup.mCtrl[gSystemState.mTexVramGroup.mBankCount] =
                         (vu8 *) (gVramCtrlAddrs[head->mBank] + (gVramCtrlBitOffsets[head->mBank] / 8));
                     gSystemState.mTexVramGroup.mCtrlValue[gSystemState.mTexVramGroup.mBankCount] =
@@ -854,13 +849,13 @@ void ProcessTransfers(int flags) {
                     gSystemState.mTexVramGroup.mAddr[gSystemState.mTexVramGroup.mBankCount] = head->mAddr;
                     gSystemState.mTexVramGroup.mBankCount++;
                     break;
-                case 5:
+                case VRAM_USE_PLTT_LAYER1:
                     gSystemState.mLayer1PlttBank.mCtrl =
                         (vu8 *) (gVramCtrlAddrs[head->mBank] + (gVramCtrlBitOffsets[head->mBank] / 8));
                     gSystemState.mLayer1PlttBank.mCtrlValue = (rec->mOfs << 3) + 0x80 + rec->mMst;
                     gSystemState.mLayer1PlttBank.mAddr = head->mAddr;
                     break;
-                case 9:
+                case VRAM_USE_PLTT_LAYER2:
                     gSystemState.mLayer2PlttBank.mCtrl =
                         (vu8 *) (gVramCtrlAddrs[head->mBank] + (gVramCtrlBitOffsets[head->mBank] / 8));
                     gSystemState.mLayer2PlttBank.mCtrlValue = (rec->mOfs << 3) + 0x80 + rec->mMst;
@@ -874,7 +869,7 @@ void ProcessTransfers(int flags) {
                 OS_Terminate();
             }
         }
-        gSystemState.mVramBanksChanged = 0;
+        gSystemState.mVramBanksChanged = FALSE;
     }
 
     count = 0;
@@ -884,7 +879,8 @@ void ProcessTransfers(int flags) {
             continue;
         }
         addr = gSystemState.mTransfers[i].mDst;
-        if ((addr >> 28) == 11 || (addr >> 28) == 10 || (addr >= 0x06000000 && addr < 0x06400000)) {
+        if ((addr >> 28) == VRAM_USE_PLTT_GROUP || (addr >> 28) == VRAM_USE_TEX_GROUP ||
+            (addr >= 0x06000000 && addr < 0x06400000)) {
             if ((flags & 2) && !busy) {
                 list[count] = &gSystemState.mTransfers[i];
                 count++;
@@ -954,7 +950,7 @@ void ProcessTransfers(int flags) {
                     }
                 }
                 size = gTextureBlocks.mPackOffsets[last + 1] - gTextureBlocks.mPackOffsets[first];
-                if (tmp == 0) {
+                if (tmp == NULL) {
                     tmp = AllocWithFlags(0x8000, 1);
                 }
                 if ((int) gTextureBlocks.mPackOffsets[first] + size > cachedOff + cachedSize || scanIndex == 0 ||
@@ -976,10 +972,10 @@ void ProcessTransfers(int flags) {
                 MIi_CpuCopy32(gTextureBlocks.mPreloadData, dst, entry->mUnpackedSize);
                 gTextureBlocks.mPreloadUnused = 0;
             } else if (cachedOff != off || cachedFile != entry->mFile) {
-                ReadFileBytes(entry->mFile, hdr, 0x10, off);
+                ReadFileBytes(entry->mFile, hdr, sizeof(hdr), off);
                 if (hdr[0] == EZ10_MAGIC) {
                     u8 *packed;
-                    if (tmp == 0) {
+                    if (tmp == NULL) {
                         tmp = AllocWithFlags(0x8000, 1);
                     }
                     if (hdr[1] > 0x8000) {
@@ -989,7 +985,7 @@ void ProcessTransfers(int flags) {
                         OS_Terminate();
                     }
                     packed = (u8 *) (((u32) tmp + 0x8000 - hdr[3]) & ~3);
-                    memcpy(packed, hdr, 0x10);
+                    memcpy(packed, hdr, sizeof(hdr));
                     ReadFileBytes(list[i]->mFile, packed + 0x10, hdr[3] - 0x10, off + 0x10);
                     UnpackEz10(packed, tmp);
                     MIi_CpuCopy32(tmp + sub, dst, list[i]->mUnpackedSize);
@@ -1006,7 +1002,7 @@ void ProcessTransfers(int flags) {
             u32 off = (entry->mSrc >> 6) << 2;
             if (gSystemState.mUnpackBufferOffset != off || gSystemState.mUnpackBufferFile != entry->mFile) {
                 u32 *packed;
-                if (gSystemState.mUnpackBuffer == 0) {
+                if (gSystemState.mUnpackBuffer == NULL) {
                     gSystemState.mUnpackBuffer = Alloc(0x1200);
                 }
                 packed = (u32 *) (((u32) gSystemState.mUnpackBuffer + 0x1000 - list[i]->mSize) & ~3);
@@ -1064,7 +1060,7 @@ void ProcessTransfers(int flags) {
                 lastDst = (*(Transfer ***) &list)[j - 1]->mDst;
                 cachedSize = size;
                 ReadFileBytes(cachedFile, dst, size, cachedOff);
-                if (gSystemState.mPlttTransferFunc != 0 && (list[i]->mDst >> 28) == 11) {
+                if (gSystemState.mPlttTransferFunc != NULL && (list[i]->mDst >> 28) == VRAM_USE_PLTT_GROUP) {
                     DC_FlushRange(dst, size);
                     gSystemState.mPlttTransferFunc(dst, size);
                 }
@@ -1091,15 +1087,15 @@ void ProcessTransfers(int flags) {
                     entry->mSize >> 1);
             }
             entry = list[i];
-            if ((entry->mDst >> 28) == 10 || bg == 1) {
+            if ((entry->mDst >> 28) == VRAM_USE_TEX_GROUP || bg == TRUE) {
                 u32 tilesWide = (1 << (entry->mWidthShiftAndPalette & 0xf)) / 8;
                 u32 tilesHigh = entry->mSize / (entry->mUnk_13 == 0 ? 0x20 : 0x40) / tilesWide;
-                if (tex == 0) {
+                if (tex == NULL) {
                     tex = AllocWithFlags(0x4000, 1);
                 }
                 ArrangeTilesInRows(tex, dst, tilesWide, tilesHigh, list[i]->mUnk_13 == 0);
                 entry = list[i];
-                if ((entry->mDst >> 28) == 10) {
+                if ((entry->mDst >> 28) == VRAM_USE_TEX_GROUP) {
                     MIi_CpuCopy16(tex, dst, entry->mSize);
                 } else {
                     ExpandRowsToColors(entry, tex, tilesWide);
@@ -1133,17 +1129,17 @@ void ProcessTransfers(int flags) {
             entry = list[i];
             addr = entry->mDst;
             type = addr >> 28;
-            if (type == 5) {
+            if (type == VRAM_USE_PLTT_LAYER1) {
                 bits |= 0x20;
                 entry->mDst = gSystemState.mLayer1PlttBank.mAddr + (addr & 0x1fff);
                 WaitForLineIfFadeClear();
                 *gSystemState.mLayer1PlttBank.mCtrl = 0x80;
-            } else if (type == 9) {
+            } else if (type == VRAM_USE_PLTT_LAYER2) {
                 bits |= 0x200;
                 entry->mDst = gSystemState.mLayer2PlttBank.mAddr + (addr & 0x1fff);
                 WaitForLineIfFadeClear();
                 *gSystemState.mLayer2PlttBank.mCtrl = 0x80;
-            } else if (type == 11) {
+            } else if (type == VRAM_USE_PLTT_GROUP) {
                 if (gSystemState.mPlttVramGroup.mBankCount != 0) {
                     saved = addr;
                     entry->mDst = gSystemState.mPlttVramGroup.mAddr[0] + (addr & 0x7fffff);
@@ -1157,7 +1153,7 @@ void ProcessTransfers(int flags) {
                     rest = 0;
                     goto next;
                 }
-            } else if (type == 10) {
+            } else if (type == VRAM_USE_TEX_GROUP) {
                 VramGroup *group = &gSystemState.mTexVramGroup;
                 if (gSystemState.mTexVramGroup.mBankCount != 0) {
                     saved = addr;
@@ -1220,7 +1216,7 @@ void ProcessTransfers(int flags) {
     Free(&tex);
     Free(&buf);
     Free(&list);
-    if (busy == 1) {
+    if (busy == TRUE) {
         i = 0;
         while (1) {
             if (i == gSystemState.mTransferCount) {
@@ -1242,7 +1238,7 @@ void ProcessTransfers(int flags) {
 #pragma thumb on
 
 void SeekBank(int offset) {
-    if ((gSystemState.mFlags & 0x200) == 0) {
+    if ((gSystemState.mFlags & SYSTEM_FLAG_NO_BANK) == 0) {
         FS_SeekFile(&gBankFile, offset, 0);
     } else {
         gSystemState.mCommFileWork.mFileOffset = offset;
@@ -1258,7 +1254,7 @@ void ReadBank(void *dst, u32 size) {
     u32 sum;
     u8 *cmd = gCommSendData;
 
-    if ((gSystemState.mFlags & 0x200) == 0) {
+    if ((gSystemState.mFlags & SYSTEM_FLAG_NO_BANK) == 0) {
         FS_ReadFile(&gBankFile, dst, size);
         return;
     }
@@ -1328,9 +1324,9 @@ u32 GetLayerColorCount(int layer) {
         control = *(vu16 *) 0x0400100e;
     }
     if ((control & 0x84) == 0x84) {
-        return 0x8000;
+        return LAYER_COLORS_15BIT;
     }
-    return 0x100;
+    return LAYER_COLORS_PALETTE;
 }
 
 // Width and height of a bitmap background for each screen size (control register bits 14-15).
@@ -1350,7 +1346,7 @@ int GetLayerWidth(int layer) {
 int GetLayerRowSize(int layer) {
     int rowSize = GetLayerWidth(layer);
 
-    if (GetLayerColorCount(layer) == 0x8000) {
+    if (GetLayerColorCount(layer) == LAYER_COLORS_15BIT) {
         rowSize <<= 1;
     }
     return rowSize;
@@ -1419,7 +1415,7 @@ void CopyImageToLayer(u8 *src, u32 dst, u32 width, u32 rows) {
     } else {
         layer = 2;
     }
-    if (GetLayerColorCount(layer) == 0x8000) {
+    if (GetLayerColorCount(layer) == LAYER_COLORS_15BIT) {
         width += width;
     }
     if (MATH_CountPopulation(width) == 1) {
@@ -1999,17 +1995,17 @@ void ResetVramBanks(void) {
         gSystemState.mVramBankRecordIndex[i] = 0xff;
         *(vu8 *) (gVramCtrlAddrs[i] + (gVramCtrlBitOffsets[i] / 8)) = 0;
     }
-    gSystemState.mVramBanksChanged = 1;
-    gSystemState.mImageIds[0] = gSystemState.mImageIds[1] = 0xffff;
+    gSystemState.mVramBanksChanged = TRUE;
+    gSystemState.mImageIds[0] = gSystemState.mImageIds[1] = IMAGE_ID_NONE;
 }
 
 void FreeVramBanks(int type) {
     u32 i;
 
     if (type == 2) {
-        gSystemState.mImageIds[0] = 0xffff;
+        gSystemState.mImageIds[0] = IMAGE_ID_NONE;
     } else if (type == 6) {
-        gSystemState.mImageIds[1] = 0xffff;
+        gSystemState.mImageIds[1] = IMAGE_ID_NONE;
     }
     for (i = 0; i < 9; i++) {
         if (gSystemState.mVramBankRecordIndex[i] != 0xff &&
@@ -2018,13 +2014,13 @@ void FreeVramBanks(int type) {
             gSystemState.mVramBankRecordIndex[i] = 0xff;
         }
     }
-    gSystemState.mVramBanksChanged = 1;
+    gSystemState.mVramBanksChanged = TRUE;
 }
 
 void ReallocVramBanks(int type, int size, int addr) {
-    if (type == 10) {
+    if (type == VRAM_USE_TEX_GROUP) {
         gSystemState.mTexVramGroup.mSize16Kb = 0;
-    } else if (type == 11) {
+    } else if (type == VRAM_USE_PLTT_GROUP) {
         gSystemState.mPlttVramGroup.mSize16Kb = 0;
     }
     FreeVramBanks(type);
@@ -2137,7 +2133,7 @@ void AllocVramBanks(int type, u32 size, u32 addr) {
     }
     while (bankCount != 0) {
         recordIndex = list[bankCount--];
-        for (headIndex = recordIndex; gVramBankRecords[headIndex].mUse != 0; headIndex--) {
+        for (headIndex = recordIndex; gVramBankRecords[headIndex].mUse != VRAM_USE_LCDC; headIndex--) {
         }
         bank = gVramBankRecords[recordIndex].mBank;
         *(vu8 *) (gVramCtrlAddrs[bank] + gVramCtrlBitOffsets[bank] / 8) = 0x80;
@@ -2146,13 +2142,13 @@ void AllocVramBanks(int type, u32 size, u32 addr) {
         *(vu8 *) (gVramCtrlAddrs[bank] + gVramCtrlBitOffsets[bank] / 8) =
             (gVramBankRecords[recordIndex].mOfs << 3) + 0x80 + gVramBankRecords[recordIndex].mMst;
         gSystemState.mVramBankRecordIndex[bank] = recordIndex;
-        if (type == 10) {
+        if (type == VRAM_USE_TEX_GROUP) {
             gSystemState.mTexVramGroup.mSize16Kb += kb >> 4;
-        } else if (type == 11) {
+        } else if (type == VRAM_USE_PLTT_GROUP) {
             gSystemState.mPlttVramGroup.mSize16Kb += kb >> 4;
         }
     }
-    gSystemState.mVramBanksChanged = 1;
+    gSystemState.mVramBanksChanged = TRUE;
 }
 
 #pragma thumb off
@@ -2348,11 +2344,11 @@ void SetupImageLayer(int layers, int colorMode, u32 width, u32 height) {
         *(vu32 *) 0x0400003c = 0;
         switch (colorMode) {
             case 0:
-                ReallocVramBanks(2, rows, -1);
+                ReallocVramBanks(VRAM_USE_IMAGE_LAYER1, rows, -1);
                 *(vu16 *) 0x0400000e = (cls << 14) + 0x80;
                 break;
             case 1:
-                ReallocVramBanks(2, rows * 2, -1);
+                ReallocVramBanks(VRAM_USE_IMAGE_LAYER1, rows * 2, -1);
                 *(vu16 *) 0x0400000e = (cls << 14) + 0x84;
                 break;
             default:
@@ -2375,11 +2371,11 @@ void SetupImageLayer(int layers, int colorMode, u32 width, u32 height) {
         *(vu32 *) 0x0400103c = 0;
         switch (colorMode) {
             case 0:
-                ReallocVramBanks(6, rows, -1);
+                ReallocVramBanks(VRAM_USE_IMAGE_LAYER2, rows, -1);
                 *(vu16 *) 0x0400100e = (cls << 14) + 0x80;
                 break;
             case 1:
-                ReallocVramBanks(6, rows * 2, -1);
+                ReallocVramBanks(VRAM_USE_IMAGE_LAYER2, rows * 2, -1);
                 *(vu16 *) 0x0400100e = (cls << 14) + 0x84;
                 break;
         }
@@ -2448,11 +2444,8 @@ void UpdateFade(void) {
     }
 }
 
-// Loads image `image` on both screens, sets up texture layer 1 from its three files, and swaps the LCDs. Each frame
-// it draws sprite + step at (0x2c, 0x5d): the step goes up every fourth frame to 10, then loops 10 to 24 one per
-// frame. Ends when UpdateWaitForReleaseOrTimeout (0x3c, 0x78 frames) does, then fades both screens.
-// It never starts the fade to clear itself, so frames count only once UpdateSystem's automatic fade to clear
-// (mFlags 0x20000) has cleared both screens.
+// Shows `image` on both screens with an animated sprite until a release or a timeout, then fades both; frames count
+// only once UpdateSystem's automatic fade to clear (mFlags 0x20000) has cleared both screens.
 void RunImageWithSprite(int paletteFile, int tableFile, int blockFile, u16 image, u16 sprite) {
     int phase = 0;
     int touched = FALSE;
@@ -2488,37 +2481,37 @@ void RunImageWithSprite(int paletteFile, int tableFile, int blockFile, u16 image
 
 BOOL IsFadeState(int layers, int state) {
     if ((layers & 1) && gSystemState.mFadeState[0] != state) {
-        return 0;
+        return FALSE;
     }
     if ((layers & 2) && gSystemState.mFadeState[1] != state) {
-        return 0;
+        return FALSE;
     }
-    return 1;
+    return TRUE;
 }
 
 BOOL TestBits(int value, int mask) {
     if (value & mask) {
-        return 1;
+        return TRUE;
     }
-    return 0;
+    return FALSE;
 }
 
 void StartFade(int layers) {
-    if (TestBits(layers, 1) == 1) {
+    if (TestBits(layers, 1) == TRUE) {
         gSystemState.mFadeState[0] = FADE_STATE_TO_FADED;
     }
-    if (TestBits(layers, 2) == 1) {
+    if (TestBits(layers, 2) == TRUE) {
         gSystemState.mFadeState[1] = FADE_STATE_TO_FADED;
     }
 }
 
 void StartFadeClear(int layers) {
-    if (TestBits(layers, 1) == 1) {
+    if (TestBits(layers, 1) == TRUE) {
         if (gSystemState.mFadeState[0] != FADE_STATE_CLEAR) {
             gSystemState.mFadeState[0] = FADE_STATE_TO_CLEAR;
         }
     }
-    if (TestBits(layers, 2) == 1) {
+    if (TestBits(layers, 2) == TRUE) {
         if (gSystemState.mFadeState[1] != FADE_STATE_CLEAR) {
             gSystemState.mFadeState[1] = FADE_STATE_TO_CLEAR;
         }
@@ -2527,25 +2520,25 @@ void StartFadeClear(int layers) {
 
 void FadeClearAndWait(int layers) {
     StartFadeClear(layers);
-    while (IsFadeState(layers, FADE_STATE_CLEAR) != 1) {
+    while (IsFadeState(layers, FADE_STATE_CLEAR) != TRUE) {
         UpdateSystemAndWait();
     }
 }
 
 void FadeAndWait(int layers) {
-    while (IsFadeState(layers, FADE_STATE_FADED) != 1) {
+    while (IsFadeState(layers, FADE_STATE_FADED) != TRUE) {
         StartFade(layers);
         UpdateSystemAndWait();
     }
 }
 
 void SetFaded(int layers) {
-    if (TestBits(layers, 1) == 1) {
+    if (TestBits(layers, 1) == TRUE) {
         gSystemState.mFadeState[0] = FADE_STATE_FADED;
         *(vu16 *) 0x0400006c = 0x8011;
         ResetOam(1);
     }
-    if (TestBits(layers, 2) == 1) {
+    if (TestBits(layers, 2) == TRUE) {
         gSystemState.mFadeState[1] = FADE_STATE_FADED;
         *(vu16 *) 0x0400106c = 0x8011;
         ResetOam(2);
@@ -2553,41 +2546,37 @@ void SetFaded(int layers) {
 }
 
 void SetFadeClear(int layers) {
-    if (TestBits(layers, 1) == 1) {
+    if (TestBits(layers, 1) == TRUE) {
         gSystemState.mFadeState[0] = FADE_STATE_CLEAR;
         *(vu16 *) 0x0400006c = 0;
     }
-    if (TestBits(layers, 2) == 1) {
+    if (TestBits(layers, 2) == TRUE) {
         gSystemState.mFadeState[1] = FADE_STATE_CLEAR;
         *(vu16 *) 0x0400106c = 0;
     }
 }
 
-// One frame of a wait. Returns 1 once nothing is held (key bits 0 or 3, the touch) after something was and more than
-// minFrames frames have passed, or once *frames reaches maxFrames. *touched latches, so a press released early ends
-// the wait as soon as minFrames has passed. *frames counts only while the screens in `layers` are FADE_STATE_CLEAR.
-// RunImage and RunImageWithSprite start it at 0; WaitForSaveCallbackScreen at the frames elapsed since
-// gSystemState.mSaveStatusStartFrame.
+// One frame of a wait: TRUE once a release follows a hold after minFrames frames, or *frames reaches maxFrames.
+// *touched latches a hold; *frames counts only while the screens in `layers` are FADE_STATE_CLEAR.
 BOOL UpdateWaitForReleaseOrTimeout(u32 *frames, int *touched, u32 minFrames, u32 maxFrames, int layers) {
-    if ((gSystemState.mKeysDown & 9) || ReadTouchAndAppendTrail(0, 0) == 1) {
+    if ((gSystemState.mKeysDown & 9) || ReadTouchAndAppendTrail(NULL, NULL) == TRUE) {
         *touched = TRUE;
     }
-    if (!(gSystemState.mKeysDown & 9) && ReadTouchAndAppendTrail(0, 0) == 0 && *frames > minFrames && *touched == 1) {
-        return 1;
+    if (!(gSystemState.mKeysDown & 9) && ReadTouchAndAppendTrail(NULL, NULL) == FALSE && *frames > minFrames &&
+        *touched == TRUE) {
+        return TRUE;
     }
     if (*frames >= maxFrames) {
-        return 1;
+        return TRUE;
     }
-    if (IsFadeState(layers, FADE_STATE_CLEAR) == 1) {
+    if (IsFadeState(layers, FADE_STATE_CLEAR) == TRUE) {
         (*frames)++;
     }
-    return 0;
+    return FALSE;
 }
 
-// Shows image `imageId` on the screens in `layers`. Waits for FADE_STATE_FADED, loads it and starts the fade to clear.
-// Then waits until a key (bits 0 or 3) or the touch is released after more than `minFrames` frames, or until
-// `maxFrames` frames have passed (counted while the screens are clear). Then `fadeMode` 0 sets them faded, 2 fades
-// them and waits, 1 leaves them. The VRAM banks of uses 2 and 6 are freed for screens 1 and 2.
+// Shows `imageId` on `layers` until a release or a timeout, then fadeMode 0 sets them faded, 1 leaves them, 2 fades
+// them and waits.
 void RunImage(int imageId, int minFrames, int maxFrames, int fadeMode, int layers) {
     u32 frames = 0;
     int touched = FALSE;
@@ -2606,10 +2595,10 @@ void RunImage(int imageId, int minFrames, int maxFrames, int fadeMode, int layer
         SetFaded(layers);
     }
     if (layers & 1) {
-        FreeVramBanks(2);
+        FreeVramBanks(VRAM_USE_IMAGE_LAYER1);
     }
     if (layers & 2) {
-        FreeVramBanks(6);
+        FreeVramBanks(VRAM_USE_IMAGE_LAYER2);
     }
 }
 
@@ -3001,7 +2990,7 @@ void InitSaveStore(u32 fileId, int kind, u16 firstField, int lastField, void (*f
     // Volatile read of the frame counter; the value is not used.
     gSystemState.mElapsedFrames;
     for (i = 0; i < count; i++) {
-        result = ReadSaveBlock(i, 0, fileId);
+        result = ReadSaveBlock(i, NULL, fileId);
         if (result == BLOCK_ID_OK) {
             gSystemState.mSaveCallback(1);
         }
@@ -3036,7 +3025,7 @@ u32 ReadSaveBlock(u32 index, void *buf, int fileId) {
         OS_Terminate();
     }
     if (ReadBackup(data, index * size, size) == 0) {
-        if (gSystemState.mSaveBuffer != 0) {
+        if (gSystemState.mSaveBuffer != NULL) {
             memcpy(data, gSystemState.mSaveBuffer + index * size, size);
         } else {
             gSystemState.mSaveCallback(10);
@@ -3045,7 +3034,7 @@ u32 ReadSaveBlock(u32 index, void *buf, int fileId) {
     MATHi_CRC16InitTableRev(table, CRC_POLY);
     crc = MATH_CalcCRC16(table, data + 4, size - 4);
     if (crc == data[0] + (data[1] << 8)) {
-        if (buf != 0) {
+        if (buf != NULL) {
             UnpackSaveFields(buf, (u32 *) (data + 4), fileId);
         }
         result |= BLOCK_CRC_OK;
@@ -3097,7 +3086,7 @@ void WriteSaveBlock(u32 index, void *buf, int fileId) {
     offset = index * size;
     headWritten = WriteBackup(data, offset, 4);
     if (payloadWritten == 0 || headWritten == 0) {
-        if (gSystemState.mSaveBuffer != 0) {
+        if (gSystemState.mSaveBuffer != NULL) {
             memcpy(gSystemState.mSaveBuffer + offset, data, size);
         } else {
             gSystemState.mSaveCallback(4);
@@ -3262,20 +3251,20 @@ void SetLcdSwap(int swap) {
 
 BOOL IsLcdSwapped(void) {
     if (*(vu16 *) 0x04000304 & POWCNT1_SWAP_LCDS) {
-        return 1;
+        return TRUE;
     }
-    return 0;
+    return FALSE;
 }
 
 // Only while both screens are FADE_STATE_CLEAR: returns 1 for a press of key bit 0 or of the touch, and clears both.
 BOOL ConsumeKeyOrTouchPress(void) {
     if (gSystemState.mFadeState[0] == FADE_STATE_CLEAR && gSystemState.mFadeState[1] == FADE_STATE_CLEAR &&
-        ((gSystemState.mKeysPressed & 1) || gSystemState.mTouchPressed == 1)) {
+        ((gSystemState.mKeysPressed & 1) || gSystemState.mTouchPressed == TRUE)) {
         gSystemState.mKeysPressed &= ~1;
         gSystemState.mTouchPressed = 0;
-        return 1;
+        return TRUE;
     }
-    return 0;
+    return FALSE;
 }
 
 // Sets the sound ids and key mask of the newest button (or of the first one when ids are inserted in front).
@@ -3350,7 +3339,7 @@ void AddTouchButton(int id, int posX, int posY, int maxX, int maxY, int spriteId
         button->mMaxY = spriteId;
     }
     if (gTouchInput.mTrail.mTouchState.mCornerSpriteId != 0) {
-        int layer = IsLcdSwapped() == 1 ? 2 : 1;
+        int layer = IsLcdSwapped() == TRUE ? 2 : 1;
         DrawSprite(gTouchInput.mTrail.mTouchState.mCornerSpriteId, button->mMinX, button->mMinY, 0, layer);
         DrawSprite(gTouchInput.mTrail.mTouchState.mCornerSpriteId, button->mMaxX, button->mMaxY, 0, layer);
     }
@@ -3364,7 +3353,7 @@ BOOL IsTouchInShape(int shapeX, int shapeY, int shape) {
     if (gSystemState.mTouchDown) {
         return IsPointInShape(shapeX, shapeY, shape, gSystemState.mTouchX, gSystemState.mTouchY);
     }
-    return 0;
+    return FALSE;
 }
 
 typedef struct TouchPoint {
@@ -3407,11 +3396,11 @@ BOOL IsPointInShape(int shapeX, int shapeY, int shape, int px, int py) {
                 point++;
             }
             if (inside == (1 << count) - 1) {
-                return 1;
+                return TRUE;
             }
         }
     }
-    return 0;
+    return FALSE;
 }
 
 void ClearTouchButtons(void) {
@@ -3429,7 +3418,7 @@ u32 UpdateTouchButtons(u32 mask) {
     if (mask != TOUCH_NONE && mask != result) {
         wanted = mask;
     }
-    if (ReadTouchAndAppendTrail(&pos[1], &pos[0]) == 1) {
+    if (ReadTouchAndAppendTrail(&pos[1], &pos[0]) == TRUE) {
         for (i = 0; i < gTouchInput.mTrail.mTouchState.mButtonCount; i++) {
             TouchButton *button = &gTouchInput.mButtons[i];
             if (!(button->mId & TOUCH_SHAPE)) {
@@ -3449,7 +3438,7 @@ u32 UpdateTouchButtons(u32 mask) {
             gTouchInput.mTrail.mTouchState.mHitId = TOUCH_NONE;
         }
         result = gTouchInput.mTrail.mTouchState.mHitId | TOUCH_DOWN;
-        if (gTouchInput.mTrail.mTouchState.mPrevDown == 0 ||
+        if (gTouchInput.mTrail.mTouchState.mPrevDown == FALSE ||
             (wanted != gTouchInput.mTrail.mTouchState.mHitId && !(gSystemState.mFlags & SYSTEM_TOUCH_QUIET))) {
             result |= TOUCH_PRESSED;
             if (wanted == gTouchInput.mTrail.mTouchState.mHitId) {
@@ -3458,13 +3447,13 @@ u32 UpdateTouchButtons(u32 mask) {
                     result |= TOUCH_QUICK;
                 }
             }
-            if (gTouchInput.mTrail.mTouchState.mPrevDown == 0) {
+            if (gTouchInput.mTrail.mTouchState.mPrevDown == FALSE) {
                 gTouchInput.mTrail.mTouchState.mPressFrame = gSystemState.mElapsedFrames;
             }
         }
-        gTouchInput.mTrail.mTouchState.mPrevDown = 1;
+        gTouchInput.mTrail.mTouchState.mPrevDown = TRUE;
     } else {
-        if (gTouchInput.mTrail.mTouchState.mPrevDown == 1) {
+        if (gTouchInput.mTrail.mTouchState.mPrevDown == TRUE) {
             result |= TOUCH_RELEASED;
             for (i = 0; i < gTouchInput.mTrail.mTouchState.mButtonCount; i++) {
                 if ((u16) result == gTouchInput.mButtons[i].mId) {
@@ -3473,7 +3462,7 @@ u32 UpdateTouchButtons(u32 mask) {
                 }
             }
         }
-        gTouchInput.mTrail.mTouchState.mPrevDown = 0;
+        gTouchInput.mTrail.mTouchState.mPrevDown = FALSE;
     }
     if ((result & (TOUCH_DOWN | TOUCH_PRESSED | TOUCH_RELEASED)) == 0) {
         if ((u16) (gSystemState.mKeysDown | gSystemState.mKeysPressed | gSystemState.mKeysReleased) != 0) {
@@ -3529,10 +3518,10 @@ void ResetTouchButtons(u16 cornerSpriteId, int unused) {
 
 BOOL ReadTouchAndAppendTrail(u8 *outX, u8 *outY) {
     if (gSystemState.mTouchDown == 0) {
-        if (outX != 0) {
+        if (outX != NULL) {
             *outX = 0xff;
         }
-        if (outY != 0) {
+        if (outY != NULL) {
             *outY = 0xff;
         }
         if (gTouchInput.mTrail.mTouchState.mStrokeState == TOUCH_STROKE_TOUCHING) {
@@ -3542,7 +3531,7 @@ BOOL ReadTouchAndAppendTrail(u8 *outX, u8 *outY) {
         } else if (gTouchInput.mTrail.mTouchState.mStrokeState == TOUCH_STROKE_RELEASED) {
             gTouchInput.mTrail.mTouchState.mStrokeState = TOUCH_STROKE_AFTER_RELEASE;
         }
-        return 0;
+        return FALSE;
     }
     if (gTouchInput.mTrail.mTouchState.mStrokeState != TOUCH_STROKE_TOUCHING) {
         ResetTouchTrail();
@@ -3556,14 +3545,14 @@ BOOL ReadTouchAndAppendTrail(u8 *outX, u8 *outY) {
         gTouchInput.mTrail.mPoints[pointIndex].mX = px;
         gTouchInput.mTrail.mPoints[pointIndex].mY = gSystemState.mTouchY;
         gTouchInput.mTrail.mTouchState.mTrailCount = (gTouchInput.mTrail.mTouchState.mTrailCount + 1) & 0x7f;
-        if (outX != 0) {
+        if (outX != NULL) {
             *outX = px;
         }
     }
-    if (outY != 0) {
+    if (outY != NULL) {
         *outY = gSystemState.mTouchY;
     }
-    return 1;
+    return TRUE;
 }
 
 // Marks the backup memory as ready after taking the card lock id and checking the backup type.
@@ -3695,8 +3684,8 @@ void ClearMicBands(void) {
             gSystemState.mMicBandHistory[i][j] = 0;
         }
     }
-    MI_CpuClearFast(gSystemState.mMicBandHistoryTotals, 0x20);
-    MI_CpuClearFast(gSystemState.mMicBandSums, 0x20);
+    MI_CpuClearFast(gSystemState.mMicBandHistoryTotals, sizeof(gSystemState.mMicBandHistoryTotals));
+    MI_CpuClearFast(gSystemState.mMicBandSums, sizeof(gSystemState.mMicBandSums));
 }
 
 // Sums the spectrum over each band's range, stores the sums in the current history slot and totals each band over
@@ -3709,7 +3698,7 @@ void SumMicBands(const u8 *spectrum, const u16 *ranges, u32 count, u32 *totals, 
     if (count >= MIC_MAX_BANDS) {
         OS_Terminate();
     }
-    if (gSystemState.mMicParam.buffer == 0) {
+    if (gSystemState.mMicParam.buffer == NULL) {
         OS_Terminate();
     }
     for (i = 0; i < count; i++) {

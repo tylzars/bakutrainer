@@ -71,7 +71,7 @@ void LoadStageOrTextImage(int stage, int layer) {
         OS_Terminate();
     }
     gGameWork.mTextImageChanged = FALSE;
-    if (GetState() == 10 && (stage == -1 || gGameWork.mTextId != -1)) {
+    if (GetState() == GAME_STATE_STAGE_MAP && (stage == -1 || gGameWork.mTextId != -1)) {
         id = gGameWork.mTextImageIndex + 0x1e4;
         SetScreenWeightRegisters(2, 8);
     } else {
@@ -952,16 +952,16 @@ void UpdatePanel(int stage) {
                 SetTextAndImage(-2, 0, 0);
                 break;
             case 0xb:
-                PushState(9);
+                PushState(GAME_STATE_SLOT_SCREEN);
                 PopState();
                 break;
             case 0xc:
-                PushState(0xd);
+                PushState(GAME_STATE_MODE_SELECT);
                 PopState();
                 break;
             case 0xd:
                 gGameWork.mSelectedStageIndex = -1;
-                PushState(6);
+                PushState(GAME_STATE_MAP_MENU);
                 PopState();
                 break;
             case 0xe:
@@ -1101,7 +1101,7 @@ void UpdatePanel(int stage) {
                 break;
             case 0x5a:
                 gGameWork.mUnslottedVisible = FALSE;
-                PushState(9);
+                PushState(GAME_STATE_SLOT_SCREEN);
                 PopState();
                 break;
         }
@@ -1277,7 +1277,7 @@ void UpdateSlotScreenInput(void) {
     }
     if (TestButton(TOUCH_RELEASED, 0x101)) {
         gGameWork.mKeepCameraOnSetup = TRUE;
-        PushState(10);
+        PushState(GAME_STATE_STAGE_MAP);
         PopState();
     }
     if (TestButton(TOUCH_RELEASED, 0x102)) {
@@ -1285,7 +1285,7 @@ void UpdateSlotScreenInput(void) {
             SetSlotStage(i, gSavedSlotStages[i]);
         }
         gGameWork.mKeepCameraOnSetup = TRUE;
-        PushState(10);
+        PushState(GAME_STATE_STAGE_MAP);
         PopState();
     }
 }

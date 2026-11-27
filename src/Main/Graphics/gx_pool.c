@@ -9,7 +9,6 @@
 #include <nitro/mi.h>
 #include <nitro/os.h>
 
-#define POOL_FLAG 0x80
 #define TEX_MAGIC 0x32584554
 
 typedef struct GxFileHeader {
@@ -26,8 +25,8 @@ void InitGxPool(int texFile, int plttFile, int texVramSizeKb, int plttVramSizeKb
     *(vu16 *) 0x04000304 |= 0xc;
     G3X_Init();
     G3X_InitMtxStack();
-    ReallocVramBanks(10, texVramSizeKb, -1);
-    ReallocVramBanks(11, plttVramSizeKb, -1);
+    ReallocVramBanks(VRAM_USE_TEX_GROUP, texVramSizeKb, -1);
+    ReallocVramBanks(VRAM_USE_PLTT_GROUP, plttVramSizeKb, -1);
     gGxState.mTexBlockCount = (gSystemState.mTexVramGroup.mSize16Kb << 14) / 512;
     gGxState.mPlttBlockCount = (gSystemState.mPlttVramGroup.mSize16Kb << 14) / 32;
     *(vu32 *) 0x04000060 |= 9;
@@ -167,8 +166,8 @@ void ReleaseGxPool(void) {
         Free(&gGxState.mPlttBlocks);
         Free(&gGxState.mPlttSlots);
         Free(&gGxState.mPlttNodes);
-        FreeVramBanks(10);
-        FreeVramBanks(11);
+        FreeVramBanks(VRAM_USE_TEX_GROUP);
+        FreeVramBanks(VRAM_USE_PLTT_GROUP);
         gMapState.mCamera.mView.mViewKind = VIEW_KIND_NONE;
         *(vu16 *) 0x04000304 &= ~0xc;
     }

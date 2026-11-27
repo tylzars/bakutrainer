@@ -1461,7 +1461,7 @@ void UpdateBattleStagePick(void) {
                 gBattleView.mState.mTotalFell[0] = gBattleView.mState.mTotalFell[1];
                 SetupBattleSides(gBattleView.mState.mPickIndices[0], gBattleView.mState.mPickIndices[1]);
                 memset(&gGameWork.mUnk_fee, 0, 18);
-                FreeVramBanks(2);
+                FreeVramBanks(VRAM_USE_IMAGE_LAYER1);
                 InitGxPool(0x1c7, 0x1c6, 0x100, 16);
                 return;
             }

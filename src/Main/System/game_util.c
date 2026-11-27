@@ -38,12 +38,12 @@ void DrawFormattedTextOnLayer1(int textX, int textY, const char *format, ...) {
 void LangMenuFormatNop(int line, const char *format, ...) {}
 
 // Moves *value toward target by 1/steps of the distance (at least one unit); returns 1 while it is still moving.
-int EaseToward(s32 *value, s32 target, int steps) {
+BOOL EaseToward(s32 *value, s32 target, int steps) {
     if (steps <= 1) {
         *value = target;
     } else if (*value != target) {
         s32 diff = target - *value;
-        s32 sign = diff != 0 ? (diff >> 31) | 1 : 0;
+        s32 sign = SIGN_OF(diff);
         s32 step = diff / steps;
         *value += step + sign;
         return 1;
@@ -62,7 +62,7 @@ int EaseVecToward(Vec3 *vec, Vec3 target, int steps) {
 
 // Moves *angle toward target by 1/steps of the distance. When more than 0x8000 apart it heads for target + 0xffff
 // instead and wraps back below 0x10000, which is the shorter way only when target is below *angle.
-int EaseAngleToward(s32 *angle, s32 target, int steps) {
+BOOL EaseAngleToward(s32 *angle, s32 target, int steps) {
     int moving;
     s32 distance = target - *angle;
     s32 wrapTarget = target + 0xffff;
@@ -82,9 +82,9 @@ int EaseAngleToward(s32 *angle, s32 target, int steps) {
 
 // Moves *value toward zero by delta and stops at zero.
 int MoveTowardZero(s32 *value, int delta) {
-    s8 sign = *value != 0 ? (*value >> 31) | 1 : 0;
+    s8 sign = SIGN_OF(*value);
     *value = *value + -sign * delta;
-    if (sign != (*value != 0 ? (*value >> 31) | 1 : 0)) {
+    if (sign != (SIGN_OF(*value))) {
         *value = 0;
     }
     return *value;
@@ -143,14 +143,14 @@ void DrawButton(int screenX, int screenY, int buttonId, int spriteId, int textId
 
 // Draws a button; with buttonId equal to selectedButtonId it uses sprite spriteId + 1, the held look, held or not.
 void DrawButtonHeldWhenSelected(int screenX, int screenY, int halfWidth, int halfHeight, int prio, int buttonId,
-                                int selectedButtonId, int spriteId, int text, int keyMask, int waveId, int touchEnabled,
-                                int spriteHidden, int noHeldSprite, int heldMode) {
+                                int selectedButtonId, int spriteId, const char *text, int keyMask, int waveId,
+                                int touchEnabled, int spriteHidden, int noHeldSprite, int heldMode) {
     if (buttonId == selectedButtonId) {
-        DrawButtonEx(screenX, screenY, halfWidth, halfHeight, prio, buttonId, spriteId + 1, (const char *) text, 0, 0,
-                     keyMask, waveId, touchEnabled, spriteHidden, 1, heldMode);
+        DrawButtonEx(screenX, screenY, halfWidth, halfHeight, prio, buttonId, spriteId + 1, text, 0, 0, keyMask, waveId,
+                     touchEnabled, spriteHidden, 1, heldMode);
     } else {
-        DrawButtonEx(screenX, screenY, halfWidth, halfHeight, prio, buttonId, spriteId, (const char *) text, 0, 0,
-                     keyMask, waveId, touchEnabled, spriteHidden, noHeldSprite, heldMode);
+        DrawButtonEx(screenX, screenY, halfWidth, halfHeight, prio, buttonId, spriteId, text, 0, 0, keyMask, waveId,
+                     touchEnabled, spriteHidden, noHeldSprite, heldMode);
     }
 }
 
@@ -159,7 +159,7 @@ void DrawButtonIfStateSet(int screenX, int screenY, int halfWidth, int halfHeigh
                           const char *text, const void *customFont, int align, int keyMask, int waveId,
                           int touchEnabled, int spriteHidden, int noHeldSprite, int heldMode, const u8 *drawState) {
     if (*drawState != 0) {
-        if (touchEnabled == 1) {
+        if (touchEnabled == TRUE) {
             spriteId += (*drawState == 2 && ((gSystemState.mElapsedFrames / 10) & 1) == 0) ? 2 : 0;
         } else {
             spriteId += 4;
@@ -169,21 +169,18 @@ void DrawButtonIfStateSet(int screenX, int screenY, int halfWidth, int halfHeigh
     }
 }
 
-// Draws button buttonId at (screenX, screenY), on layer 2 while the LCDs are swapped, else layer 1.
-// The sprite is spriteId, + 1 while held (only with noHeldSprite 0, heldMode 0 and mButtonsEnabled set).
-// It is drawn only when spriteHidden is 0, and with heldMode 1 only while the button is held.
-// Text, if given, is drawn at the same point with customFont (or gFont0a91), align and width 200.
-// With touchEnabled 1 it also adds touch button buttonId with keyMask, and plays waveId when it is released. The touch
-// area is halfWidth by halfHeight around the point (if halfWidth is not 0), else AddTouchButtonEx uses spriteId's.
+// Draws button buttonId at (screenX, screenY), on layer 2 while the LCDs are swapped, else layer 1; with touchEnabled
+// TRUE it also adds the touch button (halfWidth by halfHeight around the point if halfWidth is not 0, else
+// AddTouchButtonEx uses spriteId's) and plays waveId on release.
 void DrawButtonEx(int screenX, int screenY, int halfWidth, int halfHeight, int prio, int buttonId, int spriteId,
                   const char *text, const void *customFont, int align, int keyMask, int waveId, int touchEnabled,
                   int spriteHidden, int noHeldSprite, int heldMode) {
     int layer = IsLcdSwapped() ? 2 : 1;
     int drawSpriteId = spriteId;
-    if (noHeldSprite == 0 && gGameWork.mButtonsEnabled != 0 && heldMode == 0) {
+    if (noHeldSprite == 0 && gGameWork.mButtonsEnabled != FALSE && heldMode == 0) {
         drawSpriteId = spriteId + (gTouchInput.mTrail.mTouchState.mButtonState == buttonId + TOUCH_DOWN);
     }
-    if (spriteHidden == 0 && (heldMode != 1 || gTouchInput.mTrail.mTouchState.mButtonState == buttonId + 0x40000000)) {
+    if (spriteHidden == 0 && (heldMode != 1 || gTouchInput.mTrail.mTouchState.mButtonState == buttonId + TOUCH_DOWN)) {
         DrawSpriteReturnOne(drawSpriteId, screenX, screenY, prio, -1, layer);
     }
     if (text != NULL) {
@@ -193,7 +190,7 @@ void DrawButtonEx(int screenX, int screenY, int halfWidth, int halfHeight, int p
         }
         DrawText(screenX, screenY, font, text, align, 200, 16, layer);
     }
-    if (touchEnabled == 1) {
+    if (touchEnabled == TRUE) {
         if (halfWidth != 0) {
             AddTouchButtonEx(buttonId, screenX - halfWidth, screenY - halfHeight, screenX + halfWidth,
                              screenY + halfHeight, -1, 0, 0, keyMask);
@@ -207,7 +204,7 @@ void DrawButtonEx(int screenX, int screenY, int halfWidth, int halfHeight, int p
 }
 
 BOOL TestButton(u32 mask, u32 id) {
-    if (gGameWork.mButtonsEnabled == 0) {
+    if (gGameWork.mButtonsEnabled == FALSE) {
         return FALSE;
     }
     if ((mask & gTouchInput.mTrail.mTouchState.mButtonState) &&
