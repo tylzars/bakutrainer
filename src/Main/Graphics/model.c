@@ -121,11 +121,15 @@ void ReadAnimTrackNode(u16 *rot, s32 *pos, s32 *scale, u32 node, u32 track) {
     u32 frameIndex;
     PoseNodeChannels *channels;
     PoseAnim *hdr;
+    s16 *halfs;
+    s32 *words;
     u16 tmpRot[3];
     s32 tmpPos[3];
     s32 tmpScale[3];
 
     hdr = gGxState.mAnimTracks[track].mData;
+    halfs = gGxState.mAnimTracks[track].mData;
+    words = gGxState.mAnimTracks[track].mData;
     channels = &hdr->mNodeChannels[node];
     weight = gGxState.mAnimTracks[track].mNextWeight;
     nextFrameIndex = gGxState.mAnimTracks[track].mNextFrameIndex;
@@ -138,81 +142,81 @@ void ReadAnimTrackNode(u16 *rot, s32 *pos, s32 *scale, u32 node, u32 track) {
         OS_Terminate();
     }
     if (rot != NULL) {
-        rot[0] = ((s16 *) hdr)[(channels->mRotChannels[0].mUnk_0 > 1 ? frameIndex : 0) +
-                               (channels->mRotChannels[0].mByteOffset >> 1)];
-        rot[1] = ((s16 *) hdr)[(channels->mRotChannels[1].mUnk_0 > 1 ? frameIndex : 0) +
-                               (channels->mRotChannels[1].mByteOffset >> 1)];
-        rot[2] = ((s16 *) hdr)[(channels->mRotChannels[2].mUnk_0 > 1 ? frameIndex : 0) +
-                               (channels->mRotChannels[2].mByteOffset >> 1)];
+        rot[0] = halfs[(channels->mRotChannels[0].mUnk_0 > 1 ? frameIndex : 0) +
+                       (channels->mRotChannels[0].mByteOffset >> 1)];
+        rot[1] = halfs[(channels->mRotChannels[1].mUnk_0 > 1 ? frameIndex : 0) +
+                       (channels->mRotChannels[1].mByteOffset >> 1)];
+        rot[2] = halfs[(channels->mRotChannels[2].mUnk_0 > 1 ? frameIndex : 0) +
+                       (channels->mRotChannels[2].mByteOffset >> 1)];
     }
     if (pos != NULL) {
         if (!(hdr->mFlags & 2)) {
-            pos[0] = ((s16 *) hdr)[(channels->mPosChannels[0].mUnk_0 > 1 ? frameIndex : 0) +
-                                   (channels->mPosChannels[0].mByteOffset >> 1)]
+            pos[0] = halfs[(channels->mPosChannels[0].mUnk_0 > 1 ? frameIndex : 0) +
+                           (channels->mPosChannels[0].mByteOffset >> 1)]
                      << 5;
-            pos[1] = ((s16 *) hdr)[(channels->mPosChannels[1].mUnk_0 > 1 ? frameIndex : 0) +
-                                   (channels->mPosChannels[1].mByteOffset >> 1)]
+            pos[1] = halfs[(channels->mPosChannels[1].mUnk_0 > 1 ? frameIndex : 0) +
+                           (channels->mPosChannels[1].mByteOffset >> 1)]
                      << 5;
-            pos[2] = ((s16 *) hdr)[(channels->mPosChannels[2].mUnk_0 > 1 ? frameIndex : 0) +
-                                   (channels->mPosChannels[2].mByteOffset >> 1)]
+            pos[2] = halfs[(channels->mPosChannels[2].mUnk_0 > 1 ? frameIndex : 0) +
+                           (channels->mPosChannels[2].mByteOffset >> 1)]
                      << 5;
         } else {
-            pos[0] = ((s32 *) hdr)[(channels->mPosChannels[0].mUnk_0 > 1 ? frameIndex : 0) +
-                                   (channels->mPosChannels[0].mByteOffset >> 2)];
-            pos[1] = ((s32 *) hdr)[(channels->mPosChannels[1].mUnk_0 > 1 ? frameIndex : 0) +
-                                   (channels->mPosChannels[1].mByteOffset >> 2)];
-            pos[2] = ((s32 *) hdr)[(channels->mPosChannels[2].mUnk_0 > 1 ? frameIndex : 0) +
-                                   (channels->mPosChannels[2].mByteOffset >> 2)];
+            pos[0] = words[(channels->mPosChannels[0].mUnk_0 > 1 ? frameIndex : 0) +
+                           (channels->mPosChannels[0].mByteOffset >> 2)];
+            pos[1] = words[(channels->mPosChannels[1].mUnk_0 > 1 ? frameIndex : 0) +
+                           (channels->mPosChannels[1].mByteOffset >> 2)];
+            pos[2] = words[(channels->mPosChannels[2].mUnk_0 > 1 ? frameIndex : 0) +
+                           (channels->mPosChannels[2].mByteOffset >> 2)];
         }
     }
     if (scale != NULL) {
-        scale[0] = ((s16 *) hdr)[(channels->mScaleChannels[0].mUnk_0 > 1 ? frameIndex : 0) +
-                                 (channels->mScaleChannels[0].mByteOffset >> 1)];
-        scale[1] = ((s16 *) hdr)[(channels->mScaleChannels[1].mUnk_0 > 1 ? frameIndex : 0) +
-                                 (channels->mScaleChannels[1].mByteOffset >> 1)];
-        scale[2] = ((s16 *) hdr)[(channels->mScaleChannels[2].mUnk_0 > 1 ? frameIndex : 0) +
-                                 (channels->mScaleChannels[2].mByteOffset >> 1)];
+        scale[0] = halfs[(channels->mScaleChannels[0].mUnk_0 > 1 ? frameIndex : 0) +
+                         (channels->mScaleChannels[0].mByteOffset >> 1)];
+        scale[1] = halfs[(channels->mScaleChannels[1].mUnk_0 > 1 ? frameIndex : 0) +
+                         (channels->mScaleChannels[1].mByteOffset >> 1)];
+        scale[2] = halfs[(channels->mScaleChannels[2].mUnk_0 > 1 ? frameIndex : 0) +
+                         (channels->mScaleChannels[2].mByteOffset >> 1)];
     }
     if (weight == 0 || frameIndex == nextFrameIndex) {
         return;
     }
     if (rot != NULL) {
-        tmpRot[0] = ((s16 *) hdr)[(channels->mRotChannels[0].mUnk_0 > 1 ? nextFrameIndex : 0) +
-                                  (channels->mRotChannels[0].mByteOffset >> 1)];
-        tmpRot[1] = ((s16 *) hdr)[(channels->mRotChannels[1].mUnk_0 > 1 ? nextFrameIndex : 0) +
-                                  (channels->mRotChannels[1].mByteOffset >> 1)];
-        tmpRot[2] = ((s16 *) hdr)[(channels->mRotChannels[2].mUnk_0 > 1 ? nextFrameIndex : 0) +
-                                  (channels->mRotChannels[2].mByteOffset >> 1)];
+        tmpRot[0] = halfs[(channels->mRotChannels[0].mUnk_0 > 1 ? nextFrameIndex : 0) +
+                          (channels->mRotChannels[0].mByteOffset >> 1)];
+        tmpRot[1] = halfs[(channels->mRotChannels[1].mUnk_0 > 1 ? nextFrameIndex : 0) +
+                          (channels->mRotChannels[1].mByteOffset >> 1)];
+        tmpRot[2] = halfs[(channels->mRotChannels[2].mUnk_0 > 1 ? nextFrameIndex : 0) +
+                          (channels->mRotChannels[2].mByteOffset >> 1)];
         BlendAngles(weight, 8, rot, tmpRot);
     }
     if (pos != NULL) {
         if (!(hdr->mFlags & 2)) {
-            tmpPos[0] = ((s16 *) hdr)[(channels->mPosChannels[0].mUnk_0 > 1 ? nextFrameIndex : 0) +
-                                      (channels->mPosChannels[0].mByteOffset >> 1)]
+            tmpPos[0] = halfs[(channels->mPosChannels[0].mUnk_0 > 1 ? nextFrameIndex : 0) +
+                              (channels->mPosChannels[0].mByteOffset >> 1)]
                         << 5;
-            tmpPos[1] = ((s16 *) hdr)[(channels->mPosChannels[1].mUnk_0 > 1 ? nextFrameIndex : 0) +
-                                      (channels->mPosChannels[1].mByteOffset >> 1)]
+            tmpPos[1] = halfs[(channels->mPosChannels[1].mUnk_0 > 1 ? nextFrameIndex : 0) +
+                              (channels->mPosChannels[1].mByteOffset >> 1)]
                         << 5;
-            tmpPos[2] = ((s16 *) hdr)[(channels->mPosChannels[2].mUnk_0 > 1 ? nextFrameIndex : 0) +
-                                      (channels->mPosChannels[2].mByteOffset >> 1)]
+            tmpPos[2] = halfs[(channels->mPosChannels[2].mUnk_0 > 1 ? nextFrameIndex : 0) +
+                              (channels->mPosChannels[2].mByteOffset >> 1)]
                         << 5;
         } else {
-            tmpPos[0] = ((s32 *) hdr)[(channels->mPosChannels[0].mUnk_0 > 1 ? nextFrameIndex : 0) +
-                                      (channels->mPosChannels[0].mByteOffset >> 2)];
-            tmpPos[1] = ((s32 *) hdr)[(channels->mPosChannels[1].mUnk_0 > 1 ? nextFrameIndex : 0) +
-                                      (channels->mPosChannels[1].mByteOffset >> 2)];
-            tmpPos[2] = ((s32 *) hdr)[(channels->mPosChannels[2].mUnk_0 > 1 ? nextFrameIndex : 0) +
-                                      (channels->mPosChannels[2].mByteOffset >> 2)];
+            tmpPos[0] = words[(channels->mPosChannels[0].mUnk_0 > 1 ? nextFrameIndex : 0) +
+                              (channels->mPosChannels[0].mByteOffset >> 2)];
+            tmpPos[1] = words[(channels->mPosChannels[1].mUnk_0 > 1 ? nextFrameIndex : 0) +
+                              (channels->mPosChannels[1].mByteOffset >> 2)];
+            tmpPos[2] = words[(channels->mPosChannels[2].mUnk_0 > 1 ? nextFrameIndex : 0) +
+                              (channels->mPosChannels[2].mByteOffset >> 2)];
         }
         BlendVec3(weight, 8, pos, tmpPos);
     }
     if (scale != NULL) {
-        tmpScale[0] = ((s16 *) hdr)[(channels->mScaleChannels[0].mUnk_0 > 1 ? nextFrameIndex : 0) +
-                                    (channels->mScaleChannels[0].mByteOffset >> 1)];
-        tmpScale[1] = ((s16 *) hdr)[(channels->mScaleChannels[1].mUnk_0 > 1 ? nextFrameIndex : 0) +
-                                    (channels->mScaleChannels[1].mByteOffset >> 1)];
-        tmpScale[2] = ((s16 *) hdr)[(channels->mScaleChannels[2].mUnk_0 > 1 ? nextFrameIndex : 0) +
-                                    (channels->mScaleChannels[2].mByteOffset >> 1)];
+        tmpScale[0] = halfs[(channels->mScaleChannels[0].mUnk_0 > 1 ? nextFrameIndex : 0) +
+                            (channels->mScaleChannels[0].mByteOffset >> 1)];
+        tmpScale[1] = halfs[(channels->mScaleChannels[1].mUnk_0 > 1 ? nextFrameIndex : 0) +
+                            (channels->mScaleChannels[1].mByteOffset >> 1)];
+        tmpScale[2] = halfs[(channels->mScaleChannels[2].mUnk_0 > 1 ? nextFrameIndex : 0) +
+                            (channels->mScaleChannels[2].mByteOffset >> 1)];
         BlendVec3(weight, 8, scale, tmpScale);
     }
 }
