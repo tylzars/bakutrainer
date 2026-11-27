@@ -276,7 +276,7 @@ const s16 *gEffectWaves[8] = {gSineWave, gFallingWave, gSquareWave, gSineWave,
 // says which of the five bytes follow; the others become 0xff, 0, 0, 0xff, 0.
 void PlayTrack(u16 fileId, u16 sampleFileBase, u8 volume, u16 startOrder, int fadeFirst, int restart) {
     u8 name[0x17];
-    u8 *patterns;
+    TrackerPattern *patterns;
     TrackerInstrument *instruments;
     u8 *dataStart;
     u32 size;
@@ -351,7 +351,7 @@ void PlayTrack(u16 fileId, u16 sampleFileBase, u8 volume, u16 startOrder, int fa
         }
 
         patterns = Alloc(gTrackerPlayer.mPatternCount * sizeof(TrackerPattern));
-        gTrackerPlayer.mPatternBlock = (TrackerPattern *) patterns;
+        gTrackerPlayer.mPatternBlock = patterns;
         if (patterns == NULL) {
             OS_Terminate();
         }
@@ -359,8 +359,8 @@ void PlayTrack(u16 fileId, u16 sampleFileBase, u8 volume, u16 startOrder, int fa
             u32 row;
             u32 channel;
 
-            gTrackerPlayer.mPatterns[i] = (TrackerPattern *) patterns;
-            patterns += sizeof(TrackerPattern);
+            gTrackerPlayer.mPatterns[i] = patterns;
+            patterns++;
             gTrackerPlayer.mPatterns[i]->mUnk_00 = src[4];
             gTrackerPlayer.mPatterns[i]->mRowCount = (src[6] << 8) | src[5];
             size = (src[8] << 8) | src[7];
@@ -842,7 +842,7 @@ void AdvanceTracker(void) {
                 AdvanceOrder();
             }
             // Five bytes per cell, one cell per channel.
-            cell = (u8 *) gTrackerPlayer.mPatterns[gTrackerPlayer.mPatternIndex]->mCells +
+            cell = gTrackerPlayer.mPatterns[gTrackerPlayer.mPatternIndex]->mCells +
                    gTrackerPlayer.mRowIndex * gTrackerPlayer.mChannelCount * 5;
             for (i = 0; i < gTrackerPlayer.mChannelCount; i++) {
                 trackerChannel = &gTrackerPlayer.mChannels[i];

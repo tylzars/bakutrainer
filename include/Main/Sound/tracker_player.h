@@ -98,7 +98,7 @@ typedef struct TrackerPattern {
     u8 mUnk_00;
     u8 mRowCount;
     u8 mUnk_02[2];
-    void *mCells;
+    u8 *mCells;
 } TrackerPattern;
 
 // Points of an instrument envelope: tick positions and values, with the point count and loop points.
@@ -202,9 +202,9 @@ typedef struct TrackerPlayer {
     // Called with 0 when playback starts, 1 when it stops, 2 before the pending request plays, 3 before a global fade
     // releases the song, and 4 at an order jump back or the wrap at the song's end. Never set in this build.
     void (*mCallback)(int);
-    void *mPatternBlock;
-    void *mInstrumentBlock;
-    void *mSampleBlock;
+    TrackerPattern *mPatternBlock;
+    TrackerInstrument *mInstrumentBlock;
+    TrackerSample *mSampleBlock;
     TrackerPattern *mPatterns[TRACKER_PATTERN_COUNT];
     TrackerInstrument *mInstruments[TRACKER_INSTRUMENT_COUNT];
     TrackerChannel mChannels[TRACKER_CHANNEL_COUNT];
