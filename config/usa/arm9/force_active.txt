@@ -4,6 +4,8 @@ BuildInfo
 SoftFloatNan
 # Byte table at the start of the audio decoders: no relocation reaches it.
 data_02052458
+# Word table at the start of mobiclip_tables.c: no relocation reaches it.
+data_0205eeac
 # C runtime function nothing calls (operator delete).
 _ZdlPv
 # Interrupt handler table at the start of data TCM: the code reaches it through SDK_AUTOLOAD_DTCM_START.

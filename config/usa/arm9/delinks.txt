@@ -489,6 +489,7 @@ libs/mobiclip/src/mobiclip_api.cpp:
 libs/mobiclip/src/mobiclip_player.cpp:
     complete
     .text       start:0x0203a054 end:0x0203af68
+    .rodata     start:0x020541d4 end:0x020583d4
     .data       start:0x0206447c end:0x020644a0
 
 // the edge filter of decoded video frames: assembler code in .rodata, between the video decoder and
@@ -496,6 +497,12 @@ libs/mobiclip/src/mobiclip_player.cpp:
 libs/mobiclip/src/mobiclip_edge_filter.s:
     complete
     .rodata     start:0x0205e970 end:0x0205eeac
+
+// the decoder tables after the edge filter: in a unit of their own, since the compiler orders a file's tables by
+// size and mobiclip_convert.cpp's smaller tables follow them
+libs/mobiclip/src/mobiclip_tables.c:
+    complete
+    .rodata     start:0x0205eeac end:0x0205f33c
 
 libs/mobiclip/src/mobiclip_convert.cpp:
     complete

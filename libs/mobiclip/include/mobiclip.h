@@ -176,11 +176,23 @@ void *func_0203b6e0(void);
 void func_0203b750(AdSt *st, u8 *p);
 void func_0203b764(AdSt *st, u8 *in, int n, u32 *out);
 
-// The decoder's tables, and the step tables of its 4-bit audio.
-extern u8 data_020541d4[];
-extern u8 data_020562d4[];
-extern u8 data_0205eebc[];
-extern u8 data_0205f03c[];
+// Code table of the picture decoder, looked up by the next 12 bits of the stream. Each entry holds the code's
+// length in bits 0-3, a 5-bit value in bits 4-8, a 6-bit value in bits 9-14 and a flag in bit 15. The two
+// byte tables after it are added in the decoder's two escape forms: mUnk_2000 to the 5-bit value, by the flag and
+// the 6-bit value; mUnk_2080 to the 6-bit value, by the flag and the 5-bit value.
+typedef struct {
+    /* 0000 */ u16 mUnk_0000[0x1000];
+    /* 2000 */ u8 mUnk_2000[2][0x40];
+    /* 2080 */ u8 mUnk_2080[2][0x40];
+} VideoCodeTable;
+
+// The picture decoder's two code tables (Ctx.mUnk_40 and, through a copy, Ctx.mUnk_3c), and the tables of the
+// picture filter, the colour conversion and the 4-bit audio.
+extern const VideoCodeTable data_020541d4;
+extern const VideoCodeTable data_020562d4;
+extern const u32 data_0205eeac[4];
+extern const u8 data_0205eebc[384];
+extern const u8 data_0205f03c[768];
 extern const s8 data_0205f33c[];
 extern const s16 data_0205f34c[];
 
