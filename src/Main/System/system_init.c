@@ -1716,13 +1716,13 @@ u8 *GetNextJpegSegment(void) {
 void ComputeInverseDctBlock(s16 *in, s16 *quant, u8 *out, u8 *clamp) {
     s16 work[64];
     s16 *ws = work;
-    int n;
+    int line;
     int a0, a1, a2, a3;
     int b0, b1, b2, b3;
-    int e0, e1, e2, e3;
-    int z5, c10, c11, c12, c13;
+    int evenPart0, evenPart1, evenPart2, evenPart3;
+    int oddSharedTerm, c10, c11, c12, evenSecondSum;
 
-    for (n = 8; n > 0; n--) {
+    for (line = 8; line > 0; line--) {
         if ((in[8] || in[16] || in[24] || in[32] || in[40] || in[48] || in[56]) == 0) {
             ws[0] = ws[8] = ws[16] = ws[24] = ws[32] = ws[40] = ws[48] = ws[56] = in[0] * quant[0];
             in++;
@@ -1736,12 +1736,12 @@ void ComputeInverseDctBlock(s16 *in, s16 *quant, u8 *out, u8 *clamp) {
         a3 = in[48] * quant[48];
         c10 = a0 + a2;
         c11 = a0 - a2;
-        c13 = a1 + a3;
-        c12 = (((a1 - a3) * 362) >> 8) - c13;
-        e0 = c10 + c13;
-        e3 = c10 - c13;
-        e1 = c11 + c12;
-        e2 = c11 - c12;
+        evenSecondSum = a1 + a3;
+        c12 = (((a1 - a3) * 362) >> 8) - evenSecondSum;
+        evenPart0 = c10 + evenSecondSum;
+        evenPart3 = c10 - evenSecondSum;
+        evenPart1 = c11 + c12;
+        evenPart2 = c11 - c12;
 
         b0 = in[8] * quant[8];
         b1 = in[24] * quant[24];
@@ -1753,36 +1753,36 @@ void ComputeInverseDctBlock(s16 *in, s16 *quant, u8 *out, u8 *clamp) {
         a3 = b0 - b3;
         b3 = a2 + a0;
         c11 = ((a2 - a0) * 362) >> 8;
-        z5 = ((a1 + a3) * 473) >> 8;
-        c10 = ((a3 * 277) >> 8) - z5;
-        c12 = ((a1 * -669) >> 8) + z5;
+        oddSharedTerm = ((a1 + a3) * 473) >> 8;
+        c10 = ((a3 * 277) >> 8) - oddSharedTerm;
+        c12 = ((a1 * -669) >> 8) + oddSharedTerm;
         b2 = c12 - b3;
         b1 = c11 - b2;
         b0 = c10 + b1;
 
-        ws[0] = e0 + b3;
-        ws[56] = e0 - b3;
-        ws[8] = e1 + b2;
-        ws[48] = e1 - b2;
-        ws[16] = e2 + b1;
-        ws[40] = e2 - b1;
-        ws[32] = e3 + b0;
-        ws[24] = e3 - b0;
+        ws[0] = evenPart0 + b3;
+        ws[56] = evenPart0 - b3;
+        ws[8] = evenPart1 + b2;
+        ws[48] = evenPart1 - b2;
+        ws[16] = evenPart2 + b1;
+        ws[40] = evenPart2 - b1;
+        ws[32] = evenPart3 + b0;
+        ws[24] = evenPart3 - b0;
         in++;
         quant++;
         ws++;
     }
 
     ws = work;
-    for (n = 0; n < 8; n++) {
+    for (line = 0; line < 8; line++) {
         c10 = ws[0] + ws[4];
         c11 = ws[0] - ws[4];
-        c13 = ws[2] + ws[6];
-        c12 = (((ws[2] - ws[6]) * 362) >> 8) - c13;
-        e0 = c10 + c13;
-        e3 = c10 - c13;
-        e1 = c11 + c12;
-        e2 = c11 - c12;
+        evenSecondSum = ws[2] + ws[6];
+        c12 = (((ws[2] - ws[6]) * 362) >> 8) - evenSecondSum;
+        evenPart0 = c10 + evenSecondSum;
+        evenPart3 = c10 - evenSecondSum;
+        evenPart1 = c11 + c12;
+        evenPart2 = c11 - c12;
 
         a0 = ws[5] + ws[3];
         a1 = ws[5] - ws[3];
@@ -1790,21 +1790,21 @@ void ComputeInverseDctBlock(s16 *in, s16 *quant, u8 *out, u8 *clamp) {
         a3 = ws[1] - ws[7];
         b3 = a2 + a0;
         c11 = ((a2 - a0) * 362) >> 8;
-        z5 = ((a1 + a3) * 473) >> 8;
-        c10 = ((a3 * 277) >> 8) - z5;
-        c12 = ((a1 * -669) >> 8) + z5;
+        oddSharedTerm = ((a1 + a3) * 473) >> 8;
+        c10 = ((a3 * 277) >> 8) - oddSharedTerm;
+        c12 = ((a1 * -669) >> 8) + oddSharedTerm;
         b2 = c12 - b3;
         b1 = c11 - b2;
         b0 = c10 + b1;
 
-        out[0] = clamp[(e0 + b3) >> 5];
-        out[7] = clamp[(e0 - b3) >> 5];
-        out[1] = clamp[(e1 + b2) >> 5];
-        out[6] = clamp[(e1 - b2) >> 5];
-        out[2] = clamp[(e2 + b1) >> 5];
-        out[5] = clamp[(e2 - b1) >> 5];
-        out[4] = clamp[(e3 + b0) >> 5];
-        out[3] = clamp[(e3 - b0) >> 5];
+        out[0] = clamp[(evenPart0 + b3) >> 5];
+        out[7] = clamp[(evenPart0 - b3) >> 5];
+        out[1] = clamp[(evenPart1 + b2) >> 5];
+        out[6] = clamp[(evenPart1 - b2) >> 5];
+        out[2] = clamp[(evenPart2 + b1) >> 5];
+        out[5] = clamp[(evenPart2 - b1) >> 5];
+        out[4] = clamp[(evenPart3 + b0) >> 5];
+        out[3] = clamp[(evenPart3 - b0) >> 5];
         ws += 8;
         out += 8;
     }
@@ -1841,9 +1841,9 @@ void DecodeJpegToLayers(u8 *data, int layers, void *lut) {
     u32 ncomp;
     u32 x;
     u32 component;
-    u32 n;
+    u32 index;
     u32 i;
-    u32 l;
+    u32 codeLength;
     u32 k;
     u32 total;
     u32 table;
@@ -1869,8 +1869,8 @@ void DecodeJpegToLayers(u8 *data, int layers, void *lut) {
                 while (total != 0) {
                     table = *cursor;
                     cursor++;
-                    for (n = 0; n < 64; n++) {
-                        quant[table][gJpegZigzagOrder[n]] = *cursor++;
+                    for (index = 0; index < 64; index++) {
+                        quant[table][gJpegZigzagOrder[index]] = *cursor++;
                     }
                     total -= 65;
                 }
@@ -1884,18 +1884,19 @@ void DecodeJpegToLayers(u8 *data, int layers, void *lut) {
                     si = *cursor++;
                     total = 0;
                     table = (si & 1) + (si >> 3);
-                    for (l = 1; l <= 16; l++) {
-                        bits[table][l] = *cursor++;
-                        total += bits[table][l];
+                    for (codeLength = 1; codeLength <= 16; codeLength++) {
+                        bits[table][codeLength] = *cursor++;
+                        total += bits[table][codeLength];
                     }
-                    for (n = 0; n < total; n++) {
-                        huffval[table][n] = *cursor++;
+                    for (index = 0; index < total; index++) {
+                        huffval[table][index] = *cursor++;
                     }
                     x -= total + 17;
                     k = 0;
                     for (si = 1; si <= 16; si++) {
-                        l = bits[table][si];
-                        while (l--) {
+                        // codeLength is reused here: the number of codes of length si.
+                        codeLength = bits[table][si];
+                        while (codeLength--) {
                             huffsize[k++] = si;
                         }
                     }
@@ -1913,15 +1914,15 @@ void DecodeJpegToLayers(u8 *data, int layers, void *lut) {
                         si++;
                     }
                     k = 0;
-                    for (l = 1; l <= 16; l++) {
-                        if (bits[table][l] != 0) {
-                            valptr[table][l] = k;
-                            mincode[table][l] = huffcode[k];
-                            k += bits[table][l] - 1;
-                            maxcode[table][l] = huffcode[k];
+                    for (codeLength = 1; codeLength <= 16; codeLength++) {
+                        if (bits[table][codeLength] != 0) {
+                            valptr[table][codeLength] = k;
+                            mincode[table][codeLength] = huffcode[k];
+                            k += bits[table][codeLength] - 1;
+                            maxcode[table][codeLength] = huffcode[k];
                             k++;
                         } else {
-                            maxcode[table][l] = -1;
+                            maxcode[table][codeLength] = -1;
                         }
                     }
                 }
@@ -1961,7 +1962,7 @@ void DecodeJpegToLayers(u8 *data, int layers, void *lut) {
             u8 *dst = mcu;
 
             for (component = 0; component < ncomp; component++) {
-                for (n = 0; n < gJpegComponentBlockCounts[component]; n++) {
+                for (index = 0; index < gJpegComponentBlockCounts[component]; index++) {
                     DecodeJpegBlock(block, component, maxcode[0], valptr[0], mincode[0], huffval[0], dc,
                                     gJpegZigzagOrder);
                     ComputeInverseDctBlock(block, quant[gJpegComponentQuantIndices[component]], dst, buf + 0x180);
