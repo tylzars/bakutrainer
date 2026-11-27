@@ -17,6 +17,25 @@ extern "C" {
 #define SCRIPT_STATE_END 3
 // ScriptWork.mSoundModes: stop the sound instead of playing it.
 #define SCRIPT_SOUND_MODE_STOP 2
+// Bits of the EOF command's first value (mEofFlags): the sprites stay and are not slid back, the texts stay, the script
+// ends, the queued track and sounds play and the wait timer is set, and the number of lines shown at a time is given.
+#define SCRIPT_EOF_KEEP_SPRITES 1
+#define SCRIPT_EOF_KEEP_TEXTS 2
+#define SCRIPT_EOF_END 4
+#define SCRIPT_EOF_PLAY 8
+#define SCRIPT_EOF_LINE_COUNT 0x10
+// Values of mPendingImageLayers: the layer mask of a queued image change.
+#define SCRIPT_IMAGE_LAYER_1 1
+#define SCRIPT_IMAGE_LAYER_BOTH 3
+// Top bit of a ScriptSprite draw id: the entry is a shape. Bit 16 of a sprite's draw id mirrors it in x.
+#define SCRIPT_DRAW_SHAPE 0x80000000
+#define SCRIPT_DRAW_FLIP_X 0x10000
+// Marker bits of mScrDrawId: set until the first pass has handled it, and a sprite rather than a shape.
+#define SCRIPT_SCR_NEW 0x80000000
+#define SCRIPT_SCR_SPRITE 0x40000000
+// mSlideProgress when the slide has arrived.
+#define SCRIPT_SLIDE_END 0x80
+#define SCRIPT_IMAGE_LAYER_2 2
 
 // One entry of the event queue: up to 16 values read from the text. mKind is the event, mParam its argument, and the
 // rest follow from mUnk_04.

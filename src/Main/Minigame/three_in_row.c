@@ -12,6 +12,10 @@
 #include <Main/Graphics/sprite_script.h>
 #include <Main/Graphics/script_data.h>
 
+// Pixel position of the board's top left cell, and the size of a cell.
+#define BOARD_ORIGIN_X 0x54
+#define BOARD_ORIGIN_Y 0x20
+#define CELL_PIXELS 32
 u8 gShapeCellCounts[SHAPE_COUNT];
 ThreeInRow gThreeInRow;
 
@@ -47,15 +51,15 @@ int PlaceRandomShapes(u8 *boards, ShapeRec *recs) {
     do {
         shape = RandomRange(0, SHAPE_COUNT - 1);
         mask = gShapeMasks[shape];
-        for (y = 0; y < 4; y++) {
-            for (x = 0; x < 3; x++) {
+        for (y = 0; y < GRID_ROWS; y++) {
+            for (x = 0; x < GRID_COLS; x++) {
                 cellOffset = placed * GRID_BYTES + y * 4 + x;
                 board = boards + cellOffset;
                 if (!((board[0] & mask[0]) | (board[1] & mask[1]) | (board[2] & mask[2]) | (board[4] & mask[3]) |
                       (board[5] & mask[4]) | (board[6] & mask[5]) | (board[8] & mask[6]) | (board[9] & mask[7]) |
                       (board[10] & mask[8]))) {
-                    recs[placed].mX = x * 32 + 0x54;
-                    recs[placed].mY = y * 32 + 0x20;
+                    recs[placed].mX = x * CELL_PIXELS + BOARD_ORIGIN_X;
+                    recs[placed].mY = y * CELL_PIXELS + BOARD_ORIGIN_Y;
                     recs[placed].mShapeIndex = shape;
                     recs[placed].mFreeCellCount = gShapeCellCounts[shape];
                     memcpy(boards + (placed * GRID_BYTES + GRID_BYTES), ((u8(*)[GRID_BYTES]) boards)[placed],
@@ -66,10 +70,10 @@ int PlaceRandomShapes(u8 *boards, ShapeRec *recs) {
                         }
                     }
                     filledCells = 0;
-                    for (k = 0; k < 4; k++) {
-                        for (j = 0; j < 3; j++) {
+                    for (k = 0; k < GRID_ROWS; k++) {
+                        for (j = 0; j < GRID_COLS; j++) {
                             u8 *cell = boards + ((placed + 1) * GRID_BYTES + k * 4 + j);
-                            filledCells += *cell & 0xf;
+                            filledCells += *cell & CELL_STATE_MASK;
                             if (*cell == 0 && cell[1] != 0 && cell[4] != 0 && (j == 0 || cell[-1] != 0) &&
                                 (k == 0 || cell[-4] != 0)) {
                                 goto reject;
@@ -94,23 +98,25 @@ int CheckAndClearLineOrFilledShape(int count, ShapeRec *recs, u8 *board, int pla
     int found = FALSE;
     int x, y, i, k;
 
-    for (y = 0; y < 4; y++) {
-        for (x = 0; x < 3; x++) {
+    for (y = 0; y < GRID_ROWS; y++) {
+        for (x = 0; x < GRID_COLS; x++) {
             u8 *cell;
             cell = board + (x + y * 4);
-            if ((x == 0 && (cell[0] & 0xf) == player && (cell[1] & 0xf) == player && (cell[2] & 0xf) == player) ||
-                (y < 2 && (cell[0] & 0xf) == player && (cell[4] & 0xf) == player && (cell[8] & 0xf) == player) ||
-                (x == 0 && y < 2 && (cell[0] & 0xf) == player && (cell[5] & 0xf) == player &&
-                 (cell[10] & 0xf) == player) ||
-                (x == 0 && y >= 2 && (cell[0] & 0xf) == player && (cell[-3] & 0xf) == player &&
-                 (cell[-6] & 0xf) == player)) {
+            if ((x == 0 && (cell[0] & CELL_STATE_MASK) == player && (cell[1] & CELL_STATE_MASK) == player &&
+                 (cell[2] & CELL_STATE_MASK) == player) ||
+                (y < 2 && (cell[0] & CELL_STATE_MASK) == player && (cell[4] & CELL_STATE_MASK) == player &&
+                 (cell[8] & CELL_STATE_MASK) == player) ||
+                (x == 0 && y < 2 && (cell[0] & CELL_STATE_MASK) == player && (cell[5] & CELL_STATE_MASK) == player &&
+                 (cell[10] & CELL_STATE_MASK) == player) ||
+                (x == 0 && y >= 2 && (cell[0] & CELL_STATE_MASK) == player && (cell[-3] & CELL_STATE_MASK) == player &&
+                 (cell[-6] & CELL_STATE_MASK) == player)) {
                 y = PIECE_GONE;
                 found = TRUE;
                 x = PIECE_GONE;
             }
         }
     }
-    if (found == 1) {
+    if (found == TRUE) {
         for (i = 0; i < GRID_PIECES; i++) {
             recs->mShapeIndex = PIECE_GONE;
             recs++;
@@ -125,9 +131,10 @@ int CheckAndClearLineOrFilledShape(int count, ShapeRec *recs, u8 *board, int pla
             continue;
         }
         mask = gShapeMasks[recs[i].mShapeIndex];
-        origin = board + ((recs[i].mX - 0x54) / 32 + (recs[i].mY - 0x20) / 32 * 4);
+        origin =
+            board + ((recs[i].mX - BOARD_ORIGIN_X) / CELL_PIXELS + (recs[i].mY - BOARD_ORIGIN_Y) / CELL_PIXELS * 4);
         for (k = 0; k < SHAPE_CELLS; k++) {
-            if (mask[k] == 1 && (origin[gShapeCellOffsets[k]] & 0xf) < CELL_HUMAN) {
+            if (mask[k] == 1 && (origin[gShapeCellOffsets[k]] & CELL_STATE_MASK) < CELL_HUMAN) {
                 break;
             }
         }
@@ -156,17 +163,17 @@ int EvaluateMove(u8 *board, int player, ShapeRec *recs, int moveCol, int moveRow
     int midPiece;
     int endPiece;
 
-    for (row = 0; row < 4; row++) {
-        for (col = 0; col < 3; col++) {
+    for (row = 0; row < GRID_ROWS; row++) {
+        for (col = 0; col < GRID_COLS; col++) {
             cell = board + (col + row * 4);
             startCell = cell[0];
             startPiece = startCell >> 4;
-            if ((startCell & 0xf) != player || (startPiece != hi && recs[startPiece].mFreeCellCount == 0)) {
+            if ((startCell & CELL_STATE_MASK) != player || (startPiece != hi && recs[startPiece].mFreeCellCount == 0)) {
                 continue;
             }
             midCell = cell[1];
             endCell = cell[2];
-            if (col == 0 && (midCell & 0xf) == player && (endCell & 0xf) == player) {
+            if (col == 0 && (midCell & CELL_STATE_MASK) == player && (endCell & CELL_STATE_MASK) == player) {
                 midPiece = midCell >> 4;
                 endPiece = endCell >> 4;
                 if ((midPiece == hi || recs[midPiece].mFreeCellCount != 0) &&
@@ -176,7 +183,7 @@ int EvaluateMove(u8 *board, int player, ShapeRec *recs, int moveCol, int moveRow
             }
             midCell = cell[4];
             endCell = cell[8];
-            if (row < 2 && (midCell & 0xf) == player && (endCell & 0xf) == player) {
+            if (row < 2 && (midCell & CELL_STATE_MASK) == player && (endCell & CELL_STATE_MASK) == player) {
                 midPiece = midCell >> 4;
                 endPiece = endCell >> 4;
                 if ((midPiece == hi || recs[midPiece].mFreeCellCount != 0) &&
@@ -186,7 +193,7 @@ int EvaluateMove(u8 *board, int player, ShapeRec *recs, int moveCol, int moveRow
             }
             midCell = cell[5];
             endCell = cell[10];
-            if (col == 0 && row < 2 && (midCell & 0xf) == player && (endCell & 0xf) == player) {
+            if (col == 0 && row < 2 && (midCell & CELL_STATE_MASK) == player && (endCell & CELL_STATE_MASK) == player) {
                 midPiece = midCell >> 4;
                 endPiece = endCell >> 4;
                 if ((midPiece == hi || recs[midPiece].mFreeCellCount != 0) &&
@@ -196,7 +203,8 @@ int EvaluateMove(u8 *board, int player, ShapeRec *recs, int moveCol, int moveRow
             }
             midCell = cell[-3];
             endCell = cell[-6];
-            if (col == 0 && row >= 2 && (midCell & 0xf) == player && (endCell & 0xf) == player) {
+            if (col == 0 && row >= 2 && (midCell & CELL_STATE_MASK) == player &&
+                (endCell & CELL_STATE_MASK) == player) {
                 midPiece = midCell >> 4;
                 endPiece = endCell >> 4;
                 if ((midPiece == hi || recs[midPiece].mFreeCellCount != 0) &&
@@ -228,10 +236,10 @@ int FindBestMove(ShapeRec *recs, u8 *board, int player, u32 depth) {
     } else {
         other = CELL_HUMAN;
     }
-    for (y = 0; y < 4; y++) {
-        for (x = 0; x < 3; x++) {
+    for (y = 0; y < GRID_ROWS; y++) {
+        for (x = 0; x < GRID_COLS; x++) {
             pos = x + y * 4;
-            if ((board[pos] & 0xf) == CELL_FREE) {
+            if ((board[pos] & CELL_STATE_MASK) == CELL_FREE) {
                 recs[board[pos] >> 4].mFreeCellCount--;
                 board[pos] = (board[pos] & 0xf0) | player;
                 score = EvaluateMove(board, player, recs, x, y);
@@ -262,7 +270,7 @@ int FindBestMove(ShapeRec *recs, u8 *board, int player, u32 depth) {
 
 void StartThreeInRowBoard(void) {
     gThreeInRow.mSearchDepth = 4;
-    gThreeInRow.mMoveCell = 0x40;
+    gThreeInRow.mMoveCell = MOVE_WAITING;
     gThreeInRow.mMoveTimer = 4;
     gThreeInRow.mEmptyCount = 0;
     gThreeInRow.mClearCount = 0;
@@ -282,7 +290,7 @@ void UpdateThreeInRowBoard(void) {
 
     threeInRow->mEmptyCount = 0;
     for (i = 0; i < 16; i++) {
-        if ((i & 3) != 3 && (threeInRow->mBoards[i] & 0xf) == CELL_EMPTY) {
+        if ((i & 3) != 3 && (threeInRow->mBoards[i] & CELL_STATE_MASK) == CELL_EMPTY) {
             threeInRow->mEmptyCount++;
         }
     }
@@ -293,7 +301,7 @@ void UpdateThreeInRowBoard(void) {
         }
         StartThreeInRowBoard();
     }
-    if (threeInRow->mMoveCell & 0x40) {
+    if (threeInRow->mMoveCell & MOVE_WAITING) {
         if (threeInRow->mMoveTimer == 0) {
             if (threeInRow->mTurn & 1) {
                 DrawText(10, 20, gFont0b70, "Ordi", 0, 240, 16, 2);
@@ -301,10 +309,11 @@ void UpdateThreeInRowBoard(void) {
             } else {
                 DrawText(10, 20, gFont0b70, "Humain", 0, 240, 16, 2);
                 if (gSystemState.mTouchPressed == 1) {
-                    x = gSystemState.mTouchX - 0x54;
-                    y = gSystemState.mTouchY - 0x20;
-                    cell = x / 32 + y / 32 * 4;
-                    if (x >= 0 && x < 0x60 && y >= 0 && y < 0x80 && (threeInRow->mBoards[cell] & 0xf) == CELL_FREE) {
+                    x = gSystemState.mTouchX - BOARD_ORIGIN_X;
+                    y = gSystemState.mTouchY - BOARD_ORIGIN_Y;
+                    cell = x / CELL_PIXELS + y / CELL_PIXELS * 4;
+                    if (x >= 0 && x < 0x60 && y >= 0 && y < 0x80 &&
+                        (threeInRow->mBoards[cell] & CELL_STATE_MASK) == CELL_FREE) {
                         threeInRow->mMoveCell = cell;
                     }
                 }
@@ -319,14 +328,14 @@ void UpdateThreeInRowBoard(void) {
                        5, 2);
         }
     }
-    for (y = 0; y < 4; y++) {
-        for (x = 0, i = 0x54; x < 3; x++, i += 32) {
-            switch (threeInRow->mBoards[y * 4 + x] & 0xf) {
+    for (y = 0; y < GRID_ROWS; y++) {
+        for (x = 0, i = BOARD_ORIGIN_X; x < GRID_COLS; x++, i += CELL_PIXELS) {
+            switch (threeInRow->mBoards[y * 4 + x] & CELL_STATE_MASK) {
                 case CELL_HUMAN:
-                    DrawSprite(0xf9d, i, y * 32 + 0x20, 4, 2);
+                    DrawSprite(0xf9d, i, y * CELL_PIXELS + BOARD_ORIGIN_Y, 4, 2);
                     break;
                 case CELL_COMPUTER:
-                    DrawSprite(0xf9c, i, y * 32 + 0x20, 4, 2);
+                    DrawSprite(0xf9c, i, y * CELL_PIXELS + BOARD_ORIGIN_Y, 4, 2);
                     break;
             }
         }
@@ -342,14 +351,15 @@ void UpdateThreeInRowBoard(void) {
         cell = threeInRow->mMoveCell & 0xf;
         player = (threeInRow->mTurn & 1) ? CELL_COMPUTER : CELL_HUMAN;
         StartSprite(&threeInRow->mMarkSprite, (void *) (gModelAndSpriteScripts + 37)[player]);
-        threeInRow->mMoveCell |= 0x80;
+        threeInRow->mMoveCell |= MOVE_MARK_STARTED;
         threeInRow->mBoards[cell] = (threeInRow->mBoards[cell] & 0xf0) | player;
     }
     if (threeInRow->mMarkSprite.mEnded == 1) {
         return;
     }
     cell = threeInRow->mMoveCell & 0xf;
-    DrawSprite(UpdateSprite(&threeInRow->mMarkSprite), (cell & 3) * 32 + 0x54, (cell >> 2) * 32 + 0x20, 0, 2);
+    DrawSprite(UpdateSprite(&threeInRow->mMarkSprite), (cell & 3) * CELL_PIXELS + BOARD_ORIGIN_X,
+               (cell >> 2) * CELL_PIXELS + BOARD_ORIGIN_Y, 0, 2);
     if (threeInRow->mMarkSprite.mEnded == 1) {
         player = (threeInRow->mTurn & 1) ? CELL_COMPUTER : CELL_HUMAN;
         threeInRow->mShapes[threeInRow->mBoards[cell] >> 4].mFreeCellCount--;
@@ -361,7 +371,7 @@ void UpdateThreeInRowBoard(void) {
             threeInRow->mClearPlayers[threeInRow->mClearCount++] = player;
         }
         if (result != 2) {
-            threeInRow->mMoveCell |= 0x40;
+            threeInRow->mMoveCell |= MOVE_WAITING;
         }
         threeInRow->mMoveTimer = 4;
     }

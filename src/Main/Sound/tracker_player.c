@@ -8,6 +8,28 @@
 #include <Main/clib.h>
 #include <stdio.h>
 
+// Largest channel volume, largest global volume, centre and largest pan.
+#define TRACKER_VOLUME_MAX 64
+#define TRACKER_GLOBAL_VOLUME_MAX 128
+#define TRACKER_PAN_CENTER 128
+#define TRACKER_PAN_MAX 255
+// Entries of a vibrato or tremolo wave; the wave position wraps at it.
+#define TRACKER_WAVE_LENGTH 64
+// A channel's fade-out level at the start.
+#define TRACKER_FADE_OUT_FULL 0x10000
+// Bit of gSystemState.mTraceFlags tested in AdvanceTracker.
+#define TRACKER_TRACE 0x400
+#define TRACKER_CELL_HAS_NOTE 1
+#define TRACKER_CELL_HAS_INSTRUMENT 2
+#define TRACKER_CELL_HAS_VOLUME 4
+#define TRACKER_CELL_HAS_EFFECT 8
+#define TRACKER_CELL_HAS_PARAM 0x10
+// The two digits of an effect parameter.
+#define TRACKER_PARAM_HI(param) (((param) & 0xf0) >> 4)
+#define TRACKER_PARAM_LO(param) ((param) & 0xf)
+// A pattern cell byte with bit 7 set is a flags byte, followed by only the cell bytes its low bits name: note,
+// instrument, volume column, effect and parameter.
+#define TRACKER_CELL_FLAGS 0x80
 // Periods per note for each of the 16 fine-tune steps.
 const u16 gNotePeriods[16][96] = {
     {
@@ -210,21 +232,21 @@ const s32 gVolumeTable[65] = {
     -20,  -18,  -16,  -15,  -13,  -12,  -10,  -9,   -7,   -6,   -4,   -3,   -1,   0,
 };
 // One period of a sine wave, 64 entries with amplitude 255; the default vibrato and tremolo wave of every channel.
-const s16 gSineWave[64] = {
+const s16 gSineWave[TRACKER_WAVE_LENGTH] = {
     0,    0x18, 0x31, 0x4a, 0x61, 0x78, 0x8d, 0xa1, 0xb4, 0xc5, 0xd4, 0xe0, 0xeb, 0xf4, 0xfa, 0xfd,
     0xff, 0xfd, 0xfa, 0xf4, 0xeb, 0xe0, 0xd4, 0xc5, 0xb4, 0xa1, 0x8d, 0x78, 0x61, 0x4a, 0x31, 0x18,
     0,    -24,  -49,  -74,  -97,  -120, -141, -161, -180, -197, -212, -224, -235, -244, -250, -253,
     -255, -253, -250, -244, -235, -224, -212, -197, -180, -161, -141, -120, -97,  -74,  -49,  -24,
 };
 // A curve falling from 255 to -255 over 64 entries.
-const s16 gFallingWave[64] = {
+const s16 gFallingWave[TRACKER_WAVE_LENGTH] = {
     0xff, 0xfe, 0xfd, 0xfb, 0xfa, 0xf7, 0xf4, 0xef, 0xeb, 0xe5, 0xe0, 0xda, 0xd4, 0xcc, 0xc5, 0xbc,
     0xb4, 0xaa, 0xa1, 0x97, 0x8d, 0x82, 0x78, 0x6c, 0x61, 0x55, 0x4a, 0x3d, 0x31, 0x24, 0x18, 0xc,
     0,    -12,  -24,  -36,  -49,  -61,  -74,  -85,  -97,  -108, -120, -130, -141, -151, -161, -170,
     -180, -188, -197, -204, -212, -218, -224, -229, -235, -239, -244, -247, -250, -251, -253, -254,
 };
 // A square wave: 32 entries of -255, then 32 of 255.
-const s16 gSquareWave[64] = {
+const s16 gSquareWave[TRACKER_WAVE_LENGTH] = {
     -255, -255, -255, -255, -255, -255, -255, -255, -255, -255, -255, -255, -255, -255, -255, -255,
     -255, -255, -255, -255, -255, -255, -255, -255, -255, -255, -255, -255, -255, -255, -255, -255,
     0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
@@ -265,7 +287,7 @@ void PlayTrack(u16 fileId, u16 sampleFileBase, u8 volume, u16 startOrder, int fa
     TrackerSample *samples;
     u32 left;
 
-    if (volume > 0x80) {
+    if (volume > TRACKER_GLOBAL_VOLUME_MAX) {
         OS_Terminate();
     }
     if (gSystemState.mUseTrackerVolume == 0) {
@@ -273,19 +295,19 @@ void PlayTrack(u16 fileId, u16 sampleFileBase, u8 volume, u16 startOrder, int fa
     }
     if (fileId == gTrackerPlayer.mTrackFileId && gTrackerPlayer.mGlobalFadeState == TRACKER_GLOBAL_FADE_NONE &&
         restart == 0) {
-        SetGlobalVolume(volume, 0);
+        SetGlobalVolume(volume, FALSE);
         return;
     }
     gTrackerPlayer.mLoading = TRUE;
     if (sampleFileBase == 0) {
-        if (!(gSystemState.mFlags & 0x1000000)) {
+        if (!(gSystemState.mFlags & SYSTEM_TRACK_LOADED)) {
             OS_Terminate();
         }
         sampleFileBase = gTrackerPlayer.mSampleFileBase;
     } else {
         gTrackerPlayer.mSampleFileBase = sampleFileBase;
     }
-    if (gTrackerPlayer.mPlaying == 1 && fadeFirst == 1) {
+    if (gTrackerPlayer.mPlaying == TRUE && fadeFirst == TRUE) {
         if (gTrackerPlayer.mGlobalFadeState != TRACKER_GLOBAL_FADE_DONE) {
             gTrackerPlayer.mGlobalFadeState = TRACKER_GLOBAL_FADE_TO_PENDING;
         }
@@ -303,7 +325,7 @@ void PlayTrack(u16 fileId, u16 sampleFileBase, u8 volume, u16 startOrder, int fa
     if (fileId != gTrackerPlayer.mTrackFileId) {
         ReleaseTrack(0);
     }
-    if (gTrackerPlayer.mPlaying == 1) {
+    if (gTrackerPlayer.mPlaying == TRUE) {
         StopPlayback();
     }
     if (gTrackerPlayer.mTrackFileId == 0) {
@@ -354,28 +376,28 @@ void PlayTrack(u16 fileId, u16 sampleFileBase, u8 volume, u16 startOrder, int fa
                 for (channel = 0; channel < gTrackerPlayer.mChannelCount; channel++) {
                     u8 flags = *src++;
 
-                    if (flags & 0x80) {
-                        if (flags & 1) {
+                    if (flags & TRACKER_CELL_FLAGS) {
+                        if (flags & TRACKER_CELL_HAS_NOTE) {
                             *pattern++ = *src++;
                         } else {
-                            *pattern++ = 0xff;
+                            *pattern++ = TRACKER_NOTE_NONE;
                         }
-                        if (flags & 2) {
-                            *pattern++ = *src++;
-                        } else {
-                            *pattern++ = 0;
-                        }
-                        if (flags & 4) {
+                        if (flags & TRACKER_CELL_HAS_INSTRUMENT) {
                             *pattern++ = *src++;
                         } else {
                             *pattern++ = 0;
                         }
-                        if (flags & 8) {
+                        if (flags & TRACKER_CELL_HAS_VOLUME) {
                             *pattern++ = *src++;
                         } else {
-                            *pattern++ = 0xff;
+                            *pattern++ = 0;
                         }
-                        if (flags & 0x10) {
+                        if (flags & TRACKER_CELL_HAS_EFFECT) {
+                            *pattern++ = *src++;
+                        } else {
+                            *pattern++ = TRACKER_FX_NONE;
+                        }
+                        if (flags & TRACKER_CELL_HAS_PARAM) {
                             *pattern++ = *src++;
                         } else {
                             *pattern++ = 0;
@@ -480,7 +502,7 @@ void PlayTrack(u16 fileId, u16 sampleFileBase, u8 volume, u16 startOrder, int fa
     }
     gTrackerPlayer.mFirstChannel = 16 - gTrackerPlayer.mChannelCount;
     gTrackerPlayer.mFramesSinceIrq = 0;
-    gSystemState.mFlags |= 0x1000000;
+    gSystemState.mFlags |= SYSTEM_TRACK_LOADED;
     gWavePlayer.mRequestedChannelCount = gTrackerPlayer.mFirstChannel;
     RefreshWaveChannelCount();
     StartPlayback(volume, startOrder);
@@ -494,7 +516,7 @@ void ReleaseTrack(int fadeOut) {
     u32 j;
 
     gTrackerPlayer.mReleasing = TRUE;
-    if (gTrackerPlayer.mPlaying == 1 && fadeOut == 1) {
+    if (gTrackerPlayer.mPlaying == TRUE && fadeOut == TRUE) {
         if (gTrackerPlayer.mGlobalFadeState != TRACKER_GLOBAL_FADE_DONE) {
             gTrackerPlayer.mGlobalFadeState = TRACKER_GLOBAL_FADE_TO_RELEASE;
             gTrackerPlayer.mReleasing = FALSE;
@@ -503,7 +525,7 @@ void ReleaseTrack(int fadeOut) {
     } else {
         gTrackerPlayer.mGlobalFadeState = TRACKER_GLOBAL_FADE_NONE;
     }
-    if (gTrackerPlayer.mPlaying == 1) {
+    if (gTrackerPlayer.mPlaying == TRUE) {
         StopPlayback();
     }
     for (i = 0; i < TRACKER_INSTRUMENT_COUNT; i++) {
@@ -549,7 +571,7 @@ void ReleaseTrack(int fadeOut) {
         gTrackerPlayer.mOrders[i] = 0;
     }
     gTrackerPlayer.mFramesSinceIrq = 0;
-    gSystemState.mFlags &= ~0x1000000;
+    gSystemState.mFlags &= ~SYSTEM_TRACK_LOADED;
     gTrackerPlayer.mReleasing = FALSE;
 }
 
@@ -600,9 +622,9 @@ void StartPlayback(u8 volume, s16 startOrder) {
     for (i = 0; i < TRACKER_CHANNEL_COUNT; i++) {
         TrackerChannel *channel = &gTrackerPlayer.mChannels[i];
         channel->mNoteOff = 0;
-        channel->mNote = 255;
+        channel->mNote = TRACKER_NOTE_NONE;
         channel->mInstrumentNumber = 0;
-        channel->mVolumeColumnEffect = 255;
+        channel->mVolumeColumnEffect = TRACKER_FX_NONE;
         channel->mEffect = channel->mVolumeColumnEffect;
         channel->mVolumeColumnEffectParam = 0;
         channel->mSample = NULL;
@@ -619,8 +641,8 @@ void StartPlayback(u8 volume, s16 startOrder) {
         channel->mTremoloWave = gSineWave;
         channel->mVolume = 0;
         channel->mVolumeScale = 128;
-        channel->mPan = 128;
-        channel->mFadeOutVolume = 0x10000;
+        channel->mPan = TRACKER_PAN_CENTER;
+        channel->mFadeOutVolume = TRACKER_FADE_OUT_FULL;
         for (k = 0; k < 14; k++) {
             channel->mLastParams[k] = 1;
         }
@@ -703,13 +725,13 @@ void StopTrackerTimer(void) {
 // stopped.
 void HandleTrackerIrq(void) {
     gTrackerPlayer.mFramesSinceIrq = 0;
-    if (gTrackerPlayer.mPaused == 1) {
+    if (gTrackerPlayer.mPaused == TRUE) {
         *(vu32 *) (HW_DTCM + 0x3ff8) |= TRACKER_IRQ_TIMER2;
         StopTrackerTimer();
         StartTrackerTimer();
         return;
     }
-    if (gTrackerPlayer.mPlaying == 1 && gTrackerPlayer.mLoading == 0 && gTrackerPlayer.mReleasing == 0) {
+    if (gTrackerPlayer.mPlaying == TRUE && gTrackerPlayer.mLoading == FALSE && gTrackerPlayer.mReleasing == FALSE) {
         u8 fadeState = gTrackerPlayer.mGlobalFadeState;
         u8 vol;
 
@@ -728,7 +750,7 @@ void HandleTrackerIrq(void) {
         StopTrackerTimer();
         vol = GetGlobalVolume();
         if (vol >= 4) {
-            SetGlobalVolume(vol - 4, 1);
+            SetGlobalVolume(vol - 4, TRUE);
             AdvanceTracker();
             StartTrackerTimer();
             return;
@@ -844,8 +866,8 @@ void AdvanceTracker(void) {
                     effect = cellEffect;
                     param = cellParam;
                     if (cellEffect != TRACKER_FX_NONE) {
-                        hi = (param & 0xf0) >> 4;
-                        lo = param & 0xf;
+                        hi = TRACKER_PARAM_HI(param);
+                        lo = TRACKER_PARAM_LO(param);
                         switch (cellEffect) {
                             case TRACKER_FX_ORDER_JUMP:
                                 if (gTrackerPlayer.mCallback != NULL && cellParam <= gTrackerPlayer.mOrderIndex) {
@@ -882,7 +904,7 @@ void AdvanceTracker(void) {
                             OS_Terminate();
                         }
                         instPresent = TRUE;
-                        if (trackerChannel->mInstrumentNumber != inst || trackerChannel->mNoteOff == 1) {
+                        if (trackerChannel->mInstrumentNumber != inst || trackerChannel->mNoteOff == TRUE) {
                             trackerChannel->mInstrumentNumber = inst;
                             instChanged = TRUE;
                         }
@@ -979,8 +1001,8 @@ void AdvanceTracker(void) {
                             if (effect == TRACKER_FX_NONE) {
                                 continue;
                             }
-                            hi = (param & 0xf0) >> 4;
-                            lo = param & 0xf;
+                            hi = TRACKER_PARAM_HI(param);
+                            lo = TRACKER_PARAM_LO(param);
                             switch (effect) {
                                 case TRACKER_FX_ARPEGGIO:
                                     if (param != 0) {
@@ -997,7 +1019,7 @@ void AdvanceTracker(void) {
                                     }
                                     trackerChannel->mEffect = effect;
                                     trackerChannel->mEffectParam = param;
-                                    if (gTrackerPlayer.mFlags & 1) {
+                                    if (gTrackerPlayer.mFlags & TRACKER_FLAG_LINEAR) {
                                         trackerChannel->mEffectParam <<= 2;
                                     }
                                     break;
@@ -1009,7 +1031,7 @@ void AdvanceTracker(void) {
                                     }
                                     trackerChannel->mEffect = effect;
                                     trackerChannel->mEffectParam = param;
-                                    if (gTrackerPlayer.mFlags & 1) {
+                                    if (gTrackerPlayer.mFlags & TRACKER_FLAG_LINEAR) {
                                         trackerChannel->mEffectParam <<= 2;
                                     }
                                     break;
@@ -1040,7 +1062,7 @@ void AdvanceTracker(void) {
                                     }
                                     if (param != 0 && effect == TRACKER_FX_TONE_SLIDE) {
                                         trackerChannel->mToneSlidePerTick = param;
-                                        if (gTrackerPlayer.mFlags & 1) {
+                                        if (gTrackerPlayer.mFlags & TRACKER_FLAG_LINEAR) {
                                             trackerChannel->mToneSlidePerTick <<= 2;
                                         }
                                     }
@@ -1051,8 +1073,8 @@ void AdvanceTracker(void) {
                                         trackerChannel->mLastParams[3] = param;
                                     } else {
                                         param = trackerChannel->mLastParams[3];
-                                        hi = (param & 0xf0) >> 4;
-                                        lo = param & 0xf;
+                                        hi = TRACKER_PARAM_HI(param);
+                                        lo = TRACKER_PARAM_LO(param);
                                     }
                                     trackerChannel->mEffect = effect;
                                     trackerChannel->mEffectParam = param;
@@ -1070,8 +1092,8 @@ void AdvanceTracker(void) {
                                         trackerChannel->mLastParams[6] = param;
                                     } else {
                                         param = trackerChannel->mLastParams[6];
-                                        hi = (param & 0xf0) >> 4;
-                                        lo = param & 0xf;
+                                        hi = TRACKER_PARAM_HI(param);
+                                        lo = TRACKER_PARAM_LO(param);
                                     }
                                     trackerChannel->mEffect = effect;
                                     trackerChannel->mEffectParam = param;
@@ -1110,8 +1132,8 @@ void AdvanceTracker(void) {
                                     }
                                     break;
                                 case TRACKER_FX_VOLUME:
-                                    if (param > 64) {
-                                        param = 64;
+                                    if (param > TRACKER_VOLUME_MAX) {
+                                        param = TRACKER_VOLUME_MAX;
                                     }
                                     trackerChannel->mVolume = param;
                                     volUpd = TRUE;
@@ -1152,8 +1174,8 @@ void AdvanceTracker(void) {
                                     if (gTrackerPlayer.mGlobalFadeState != TRACKER_GLOBAL_FADE_TO_PENDING &&
                                         gTrackerPlayer.mGlobalFadeState != TRACKER_GLOBAL_FADE_TO_RELEASE) {
                                         globalVol = param << 1;
-                                        if (globalVol > 128) {
-                                            globalVol = 128;
+                                        if (globalVol > TRACKER_GLOBAL_VOLUME_MAX) {
+                                            globalVol = TRACKER_GLOBAL_VOLUME_MAX;
                                         }
                                         volChanged = TRUE;
                                     }
@@ -1204,15 +1226,15 @@ void AdvanceTracker(void) {
                                 param = trackerChannel->mEffectParam;
                                 effect = trackerChannel->mEffect;
                             }
-                            hi = (param & 0xf0) >> 4;
-                            lo = param & 0xf;
+                            hi = TRACKER_PARAM_HI(param);
+                            lo = TRACKER_PARAM_LO(param);
                             switch (effect) {
                                 case TRACKER_FX_ARPEGGIO:
                                     period = trackerChannel->mPeriod;
                                     periodUpd = TRUE;
                                     break;
                                 case TRACKER_FX_SLIDE_UP:
-                                    if (gTrackerPlayer.mFlags & 1) {
+                                    if (gTrackerPlayer.mFlags & TRACKER_FLAG_LINEAR) {
                                         trackerChannel->mPeriod -= param;
                                         if (trackerChannel->mPeriod < TRACKER_PERIOD_MIN) {
                                             trackerChannel->mPeriod = TRACKER_PERIOD_MIN;
@@ -1222,7 +1244,7 @@ void AdvanceTracker(void) {
                                     periodUpd = TRUE;
                                     break;
                                 case TRACKER_FX_SLIDE_DOWN:
-                                    if (gTrackerPlayer.mFlags & 1) {
+                                    if (gTrackerPlayer.mFlags & TRACKER_FLAG_LINEAR) {
                                         trackerChannel->mPeriod += param;
                                     }
                                     period = trackerChannel->mPeriod;
@@ -1265,7 +1287,7 @@ void AdvanceTracker(void) {
                                             } else {
                                                 lo = trackerChannel->mLastParams[8];
                                             }
-                                            if (gTrackerPlayer.mFlags & 1) {
+                                            if (gTrackerPlayer.mFlags & TRACKER_FLAG_LINEAR) {
                                                 trackerChannel->mPeriod -= lo << 2;
                                             } else {
                                                 trackerChannel->mPeriod -= lo;
@@ -1282,7 +1304,7 @@ void AdvanceTracker(void) {
                                             } else {
                                                 lo = trackerChannel->mLastParams[9];
                                             }
-                                            if (gTrackerPlayer.mFlags & 1) {
+                                            if (gTrackerPlayer.mFlags & TRACKER_FLAG_LINEAR) {
                                                 trackerChannel->mPeriod += lo << 2;
                                             } else {
                                                 trackerChannel->mPeriod += lo;
@@ -1335,7 +1357,7 @@ void AdvanceTracker(void) {
                             TrackerSample *noteSample;
                             u32 data;
 
-                            freq = GetPeriodRate(period, (gTrackerPlayer.mFlags & 1) ? TRUE : FALSE);
+                            freq = GetPeriodRate(period, (gTrackerPlayer.mFlags & TRACKER_FLAG_LINEAR) ? TRUE : FALSE);
                             trackerChannel->mNoteOff = 0;
                             if (cellEffect != TRACKER_FX_ENV_POS) {
                                 StartEnvelope(&gTrackerPlayer, trackerChannel, TRACKER_ENV_VOLUME);
@@ -1344,7 +1366,7 @@ void AdvanceTracker(void) {
                                 SetEnvelopePosition(&gTrackerPlayer, trackerChannel, TRACKER_ENV_VOLUME, cellParam);
                                 SetEnvelopePosition(&gTrackerPlayer, trackerChannel, TRACKER_ENV_PAN, cellParam);
                             }
-                            trackerChannel->mFadeOutVolume = 0x10000;
+                            trackerChannel->mFadeOutVolume = TRACKER_FADE_OUT_FULL;
                             chVol = SND_CalcChannelVolume(gVolumeTable[ComputeVolumeIndex(
                                 (s8) volume, trackerChannel->mVolumeEnvState.mValue, trackerChannel->mFadeOutVolume,
                                 gTrackerPlayer.mGlobalVolume, trackerChannel->mVolumeScale)]);
@@ -1367,14 +1389,14 @@ void AdvanceTracker(void) {
                                     trackerChannel->mUnk_58 = (trackerChannel->mSample->mLength - sampleOffset) >> 2;
                                     trackerChannel->mStartLoopLength = 0;
                                     trackerChannel->mStartVolume = chVol;
-                                    trackerChannel->mStartTimerValue = 0xffb0ff / freq;
+                                    trackerChannel->mStartTimerValue = SOUND_TIMER_FOR_RATE(freq);
                                     trackerChannel->mStartPan =
                                         ComputePan(trackerChannel->mPan, trackerChannel->mPanEnvState.mValue) >> 1;
                                 }
                                 if (trackerChannel->mStartKind == TRACKER_START_DELAYED) {
                                     goto next;
                                 }
-                                trackerChannel->mTimerValue = 0xffb0ff / freq;
+                                trackerChannel->mTimerValue = SOUND_TIMER_FOR_RATE(freq);
                                 trackerChannel->mSentVolume = chVol;
                                 SND_SetupChannelPcm(
                                     gTrackerPlayer.mFirstChannel + i,
@@ -1395,14 +1417,14 @@ void AdvanceTracker(void) {
                                     trackerChannel->mUnk_58 = trackerChannel->mSample->mLoopStart >> 2;
                                     trackerChannel->mStartLoopLength = trackerChannel->mSample->mLoopLength >> 2;
                                     trackerChannel->mStartVolume = chVol;
-                                    trackerChannel->mStartTimerValue = 0xffb0ff / freq;
+                                    trackerChannel->mStartTimerValue = SOUND_TIMER_FOR_RATE(freq);
                                     trackerChannel->mStartPan =
                                         ComputePan(trackerChannel->mPan, trackerChannel->mPanEnvState.mValue) >> 1;
                                 }
                                 if (trackerChannel->mStartKind == TRACKER_START_DELAYED) {
                                     goto next;
                                 }
-                                trackerChannel->mTimerValue = 0xffb0ff / freq;
+                                trackerChannel->mTimerValue = SOUND_TIMER_FOR_RATE(freq);
                                 trackerChannel->mSentVolume = chVol;
                                 noteSample = trackerChannel->mSample;
                                 SND_SetupChannelPcm(
@@ -1436,8 +1458,8 @@ void AdvanceTracker(void) {
                                 panUpd = TRUE;
                             }
                             if (periodUpd == TRUE) {
-                                trackerChannel->mTimerValue =
-                                    0xffb0ff / GetPeriodRate(period, (gTrackerPlayer.mFlags & 1) ? TRUE : FALSE);
+                                trackerChannel->mTimerValue = SOUND_TIMER_FOR_RATE(GetPeriodRate(
+                                    period, (gTrackerPlayer.mFlags & TRACKER_FLAG_LINEAR) ? TRUE : FALSE));
                                 SND_SetChannelTimer(1 << (gTrackerPlayer.mFirstChannel + i),
                                                     trackerChannel->mTimerValue);
                             }
@@ -1454,14 +1476,14 @@ void AdvanceTracker(void) {
                                     1 << (gTrackerPlayer.mFirstChannel + i),
                                     ComputePan(trackerChannel->mPan, trackerChannel->mPanEnvState.mValue) >> 1);
                             }
-                            if (gSystemState.mTraceFlags & 0x400) {
+                            if (gSystemState.mTraceFlags & TRACKER_TRACE) {
                                 // The 0x400 flag of gSystemState.mTraceFlags is tested here and this statement assigns
                                 // param to itself; it has no effect.
                                 param = (u16) param;
                             }
                         }
                     } else {
-                        if (gSystemState.mTraceFlags & 0x400) {
+                        if (gSystemState.mTraceFlags & TRACKER_TRACE) {
                             effect = TRACKER_FX_NONE;
                             param = 0;
                         }
@@ -1486,7 +1508,7 @@ void AdvanceTracker(void) {
                     }
                 }
             next:
-                if (gSystemState.mTraceFlags & 0x400) {
+                if (gSystemState.mTraceFlags & TRACKER_TRACE) {
                     if (effect != TRACKER_FX_NONE) {
                         sprintf(text, "%02x", param);
                     } else {
@@ -1545,8 +1567,8 @@ void AdvanceTracker(void) {
                         tickParam = trackerChannel->mEffectParam;
                         tickEffect = trackerChannel->mEffect;
                     }
-                    tickHi = (tickParam & 0xf0) >> 4;
-                    tickLo = tickParam & 0xf;
+                    tickHi = TRACKER_PARAM_HI(tickParam);
+                    tickLo = TRACKER_PARAM_LO(tickParam);
                     switch (tickEffect) {
                         case TRACKER_FX_ARPEGGIO:
                             note = trackerChannel->mNote - 1;
@@ -1640,8 +1662,8 @@ void AdvanceTracker(void) {
                     tickPanUpd = TRUE;
                 }
                 if (tickPeriodUpd == TRUE) {
-                    trackerChannel->mTimerValue =
-                        0xffb0ff / GetPeriodRate(period, (gTrackerPlayer.mFlags & 1) ? TRUE : FALSE);
+                    trackerChannel->mTimerValue = SOUND_TIMER_FOR_RATE(
+                        GetPeriodRate(period, (gTrackerPlayer.mFlags & TRACKER_FLAG_LINEAR) ? TRUE : FALSE));
                     SND_SetChannelTimer(1 << (gTrackerPlayer.mFirstChannel + i), trackerChannel->mTimerValue);
                 }
                 if (volUpd == TRUE) {
@@ -1662,7 +1684,7 @@ void AdvanceTracker(void) {
     }
     SND_FlushCommand(2);
     if (volChanged == TRUE) {
-        SetGlobalVolume(globalVol, 0);
+        SetGlobalVolume(globalVol, FALSE);
     }
 }
 
@@ -1681,7 +1703,7 @@ void AdvanceOrder(void) {
     if (gTrackerPlayer.mOrderIndex >= gTrackerPlayer.mOrderCount) {
         StopTrackerChannels();
         gTrackerPlayer.mOrderIndex = gTrackerPlayer.mLoopOrder;
-        if (gTrackerPlayer.mCallback != 0) {
+        if (gTrackerPlayer.mCallback != NULL) {
             gTrackerPlayer.mCallback(4);
         }
     }
@@ -1708,13 +1730,13 @@ void ApplyToneSlide(TrackerChannel *channel) {
 u16 ApplyVibrato(TrackerChannel *channel) {
     u16 period = channel->mPeriod;
 
-    if (gTrackerPlayer.mFlags & 1) {
+    if (gTrackerPlayer.mFlags & TRACKER_FLAG_LINEAR) {
         period += (channel->mVibratoDepth * channel->mVibratoWave[channel->mWaveIndex]) >> 5;
     } else {
         period += (channel->mVibratoDepth * channel->mVibratoWave[channel->mWaveIndex]) >> 7;
     }
     channel->mWaveIndex += channel->mVibratoPerTick;
-    channel->mWaveIndex &= 0x3f;
+    channel->mWaveIndex &= (TRACKER_WAVE_LENGTH - 1);
     return period;
 }
 
@@ -1722,11 +1744,11 @@ u16 ApplyVibrato(TrackerChannel *channel) {
 u8 ApplyTremolo(TrackerChannel *channel) {
     u8 volume = (u8) channel->mVolume + ((channel->mTremoloDepth * channel->mTremoloWave[channel->mWaveIndex]) >> 6);
 
-    if (volume > 64) {
-        volume = 64;
+    if (volume > TRACKER_VOLUME_MAX) {
+        volume = TRACKER_VOLUME_MAX;
     }
     channel->mWaveIndex += channel->mTremoloPerTick;
-    channel->mWaveIndex &= 0x3f;
+    channel->mWaveIndex &= (TRACKER_WAVE_LENGTH - 1);
     return volume;
 }
 
@@ -1740,8 +1762,8 @@ void ApplyVolumeSlide(TrackerChannel *channel, int up, int down) {
     if (channel->mVolume < 0) {
         channel->mVolume = 0;
     }
-    if (channel->mVolume > 64) {
-        channel->mVolume = 64;
+    if (channel->mVolume > TRACKER_VOLUME_MAX) {
+        channel->mVolume = TRACKER_VOLUME_MAX;
     }
 }
 
@@ -1755,8 +1777,8 @@ void ApplyPanSlide(TrackerChannel *channel, int up, int down) {
     if (channel->mPan < 0) {
         channel->mPan = 0;
     }
-    if (channel->mPan > 255) {
-        channel->mPan = 255;
+    if (channel->mPan > TRACKER_PAN_MAX) {
+        channel->mPan = TRACKER_PAN_MAX;
     }
 }
 
@@ -1771,14 +1793,14 @@ void ApplyGlobalVolumeSlide(s8 *globalVolume, int up, int down) {
     if (*globalVolume < 0) {
         *globalVolume = 0;
     }
-    if (*globalVolume > 128) {
-        *globalVolume = 128;
+    if (*globalVolume > TRACKER_GLOBAL_VOLUME_MAX) {
+        *globalVolume = TRACKER_GLOBAL_VOLUME_MAX;
     }
 }
 
 // Period of a note at a fine-tune value: linear scale or the period table, by the song's flag.
 u16 GetNotePeriod(int note, int finetune) {
-    if ((gTrackerPlayer.mFlags & 1) == 0) {
+    if ((gTrackerPlayer.mFlags & TRACKER_FLAG_LINEAR) == 0) {
         return gNotePeriods[(finetune >> 4) + 8][note];
     }
     return 7680 - note * 64 - (finetune >> 1);
@@ -1787,7 +1809,7 @@ u16 GetNotePeriod(int note, int finetune) {
 // Playback rate of a period: a clock divided by twice the period, or with the linear flag the table entry
 // shifted down by the octave.
 u32 GetPeriodRate(int period, int linear) {
-    if (linear == 0) {
+    if (linear == FALSE) {
         return 7093789 / (period * 2);
     }
     return gPeriodRates[period % 768] >> (period / 768);
@@ -1861,11 +1883,11 @@ BOOL AdvanceEnvelope(TrackerPlayer *player, TrackerChannel *channel, int type, i
                 break;
         }
         if ((env->mFlags & TRACKER_ENV_ON) && env->mPointCount > 1) {
-            if (keyOff == 1) {
+            if (keyOff == TRUE) {
                 envState->mNoteOff = 1;
             }
             if (envState->mPointIndex < env->mPointCount - 1) {
-                if (envState->mNoteOff == 1 || envState->mPointIndex != env->mSustainPoint ||
+                if (envState->mNoteOff == TRUE || envState->mPointIndex != env->mSustainPoint ||
                     (env->mFlags & TRACKER_ENV_SUSTAIN) == 0) {
                     before = envState->mValue >> 8;
                     envState->mValue = envState->mValue + envState->mValuePerTick;
@@ -1964,7 +1986,7 @@ BOOL AdvanceFadeOut(TrackerPlayer *player, TrackerChannel *channel) {
     s32 before;
     u8 inst;
 
-    if (channel->mNoteOff == 1) {
+    if (channel->mNoteOff == TRUE) {
         inst = channel->mInstrumentNumber;
         if (inst != 0 && inst <= gTrackerPlayer.mInstrumentCount) {
             instr = player->mInstruments[inst - 1];
@@ -1992,12 +2014,12 @@ int ComputeVolumeIndex(int vol, u16 envLevel, int fade, u8 globalVolume, u8 volu
 
 // Panning (0..255) after the panning envelope level is applied, weighted toward the middle.
 u32 ComputePan(int pan, u16 level) {
-    int adjustedPan = pan + (((level >> 8) - 32) * (128 - abs(pan - 128))) / 32;
+    int adjustedPan = pan + (((level >> 8) - 32) * (TRACKER_PAN_CENTER - abs(pan - TRACKER_PAN_CENTER))) / 32;
 
-    if ((adjustedPan < 255 ? adjustedPan : 255) < 0) {
+    if ((adjustedPan < TRACKER_PAN_MAX ? adjustedPan : TRACKER_PAN_MAX) < 0) {
         return 0;
     }
-    return adjustedPan < 255 ? adjustedPan : 255;
+    return adjustedPan < TRACKER_PAN_MAX ? adjustedPan : TRACKER_PAN_MAX;
 }
 
 // Sets the global volume (0 while gSystemState.mUseTrackerVolume is 0, at most 128). While a song plays, and the global
@@ -2009,14 +2031,14 @@ void SetGlobalVolume(u8 volume, int forceSend) {
     if (gSystemState.mUseTrackerVolume == 0) {
         volume = 0;
     }
-    if (volume > 128) {
-        volume = 128;
+    if (volume > TRACKER_GLOBAL_VOLUME_MAX) {
+        volume = TRACKER_GLOBAL_VOLUME_MAX;
     }
     gTrackerPlayer.mGlobalVolume = volume;
-    if (gTrackerPlayer.mPlaying != 1) {
+    if (gTrackerPlayer.mPlaying != TRUE) {
         return;
     }
-    if (gTrackerPlayer.mGlobalFadeState != TRACKER_GLOBAL_FADE_NONE && forceSend != 1) {
+    if (gTrackerPlayer.mGlobalFadeState != TRACKER_GLOBAL_FADE_NONE && forceSend != TRUE) {
         return;
     }
     mask = SND_GetChannelStatus();

@@ -57,6 +57,8 @@ typedef struct Particle {
     Sprite mSprite;
 } Particle;
 
+// Number of particle kinds.
+#define PARTICLE_KIND_COUNT 5
 #define PARTICLE_COUNT 256
 
 // State of the particle game: the particles, their spawn settings and a table of random weights.
@@ -80,8 +82,8 @@ typedef struct ParticleGame {
     Particle mParts[PARTICLE_COUNT];
     u32 mCount;
     s32 mSpawnTimer;
-    u32 mKindScores[5];
-    u32 mKindSeconds[5];
+    u32 mKindScores[PARTICLE_KIND_COUNT];
+    u32 mKindSeconds[PARTICLE_KIND_COUNT];
     // Bound of SpawnParticles only: it adds a particle while mCount is below it, so mCount reaches it; the particles
     // a hit splits off are not held to it.
     s32 mParticleLimit;
@@ -90,7 +92,7 @@ typedef struct ParticleGame {
     // Bounds of the spawn delay draw (RandomRange); mSpawnDelayLimit itself can be drawn.
     s32 mSpawnDelayMin;
     s32 mSpawnDelayLimit;
-    u32 mWeights[3][5];
+    u32 mWeights[3][PARTICLE_KIND_COUNT];
 } ParticleGame;
 
 extern SlotNodeStages gSlotNodeStages;

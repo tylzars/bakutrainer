@@ -19,15 +19,15 @@ u8 gCommRecords[0x1fc] __attribute__((aligned(32)));
 void ReleaseComm(void) {
     Free(&gCommWork->mPacket);
     Free(&gSystemState.mCommFileWork.mChunkBits);
-    memset(&gSystemState.mCommFileWork, 0, 0x2c);
+    memset(&gSystemState.mCommFileWork, 0, sizeof(gSystemState.mCommFileWork));
     gSystemState.mConnectAttemptCount = 0;
     gSystemState.mDataSharingResult = 0;
     gSystemState.mLinkMessageSize = 0;
     gSystemState.mUnk_292 = 0;
     memset(gCommSendData, 0, 0xfe);
-    memset(gCommRecords, 0, 0x1fc);
-    memset(gCommRecordReceived, 0, 0x40);
-    memset(gCommConnectData, 0, 0xc0);
+    memset(gCommRecords, 0, sizeof(gCommRecords));
+    memset(gCommRecordReceived, 0, sizeof(gCommRecordReceived));
+    memset(gCommConnectData, 0, sizeof(gCommConnectData));
     gCommWork->mUnk_4 = 0;
 }
 

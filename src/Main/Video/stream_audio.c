@@ -9,6 +9,7 @@
 #include <Main/System/bg_image.h>
 #include <Main/System/screen_fade.h>
 #include <mobiclip.h>
+#include "Main/Sound/wave_player.h"
 
 VideoState gVideoState;
 
@@ -30,7 +31,7 @@ void VideoAudioCallback(void *arg) {
 }
 
 void StartVideoAudio(u32 audioRate, u32 entryLength) {
-    u32 step = 0xffb0ff / audioRate;
+    u32 step = SOUND_TIMER_FOR_RATE(audioRate);
     u32 total = (entryLength >> 6) * (step * 2);
     DC_StoreRange(gVideoState.mAudioBuffer, (gVideoState.mAudioEntryCount * entryLength) << 1);
     SND_LockChannel(1, 0);
@@ -59,14 +60,14 @@ void StartVideo(const char *path, int layer) {
     u32 audioRate;
     u32 playerRate;
     u32 entryLength;
-    if (gSystemState.mFlags & 0x20) {
+    if (gSystemState.mFlags & SYSTEM_VIDEO_PLAYING) {
         StopVideo();
     }
     gVideoState.mLayer = layer;
     gVideoState.mQueuedFrames = 0;
     gVideoState.mAudioStarted = FALSE;
     gVideoState.mScreensOff = FALSE;
-    gSystemState.mFlags |= 0x20;
+    gSystemState.mFlags |= SYSTEM_VIDEO_PLAYING;
     if (GetLayerColorCount(layer) != 0x8000 || GetLayerRowSize(layer) != 0x200) {
         SetupImageLayer(layer, 1, 0x100, 0xc0);
     }
@@ -175,7 +176,7 @@ void StopVideoAudio(void) {
 
 // Ends the movie: stops audio and the alarm, frees the ring and the player, closes the file, restores the screen.
 void StopVideo(void) {
-    if (!(gSystemState.mFlags & 0x20)) {
+    if (!(gSystemState.mFlags & SYSTEM_VIDEO_PLAYING)) {
         return;
     }
     StopVideoAudio();
@@ -185,7 +186,7 @@ void StopVideo(void) {
     FS_CloseFile(&gVideoState.mFile);
     FreeVramBanks(gVideoState.mLayer == 1 ? VRAM_USE_IMAGE_LAYER1 : VRAM_USE_IMAGE_LAYER2);
     TurnScreensOn();
-    gSystemState.mFlags &= ~0x20;
+    gSystemState.mFlags &= ~SYSTEM_VIDEO_PLAYING;
 }
 
 // Follows the lid while a movie plays. The test reads bit 15 of the shared key state at 0x027fffa8: LID_CLOSED of

@@ -68,7 +68,11 @@ typedef struct Pair {
 #define PAIR_DIR_RIGHT 1
 #define PAIR_DIR_DOWN 2
 #define PAIR_DIR_LEFT 3
+// Number of directions a pair turns through.
+#define PAIR_DIR_COUNT 4
 
+// Piece type of an empty cell, and of a free entry of the falling-piece list.
+#define PIECE_NONE 0
 // A piece type below this value is a base type; a type raised by it is the base type's match in PiecesMatch.
 #define PIECE_RAISE_OFFSET 7
 // Board.mPairState: the matches of the placed pieces are running; the next pair comes once the board is settled.

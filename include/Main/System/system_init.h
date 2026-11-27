@@ -65,6 +65,12 @@ typedef struct VramBank {
 
 // Bit of SystemState.mFlags that InitGxPool sets and ReleaseGxPool clears: the 3D pool is set up.
 #define POOL_FLAG 0x80
+// Bits of gSystemState.mFlags: a video plays (StartVideo sets it, StopVideo clears it); the wave player is initialised
+// (InitWavePlayer sets it, StopWavePlayer clears it); a tracker song is loaded (PlayTrack sets it, ReleaseTrack clears
+// it).
+#define SYSTEM_VIDEO_PLAYING 0x20
+#define SYSTEM_WAVE_PLAYER_READY 0x2000
+#define SYSTEM_TRACK_LOADED 0x1000000
 typedef struct SystemState {
     void *mFileTable;
     // Per key: 0x10 while held, then counts down after the release. Pressing the same key again within those 16 calls

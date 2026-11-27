@@ -18,6 +18,26 @@
 #include <nitro/os.h>
 #include <stdio.h>
 
+// Distance between the pieces of a pair, and the pair's step across one cell, in board position units (8 fractional
+// bits).
+#define PAIR_STEP (5 << 10)
+// Fall speed of a split pair and of a pair held down.
+#define PAIR_FAST_SPEED (25 << 12)
+#define BOARD_X_OFFSET 0x4d
+#define BOARD_Y_OFFSET 4
+// Columns of the mode's table row, as GetFallingBlocksValue reads them.
+#define FB_COL_TYPE_COUNT 2
+#define FB_COL_STARTING_BOARD 3
+#define FB_COL_FALL_SPEED 4
+#define FB_COL_END_TIME 5
+#define FB_COL_SCORE_THRESHOLD 6
+#define FB_COL_PIECE_SCORE 7
+#define FB_COL_RAISED_GAP_MIN 8
+#define FB_COL_RAISED_GAP_LIMIT 9
+#define FB_COL_REMOVER_GAP_MIN 10
+#define FB_COL_REMOVER_GAP_LIMIT 11
+// Cell size in pixels, the screen x of column 0, and the amount the screen y of row 0 lies above 0.
+#define BOARD_CELL_SIZE 20
 Board gBoard;
 
 // Value in column `column` of row `tableRow` of the mode's table file.
@@ -27,14 +47,14 @@ int GetFallingBlocksValue(int tableRow, int column) {
 
 // Converts a board cell to its position, with 8 fractional bits.
 void CellToBoardPos(s8 col, s8 row, Vec2i *out) {
-    out->x = (col * 20 + 0x4d) << 8;
-    out->y = (row * 20 - 4) << 8;
+    out->x = (col * BOARD_CELL_SIZE + BOARD_X_OFFSET) << 8;
+    out->y = (row * BOARD_CELL_SIZE - BOARD_Y_OFFSET) << 8;
 }
 
 // Converts a position with 8 fractional bits to its board cell.
 void BoardPosToCell(const Vec2i *pos, s8 *col, s8 *row) {
-    *col = ((pos->x >> 8) - 0x4d) / 20;
-    *row = ((pos->y >> 8) + 4) / 20;
+    *col = ((pos->x >> 8) - BOARD_X_OFFSET) / BOARD_CELL_SIZE;
+    *row = ((pos->y >> 8) + BOARD_Y_OFFSET) / BOARD_CELL_SIZE;
 }
 
 // Picks how many picked pieces pass before the next raised type; 0 once in ten times.
@@ -46,7 +66,7 @@ u16 PickRaisedGap(void) {
 void DecrementRaisedGapAndRaiseType(u8 *type) {
     gBoard.mRaisedGapRemaining--;
     if (gBoard.mRaisedGapRemaining <= 0) {
-        *type += 7;
+        *type += PIECE_RAISE_OFFSET;
         gBoard.mRaisedGapRemaining = PickRaisedGap();
     }
 }
@@ -60,7 +80,7 @@ u16 PickRemoverGap(void) {
 void DecrementRemoverGapAndSetRemover(u8 *type) {
     gBoard.mRemoverGapRemaining--;
     if (gBoard.mRemoverGapRemaining <= 0) {
-        *type = 0xe;
+        *type = PIECE_REMOVER_TYPE;
         gBoard.mRemoverGapRemaining = PickRemoverGap();
     }
 }
@@ -87,10 +107,10 @@ u8 PickPieceType(u8 lo, u8 hi) {
 void SetPieceType(Piece *piece, u8 type) {
     piece->mType = type;
     piece->mRemovalState = -1;
-    if (type != 0) {
+    if (type != PIECE_NONE) {
         u32 idx;
 
-        if (type < 7) {
+        if (type < PIECE_RAISE_OFFSET) {
             idx = type + 12;
         } else {
             idx = type + 11;
@@ -103,7 +123,7 @@ void DrawPiece(Piece *piece, int screenX, int screenY, int layer, int flag) {
     int prio;
     int frame;
 
-    if (piece->mType != 0) {
+    if (piece->mType != PIECE_NONE) {
         if (layer == 1) {
             prio = 0x1ff;
         } else {
@@ -142,11 +162,11 @@ void PlacePiece(const Piece *src, u8 col, u8 row, int unused, Vec2i *out) {
 }
 
 void StartPieceRemoval(Piece *piece) {
-    if (piece->mRemovalState < 0 && piece->mType != 0) {
+    if (piece->mRemovalState < 0 && piece->mType != PIECE_NONE) {
         gBoard.mRemovingCount++;
         piece->mRemovalState = 1;
         piece->mSprite.mRequestedStates |= 1;
-        if (piece->mType < 7) {
+        if (piece->mType < PIECE_RAISE_OFFSET) {
             s32 left = gBoard.mTypeRemovalsRemaining[piece->mType - 1] - 1;
 
             if (left < 0) {
@@ -155,7 +175,7 @@ void StartPieceRemoval(Piece *piece) {
             gBoard.mTypeRemovalsRemaining[piece->mType - 1] = left;
         }
         PlayWaveKeepAlive(0x56, 0x4b, 0, 0x40, 0xffff, 0);
-        if (piece->mType < 7) {
+        if (piece->mType < PIECE_RAISE_OFFSET) {
             AddCappedAt999Shifted(&gBoard.mScore, gBoard.mPieceScore, 0);
         }
         gBoard.mRemovedCount++;
@@ -177,7 +197,7 @@ BOOL DropPiece(Piece *piece) {
 // Restarts the land timer when it is running (above 0) and resets remain, using one.
 void ResetLandTimer(Pair *pair) {
     if (pair->mLandTimer > 0 && pair->mLandResetsRemaining != 0) {
-        pair->mLandTimer = 0x12;
+        pair->mLandTimer = PAIR_LAND_FRAMES;
         pair->mLandResetsRemaining--;
     }
 }
@@ -193,16 +213,16 @@ void GetPairSecondPos(const Pair *pair, Vec2i *out) {
     *out = pair->mPos;
     switch (pair->mDir) {
         case PAIR_DIR_UP:
-            out->y -= 5 << 10;
+            out->y -= PAIR_STEP;
             break;
         case PAIR_DIR_RIGHT:
-            out->x += 5 << 10;
+            out->x += PAIR_STEP;
             break;
         case PAIR_DIR_DOWN:
-            out->y += 5 << 10;
+            out->y += PAIR_STEP;
             break;
         case PAIR_DIR_LEFT:
-            out->x -= 5 << 10;
+            out->x -= PAIR_STEP;
             break;
     }
 }
@@ -211,7 +231,7 @@ void LandPair(Pair *pair, Piece *unused) {
     s8 cell[2];
 
     if (pair->mLandTimer < 0) {
-        pair->mLandTimer = 0x12;
+        pair->mLandTimer = PAIR_LAND_FRAMES;
         PlayWaveKeepAlive(0x57, 0x4b, 0, 0x40, 0xffff, 0);
     }
     BoardPosToCell(&pair->mPos, &cell[1], &cell[0]);
@@ -222,7 +242,7 @@ void MovePairLeft(Pair *pair) {
     Vec2i pos;
     s8 cell[2];
 
-    if (pair->mSplit == 0) {
+    if (pair->mSplit == FALSE) {
         if (pair->mDir == PAIR_DIR_LEFT) {
             GetPairSecondPos(pair, &pos);
         } else {
@@ -241,7 +261,7 @@ void MovePairLeft(Pair *pair) {
                 free = IsCellEmpty(cell[1] - 1, cell[0] + 1);
             }
             if (free) {
-                pair->mPos.x -= 5 << 10;
+                pair->mPos.x -= PAIR_STEP;
                 ResetLandTimer(pair);
             }
         }
@@ -253,7 +273,7 @@ void MovePairRight(Pair *pair) {
     Vec2i pos;
     s8 cell[2];
 
-    if (pair->mSplit == 0) {
+    if (pair->mSplit == FALSE) {
         if (pair->mDir == PAIR_DIR_RIGHT) {
             GetPairSecondPos(pair, &pos);
         } else {
@@ -274,7 +294,7 @@ void MovePairRight(Pair *pair) {
                 free = IsCellEmpty(cell[1] + 1, cell[0] + 1);
             }
             if (free) {
-                pair->mPos.x += 5 << 10;
+                pair->mPos.x += PAIR_STEP;
                 ResetLandTimer(pair);
             }
         }
@@ -304,7 +324,7 @@ void TurnPairTo(Pair *pair, u8 dir) {
             }
             if (cell[1] > 0 && IsCellEmpty(cell[1] - 1, cell[0]) && IsCellEmpty(cell[1] - 1, row1)) {
                 pair->mDir = dir;
-                pair->mPos.x -= 5 << 10;
+                pair->mPos.x -= PAIR_STEP;
                 ResetLandTimer(pair);
                 return;
             }
@@ -318,7 +338,7 @@ void TurnPairTo(Pair *pair, u8 dir) {
                 return;
             }
             pair->mDir = dir;
-            pair->mPos.y -= 5 << 10;
+            pair->mPos.y -= PAIR_STEP;
             ResetLandTimer(pair);
             return;
         case PAIR_DIR_LEFT:
@@ -329,7 +349,7 @@ void TurnPairTo(Pair *pair, u8 dir) {
             }
             if (cell[1] < BOARD_COLS - 1 && IsCellEmpty(cell[1] + 1, cell[0]) && IsCellEmpty(cell[1] + 1, row1)) {
                 pair->mDir = dir;
-                pair->mPos.x += 5 << 10;
+                pair->mPos.x += PAIR_STEP;
                 ResetLandTimer(pair);
                 return;
             }
@@ -340,20 +360,20 @@ void TurnPairTo(Pair *pair, u8 dir) {
 }
 
 void TurnPairClockwise(Pair *pair) {
-    if (pair->mSplit == 0) {
-        TurnPairTo(pair, (pair->mDir + 1) % 4);
+    if (pair->mSplit == FALSE) {
+        TurnPairTo(pair, (pair->mDir + 1) % PAIR_DIR_COUNT);
         PlayWaveKeepAlive(0x17b, 0x4b, 0, 0x40, 0xffff, 0);
     }
 }
 
 void TurnPairCounterclockwise(Pair *pair) {
-    if (pair->mSplit == 0) {
+    if (pair->mSplit == FALSE) {
         int dir;
 
         if (pair->mDir == PAIR_DIR_UP) {
             dir = PAIR_DIR_LEFT;
         } else {
-            dir = (pair->mDir - 1) % 4;
+            dir = (pair->mDir - 1) % PAIR_DIR_COUNT;
         }
         TurnPairTo(pair, dir);
         PlayWaveKeepAlive(0x17b, 0x4b, 0, 0x40, 0xffff, 0);
@@ -387,20 +407,20 @@ void TakeNextPair(void) {
     gBoard.mPair = gBoard.mNextPair;
     PickNextPair();
     CellToBoardPos(2, 0, &gBoard.mPair.mPos);
-    gBoard.mPair.mPos.y -= 5 << 10;
-    gBoard.mPairState = 0;
+    gBoard.mPair.mPos.y -= PAIR_STEP;
+    gBoard.mPairState = PAIR_STATE_FALLING;
 }
 
 // Draws the pair's pieces and, when showMarker is set, the pair marker over the first piece.
 void DrawPair(Pair *pair, int pairKind, int showMarker) {
     Vec2i pos;
 
-    if (pairKind == 2 || gBoard.mPairState < 2) {
+    if (pairKind == 2 || gBoard.mPairState < PAIR_STATE_SETTLING) {
         DrawPiece(&pair->mPiece[0], pair->mPos.x >> 8, pair->mPos.y >> 8, 1, 0);
-        if (pair->mSplit == 0) {
+        if (pair->mSplit == FALSE) {
             GetPairSecondPos(pair, &pos);
             DrawPiece(&pair->mPiece[1], pos.x >> 8, pos.y >> 8, 1, 1);
-            if (showMarker != 0) {
+            if (showMarker != FALSE) {
                 UpdateSprite(&gBoard.mPairMarker);
                 DrawSpriteReturnOne(gBoard.mPairMarker.mSpriteId, pair->mPos.x >> 8, pair->mPos.y >> 8, 0xfa, -1, 1);
             }
@@ -416,11 +436,11 @@ BOOL DropPair(Pair *pair) {
     Vec2i swap;
     s8 cell[4];
 
-    if (gBoard.mPairState != 0 || gBoard.mRemovingCount != 0 || gBoard.mCount != 0) {
+    if (gBoard.mPairState != PAIR_STATE_FALLING || gBoard.mRemovingCount != 0 || gBoard.mCount != 0) {
         return TRUE;
     }
-    if (pair->mSplit != 0) {
-        speed = 0x19 << 12;
+    if (pair->mSplit != FALSE) {
+        speed = PAIR_FAST_SPEED;
     } else {
         speed = pair->mSpeed;
     }
@@ -440,21 +460,21 @@ BOOL DropPair(Pair *pair) {
     if (pair->mLandTimer > 0) {
         pair->mLandTimer--;
     }
-    if (cell[2] + 1 >= BOARD_ROWS || (pair->mSplit == 0 && cell[0] + 1 >= BOARD_ROWS)) {
+    if (cell[2] + 1 >= BOARD_ROWS || (pair->mSplit == FALSE && cell[0] + 1 >= BOARD_ROWS)) {
         result = TRUE;
         if (pair->mLandTimer == 0) {
             PlacePiece(&pair->mPiece[0], cell[3], cell[2], 1, &gBoard.mFirstPieceCell);
-            if (pair->mSplit == 0) {
+            if (pair->mSplit == FALSE) {
                 PlacePiece(&pair->mPiece[1], cell[1], cell[0], 1, &gBoard.mSecondPieceCell);
             } else {
                 PlayWaveKeepAlive(0x57, 0x4b, 0, 0x40, 0xffff, 0);
             }
-            gBoard.mPairState = 1;
+            gBoard.mPairState = PAIR_STATE_PLACED;
             return TRUE;
         }
-        LandPair(pair, (pair->mSplit != 0 || cell[2] + 1 >= BOARD_ROWS) ? &pair->mPiece[0] : &pair->mPiece[1]);
+        LandPair(pair, (pair->mSplit != FALSE || cell[2] + 1 >= BOARD_ROWS) ? &pair->mPiece[0] : &pair->mPiece[1]);
     }
-    if (pair->mSplit == 0 && !IsCellEmpty(cell[1], cell[0] + 1)) {
+    if (pair->mSplit == FALSE && !IsCellEmpty(cell[1], cell[0] + 1)) {
         result = TRUE;
         if (pair->mLandTimer == 0) {
             PlacePiece(&pair->mPiece[1], cell[1], cell[0], 1, &gBoard.mSecondPieceCell);
@@ -475,7 +495,7 @@ BOOL DropPair(Pair *pair) {
         result = TRUE;
         if (pair->mLandTimer == 0) {
             PlacePiece(&pair->mPiece[0], cell[3], cell[2], 1, &gBoard.mFirstPieceCell);
-            if (pair->mSplit == 0) {
+            if (pair->mSplit == FALSE) {
                 if (pair->mDir == PAIR_DIR_LEFT || pair->mDir == PAIR_DIR_RIGHT) {
                     pair->mSplit = TRUE;
                     pair->mSplitFrame = gSystemState.mElapsedFrames;
@@ -520,7 +540,7 @@ void AddFallingPiece(const Piece *src) {
     int i;
 
     for (i = 0; i < PIECE_LIST_SIZE; i++) {
-        if (gBoard.mList[i].mType == 0) {
+        if (gBoard.mList[i].mType == PIECE_NONE) {
             gBoard.mList[i] = *src;
             gBoard.mCount++;
             return;
@@ -529,14 +549,14 @@ void AddFallingPiece(const Piece *src) {
 }
 
 BOOL IsCellEmpty(u8 col, u8 row) {
-    if (gBoard.mGrid[col][row].mType == 0) {
+    if (gBoard.mGrid[col][row].mType == PIECE_NONE) {
         return TRUE;
     }
     return FALSE;
 }
 
 void ClearCell(u8 col, u8 row) {
-    gBoard.mGrid[col][row].mType = 0;
+    gBoard.mGrid[col][row].mType = PIECE_NONE;
 }
 
 // Starting contents of the board for each level, rows top to bottom, columns left to right.
@@ -595,7 +615,7 @@ void RemovePiecesOfType(u8 type) {
 void StartPieceFall(u8 col, u8 row) {
     Piece *column = gBoard.mGrid[col];
 
-    if (column[row].mType != 0 && row < BOARD_ROWS - 1 && column[row + 1].mType == 0) {
+    if (column[row].mType != PIECE_NONE && row < BOARD_ROWS - 1 && column[row + 1].mType == PIECE_NONE) {
         AddFallingPiece(&column[row]);
         ClearCell(col, row);
     }
@@ -605,18 +625,18 @@ BOOL PiecesMatch(u8 col, u8 row, u8 col2, u8 row2) {
     Piece *piece = &gBoard.mGrid[col][row];
     Piece *neighbor = &gBoard.mGrid[col2][row2];
 
-    if (piece->mType == 0 || neighbor->mType == 0) {
+    if (piece->mType == PIECE_NONE || neighbor->mType == PIECE_NONE) {
         return FALSE;
     }
     if (piece->mRemovalState > 0 && piece->mSprite.mSpriteId == gBoard.mMatchSpriteId &&
         neighbor->mType == piece->mType && neighbor->mRemovalState < 0) {
         return TRUE;
     }
-    if (piece->mType < 7 && neighbor->mType == piece->mType + 7) {
+    if (piece->mType < PIECE_RAISE_OFFSET && neighbor->mType == piece->mType + PIECE_RAISE_OFFSET) {
         return TRUE;
     }
-    if (piece->mType > 7 && piece->mType != 14 &&
-        (neighbor->mType == piece->mType - 7 || neighbor->mType == piece->mType)) {
+    if (piece->mType > PIECE_RAISE_OFFSET && piece->mType != PIECE_REMOVER_TYPE &&
+        (neighbor->mType == piece->mType - PIECE_RAISE_OFFSET || neighbor->mType == piece->mType)) {
         return TRUE;
     }
     return FALSE;
@@ -625,16 +645,16 @@ BOOL PiecesMatch(u8 col, u8 row, u8 col2, u8 row2) {
 void RemoveMatchesAt(u8 col, u8 row) {
     Piece *cell = &gBoard.mGrid[col][row];
 
-    if (cell->mType != 0) {
-        if (cell->mType == 14) {
+    if (cell->mType != PIECE_NONE) {
+        if (cell->mType == PIECE_REMOVER_TYPE) {
             if (row < BOARD_ROWS - 1) {
                 u8 removeType = 0;
                 u8 belowType = gBoard.mGrid[col][row + 1].mType;
 
-                if (belowType < 7) {
+                if (belowType < PIECE_RAISE_OFFSET) {
                     removeType = belowType;
-                } else if (belowType > 7) {
-                    removeType = belowType - 7;
+                } else if (belowType > PIECE_RAISE_OFFSET) {
+                    removeType = belowType - PIECE_RAISE_OFFSET;
                 }
                 RemovePiecesOfType(removeType);
                 StartPieceRemoval(cell);
@@ -721,8 +741,8 @@ void UpdateBoard(void) {
     int i, k;
     if (gBoard.mCount != 0) {
         for (i = 0; i < PIECE_LIST_SIZE; i++) {
-            if (gBoard.mList[i].mType != 0 && DropPiece(&gBoard.mList[i])) {
-                SetPieceType(&gBoard.mList[i], 0);
+            if (gBoard.mList[i].mType != PIECE_NONE && DropPiece(&gBoard.mList[i])) {
+                SetPieceType(&gBoard.mList[i], PIECE_NONE);
                 if (--gBoard.mCount == 0) {
                     StartAllPieceFalls();
                     if (gBoard.mCount == 0) {
@@ -735,7 +755,7 @@ void UpdateBoard(void) {
     } else {
         for (i = 0; i < BOARD_COLS; i++) {
             for (k = BOARD_ROWS - 1; k >= 0; k--) {
-                if (gBoard.mGrid[i][k].mType != 0) {
+                if (gBoard.mGrid[i][k].mType != PIECE_NONE) {
                     Piece *piece = &gBoard.mGrid[i][k];
                     if (piece->mRemovalState > 0) {
                         if (piece->mSprite.mEnded != 0) {
@@ -758,7 +778,7 @@ void UpdateBoard(void) {
 
 // Starts the end slide with whether the score reached the threshold.
 void EndFallingBlocks(int unused) {
-    StartModeSlide(0, gBoard.mScore >= gBoard.mScoreThreshold);
+    StartModeSlide(FALSE, gBoard.mScore >= gBoard.mScoreThreshold);
 }
 
 // Starts the board screen: loads the stage settings, clears the cells and the falling-piece list and sets the
@@ -783,7 +803,7 @@ void SetupFallingBlocks(void) {
     SetScreenWeightRegisters(2, 16);
     for (i = 0; i < BOARD_COLS; i++) {
         for (j = 0; j < BOARD_ROWS; j++) {
-            SetPieceType(&gBoard.mGrid[i][j], 0);
+            SetPieceType(&gBoard.mGrid[i][j], PIECE_NONE);
         }
     }
     gBoard.mUnk_4300 = ~13;
@@ -792,26 +812,26 @@ void SetupFallingBlocks(void) {
     gBoard.mUnk_4304 = 187;
     gBoard.mRemovingCount = 0;
     for (i = 0; i < PIECE_LIST_SIZE; i++) {
-        SetPieceType(&gBoard.mList[i], 0);
+        SetPieceType(&gBoard.mList[i], PIECE_NONE);
     }
     gBoard.mCount = 0;
     gBoard.mMatchSpriteId = 3738;
     StartSprite(&gBoard.mPairMarker, gSpriteScripts[26]);
-    gBoard.mTypeCount = GetFallingBlocksValue(gBoard.mTableRow, 2);
-    stagger = GetFallingBlocksValue(gBoard.mTableRow, 3);
-    gBoard.mEndTimer = gBoard.mEndFrameCount = GetFallingBlocksValue(gBoard.mTableRow, 5) * 60000 / 1000;
+    gBoard.mTypeCount = GetFallingBlocksValue(gBoard.mTableRow, FB_COL_TYPE_COUNT);
+    stagger = GetFallingBlocksValue(gBoard.mTableRow, FB_COL_STARTING_BOARD);
+    gBoard.mEndTimer = gBoard.mEndFrameCount = GetFallingBlocksValue(gBoard.mTableRow, FB_COL_END_TIME) * 60000 / 1000;
     gBoard.mUnk_0c = -12800;
     gBoard.mScore = 0;
-    gBoard.mScoreThreshold = GetFallingBlocksValue(gBoard.mTableRow, 6);
+    gBoard.mScoreThreshold = GetFallingBlocksValue(gBoard.mTableRow, FB_COL_SCORE_THRESHOLD);
     gBoard.mUnk_18 = 0;
-    gBoard.mRaisedGapMin = GetFallingBlocksValue(gBoard.mTableRow, 8);
-    gBoard.mRaisedGapLimit = GetFallingBlocksValue(gBoard.mTableRow, 9);
+    gBoard.mRaisedGapMin = GetFallingBlocksValue(gBoard.mTableRow, FB_COL_RAISED_GAP_MIN);
+    gBoard.mRaisedGapLimit = GetFallingBlocksValue(gBoard.mTableRow, FB_COL_RAISED_GAP_LIMIT);
     gBoard.mRaisedGapRemaining = PickRaisedGap();
-    gBoard.mRemoverGapMin = GetFallingBlocksValue(gBoard.mTableRow, 10);
-    gBoard.mRemoverGapLimit = GetFallingBlocksValue(gBoard.mTableRow, 11);
+    gBoard.mRemoverGapMin = GetFallingBlocksValue(gBoard.mTableRow, FB_COL_REMOVER_GAP_MIN);
+    gBoard.mRemoverGapLimit = GetFallingBlocksValue(gBoard.mTableRow, FB_COL_REMOVER_GAP_LIMIT);
     gBoard.mRemoverGapRemaining = PickRemoverGap();
-    gBoard.mFallSpeed = GetFallingBlocksValue(gBoard.mTableRow, 4) << 8;
-    gBoard.mPieceScore = GetFallingBlocksValue(gBoard.mTableRow, 7);
+    gBoard.mFallSpeed = GetFallingBlocksValue(gBoard.mTableRow, FB_COL_FALL_SPEED) << 8;
+    gBoard.mPieceScore = GetFallingBlocksValue(gBoard.mTableRow, FB_COL_PIECE_SCORE);
     gBoard.mRemovedCount = 0;
     total = RandomRange(GetFallingBlocksValue(gBoard.mTableRow, 12), GetFallingBlocksValue(gBoard.mTableRow, 13));
     for (i = 0; i < 6; i++) {
@@ -829,16 +849,16 @@ void SetupFallingBlocks(void) {
         FillStartingBoard((u8) ((stagger - 1 < 1 ? stagger - 1 : 1) < 0 ? 0 : (stagger - 1 < 1 ? stagger - 1 : 1)));
     }
     CellToBoardPos(2, 0, &gBoard.mPair.mPos);
-    gBoard.mPair.mPos.y -= 5 << 10;
-    StartModeSlide(1, 0);
+    gBoard.mPair.mPos.y -= PAIR_STEP;
+    StartModeSlide(TRUE, FALSE);
 }
 
 void DrawFallingBlocks(void) {
     DrawModeScoreAndTime(gGameWork.mSelectedStageIndex, gBoard.mScore, gModeSelectState.mScoreThreshold,
                          gBoard.mEndTimer, 2);
-    DrawPair(&gBoard.mNextPair, 2, 0);
+    DrawPair(&gBoard.mNextPair, 2, FALSE);
     DrawBoard();
-    DrawPair(&gBoard.mPair, 1, 1);
+    DrawPair(&gBoard.mPair, 1, TRUE);
 }
 
 void UpdateFallingBlocks(void) {
@@ -853,12 +873,12 @@ void UpdateFallingBlocks(void) {
     if (slideState != MODE_SLIDE_STATE_NONE) {
         DrawFallingBlocks();
         busy = UpdateModeSlide(1);
-        if (slideState == MODE_SLIDE_STATE_END && busy == 0) {
+        if (slideState == MODE_SLIDE_STATE_END && busy == FALSE) {
             StartResultScreen(GetScoreThresholdMet(), gBoard.mScore);
             return;
         }
         if (slideState == MODE_SLIDE_STATE_START) {
-            sFirstPairTaken = 0;
+            sFirstPairTaken = FALSE;
             return;
         }
         return;
@@ -867,20 +887,20 @@ void UpdateFallingBlocks(void) {
     if (gBoard.mUnk_0c > 0x2000) {
         gBoard.mUnk_0c = 0x2000;
     }
-    if (sFirstPairTaken == 0) {
-        sFirstPairTaken = 1;
+    if (sFirstPairTaken == FALSE) {
+        sFirstPairTaken = TRUE;
         TakeNextPair();
     }
     if (--gBoard.mEndTimer == 0) {
         EndFallingBlocks(1);
     }
     DropPair(cursor);
-    if (gBoard.mPairState == 1) {
+    if (gBoard.mPairState == PAIR_STATE_PLACED) {
         gBoard.mRemovedCount = 0;
         RemoveMatchesAt(gBoard.mFirstPieceCell.x, gBoard.mFirstPieceCell.y);
         RemoveMatchesAt(gBoard.mSecondPieceCell.x, gBoard.mSecondPieceCell.y);
         gBoard.mPairState++;
-    } else if (gBoard.mPairState == 2) {
+    } else if (gBoard.mPairState == PAIR_STATE_SETTLING) {
         if (IsBoardSettled()) {
             if (gBoard.mRemovedCount >= 6) {
                 AddCappedAt5999(&gBoard.mEndTimer, 300);
@@ -899,7 +919,7 @@ void UpdateFallingBlocks(void) {
         MovePairRight(cursor);
     }
     if (gSystemState.mKeysDown & 0x80) {
-        gBoard.mPair.mSpeed = 25 << 12;
+        gBoard.mPair.mSpeed = PAIR_FAST_SPEED;
     } else if (gSystemState.mKeysPressed & 0x40) {
         DropPairUntilLanded(cursor);
     } else {
@@ -919,5 +939,5 @@ void LeaveFallingBlocks(void) {
 }
 
 int GetFallingBlocksScoreThreshold(u8 tableRow) {
-    return GetFallingBlocksValue(tableRow, 6);
+    return GetFallingBlocksValue(tableRow, FB_COL_SCORE_THRESHOLD);
 }

@@ -46,6 +46,19 @@ ScriptWork gScriptWork;
 #define SCRIPT_CMD_SETLSC 24
 #define SCRIPT_CMD_COUNT 25
 
+// Entries of the eye table, the Ls table and the sprite table.
+#define SCRIPT_SLOT_COUNT 0x20
+// Bytes of the record buffer, and of the text built for one draw.
+#define SCRIPT_RECORDS_SIZE 0x800
+#define SCRIPT_TEXT_SIZE 0x200
+// Volume of MUSIC and SOUND when the command gives none.
+#define SCRIPT_DEFAULT_VOLUME 100
+// A moving sprite's position is kept in hundredths of a pixel.
+#define SCRIPT_MOVE_SCALE 100
+// What SETEYE uses for the delay bounds and the alternate frames when it gives none.
+#define SCRIPT_EYE_DELAY_MIN 0x3c
+#define SCRIPT_EYE_DELAY_LIMIT 0x78
+#define SCRIPT_EYE_ALT_FRAMES 0x1e
 // What ReadNumber returns when the text holds no further number.
 #define SCRIPT_NO_NUMBER 0x55aa
 
@@ -80,7 +93,7 @@ void StartScriptAtName(const char *name) {
             const u8 *fileString = GetFileString(gScriptWork.mLineNameFileId, i);
             if (fileString[0] != 0) {
                 CopyUpperWord(second, fileString);
-                if (StringsEqual(first, second) == 1) {
+                if (StringsEqual(first, second) == TRUE) {
                     StartScript(i);
                     return;
                 }
@@ -108,7 +121,7 @@ void StartScript(int index) {
     gScriptWork.mUnk_280.mPendingImageLayers[0] = gScriptWork.mUnk_280.mPendingImageLayers[1] = 0;
     gScriptWork.mUnk_280.mScrDrawId = 0;
     gScriptWork.mWaitTimer = 0;
-    for (i = 0; i < 0x20; i++) {
+    for (i = 0; i < SCRIPT_SLOT_COUNT; i++) {
         gScriptWork.mEyes[i].mTimer = -1;
     }
 }
@@ -137,7 +150,7 @@ void SetupScript(int scriptFileId, int textFileId, int textNameFileId, int lineN
         gScriptWork.mTextNameFileId = textNameFileId;
         gScriptWork.mLineNameFileId = lineNameFileId;
         gScriptWork.mTrackFileId = 0;
-        gScriptWork.mRecords = Alloc(0x800);
+        gScriptWork.mRecords = Alloc(SCRIPT_RECORDS_SIZE);
         gScriptWork.mLsList = Alloc(0x200);
         gScriptWork.mEyes = Alloc(0x2c0);
         gScriptWork.mSprites = Alloc(0x480);
@@ -197,7 +210,7 @@ BOOL IsSign(u8 character) {
 }
 
 BOOL IsNotSignOrSpace(u8 character) {
-    if (IsSign(character) == 0 && character != ' ') {
+    if (IsSign(character) == FALSE && character != ' ') {
         return TRUE;
     }
     return FALSE;
@@ -220,10 +233,10 @@ BOOL StringsEqual(const char *first, const char *second) {
 void CopyUpperName(u8 **src, u8 **dst) {
     u8 *readCursor = *src;
     u8 *writeCursor = *dst;
-    while (IsLetterOrUnderscore(*readCursor) == 0) {
+    while (IsLetterOrUnderscore(*readCursor) == FALSE) {
         readCursor++;
     }
-    while (IsLetterOrUnderscore(*readCursor) == 1) {
+    while (IsLetterOrUnderscore(*readCursor) == TRUE) {
         *writeCursor++ = ToUpper(*readCursor++);
     }
     *writeCursor = 0;
@@ -245,13 +258,13 @@ s16 ReadNumber(u8 **text) {
     s16 sign = 1;
     s16 value = 0;
     int found = FALSE;
-    while (IsDigitOrSign(*cursor) == 0) {
+    while (IsDigitOrSign(*cursor) == FALSE) {
         if (*cursor == 0) {
             return SCRIPT_NO_NUMBER;
         }
         cursor++;
     }
-    while (IsDigitOrSign(*cursor) == 1) {
+    while (IsDigitOrSign(*cursor) == TRUE) {
         int character = *cursor;
         if (character == '+') {
         } else if (character == '-') {
@@ -263,7 +276,7 @@ s16 ReadNumber(u8 **text) {
         cursor++;
     }
     *text = cursor;
-    if (found == 1) {
+    if (found == TRUE) {
         return sign * value;
     }
     return SCRIPT_NO_NUMBER;
@@ -275,11 +288,11 @@ const u8 *FindScriptRecord(const u8 *name) {
     const u8 *nameCursor;
     while (*rec != 0) {
         for (recordCursor = rec + 1, nameCursor = name;
-             *nameCursor == *recordCursor && IsLetterOrUnderscore(*nameCursor) != 0 &&
-             IsLetterOrUnderscore(*nameCursor) == 1 && IsLetterOrUnderscore(*recordCursor) == 1;
+             *nameCursor == *recordCursor && IsLetterOrUnderscore(*nameCursor) != FALSE &&
+             IsLetterOrUnderscore(*nameCursor) == TRUE && IsLetterOrUnderscore(*recordCursor) == TRUE;
              recordCursor++, nameCursor++) {
         }
-        if (IsLetterOrUnderscore(*nameCursor) == 0 && IsLetterOrUnderscore(*recordCursor) == 0) {
+        if (IsLetterOrUnderscore(*nameCursor) == FALSE && IsLetterOrUnderscore(*recordCursor) == FALSE) {
             return rec;
         }
         rec += *rec;
@@ -291,7 +304,7 @@ const u8 *FindScriptRecord(const u8 *name) {
 void ReadScriptRecordValues(const u8 *recordCursor, u16 *values, u32 *count) {
     u8 valuesToRead;
     recordCursor++;
-    while (IsLetterOrUnderscore(*recordCursor) == 1) {
+    while (IsLetterOrUnderscore(*recordCursor) == TRUE) {
         recordCursor++;
     }
     valuesToRead = *recordCursor++;
@@ -400,7 +413,7 @@ void SetScriptRecordFromText(const char *text) {
         WriteS16(number, &values);
         count++;
     }
-    if ((u32) (values - gScriptWork.mRecords) >= 0x800) {
+    if ((u32) (values - gScriptWork.mRecords) >= SCRIPT_RECORDS_SIZE) {
         OS_Terminate();
     }
     *rec = values - rec;
@@ -447,11 +460,11 @@ int Evaluate(s16 *out, u8 *text) {
     u8 op = '+';
     MIi_CpuClear16(0, buf, 0x20);
     while (*text != 0) {
-        if (IsNotSignOrSpace(*text) == 1) {
+        if (IsNotSignOrSpace(*text) == TRUE) {
             have = FALSE;
             op = '+';
         }
-        if (IsLetterOrUnderscore(*text) == 1) {
+        if (IsLetterOrUnderscore(*text) == TRUE) {
             dst = name;
             CopyUpperName(&text, &dst);
             rec = FindScriptRecord(name);
@@ -464,10 +477,10 @@ int Evaluate(s16 *out, u8 *text) {
             AddOrSubtractValues(buf + off, out + off, count, op);
             have = TRUE;
             valueCount += count;
-        } else if (IsSign(*text) == 1 && have == 1) {
+        } else if (IsSign(*text) == TRUE && have == TRUE) {
             op = *text++;
             valueCount -= count;
-        } else if (IsDigitOrSign(*text) == 1) {
+        } else if (IsDigitOrSign(*text) == TRUE) {
             off = valueCount;
             buf[off] = ReadNumber(&text);
             AddOrSubtractValues(buf + off, out + off, 1, op);
@@ -498,7 +511,7 @@ void AddScriptSprite(u8 *text, int mode) {
     if (valueCount > 12) {
         OS_Terminate();
     }
-    if (gScriptWork.mSpriteCount >= 0x20) {
+    if (gScriptWork.mSpriteCount >= SCRIPT_SLOT_COUNT) {
         OS_Terminate();
     }
     SelectLsForSprite(gScriptWork.mSpriteCount, buf[0]);
@@ -522,7 +535,7 @@ void AddScriptSprite(u8 *text, int mode) {
         }
     } else {
         tableValue = gScriptShapes[buf[0]];
-        sprite->mDrawId = 0x80000000 | (u16) tableValue;
+        sprite->mDrawId = SCRIPT_DRAW_SHAPE | (u16) tableValue;
         shiftX = 1 << (tableValue >> 24);
         shiftY = 1 << (u8) (tableValue >> 16);
         if (sprite->mDrawOrder >= 0x100) {
@@ -540,8 +553,8 @@ void AddScriptSprite(u8 *text, int mode) {
     sprite->mAnimFrameCount = sprite->mAnimFramesRemaining;
     sprite->mFramesPerAnimFrame = buf[8];
     sprite->mAnimFrameFrames = 0;
-    sprite->mMoveEndX = buf[9] * 100;
-    sprite->mMoveEndY = buf[10] * 100;
+    sprite->mMoveEndX = buf[9] * SCRIPT_MOVE_SCALE;
+    sprite->mMoveEndY = buf[10] * SCRIPT_MOVE_SCALE;
     sprite->mMovePerFrame = buf[11];
     if (buf[4] & SCRIPT_SPRITE_ANIM_LOOP) {
         sprite->mAnimLoop = TRUE;
@@ -549,8 +562,8 @@ void AddScriptSprite(u8 *text, int mode) {
         sprite->mAnimLoop = FALSE;
     }
     if (sprite->mMovePerFrame != 0) {
-        sprite->mX = sprite->mX * 100;
-        sprite->mY = sprite->mY * 100;
+        sprite->mX = sprite->mX * SCRIPT_MOVE_SCALE;
+        sprite->mY = sprite->mY * SCRIPT_MOVE_SCALE;
         sprite->mStartX = sprite->mX;
         sprite->mStartY = sprite->mY;
         sprite->mNoReverse = TRUE;
@@ -566,7 +579,7 @@ void AddScriptSprite(u8 *text, int mode) {
         sprite->mFlipOnReturn = FALSE;
     }
     if (!(buf[4] & SCRIPT_SPRITE_SLIDE) && sprite->mMovePerFrame == 0) {
-        sprite->mSlideProgress = 0x80;
+        sprite->mSlideProgress = SCRIPT_SLIDE_END;
         sprite->mStartX = sprite->mX;
         sprite->mStartY = sprite->mY;
         sprite->mNoReverse = FALSE;
@@ -578,7 +591,7 @@ void AddScriptSprite(u8 *text, int mode) {
             sprite->mStartY = sprite->mY;
             if (buf[4] & 2) {
                 s32 leftGap;
-                if (sprite->mDrawId & 0x10000) {
+                if (sprite->mDrawId & SCRIPT_DRAW_FLIP_X) {
                     leftGap = -rect[0];
                 } else {
                     leftGap = rect[2];
@@ -586,7 +599,7 @@ void AddScriptSprite(u8 *text, int mode) {
                 sprite->mStartX = -leftGap;
             } else {
                 s32 rightGap;
-                if (sprite->mDrawId & 0x10000) {
+                if (sprite->mDrawId & SCRIPT_DRAW_FLIP_X) {
                     rightGap = rect[2];
                 } else {
                     rightGap = -rect[0];
@@ -683,7 +696,7 @@ void PlayScriptTrackAndSounds(void) {
         } else {
             id = gScriptWork.mSoundIdFunc(gScriptWork.mSoundIds[i]);
         }
-        if (gScriptWork.mSoundModes[i] == 2) {
+        if (gScriptWork.mSoundModes[i] == SCRIPT_SOUND_MODE_STOP) {
             StopWave(id);
         } else if (!gScriptWork.mSkipToEnd) {
             PlayWave(id, gScriptWork.mSoundVolumes[i], gScriptWork.mSoundModes[i], 0x40, 0xffff, 0);
@@ -700,12 +713,12 @@ void ScriptCmdEof(u8 *text) {
         OS_Terminate();
     }
     gScriptWork.mEofFlags = buf[0];
-    if (gScriptWork.mEofFlags & 8) {
+    if (gScriptWork.mEofFlags & SCRIPT_EOF_PLAY) {
         PlayScriptTrackAndSounds();
         gScriptWork.mWaitTimer = buf[1];
     }
     gSystemState.mTextWindowLineIndex = 0;
-    if (gScriptWork.mEofFlags & 0x10) {
+    if (gScriptWork.mEofFlags & SCRIPT_EOF_LINE_COUNT) {
         gSystemState.mTextWindowLineCount = buf[2];
     } else {
         gSystemState.mTextWindowLineCount = gScriptWork.mDefaultWindowLineCount;
@@ -735,7 +748,7 @@ void ScriptCmdSync(const char *name) {
             const u8 *fileString = GetFileString(gScriptWork.mTextNameFileId, i);
             if (fileString[0] != 0) {
                 CopyUpperWord(second, fileString);
-                if (StringsEqual(first, second) == 1) {
+                if (StringsEqual(first, second) == TRUE) {
                     gScriptWork.mNextTextId = i;
                     return;
                 }
@@ -798,7 +811,7 @@ void ScriptCmdScreen(u8 *text) {
         gScriptWork.mUnk_280.mPendingImageLayers[0] = values[1];
     } else {
         gScriptWork.mUnk_280.mPendingImageIndices[1] = values[0];
-        gScriptWork.mUnk_280.mPendingImageLayers[1] = 2;
+        gScriptWork.mUnk_280.mPendingImageLayers[1] = SCRIPT_IMAGE_LAYER_2;
     }
 }
 
@@ -865,7 +878,7 @@ void ScriptCmdMusic(u8 *text) {
         OS_Terminate();
     }
     if (valueCount == 1) {
-        values[1] = 100;
+        values[1] = SCRIPT_DEFAULT_VOLUME;
     }
     if (gScriptTrackFileIds[0] != 0) {
         gScriptWork.mTrackFileId = gScriptTrackFileIds[values[0]];
@@ -885,7 +898,7 @@ void ScriptCmdSound(u8 *text) {
         OS_Terminate();
     }
     if (valueCount == 1) {
-        values[1] = 100;
+        values[1] = SCRIPT_DEFAULT_VOLUME;
     }
     ok = FALSE;
     if (values[2] >= 0 && values[2] <= 2) {
@@ -930,7 +943,7 @@ void ScriptCmdSetEye(u8 *text) {
         OS_Terminate();
     }
     ok = FALSE;
-    if (values[0] >= 0 && values[0] < 0x20) {
+    if (values[0] >= 0 && values[0] < SCRIPT_SLOT_COUNT) {
         ok = TRUE;
     }
     if (ok == FALSE) {
@@ -951,9 +964,9 @@ void ScriptCmdSetEye(u8 *text) {
         if (slot->mSpriteId < 0) {
             OS_Terminate();
         }
-        slot->mDelayMin = 0x3c;
-        slot->mDelayLimit = 0x78;
-        slot->mAltFrameCount = 0x1e;
+        slot->mDelayMin = SCRIPT_EYE_DELAY_MIN;
+        slot->mDelayLimit = SCRIPT_EYE_DELAY_LIMIT;
+        slot->mAltFrameCount = SCRIPT_EYE_ALT_FRAMES;
         slot->mOffsetX = 0;
         slot->mOffsetY = 0;
         if (valueCount > 4) {
@@ -983,8 +996,8 @@ void UpdateScriptEye(int spriteId, int *id, int *dx, int *dy) {
     ScriptEye *slot;
     u32 i;
     *id = -1;
-    for (i = 0, slot = gScriptWork.mEyes; i < 0x20; i++, slot++) {
-        if (slot->mUsed == 1 && slot->mSpriteId == spriteId) {
+    for (i = 0, slot = gScriptWork.mEyes; i < SCRIPT_SLOT_COUNT; i++, slot++) {
+        if (slot->mUsed == TRUE && slot->mSpriteId == spriteId) {
             *dx = slot->mOffsetX;
             *dy = slot->mOffsetY;
             *id = slot->mId;
@@ -995,12 +1008,12 @@ void UpdateScriptEye(int spriteId, int *id, int *dx, int *dy) {
                 slot->mTimer = lo + NextRandom() % (slot->mDelayLimit - lo);
                 return;
             }
-            if (slot->mShowingAlt == 1) {
+            if (slot->mShowingAlt == TRUE) {
                 *id = slot->mAltId;
             }
             slot->mTimer--;
             if (slot->mTimer == 0) {
-                if (slot->mShowingAlt == 0) {
+                if (slot->mShowingAlt == FALSE) {
                     slot->mTimer = slot->mAltFrameCount;
                     slot->mShowingAlt = TRUE;
                     return;
@@ -1024,7 +1037,7 @@ void ScriptCmdSetLs(u8 *text) {
         OS_Terminate();
     }
     ok = FALSE;
-    if (values[0] >= 0 && values[0] < 0x20) {
+    if (values[0] >= 0 && values[0] < SCRIPT_SLOT_COUNT) {
         ok = TRUE;
     }
     if (ok == FALSE) {
@@ -1083,21 +1096,21 @@ void SelectLs(int lsIndex, int spriteIndex) {
     gScriptWork.mUnk_280.mLsIndex = lsIndex;
     gScriptWork.mUnk_280.mLsSpriteIndex = spriteIndex;
     ok = FALSE;
-    if (gScriptWork.mUnk_280.mLsIndex >= -1 && gScriptWork.mUnk_280.mLsIndex < 0x20) {
+    if (gScriptWork.mUnk_280.mLsIndex >= -1 && gScriptWork.mUnk_280.mLsIndex < SCRIPT_SLOT_COUNT) {
         ok = TRUE;
     }
     if (ok == FALSE) {
         OS_Terminate();
     }
     ok = FALSE;
-    if (gScriptWork.mUnk_280.mLsSpriteIndex >= -1 && gScriptWork.mUnk_280.mLsSpriteIndex < 0x20) {
+    if (gScriptWork.mUnk_280.mLsSpriteIndex >= -1 && gScriptWork.mUnk_280.mLsSpriteIndex < SCRIPT_SLOT_COUNT) {
         ok = TRUE;
     }
     if (ok == FALSE) {
         OS_Terminate();
     }
     if (gScriptWork.mUnk_280.mLsIndex != -1 && gScriptWork.mUnk_280.mLsSpriteIndex != -1) {
-        if (gScriptWork.mLsList[gScriptWork.mUnk_280.mLsIndex].mUsed != 1) {
+        if (gScriptWork.mLsList[gScriptWork.mUnk_280.mLsIndex].mUsed != TRUE) {
             OS_Terminate();
         }
     }
@@ -1108,8 +1121,8 @@ void SelectLs(int lsIndex, int spriteIndex) {
 void SelectLsForSprite(int index, int id) {
     ScriptLs *rec;
     u32 i;
-    for (i = 0, rec = gScriptWork.mLsList; i < 0x20; i++, rec++) {
-        if (rec->mUsed == 1 && rec->mSpriteId == id) {
+    for (i = 0, rec = gScriptWork.mLsList; i < SCRIPT_SLOT_COUNT; i++, rec++) {
+        if (rec->mUsed == TRUE && rec->mSpriteId == id) {
             SelectLs(i, index);
             return;
         }
@@ -1142,10 +1155,10 @@ void ReverseScriptSprites(void) {
 // and reverses the sprites unless EOF flag 1 is set.
 void StartEofFinish(void) {
     gScriptWork.mState = SCRIPT_STATE_FINISH;
-    if (!(gScriptWork.mEofFlags & 2)) {
+    if (!(gScriptWork.mEofFlags & SCRIPT_EOF_KEEP_TEXTS)) {
         gScriptWork.mTextCount = 0;
     }
-    if (!(gScriptWork.mEofFlags & 1)) {
+    if (!(gScriptWork.mEofFlags & SCRIPT_EOF_KEEP_SPRITES)) {
         ReverseScriptSprites();
     }
 }
@@ -1180,7 +1193,7 @@ void SetupSpriteViewNextPolygonId(void) {
 // Runs one frame of the script engine: applies queued screen changes, moves and draws the script sprites, builds and
 // draws the message text, then reads script commands until one waits. Repeats while mSkipToEnd is set.
 void UpdateScript(int (*callback)(void)) {
-    char text[0x200];
+    char text[SCRIPT_TEXT_SIZE];
     u8 name[0x80];
     TexInfo info;
     int dx;
@@ -1209,13 +1222,13 @@ void UpdateScript(int (*callback)(void)) {
                 u16 image = gScriptImageIds[gScriptWork.mUnk_280.mPendingImageIndices[i]];
                 SetFaded(gScriptWork.mUnk_280.mPendingImageLayers[i]);
                 LoadImage(image, gScriptWork.mUnk_280.mPendingImageLayers[i]);
-                if (gScriptWork.mUnk_280.mPendingImageLayers[i] == 1) {
+                if (gScriptWork.mUnk_280.mPendingImageLayers[i] == SCRIPT_IMAGE_LAYER_1) {
                     gScriptWork.mUnk_280.mScrDrawId = 0;
                     gScriptWork.mUnk_280.mLayer1ImageId = image;
                     flag = TRUE;
-                } else if (gScriptWork.mUnk_280.mPendingImageLayers[i] == 2) {
+                } else if (gScriptWork.mUnk_280.mPendingImageLayers[i] == SCRIPT_IMAGE_LAYER_2) {
                     gScriptWork.mUnk_280.mLayer2ImageId = image;
-                } else if (gScriptWork.mUnk_280.mPendingImageLayers[i] == 3) {
+                } else if (gScriptWork.mUnk_280.mPendingImageLayers[i] == SCRIPT_IMAGE_LAYER_BOTH) {
                     flag = TRUE;
                     gScriptWork.mUnk_280.mLayer1ImageId = gScriptWork.mUnk_280.mLayer2ImageId = image;
                 }
@@ -1227,12 +1240,12 @@ void UpdateScript(int (*callback)(void)) {
         }
 
         if (gScriptWork.mUnk_280.mScrDrawId != 0) {
-            if (gScriptWork.mUnk_280.mScrDrawId & 0x80000000) {
+            if (gScriptWork.mUnk_280.mScrDrawId & SCRIPT_SCR_NEW) {
                 gScriptWork.mUnk_280.mScrDrawId &= 0x7fffffff;
                 SetFaded(1);
                 gScriptWork.mUnk_280.mLastScrDrawId = gScriptWork.mUnk_280.mScrDrawId;
             }
-            if (!(gScriptWork.mUnk_280.mScrDrawId & 0x40000000)) {
+            if (!(gScriptWork.mUnk_280.mScrDrawId & SCRIPT_SCR_SPRITE)) {
                 DrawModelFileOrtho(gScriptWork.mUnk_280.mScrDrawId, gScriptWork.mUnk_280.mScrX,
                                    gScriptWork.mUnk_280.mScrY, 0x4000, 0x1000, 0x8000, 0xff, 0);
             } else {
@@ -1276,7 +1289,7 @@ void UpdateScript(int (*callback)(void)) {
                     sprite->mAnimFrameFrames = 0;
                     sprite->mAnimFramesRemaining--;
                     if (sprite->mAnimFramesRemaining == 0) {
-                        if (sprite->mAnimLoop == 0) {
+                        if (sprite->mAnimLoop == FALSE) {
                             sprite->mDrawId--;
                             sprite->mFramesPerAnimFrame = 0;
                         } else {
@@ -1293,7 +1306,7 @@ void UpdateScript(int (*callback)(void)) {
                     sprite->mX += abs(sprite->mMovePerFrame);
                     if (sprite->mX >= to) {
                         sprite->mX = to;
-                        if (sprite->mMoveBounce == 1) {
+                        if (sprite->mMoveBounce == TRUE) {
                             sprite->mMovePerFrame = -sprite->mMovePerFrame;
                         }
                     }
@@ -1301,7 +1314,7 @@ void UpdateScript(int (*callback)(void)) {
                     sprite->mX -= abs(sprite->mMovePerFrame);
                     if (sprite->mX <= to) {
                         sprite->mX = to;
-                        if (sprite->mMoveBounce == 1) {
+                        if (sprite->mMoveBounce == TRUE) {
                             sprite->mMovePerFrame = -sprite->mMovePerFrame;
                         }
                     }
@@ -1311,7 +1324,7 @@ void UpdateScript(int (*callback)(void)) {
                     sprite->mY += abs(sprite->mMovePerFrame);
                     if (sprite->mY >= to) {
                         sprite->mY = to;
-                        if (sprite->mMoveBounce == 1) {
+                        if (sprite->mMoveBounce == TRUE) {
                             sprite->mMovePerFrame = -sprite->mMovePerFrame;
                         }
                     }
@@ -1319,17 +1332,17 @@ void UpdateScript(int (*callback)(void)) {
                     sprite->mY -= abs(sprite->mMovePerFrame);
                     if (sprite->mY <= to) {
                         sprite->mY = to;
-                        if (sprite->mMoveBounce == 1) {
+                        if (sprite->mMoveBounce == TRUE) {
                             sprite->mMovePerFrame = -sprite->mMovePerFrame;
                         }
                     }
                 }
-                if (sprite->mMovePerFrame < 0 && sprite->mFlipOnReturn == 1) {
-                    flip = 0x10000;
+                if (sprite->mMovePerFrame < 0 && sprite->mFlipOnReturn == TRUE) {
+                    flip = SCRIPT_DRAW_FLIP_X;
                 }
-                drawX = sprite->mX / 100;
-                drawY = sprite->mY / 100;
-            } else if (sprite->mSlideProgress < 0x80) {
+                drawX = sprite->mX / SCRIPT_MOVE_SCALE;
+                drawY = sprite->mY / SCRIPT_MOVE_SCALE;
+            } else if (sprite->mSlideProgress < SCRIPT_SLIDE_END) {
                 if (sprite->mTransferTimer == 0) {
                     sprite->mSlideProgress += 20;
                 } else if (sprite->mTransferTimer > 1) {
@@ -1338,20 +1351,22 @@ void UpdateScript(int (*callback)(void)) {
                     sprite->mTransferTimer = 0;
                 }
                 gScriptWork.mSpritesBusy = TRUE;
-                drawX = MapRangeFromZero(sprite->mSlideProgress < 0x80 ? sprite->mSlideProgress : 0x80, 0x80,
-                                         sprite->mStartX, sprite->mX);
-                drawY = MapRangeFromZero(sprite->mSlideProgress < 0x80 ? sprite->mSlideProgress : 0x80, 0x80,
-                                         sprite->mStartY, sprite->mY);
+                drawX = MapRangeFromZero(sprite->mSlideProgress < SCRIPT_SLIDE_END ? sprite->mSlideProgress
+                                                                                   : SCRIPT_SLIDE_END,
+                                         SCRIPT_SLIDE_END, sprite->mStartX, sprite->mX);
+                drawY = MapRangeFromZero(sprite->mSlideProgress < SCRIPT_SLIDE_END ? sprite->mSlideProgress
+                                                                                   : SCRIPT_SLIDE_END,
+                                         SCRIPT_SLIDE_END, sprite->mStartY, sprite->mY);
                 if (drawX == sprite->mX && drawY == sprite->mY) {
-                    sprite->mSlideProgress = 0x80;
+                    sprite->mSlideProgress = SCRIPT_SLIDE_END;
                 }
             } else {
                 drawX = sprite->mX;
                 drawY = sprite->mY;
             }
 
-            if (gScriptWork.mSkipToEnd == 0) {
-                if (!(sprite->mDrawId & 0x80000000)) {
+            if (gScriptWork.mSkipToEnd == FALSE) {
+                if (!(sprite->mDrawId & SCRIPT_DRAW_SHAPE)) {
                     if (gScriptWork.mSpriteDrawFunc != NULL) {
                         gScriptWork.mSpriteDrawFunc(sprite->mDrawId ^ flip, drawX, drawY, sprite->mDrawOrder,
                                                     sprite->mLayer);
@@ -1428,7 +1443,7 @@ void UpdateScript(int (*callback)(void)) {
                 pos = gSystemState.mTextCharLimit;
                 if (pos >= start && pos <= start + entry->mCharCount) {
                     gScriptWork.mCharFrames++;
-                    if (gScriptWork.mCharFrames > entry->mCharFrameCount && gScriptWork.mTextIncomplete == 1) {
+                    if (gScriptWork.mCharFrames > entry->mCharFrameCount && gScriptWork.mTextIncomplete == TRUE) {
                         gScriptWork.mUnk_280.mLsTimer = entry->mCharFrameCount + 1;
                         gSystemState.mTextCharLimit = pos + 1;
                         if (gScriptWork.mCharSoundId != 0) {
@@ -1441,13 +1456,13 @@ void UpdateScript(int (*callback)(void)) {
                 while (*fileString != 0) {
                     text[len++] = *fileString++;
                 }
-                if (len >= 0x200) {
+                if (len >= SCRIPT_TEXT_SIZE) {
                     OS_Terminate();
                 }
             }
             text[len] = 0;
 
-            if (gScriptWork.mSkipToEnd == 0 && len != 0) {
+            if (gScriptWork.mSkipToEnd == FALSE && len != 0) {
                 ScriptText *entry = gScriptWork.mTexts;
                 u8 value = 0;
                 u32 extra = 0;
@@ -1477,19 +1492,19 @@ void UpdateScript(int (*callback)(void)) {
             return;
         }
         if (gScriptWork.mState == SCRIPT_STATE_WAIT) {
-            if (gScriptWork.mSkipToEnd == 1 ||
+            if (gScriptWork.mSkipToEnd == TRUE ||
                 (gScriptWork.mSpriteCount == 0 && gScriptWork.mTextCount == 0 && gScriptWork.mWaitTimer == 0)) {
                 StartEofFinish();
             } else {
-                if (gScriptWork.mFastText == 1 && gScriptWork.mTextIncomplete == 1) {
+                if (gScriptWork.mFastText == TRUE && gScriptWork.mTextIncomplete == TRUE) {
                     gSystemState.mTextCharLimit += 2;
                 }
                 if (gScriptWork.mWaitTimer != 0 && --gScriptWork.mWaitTimer == 0) {
                     StartEofFinish();
-                } else if (!(gScriptWork.mEofFlags & 8) &&
+                } else if (!(gScriptWork.mEofFlags & SCRIPT_EOF_PLAY) &&
                            ((gSystemState.mKeysDown & 1) ||
                             (gTouchInput.mTrail.mTouchState.mButtonState & 0x4000ffff) == 0x40000400)) {
-                    if (gScriptWork.mTextIncomplete == 1) {
+                    if (gScriptWork.mTextIncomplete == TRUE) {
                         if ((gSystemState.mKeysPressed & 1) ||
                             (gTouchInput.mTrail.mTouchState.mButtonState & 0xc000ffff) == 0xc0000400) {
                             gScriptWork.mUnk_1c |= 2;
@@ -1506,18 +1521,18 @@ void UpdateScript(int (*callback)(void)) {
                 }
             }
         } else if (gScriptWork.mState == SCRIPT_STATE_FINISH) {
-            if (gScriptWork.mSkipToEnd == 1 || gScriptWork.mSpritesBusy == 0) {
+            if (gScriptWork.mSkipToEnd == TRUE || gScriptWork.mSpritesBusy == FALSE) {
                 if (((gMapState.mCamera.mView.mLookAtFrames != 0 && gMapState.mCamera.mView.mLookAtMode == 8 &&
                       (gSystemState.mFlags & 0x80)) ||
                      (gMapState.mCamera.mView.mPosFrames != 0 && (gSystemState.mFlags & 0x80))) &&
                     !(gSystemState.mFlags & 0x08000000)) {
                     continue;
                 }
-                if (!(gScriptWork.mEofFlags & 1)) {
+                if (!(gScriptWork.mEofFlags & SCRIPT_EOF_KEEP_SPRITES)) {
                     gScriptWork.mSpriteCount = 0;
                     gScriptWork.mUnk_280.mLsIndex = gScriptWork.mUnk_280.mLsSpriteIndex = -1;
                 }
-                if (gScriptWork.mEofFlags & 4) {
+                if (gScriptWork.mEofFlags & SCRIPT_EOF_END) {
                     gScriptWork.mState = SCRIPT_STATE_END;
                     PlayScriptTrackAndSounds();
                 } else {
@@ -1540,7 +1555,7 @@ void UpdateScript(int (*callback)(void)) {
                             break;
                         case SCRIPT_CMD_SPRX:
                             AddScriptSprite(line, 0);
-                            gScriptWork.mSprites[gScriptWork.mSpriteCount - 1].mDrawId |= 0x10000;
+                            gScriptWork.mSprites[gScriptWork.mSpriteCount - 1].mDrawId |= SCRIPT_DRAW_FLIP_X;
                             break;
                         case SCRIPT_CMD_SPRSCR:
                             SetScriptScrSprite(line, 1);
@@ -1614,7 +1629,7 @@ void UpdateScript(int (*callback)(void)) {
                     }
                 }
                 gScriptWork.mLineId++;
-            } while (done == 0);
+            } while (done == FALSE);
         }
     } while (gScriptWork.mSkipToEnd);
 }

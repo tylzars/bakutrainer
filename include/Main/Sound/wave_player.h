@@ -10,6 +10,14 @@ extern "C" {
 #define WAVE_CHANNEL_COUNT 16
 #define WAVE_FORMAT_MAGIC 0x4453504d
 
+// The volume the sound command takes for a game volume.
+#define WAVE_COMMAND_VOLUME(volume) (((volume) * 0x145) >> 8)
+// The timer value of a sound channel that plays at a given rate.
+#define SOUND_TIMER_FOR_RATE(rate) (0xffb0ff / (rate))
+// mKeepAlive values: PlayWaveKeepAlive sets RENEWED; UpdateKeepAliveWaves lowers it to NOT_RENEWED and stops a channel
+// it finds at NOT_RENEWED.
+#define WAVE_KEEP_ALIVE_RENEWED 2
+#define WAVE_KEEP_ALIVE_NOT_RENEWED 1
 // Flags of a wave id.
 // The data is the caller's buffer, not a cached file; UpdateWaves skips its file check.
 #define WAVE_ID_NO_FILE 0x40000000

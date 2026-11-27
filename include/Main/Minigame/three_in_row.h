@@ -23,6 +23,10 @@ extern "C" {
 #define CELL_COMPUTER 3
 // The low nibble of a board cell holds its state (CELL_*); the high nibble the piece it belongs to.
 #define CELL_STATE_MASK 0xf
+// mMoveCell flags: the board cell number is in the low bits. The next move is awaited; the mark for the move has
+// started.
+#define MOVE_WAITING 0x40
+#define MOVE_MARK_STARTED 0x80
 
 #define PIECE_GONE 99
 #define SCORE_WIN 1000

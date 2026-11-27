@@ -12,11 +12,16 @@
 #include <Main/Link/wireless_helper.h>
 #include <Main/Link/wireless_state.h>
 
+// The port of the key sharing and of the data sharing, and the bytes each unit shares.
+#define WH_SHARING_PORT 13
+#define WH_SHARED_DATA_LENGTH 84
+// Entries of the state code name table.
+#define WH_STATECODE_COUNT 27
 // Wireless helper. The link is started only by WhConnectAsParent and WhConnectAsChild. Their only callers
 // (UpdateCommParent and ConnectCommAsChild) never run in this build, so none of the steps below runs either.
 
 // Names of the indication state codes, indexed by code.
-const char *gWmStateCodeNames[27] = {
+const char *gWmStateCodeNames[WH_STATECODE_COUNT] = {
     "WM_STATECODE_PARENT_START",
     "N/A",
     "WM_STATECODE_BEACON_SENT",
@@ -83,7 +88,7 @@ u16 gWhDataSharingRecv[0x100];
 
 // Name of a state code, "N/A" outside the table.
 const char *WhGetStateCodeName(u32 code) {
-    return code < 27 ? gWmStateCodeNames[code] : "N/A";
+    return code < WH_STATECODE_COUNT ? gWmStateCodeNames[code] : "N/A";
 }
 
 // Moves the link to a new state, printing the old and the new name when the print function is set.
@@ -283,7 +288,7 @@ void WhStartParentMpCallback(WirelessMsg *msg) {
             } else if (gWirelessWork.mConnectMode == WH_CONNECT_MODE_PARENT_DATASHARING) {
                 // Shares data between aid 0 (the parent) and aid 1.
                 u16 mask = 3;
-                int result = WM_StartDataSharing(&gWhDataSharing, 13, mask, 84, 1);
+                int result = WM_StartDataSharing(&gWhDataSharing, WH_SHARING_PORT, mask, WH_SHARED_DATA_LENGTH, 1);
 
                 if (result != 0) {
                     WhSetError(result);
@@ -312,7 +317,7 @@ BOOL WhStartParentKeyShare(void) {
     int result;
 
     WhSetSysState(WH_SYSSTATE_KEYSHARING);
-    result = WM_StartKeySharing(&gWhKeySharing, 13);
+    result = WM_StartKeySharing(&gWhKeySharing, WH_SHARING_PORT);
     if (result == 0) {
         return TRUE;
     }
@@ -546,7 +551,7 @@ void WhStartChildMpCallback(WirelessMsg *msg) {
             } else if (gWirelessWork.mConnectMode == WH_CONNECT_MODE_CHILD_DATASHARING) {
                 // Shares data between aid 0 (the parent) and aid 1.
                 u16 mask = 3;
-                int result = WM_StartDataSharing(&gWhDataSharing, 13, mask, 84, 1);
+                int result = WM_StartDataSharing(&gWhDataSharing, WH_SHARING_PORT, mask, WH_SHARED_DATA_LENGTH, 1);
 
                 if (result != 0) {
                     WhSetError(result);
@@ -585,7 +590,7 @@ BOOL WhStartChildKeyShare(void) {
         return FALSE;
     }
     WhSetSysState(WH_SYSSTATE_KEYSHARING);
-    result = WM_StartKeySharing(&gWhKeySharing, 13);
+    result = WM_StartKeySharing(&gWhKeySharing, WH_SHARING_PORT);
     if (result == 0) {
         return TRUE;
     }
@@ -741,8 +746,8 @@ BOOL WhConnectAsChild(int mode, const void *data) {
     WhSetSysState(WH_SYSSTATE_BUSY);
     if (mode == WH_CONNECT_MODE_CHILD || mode == WH_CONNECT_MODE_CHILD_KEYSHARING ||
         mode == WH_CONNECT_MODE_CHILD_DATASHARING) {
-        MI_CpuCopy8(data, gWhChildConnectData, 0xc0);
-        DC_FlushRange(gWhChildConnectData, 0xc0);
+        MI_CpuCopy8(data, gWhChildConnectData, sizeof(gWhChildConnectData));
+        DC_FlushRange(gWhChildConnectData, sizeof(gWhChildConnectData));
         DC_WaitWriteBufferEmpty();
         if (gWirelessWork.mChildWepKeyFunc != NULL) {
             return WhSetChildWepKey();

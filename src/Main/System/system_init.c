@@ -287,7 +287,7 @@ void UpdateSystem(int flags) {
             }
         }
     }
-    if (single == 0 && (gSystemState.mFlags & 0x2000)) {
+    if (single == 0 && (gSystemState.mFlags & SYSTEM_WAVE_PLAYER_READY)) {
         UpdateWaves();
     }
     UpdateSystemBeforeTransfersNop();
@@ -405,7 +405,7 @@ void UpdateSystem(int flags) {
             }
         }
         gSystemState.mBackupTimer -= (gSystemState.mBackupTimer != 0) ? 1 : 0;
-        if (gSystemState.mFlags & 0x20) {
+        if (gSystemState.mFlags & SYSTEM_VIDEO_PLAYING) {
             UpdateScreensForLid();
         } else if ((flags & 4) == 0 && ((*(vu16 *) HW_SHARED_BUTTONS & LID_CLOSED) >> 15) == 1 &&
                    gSystemState.mBackupTimer == 0) {
@@ -481,10 +481,10 @@ void UpdateSystem(int flags) {
         if (IsCommReading() == 0 && (flags & 2) == 0) {
             UpdateKeys();
         }
-        if (gSystemState.mFlags & 0x2000) {
+        if (gSystemState.mFlags & SYSTEM_WAVE_PLAYER_READY) {
             DrainCommandReplies();
         }
-        if (gSystemState.mFlags & 0x1000000) {
+        if (gSystemState.mFlags & SYSTEM_TRACK_LOADED) {
             UpdateTracker();
             TrackerPlayerNop();
         }

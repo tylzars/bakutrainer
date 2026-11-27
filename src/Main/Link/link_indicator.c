@@ -15,6 +15,8 @@
 // 0x400, mLinkActive, mCommActive, mUnk_2a4[1] above 1) never hold, so UpdateIndicator returns at once and the other
 // functions are never called.
 
+// Most bytes the outgoing message holds; ReserveLinkMessage refuses a record that would pass it.
+#define LINK_MESSAGE_SIZE 0x54
 void LinkCallbackErrorNop(u16 code) {}
 
 // Link indicator and shutdown. The work area of the code below: the bit set of finished steps and the buffers of the
@@ -267,7 +269,7 @@ u8 *ReserveLinkMessage(u32 size) {
 
     if (gSystemState.mUnk_2a4[1] > 1) {
         pos = gSystemState.mLinkMessageSize;
-        if (pos + size <= 0x54) {
+        if (pos + size <= LINK_MESSAGE_SIZE) {
             if (gSystemState.mFlags & 0x600) {
                 message = gCommSendData;
             } else {
