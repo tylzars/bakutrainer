@@ -2751,38 +2751,38 @@ int DivideRounded(int numerator, int denominator) {
 }
 
 u32 SqrtU32(u32 value) {
-    *(volatile u16 *) 0x040002b0 = 0;
-    *(volatile u32 *) 0x040002b8 = value;
-    while (*(volatile u16 *) 0x040002b0 & MATH_BUSY) {
+    reg_CP_SQRTCNT = 0;
+    reg_CP_SQRT_PARAM_L = value;
+    while (reg_CP_SQRTCNT & MATH_BUSY) {
     }
-    return *(volatile u32 *) 0x040002b4;
+    return reg_CP_SQRT_RESULT;
 }
 
 u32 SqrtU64(u64 value) {
-    *(volatile u16 *) 0x040002b0 = 1;
-    *(volatile u64 *) 0x040002b8 = value;
-    while (*(volatile u16 *) 0x040002b0 & MATH_BUSY) {
+    reg_CP_SQRTCNT = 1;
+    reg_CP_SQRT_PARAM = value;
+    while (reg_CP_SQRTCNT & MATH_BUSY) {
     }
-    return *(volatile u32 *) 0x040002b4;
+    return reg_CP_SQRT_RESULT;
 }
 
 u32 DivideWithRemainder(u32 numerator, u32 denominator, u32 *remainder) {
-    *(volatile u16 *) 0x04000280 = 0;
-    *(volatile u32 *) 0x04000290 = numerator;
-    *(volatile u64 *) 0x04000298 = denominator;
-    while (*(volatile u16 *) 0x04000280 & MATH_BUSY) {
+    reg_CP_DIVCNT = 0;
+    reg_CP_DIV_NUMER_L = numerator;
+    reg_CP_DIV_DENOM = denominator;
+    while (reg_CP_DIVCNT & MATH_BUSY) {
     }
-    *remainder = *(volatile u32 *) 0x040002a8;
-    return *(volatile u32 *) 0x040002a0;
+    *remainder = reg_CP_DIVREM_RESULT_L;
+    return reg_CP_DIV_RESULT_L;
 }
 
 s32 Divide(s32 numerator, s32 denominator) {
-    *(volatile u16 *) 0x04000280 = 0;
-    *(volatile u32 *) 0x04000290 = numerator;
-    *(volatile u64 *) 0x04000298 = (u32) denominator;
-    while (*(volatile u16 *) 0x04000280 & MATH_BUSY) {
+    reg_CP_DIVCNT = 0;
+    reg_CP_DIV_NUMER_L = numerator;
+    reg_CP_DIV_DENOM = (u32) denominator;
+    while (reg_CP_DIVCNT & MATH_BUSY) {
     }
-    return *(volatile u32 *) 0x040002a0;
+    return reg_CP_DIV_RESULT_L;
 }
 
 // Advances the generator state: add a constant, rotate right by 3.
