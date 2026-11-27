@@ -92,9 +92,9 @@ u32 NormalizeSpace(u32 code) {
 #define TEXT_DIR_VERTICAL_FLIP 2
 // The direction DrawTextEx lays its lines out in (dirMode): along x, or turned by TEXT_VERTICAL or TEXT_VERTICAL_FLIP.
 #define TEXT_DIR_HORIZONTAL 0
-void DrawText(int x, int y, const void *font, const char *text, int align, int width, int height, int layer) {
-    const void *singleFont = font;
-    DrawTextEx(x, y, (const FontRange *const *) &singleFont, 0, (const u8 *) text, 0, align, width, height, layer);
+void DrawText(int x, int y, const Font *font, const char *text, int align, int width, int height, int layer) {
+    const FontRange *singleFont = &font->mRange;
+    DrawTextEx(x, y, &singleFont, 0, (const u8 *) text, 0, align, width, height, layer);
 }
 
 // Matching:
@@ -458,7 +458,8 @@ const u8 *GetFileValueEntry(u16 id, int index) {
 
 // The bytes of an entry's value: in file id + entry[1], at the offset in the entry's halfword at 2.
 const u8 *GetFileValueData(u32 id, const u8 *entry) {
-    return (const u8 *) FindOrLoadCachedFile(id + entry[1]) + *(const u16 *) (entry + 2);
+    const u8 *file = FindOrLoadCachedFile(id + entry[1]);
+    return file + *(const u16 *) (entry + 2);
 }
 
 // The type of value `index` of indexed file `id`. 1 and 4 are strings (GetFileString; CountFileStringChars counts

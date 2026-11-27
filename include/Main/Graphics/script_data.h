@@ -10,14 +10,6 @@ extern "C" {
 // The fonts, the model scripts and the sprite scripts that the text, model and sprite routines read, in the code area
 // between the stage map menu and the start-up code.
 
-// A font record read by the text routines: one range of character codes and the list terminator, a range whose first
-// and last code are 0.
-typedef struct Font {
-    FontRange mRange;
-    u16 mEndFirst;
-    u16 mEndLast;
-} Font; /* a */
-
 // The fonts: the text routines take the address of one (DrawText, AddTextObjSlot, DrawButtonEx) or a list of addresses
 // (DrawTextEx). A terminator's glyph is read from the next 2 bytes, the next record's first code.
 extern Font gFonts[22];
@@ -188,24 +180,24 @@ extern ScriptsAfterTables gScriptsAfterTables;
 // Names of the fonts and of the tables inside gFonts and gScriptTables, by which the code that reads them refers to
 // them (the linker script defines them).
 // Font records (a range of character codes, its first glyph and the terminator), read by the text routines.
-extern const u8 gFont0138[];
-extern const u8 gFont0217[];
-extern const u8 gFont02f6[];
-extern const u8 gFont03d5[];
-extern const u8 gFont04b4[];
-extern const u8 gFont0593[];
-extern const u8 gFont0672[];
-extern const u8 gFont0751[];
-extern const u8 gFont090f[];
-extern const u8 gFont092d[];
-extern const u8 gNumberFont0a0c[];
-extern const u8 gNumberFont0a1d[];
-extern const u8 gNumberFont0a2d[];
-extern const u8 gNumberFont0a3e[];
-extern const u8 gNumberFont0a71[];
-extern const u8 gNumberFont0a82[];
-extern const u8 gFont0a91[];
-extern const u8 gFont0b70[];
+extern const Font gFont0138[];
+extern const Font gFont0217[];
+extern const Font gFont02f6[];
+extern const Font gFont03d5[];
+extern const Font gFont04b4[];
+extern const Font gFont0593[];
+extern const Font gFont0672[];
+extern const Font gFont0751[];
+extern const Font gFont090f[];
+extern const Font gFont092d[];
+extern const Font gNumberFont0a0c[];
+extern const Font gNumberFont0a1d[];
+extern const Font gNumberFont0a2d[];
+extern const Font gNumberFont0a3e[];
+extern const Font gNumberFont0a71[];
+extern const Font gNumberFont0a82[];
+extern const Font gFont0a91[];
+extern const Font gFont0b70[];
 
 // Model scripts (run by ExecModelScript) and sprite scripts (run by UpdateSprite), by table.
 extern const u32 gModelAndSpriteScripts[];

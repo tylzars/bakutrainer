@@ -49,10 +49,18 @@ typedef struct FontRange {
     u16 mGlyph;
 } FontRange;
 
+// A font record read by the text routines: one range of character codes and the list terminator, a range whose first
+// and last code are 0.
+typedef struct Font {
+    FontRange mRange;
+    u16 mEndFirst;
+    u16 mEndLast;
+} Font; /* a */
+
 u16 ReadTextChar(const u8 **text);
 void WriteTextChar(u8 **out, u32 code);
 u32 NormalizeSpace(u32 code);
-void DrawText(int x, int y, const void *font, const char *text, int align, int width, int height, int layer);
+void DrawText(int x, int y, const Font *font, const char *text, int align, int width, int height, int layer);
 int DrawTextEx(int x, int y, const FontRange *const *fonts, u8 fontIndex, const u8 *text, u16 angle, u32 flags,
                u32 width, int height, int layer);
 const u8 *GetFileValueEntry(u16 id, int index);

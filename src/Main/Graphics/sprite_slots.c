@@ -90,7 +90,7 @@ int AddSpriteObjSlot(int spriteId, int idOffset, int duration, int x, int y, int
     return 0;
 }
 
-int AddTextObjSlot(const char *text, int align, const void *font, int duration, int x, int y, int vx, int vy,
+int AddTextObjSlot(const char *text, int align, const Font *font, int duration, int x, int y, int vx, int vy,
                    int drawOrder, int layer, int unused) {
     ObjSlot *slot;
     if (duration < 0) {

@@ -700,7 +700,7 @@ void UpdatePanel(int stage) {
     int y;
     int id;
     int alpha;
-    const u8 *font;
+    const Font *font;
     u8 kind;
     int value;
     Vec3 normal;

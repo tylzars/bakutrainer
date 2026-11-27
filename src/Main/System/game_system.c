@@ -1187,7 +1187,6 @@ void StoreLanguageAndMic(SaveRecord *rec) {
     rec->mLanguageAndMic[3] = gLanguageMicAndSaveSlot.mMicLevel;
 }
 
-#define FONT_STRIDE 0xa
 #define ENTRY_BLOCK 0x236
 #define ENTRY_STRIDE 0x25
 
@@ -1268,7 +1267,7 @@ void UpdateStateMenu(void) {
         }
         rows = 0;
         for (i = 0; i < gStateMenu.mDepth; i++) {
-            DrawText(0x14 + i * 0x10, 0x1e + rows * 10, gFont0a91 + 2 * FONT_STRIDE,
+            DrawText(0x14 + i * 0x10, 0x1e + rows * 10, gFont0a91 + 2,
                      (const char *) GetFileString(ENTRY_BLOCK, i * ENTRY_STRIDE + 2 + gStateMenuSelection[i]), 0, 0xf0,
                      0xa, 2);
             rows++;
@@ -1292,8 +1291,7 @@ void UpdateStateMenu(void) {
             entryOffset = gStateMenu.mDepth * ENTRY_STRIDE + 2;
             if (GetFileValueType(ENTRY_BLOCK, j + entryOffset) != 0) {
                 DrawText(0x14 + gStateMenu.mDepth * 0x10, 0x1e + rows * 10,
-                         j != gStateMenuSelection[gStateMenu.mDepth] ? gFont0a91 + FONT_STRIDE
-                                                                     : gFont0a91 + 2 * FONT_STRIDE,
+                         j != gStateMenuSelection[gStateMenu.mDepth] ? gFont0a91 + 1 : gFont0a91 + 2,
                          (const char *) GetFileString(ENTRY_BLOCK, j + entryOffset), 0, 0xf0, 0xa, 2);
                 last = j;
                 rows++;

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "types.h"
+#include <Main/Graphics/text_draw.h>
 #include <Main/Scene/move_object.h>
 
 #ifdef __cplusplus
@@ -91,7 +92,7 @@ int AddAnimObjSlot(int script, int x, int y, int drawOrder, int layer);
 int AddAnimObjSlotEx(int script, int idOffset, int x, int y, int vx, int vy, int drawOrder, int layer);
 int AddSpriteObjSlot(int spriteId, int idOffset, int duration, int x, int y, int vx, int vy, int drawOrder, int layer,
                      int unused);
-int AddTextObjSlot(const char *text, int align, const void *font, int duration, int x, int y, int vx, int vy,
+int AddTextObjSlot(const char *text, int align, const Font *font, int duration, int x, int y, int vx, int vy,
                    int drawOrder, int layer, int unused);
 ObjSlot *FindObjSlot(int id);
 void UpdateObjSlots(void);

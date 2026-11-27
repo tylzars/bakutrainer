@@ -75,9 +75,8 @@ typedef struct SharedModel {
 } SharedModel;
 
 const FontRange *gScriptFonts[8] = {
-    (const FontRange *) gFont0138, (const FontRange *) gFont0138, (const FontRange *) gFont0138,
-    (const FontRange *) gFont0138, (const FontRange *) gFont0138, (const FontRange *) gFont0138,
-    (const FontRange *) gFont0138, (const FontRange *) gFont0138,
+    &gFont0138->mRange, &gFont0138->mRange, &gFont0138->mRange, &gFont0138->mRange,
+    &gFont0138->mRange, &gFont0138->mRange, &gFont0138->mRange, &gFont0138->mRange,
 };
 
 // Matching: defined before gPromptSprite. With the font list above and the 2-byte tables defined in reverse, the
