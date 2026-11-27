@@ -19,13 +19,13 @@ typedef struct {
 } MICAutoParam;
 
 void MIC_Init(void);
-u32 MIC_StartAutoSamplingAsync(MICAutoParam *param, void (*callback)(u32 result, void *arg), void *arg);
-u32 MIC_StartAutoSampling(MICAutoParam *param);
+u32 MIC_StartAutoSamplingAsync(const MICAutoParam *param, void (*callback)(u32 result, void *arg), void *arg);
+u32 MIC_StartAutoSampling(const MICAutoParam *param);
 u32 MIC_StopAutoSamplingAsync(void (*callback)(u32 result, void *arg), void *arg);
 u32 MIC_StopAutoSampling(void);
-u32 MIC_GetLastSamplingAddress(void);
+void *MIC_GetLastSamplingAddress(void);
 void MicCommonCallback(int tag, u32 data, BOOL err);
-BOOL MicStartAutoSampling(u32 buf, u32 size, u32 span, u32 flags);
+BOOL MicStartAutoSampling(void *buf, u32 size, u32 span, u32 flags);
 BOOL MicStopAutoSampling(void);
 void MicGetResultCallback(u32 result, void *arg);
 void MicWaitBusy(void);

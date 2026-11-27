@@ -41,15 +41,15 @@ void SND_UnlockChannel(u32 chBitMask, u32 flags);
 void SND_SetChannelTimer(u32 a, u32 b);
 void SND_SetChannelVolume(u32 chBitMask, u32 volume, u32 shift);
 void SND_SetChannelPan(u32 a, u32 b);
-void SND_SetupChannelPcm(u32 chNo, u32 p1, u32 p2, u32 p3, u32 loopStart, u32 loopLen, u32 volume, u32 p7, u32 timer,
-                         u32 pan);
+void SND_SetupChannelPcm(u32 chNo, u32 p1, const void *p2, u32 p3, u32 loopStart, u32 loopLen, u32 volume, u32 p7,
+                         u32 timer, u32 pan);
 void SND_SetMasterVolume(u32 volume);
 void PushCommand_impl(u32 id, u32 firstArg, u32 secondArg, u32 thirdArg, u32 fourthArg);
 
 // Initialisation and command queue.
 void SND_Init(void);
 void SND_CommandInit(void);
-SNDCommand *SND_RecvCommandReply(u32 flags);
+const SNDCommand *SND_RecvCommandReply(u32 flags);
 SNDCommand *SND_AllocCommand(u32 flags);
 void SND_PushCommand(SNDCommand *command);
 BOOL SND_FlushCommand(u32 flags);

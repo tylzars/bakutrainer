@@ -484,7 +484,7 @@ void PM_GoSleepMode(u32 trigger, u32 logic, u32 keyPattern) {
     PMi_ExecuteList(gPowerCommand.postList);
 }
 
-int PMi_SetLCDPower(int sw, int led, int skip, int isSync) {
+BOOL PMi_SetLCDPower(int sw, int led, int skip, int isSync) {
     switch (sw) {
         case 1:
             if (skip == 0) {
@@ -548,7 +548,7 @@ int PMi_SetLCDPower(int sw, int led, int skip, int isSync) {
 
 // Anything but 1 counts as 0. Switches the screens on or off with no LED change; returns 0 when the turn-on guard of
 // PMi_SetLCDPower refuses.
-int PM_SetLCDPower(int sw) {
+BOOL PM_SetLCDPower(int sw) {
     return PMi_SetLCDPower(sw == 1 ? sw : 0, 0, 0, 1);
 }
 

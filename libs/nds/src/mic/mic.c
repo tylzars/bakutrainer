@@ -38,7 +38,7 @@ void MIC_Init(void) {
 
 // Checks the parameters and starts sampling into the buffer; callback is called with the result and arg when the reply
 // arrives.
-u32 MIC_StartAutoSamplingAsync(MICAutoParam *param, void (*callback)(u32, void *), void *arg) {
+u32 MIC_StartAutoSamplingAsync(const MICAutoParam *param, void (*callback)(u32, void *), void *arg) {
     u32 flags, enabled;
     if ((u32) param->buffer & 0x1f) {
         return 2;
@@ -91,11 +91,11 @@ u32 MIC_StartAutoSamplingAsync(MICAutoParam *param, void (*callback)(u32, void *
     gMicrophoneCommand.cbArg = arg;
     gMicrophoneCommand.fullCb = param->full;
     gMicrophoneCommand.fullArg = param->fullArg;
-    return MicStartAutoSampling((u32) param->buffer, param->size, param->rate, flags) ? 0 : 3;
+    return MicStartAutoSampling(param->buffer, param->size, param->rate, flags) ? 0 : 3;
 }
 
 // Starts sampling and waits for the reply.
-u32 MIC_StartAutoSampling(MICAutoParam *param) {
+u32 MIC_StartAutoSampling(const MICAutoParam *param) {
     gMicrophoneCommand.result = MIC_StartAutoSamplingAsync(param, MicGetResultCallback, NULL);
     if (gMicrophoneCommand.result == 0) {
         MicWaitBusy();
@@ -127,7 +127,7 @@ u32 MIC_StopAutoSampling(void) {
 }
 
 // Returns the address in the sampling buffer up to which samples have been written.
-u32 MIC_GetLastSamplingAddress(void) {
+void *MIC_GetLastSamplingAddress(void) {
     return *(void **) 0x27fff90;
 }
 
@@ -189,7 +189,7 @@ void MicCommonCallback(int tag, u32 data, BOOL err) {
 }
 
 // Sends the seven words of the start command; FALSE at the first word the FIFO refuses.
-BOOL MicStartAutoSampling(u32 buf, u32 size, u32 span, u32 flags) {
+BOOL MicStartAutoSampling(void *buf, u32 size, u32 span, u32 flags) {
     if (PXI_SendWordByFifo(9, flags | 0x2004100, 0) < 0) {
         return FALSE;
     }

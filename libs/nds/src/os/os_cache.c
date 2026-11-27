@@ -65,7 +65,7 @@ L1:
 // Cleans (writes back) the data cache lines covering [addr, addr+size).
 // Not compiled: the clean is a CP15 mcr instruction, which C has no expression for.
 // clang-format off
-asm void DC_StoreRange(void *addr, u32 size) {
+asm void DC_StoreRange(const void*addr, u32 size) {
     add r1, r1, r0
     bic r0, r0, #0x1f
 L1:
@@ -82,7 +82,7 @@ L1:
 // Not compiled: the drain and the clean and invalidate are CP15 mcr instructions, which C has no expression
 // for.
 // clang-format off
-asm void DC_FlushRange(void *addr, u32 size) {
+asm void DC_FlushRange(const void*addr, u32 size) {
     mov ip, #0
     add r1, r1, r0              // end address
     bic r0, r0, #0x1f

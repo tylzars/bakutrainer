@@ -24,7 +24,7 @@ typedef struct {
 
 void TPi_TpCallback(int tag, u32 data, BOOL err);
 void TP_Init(void);
-int TP_GetUserInfo(TPCalibrateParam *param);
+BOOL TP_GetUserInfo(TPCalibrateParam *param);
 void TP_SetCalibrateParam(const TPCalibrateParam *param);
 void TP_RequestSamplingAsync(void);
 int TP_GetCalibratedResult(TPData *result);

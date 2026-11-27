@@ -163,7 +163,7 @@ typedef struct {
 
 // Computes the calibration from the values stored in the shared block; zeroes it when there are none or they are
 // refused.
-int TP_GetUserInfo(TPCalibrateParam *calibrate) {
+BOOL TP_GetUserInfo(TPCalibrateParam *calibrate) {
     TPUserCalibration *info = (TPUserCalibration *) TP_USER_DATA;
     u16 rawX1 = info->x1, ay1 = info->y1;
     u16 rawX2 = info->x2, ay2 = info->y2;

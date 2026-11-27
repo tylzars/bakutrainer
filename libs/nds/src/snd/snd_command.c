@@ -60,7 +60,7 @@ void SND_CommandInit(void) {
 
 // Takes the oldest sent command list back into the free list and returns it. With flags bit 0 it waits for the reply,
 // otherwise it returns 0 when none has come.
-SNDCommand *SND_RecvCommandReply(u32 flags) {
+const SNDCommand *SND_RecvCommandReply(u32 flags) {
     OSIntrMode enabled = OS_DisableInterrupts();
     SNDCommand *node;
     SNDCommand *tail;

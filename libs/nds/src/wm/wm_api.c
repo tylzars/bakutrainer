@@ -32,7 +32,7 @@ u16 WM_GetConnectedAIDs(void) {
 
 // Sets the callback and argument for data received on port (stored in WMArm9Buf.mPortCallbacks and
 // WMArm9Buf.mPortCallbackArgs).
-int WM_SetPortCallback(u32 port, WMCallback callback, u32 arg) {
+int WM_SetPortCallback(u32 port, WMCallback callback, void *arg) {
     WMInd enabled;
     u32 e;
     int r;
@@ -231,7 +231,7 @@ int WmCheckParentParameter(WMParentParam *param) {
 }
 
 // Starts the parent (command 8). Needs state 2.
-int WMi_StartParentEx(WMCallback callback, int powerSave) {
+int WMi_StartParentEx(WMCallback callback, BOOL powerSave) {
     int result = WMi_CheckStateEx(1, 2);
     WMArm9Buf *w;
     if (result != 0) {
@@ -278,7 +278,7 @@ typedef struct {
 } WMConnectMsg;
 
 // Connects to the parent described by pInfo (command 12). Needs state 2.
-int WM_StartConnectEx(WMCallback callback, u16 *pInfo, void *ssid, u32 powerSave, u16 authMode) {
+int WM_StartConnectEx(WMCallback callback, u16 *pInfo, void *ssid, BOOL powerSave, u16 authMode) {
     WMConnectMsg m;
     int r = WMi_CheckStateEx(1, 2);
     WMArm9Buf *w;
@@ -452,7 +452,7 @@ int WM_EndMP(WMCallback callback) {
 
 // Starts sharing dataLength bytes per station on port between the stations in aidBitmap, using dsInfo as the work area.
 // The parent sends the first data sets itself; a child waits for them.
-int WM_StartDataSharing(WMDataSharing *dsInfo, u16 port, u16 aidBitmap, u16 dataLength, int doubleMode) {
+int WM_StartDataSharing(WMDataSharing *dsInfo, u16 port, u16 aidBitmap, u16 dataLength, BOOL doubleMode) {
     int i;
     u32 cnt;
     u8 *cur;
@@ -502,7 +502,7 @@ int WM_StartDataSharing(WMDataSharing *dsInfo, u16 port, u16 aidBitmap, u16 data
         for (i = 0; i < 4; i++) {
             dsInfo->mUnk_000[i].mUnk_00 = dsInfo->mUnk_80e & aid;
         }
-        WM_SetPortCallback(port, WmDataSharingReceiveCallback_Parent, (u32) dsInfo);
+        WM_SetPortCallback(port, WmDataSharingReceiveCallback_Parent, dsInfo);
         cur = (u8 *) dsInfo;
         for (k = 0; k < (dsInfo->mUnk_818 == 1 ? 2 : 1); k++) {
             dsInfo->mUnk_808 = (dsInfo->mUnk_808 + 1) & 3;
@@ -519,7 +519,7 @@ int WM_StartDataSharing(WMDataSharing *dsInfo, u16 port, u16 aidBitmap, u16 data
         }
     } else {
         dsInfo->mUnk_80a = 3;
-        WM_SetPortCallback(port, WmDataSharingReceiveCallback_Child, (u32) dsInfo);
+        WM_SetPortCallback(port, WmDataSharingReceiveCallback_Child, dsInfo);
     }
     return 0;
 }
@@ -770,7 +770,7 @@ void WmDataSharingReceiveCallback_Child(WMInd *m) {
 }
 
 // Stores the data of station aid (zero when data is NULL) in the current data set and marks the station as arrived.
-void WmDataSharingReceiveData(WMDataSharing *dsInfo, u32 aid, void *data) {
+void WmDataSharingReceiveData(WMDataSharing *dsInfo, u32 aid, const void *data) {
     u16 mask = 1 << aid;
     u32 cur;
     u8 *p;

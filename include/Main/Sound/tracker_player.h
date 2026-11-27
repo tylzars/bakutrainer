@@ -186,7 +186,7 @@ typedef struct TrackerChannel {
     u8 mStartFlag;
     u8 mStartPan;
     u16 mStartVolume;
-    u32 mStartData;
+    const u8 *mStartData;
     u32 mUnk_58;
     u32 mStartLoopLength;
     u32 mStartTimerValue;

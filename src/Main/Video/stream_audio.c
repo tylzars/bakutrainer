@@ -35,8 +35,8 @@ void StartVideoAudio(u32 audioRate, u32 entryLength) {
     u32 total = (entryLength >> 6) * (step * 2);
     DC_StoreRange(gVideoState.mAudioBuffer, (gVideoState.mAudioEntryCount * entryLength) << 1);
     SND_LockChannel(1, 0);
-    SND_SetupChannelPcm(0, 1, (u32) gVideoState.mAudioBuffer, 1, 0, (gVideoState.mAudioEntryCount * entryLength) >> 1,
-                        0x7f, 0, step, 0x40);
+    SND_SetupChannelPcm(0, 1, gVideoState.mAudioBuffer, 1, 0, (gVideoState.mAudioEntryCount * entryLength) >> 1, 0x7f,
+                        0, step, 0x40);
     SND_SetupAlarm(0, total, total, VideoAudioCallback, 0);
     SND_StartTimer(1, 0, 1, 0);
     SND_FlushCommand(1);
@@ -195,7 +195,7 @@ void StopVideo(void) {
 // Follows the lid while a movie plays. The test reads bit 15 of the shared key state at 0x027fffa8: LID_CLOSED of
 // HW_SHARED_BUTTONS, written as literals here because those defines are local to system_init.c.
 // Lid closed and mScreensOff 0: switches the displays off (GX_DispOff) and clears bit 16 of 0x04001000; sets
-// mScreensOff if PM_SetLCDPower(0) then returns 1.
+// mScreensOff if PM_SetLCDPower(0) then returns TRUE.
 // Lid open and mScreensOff 1: calls TurnScreensOn, then SND_SetMasterVolume(0x7f).
 void UpdateScreensForLid(void) {
     if (((s32) (*(vu16 *) 0x27fffa8 & 0x8000)) >> 15 == 1) {
@@ -206,7 +206,7 @@ void UpdateScreensForLid(void) {
         GX_DispOff();
         *(vu32 *) 0x4001000 &= ~0x10000;
         OS_WaitVBlankIntr();
-        if (PM_SetLCDPower(0) != 1) {
+        if (PM_SetLCDPower(0) != TRUE) {
             return;
         }
         gVideoState.mScreensOff = TRUE;
@@ -219,13 +219,13 @@ void UpdateScreensForLid(void) {
     }
 }
 
-// Only when mScreensOff is 1 and PM_SetLCDPower(1) returns 1: switches the displays on, sets bit 16 of 0x04001000 again
-// and clears mScreensOff.
+// Only when mScreensOff is 1 and PM_SetLCDPower(1) returns TRUE: switches the displays on, sets bit 16 of 0x04001000
+// again and clears mScreensOff.
 void TurnScreensOn(void) {
     if (gVideoState.mScreensOff != TRUE) {
         return;
     }
-    if (PM_SetLCDPower(1) != 1) {
+    if (PM_SetLCDPower(1) != TRUE) {
         return;
     }
     OS_WaitVBlankIntr();

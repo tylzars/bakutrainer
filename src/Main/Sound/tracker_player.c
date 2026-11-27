@@ -684,7 +684,7 @@ void StopTrackerChannels(void) {
 
     for (i = 0; i < gTrackerPlayer.mChannelCount; i++) {
         SND_StopTimer(1 << (gTrackerPlayer.mFirstChannel + i), 0, 0, 0);
-        while (SND_RecvCommandReply(0) != 0) {
+        while (SND_RecvCommandReply(0) != NULL) {
         }
         SND_FlushCommand(2);
     }
@@ -1355,7 +1355,7 @@ void AdvanceTracker(void) {
                             u32 freq;
                             u16 chVol;
                             TrackerSample *noteSample;
-                            u32 data;
+                            const u8 *data;
 
                             freq = GetPeriodRate(period, (gTrackerPlayer.mFlags & TRACKER_FLAG_LINEAR) ? TRUE : FALSE);
                             trackerChannel->mNoteOff = 0;
@@ -1379,8 +1379,8 @@ void AdvanceTracker(void) {
                                 if (sampleOffset >= noteSample->mLength) {
                                     goto next;
                                 }
-                                data = (u32) noteSample->mData;
-                                if (data == 0) {
+                                data = noteSample->mData;
+                                if (data == NULL) {
                                     goto next;
                                 }
                                 if (trackerChannel->mStartKind != 0) {
@@ -1407,8 +1407,8 @@ void AdvanceTracker(void) {
                                     ComputePan(trackerChannel->mPan, trackerChannel->mPanEnvState.mValue) >> 1);
                                 SND_StartTimer(1 << (gTrackerPlayer.mFirstChannel + i), 0, 0, 0);
                             } else {
-                                data = (u32) noteSample->mData;
-                                if (data == 0) {
+                                data = noteSample->mData;
+                                if (data == NULL) {
                                     goto next;
                                 }
                                 if (trackerChannel->mStartKind != 0) {
@@ -1680,7 +1680,7 @@ void AdvanceTracker(void) {
             }
         }
     }
-    while (SND_RecvCommandReply(0) != 0) {
+    while (SND_RecvCommandReply(0) != NULL) {
     }
     SND_FlushCommand(2);
     if (volChanged == TRUE) {
@@ -2053,7 +2053,7 @@ void SetGlobalVolume(u8 volume, int forceSend) {
                                  channel->mSentVolume >> 8);
         }
     }
-    while (SND_RecvCommandReply(0) != 0) {
+    while (SND_RecvCommandReply(0) != NULL) {
     }
     SND_FlushCommand(2);
 }

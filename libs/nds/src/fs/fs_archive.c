@@ -246,7 +246,7 @@ BOOL FS_RegisterArchiveName(FSArchive *archive, const char *name, u32 nameLen) {
 }
 
 // Sets the archive memory image, table offsets and read and write callbacks (the memory copy ones when none is given).
-BOOL FS_LoadArchive(FSArchive *archive, u32 base, u32 fat, u32 fat_size, u32 fnt, u32 fnt_size,
+BOOL FS_LoadArchive(FSArchive *archive, u8 *base, u32 fat, u32 fat_size, u32 fnt, u32 fnt_size,
                     FS_ARCHIVE_READ_FUNC read_func, FS_ARCHIVE_WRITE_FUNC write_func) {
     archive->base = base;
     archive->fat_size = fat_size;

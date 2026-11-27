@@ -186,7 +186,7 @@ void InitSystemEx(u32 transferLimit, int unused, int nopArgument) {
     GX_VBlankIntr(1);
     ResetVramBanks();
     TP_Init();
-    if (TP_GetUserInfo(&tp) == 1) {
+    if (TP_GetUserInfo(&tp) == TRUE) {
         TP_SetCalibrateParam(&tp);
     }
     gSystemState.mTouchEnabled = gSystemState.mTouchDown = gSystemState.mTouchReleased = gSystemState.mTouchPressed = 0;

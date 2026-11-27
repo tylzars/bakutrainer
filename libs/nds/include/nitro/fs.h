@@ -265,7 +265,7 @@ BOOL FSi_SendCommand(FSFile *file, FSCommandType command);
 void FS_InitArchive(FSArchive *archive);
 FSArchive *FS_FindArchive(const char *name, int nameLen);
 BOOL FS_RegisterArchiveName(FSArchive *archive, const char *name, u32 nameLen);
-BOOL FS_LoadArchive(FSArchive *archive, u32 base, u32 fat, u32 fat_size, u32 fnt, u32 fnt_size,
+BOOL FS_LoadArchive(FSArchive *archive, u8 *base, u32 fat, u32 fat_size, u32 fnt, u32 fnt_size,
                     FS_ARCHIVE_READ_FUNC read_func, FS_ARCHIVE_WRITE_FUNC write_func);
 void FS_SetArchiveProc(FSArchive *archive, FS_ARCHIVE_PROC_FUNC proc, u32 flags);
 void FS_NotifyArchiveAsyncEnd(FSArchive *p_arc, FSResult result);

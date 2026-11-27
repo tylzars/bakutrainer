@@ -137,7 +137,7 @@ void PlayWaveData(const WaveInfo *info, const void *data, u32 id, int start, u32
             loopStart = loop->mStart >> 2;
             size = loop->mEnd - loop->mStart;
         }
-        SND_SetupChannelPcm(index, mode, (u32) body + (start & ~1), (repeat == 1) ? 1 : 2, loopStart, size >> 2,
+        SND_SetupChannelPcm(index, mode, body + (start & ~1), (repeat == 1) ? 1 : 2, loopStart, size >> 2,
                             WAVE_COMMAND_VOLUME(volume), 0, timer, pan);
         SND_StartTimer(1 << index, 0, 0, 0);
         ch->mCommandTag = SND_GetCurrentCommandTag();
