@@ -2056,6 +2056,7 @@ gLinkSendBuffer kind:bss addr:0x020c9e10
 gLinkRecvBuffer kind:bss addr:0x020c9e14
 data_020c9e18 kind:bss addr:0x020c9e18
 gLinkRecvCopy kind:bss(size=0x4) addr:0x020c9e1c
+data_020c9e20 kind:bss(size=0x40) addr:0x020c9e20
 gLinkDataSharing kind:bss addr:0x020c9e60
 data_020ca680 kind:bss addr:0x020ca680
 gSavedDispMode kind:bss addr:0x020ca6a4

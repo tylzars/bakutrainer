@@ -2,7 +2,7 @@
 BuildInfo
 # Unreferenced routine between the two soft-float files; without it everything after it moves down 8 bytes.
 SoftFloatNan
-# Byte table after the wireless helper's .rodata: no relocation reaches it.
+# Byte table at the start of the audio decoders: no relocation reaches it.
 data_02052458
 # C runtime function nothing calls (operator delete).
 _ZdlPv
@@ -12,6 +12,8 @@ data_027e0000
 data_020cd0e8
 data_020cd128
 data_020cdbec
+# The 0x40 bytes before gLinkDataSharing in the link indicator unit; nothing references them.
+data_020c9e20
 # Exception unit: 0x20-byte object between its state and the context block; nothing references it.
 data_020ca9c0
 # Wireless name table that nothing references.

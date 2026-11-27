@@ -25,6 +25,11 @@ void LinkCallbackErrorNop(u16 code) {}
 // defined, which puts the local initialisers of the functions below in the game's order.
 LinkBuffers gLinkBuffers __attribute__((aligned(32))) = {0};
 
+// No relocation and no word of the ROM points into it; the link keeps it (force_active.txt).
+u8 data_020c9e20[0x40];
+
+WMDataSharing gLinkDataSharing;
+
 // Plane bits of the display control registers (the four backgrounds, then the objects).
 #define DISPCNT_BGS 0xf00
 #define DISPCNT_OBJ 0x1000

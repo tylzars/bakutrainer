@@ -31,6 +31,9 @@ typedef struct LinkBuffers {
 
 extern LinkBuffers gLinkBuffers __attribute__((aligned(32)));
 
+// Data-sharing buffer of the link: UpdateSystem steps it and reads the received entries from it.
+extern WMDataSharing gLinkDataSharing;
+
 void LinkCallbackErrorNop(u16 code);
 void WriteIndicatorOam(int id, u32 shift, u32 index, u32 attr1, u32 attr0, int rotate, int layer);
 void UpdateCommIndicator(u32 attr1, u32 attr0, int screen);

@@ -476,7 +476,6 @@ extern u16 gLinkBufferFlags;
 extern void *gLinkSendBuffer;
 extern u16 *gLinkRecvBuffer;
 extern u8 *gLinkRecvCopy;
-extern WMDataSharing gLinkDataSharing;
 void QueueTransferEx(u32 file, u32 src, u32 dst, u32 size, u32 unpackedSize, u8 mode, u8 flag);
 void QueueTransfer(u16 file, u32 src, u32 dst, u32 size);
 void ClearTransferQueue(void);
