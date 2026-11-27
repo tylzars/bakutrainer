@@ -19,15 +19,16 @@ typedef struct {
     /* 1c */ u16 *lastAddr;
 } MICWork;
 
-MICWork micWork;
+MICWork gMicrophoneCommand;
 
+// Sets up the microphone channel on the first call only.
 void MIC_Init(void) {
-    if (micWork.init) {
+    if (gMicrophoneCommand.init) {
         return;
     }
-    micWork.init = 1;
-    micWork.busy = 0;
-    micWork.cb = NULL;
+    gMicrophoneCommand.init = 1;
+    gMicrophoneCommand.busy = 0;
+    gMicrophoneCommand.cb = NULL;
     PXI_Init();
     while (!PXI_IsCallbackReady(MIC_PXI_TAG, 1)) {
     }
@@ -35,6 +36,8 @@ void MIC_Init(void) {
     PXI_SetFifoRecvCallback(MIC_PXI_TAG, MicCommonCallback);
 }
 
+// Checks the parameters and starts sampling into the buffer; callback is called with the result and arg when the reply
+// arrives.
 u32 MIC_StartAutoSamplingAsync(MICAutoParam *param, void (*callback)(u32, void *), void *arg) {
     u32 flags, enabled;
     if ((u32) param->buffer & 0x1f) {
@@ -78,64 +81,68 @@ u32 MIC_StartAutoSamplingAsync(MICAutoParam *param, void (*callback)(u32, void *
     }
     flags = (u8) flags;
     enabled = OS_DisableInterrupts();
-    if (micWork.busy) {
+    if (gMicrophoneCommand.busy) {
         OS_RestoreInterrupts(enabled);
         return 1;
     }
-    micWork.busy = 1;
+    gMicrophoneCommand.busy = 1;
     OS_RestoreInterrupts(enabled);
-    micWork.cb = callback;
-    micWork.cbArg = arg;
-    micWork.fullCb = param->full;
-    micWork.fullArg = param->fullArg;
+    gMicrophoneCommand.cb = callback;
+    gMicrophoneCommand.cbArg = arg;
+    gMicrophoneCommand.fullCb = param->full;
+    gMicrophoneCommand.fullArg = param->fullArg;
     return MicStartAutoSampling((u32) param->buffer, param->size, param->rate, flags) ? 0 : 3;
 }
 
+// Starts sampling and waits for the reply.
 u32 MIC_StartAutoSampling(MICAutoParam *param) {
-    micWork.result = MIC_StartAutoSamplingAsync(param, MicGetResultCallback, NULL);
-    if (micWork.result == 0) {
+    gMicrophoneCommand.result = MIC_StartAutoSamplingAsync(param, MicGetResultCallback, NULL);
+    if (gMicrophoneCommand.result == 0) {
         MicWaitBusy();
     }
-    return micWork.result;
+    return gMicrophoneCommand.result;
 }
 
+// Sends the stop command; callback is called with the result and arg when the reply arrives.
 u32 MIC_StopAutoSamplingAsync(void (*callback)(u32, void *), void *arg) {
     u32 enabled = OS_DisableInterrupts();
-    if (micWork.busy) {
+    if (gMicrophoneCommand.busy) {
         OS_RestoreInterrupts(enabled);
         return 1;
     }
-    micWork.busy = 1;
+    gMicrophoneCommand.busy = 1;
     OS_RestoreInterrupts(enabled);
-    micWork.cb = callback;
-    micWork.cbArg = arg;
+    gMicrophoneCommand.cb = callback;
+    gMicrophoneCommand.cbArg = arg;
     return MicStopAutoSampling() ? 0 : 3;
 }
 
+// Stops sampling and waits for the reply.
 u32 MIC_StopAutoSampling(void) {
-    micWork.result = MIC_StopAutoSamplingAsync(MicGetResultCallback, NULL);
-    if (micWork.result == 0) {
+    gMicrophoneCommand.result = MIC_StopAutoSamplingAsync(MicGetResultCallback, NULL);
+    if (gMicrophoneCommand.result == 0) {
         MicWaitBusy();
     }
-    return micWork.result;
+    return gMicrophoneCommand.result;
 }
 
+// Returns the address in the sampling buffer up to which samples have been written.
 u32 MIC_GetLastSamplingAddress(void) {
-    return *MIC_SHARED_STATUS;
+    return *(void **) 0x27fff90;
 }
 
-// Receive handler for the microphone's FIFO channel.
+// Handles a word from the other processor: turns it into a result, then finishes the command or reports a full buffer.
 void MicCommonCallback(int tag, u32 data, BOOL err) {
     u32 result;
     u16 cmd, code;
     if (err) {
-        if (micWork.busy) {
-            micWork.busy = 0;
+        if (gMicrophoneCommand.busy) {
+            gMicrophoneCommand.busy = 0;
         }
-        if (micWork.cb) {
-            void (*callback)(u32, void *) = micWork.cb;
-            micWork.cb = NULL;
-            callback(6, micWork.cbArg);
+        if (gMicrophoneCommand.cb) {
+            void (*callback)(u32, void *) = gMicrophoneCommand.cb;
+            gMicrophoneCommand.cb = NULL;
+            callback(6, gMicrophoneCommand.cbArg);
         }
     }
     cmd = (data & 0x7f00) >> 8;
@@ -161,65 +168,68 @@ void MicCommonCallback(int tag, u32 data, BOOL err) {
             break;
     }
     if (cmd == 0x51) {
-        if (micWork.fullCb) {
-            micWork.fullCb(result, micWork.fullArg);
+        if (gMicrophoneCommand.fullCb) {
+            gMicrophoneCommand.fullCb(result, gMicrophoneCommand.fullArg);
         }
         return;
     }
     if (cmd == 0x40) {
-        if (micWork.lastAddr) {
-            *micWork.lastAddr = *MIC_SHARED_LAST;
+        if (gMicrophoneCommand.lastAddr) {
+            *gMicrophoneCommand.lastAddr = *MIC_SHARED_LAST;
         }
     }
-    if (micWork.busy) {
-        micWork.busy = 0;
+    if (gMicrophoneCommand.busy) {
+        gMicrophoneCommand.busy = 0;
     }
-    if (micWork.cb) {
-        void (*callback)(u32, void *) = micWork.cb;
-        micWork.cb = NULL;
-        callback(result, micWork.cbArg);
+    if (gMicrophoneCommand.cb) {
+        void (*callback)(u32, void *) = gMicrophoneCommand.cb;
+        gMicrophoneCommand.cb = NULL;
+        callback(result, gMicrophoneCommand.cbArg);
     }
 }
 
-// Sends the start command and its parameters, one 16-bit piece per word.
+// Sends the seven words of the start command; FALSE at the first word the FIFO refuses.
 BOOL MicStartAutoSampling(u32 buf, u32 size, u32 span, u32 flags) {
-    if (PXI_SendWordByFifo(MIC_PXI_TAG, (flags | 0x4100) | 0x2000000, 0) < 0) {
-        return 0;
+    if (PXI_SendWordByFifo(9, flags | 0x2004100, 0) < 0) {
+        return FALSE;
     }
-    if (PXI_SendWordByFifo(MIC_PXI_TAG, (buf >> 16) | 0x10000, 0) < 0) {
-        return 0;
+    if (PXI_SendWordByFifo(9, ((u32) buf >> 16) | 0x10000, 0) < 0) {
+        return FALSE;
     }
-    if (PXI_SendWordByFifo(MIC_PXI_TAG, (u16) buf | 0x20000, 0) < 0) {
-        return 0;
+    if (PXI_SendWordByFifo(9, ((u32) buf & 0xffff) | 0x20000, 0) < 0) {
+        return FALSE;
     }
-    if (PXI_SendWordByFifo(MIC_PXI_TAG, (size >> 16) | 0x30000, 0) < 0) {
-        return 0;
+    if (PXI_SendWordByFifo(9, (size >> 16) | 0x30000, 0) < 0) {
+        return FALSE;
     }
-    if (PXI_SendWordByFifo(MIC_PXI_TAG, (u16) size | 0x40000, 0) < 0) {
-        return 0;
+    if (PXI_SendWordByFifo(9, (size & 0xffff) | 0x40000, 0) < 0) {
+        return FALSE;
     }
-    if (PXI_SendWordByFifo(MIC_PXI_TAG, (span >> 16) | 0x50000, 0) < 0) {
-        return 0;
+    if (PXI_SendWordByFifo(9, (span >> 16) | 0x50000, 0) < 0) {
+        return FALSE;
     }
-    return PXI_SendWordByFifo(MIC_PXI_TAG, 0x1060000 | (u16) span, 0) >= 0;
+    return PXI_SendWordByFifo(9, (span & 0xffff) | 0x1060000, 0) >= 0;
 }
 
+// Sends the stop command word.
 BOOL MicStopAutoSampling(void) {
-    return PXI_SendWordByFifo(MIC_PXI_TAG, 0x3004200, 0) >= 0;
+    return PXI_SendWordByFifo(9, 0x3004200, 0) >= 0;
 }
 
+// Stores the result of the waiting calls.
 void MicGetResultCallback(u32 result, void *arg) {
-    micWork.result = result;
+    gMicrophoneCommand.result = result;
 }
 
-// Waits while a request is still pending (spins on micWork.busy).
-// Not compiled: the address of micWork.busy is kept in ip, with r1-r3 unused. The compiler gives a value the
+// Waits while a request is still pending (spins on gMicrophoneCommand.busy).
+// Not compiled: the address of gMicrophoneCommand.busy is kept in ip, with r1-r3 unused. The compiler gives a value the
 // lowest-numbered free register of r0-r3 and ip, so ip only when values live at the same time hold all of r0-r3;
 // here only the loaded word (r0) overlaps the address, and compiled C puts the address in r1.
-// `vu32 *busy = &micWork.busy; while (*busy == 1) {}` compiles to the same code with `ldr r1, =micWork+4`.
+// `vu32 *busy = &gMicrophoneCommand.busy; while (*busy == 1) {}` compiles to the same code with `ldr r1,
+// =gMicrophoneCommand+4`.
 // clang-format off
 asm void MicWaitBusy(void) {
-    ldr ip, =micWork+4
+    ldr ip, =gMicrophoneCommand+4
 L1:
     ldr r0, [ip, #0]
     cmp r0, #1
