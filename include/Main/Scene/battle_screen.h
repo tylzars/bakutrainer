@@ -42,7 +42,7 @@ typedef struct BattleState {
     // Side whose mSubtracted eases toward mSubtractedTarget (0 or 1), with bit 0x80 once SetSidesSubtracted has run;
     // -1: none.
     s8 mSubtractedSide;
-    s8 mUnk_1b;
+    s8 mModelsSetUpFor;
 } BattleState;
 
 // The battle screen: two models, both fighters' stage data and the exchange's bookkeeping.

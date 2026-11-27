@@ -734,12 +734,12 @@ s32 GetRelativeScale(const u32 *data, const DrawParams *drawParams) {
 }
 
 // Draws model file `id` with the draw parameters `params`. In modes other than 3 and 5, with a model `obj`:
-//   - mUnk_172_0 set: moves params->mPos to map entry gGxState.mPlaceEntryId (GetMapEntryPosById), or, when that is
-//     0xffff, so that node mNodeIndex lands on mNodePos. Then clears mUnk_172_0 and sets mUnk_172_7.
-//   - mUnk_172_2 set: adds mPosPerFrame to params->mPos.
-//   - mUnk_172_3 set: stores node 0's position in mNodePos.
-// None of these runs in this build: mUnk_172_0 and mUnk_172_2 follow only MC_SET_3C / MC_SET_3E, which no model
-// script uses, and nothing sets mUnk_172_3.
+//   - mPlacePending set: moves params->mPos to map entry gGxState.mPlaceEntryId (GetMapEntryPosById), or, when that is
+//     0xffff, so that node mNodeIndex lands on mNodePos. Then clears mPlacePending and sets mUnk_172_7.
+//   - mUsePosPerFrame set: adds mPosPerFrame to params->mPos.
+//   - mStoreNodePos set: stores node 0's position in mNodePos.
+// None of these runs in this build: mPlacePending and mUsePosPerFrame follow only MC_SET_3C / MC_SET_3E, which no model
+// script uses, and nothing sets mStoreNodePos.
 //
 // Matching:
 //   - The table loads in the order cos2, sin2, cos0, sin0, cos1, sin1 give the index and load block.
@@ -900,9 +900,9 @@ void DrawModelFileEx(u32 id, void *params, void *obj, u32 flags) {
             MTX_ScaleApply43(&gPoseNodeMatrices[drawParams->mUnk_38], &gCurrentMtx, sc, sc, sc);
         }
         if (model != NULL) {
-            gGxState.mUnk_45 = model->mUnk_172_0 | model->mUnk_172_7;
+            gGxState.mUnk_45 = model->mPlacePending | model->mUnk_172_7;
             gGxState.mUnk_47 = model->mUnk_172_8;
-            if (model->mUnk_172_0 == 1) {
+            if (model->mPlacePending == 1) {
                 if (gGxState.mPlaceEntryId == 0xffff) {
                     gGxState.mStopNodeIndex = model->mNodeIndex;
                     ComputePoseMatrices(-1, 0);
@@ -920,10 +920,10 @@ void DrawModelFileEx(u32 id, void *params, void *obj, u32 flags) {
                 if (gMapState.mCamera.mView.mViewKind == VIEW_KIND_ORTHO_MODEL) {
                     MTX_ScaleApply43(&gCurrentMtx, &gCurrentMtx, 0x80, 0x80, 0x80);
                 }
-                model->mUnk_172_0 = 0;
+                model->mPlacePending = 0;
                 model->mUnk_172_7 = 1;
             }
-            if (model->mUnk_172_2 == 1) {
+            if (model->mUsePosPerFrame == 1) {
                 drawParams->mPos.x += model->mPosPerFrame.x;
                 drawParams->mPos.y += model->mPosPerFrame.y;
                 drawParams->mPos.z += model->mPosPerFrame.z;
@@ -932,11 +932,11 @@ void DrawModelFileEx(u32 id, void *params, void *obj, u32 flags) {
             gGxState.mUnk_45 = 0;
             gGxState.mUnk_47 = 0;
         }
-        if (model != NULL && (model->mUnk_172_6 | model->mUnk_172_5) == 1) {
+        if (model != NULL && (model->mIdChanged | model->mClearBlend) == 1) {
             gGxState.mTrack1Blend = 0;
         }
         ComputePoseMatrices(-1, 0);
-        if (model != NULL && model->mUnk_172_3 == 1) {
+        if (model != NULL && model->mStoreNodePos == 1) {
             GetPoseNodePos(&ofs, 0);
             model->mNodePos.x = ofs.x;
             model->mNodePos.y = ofs.y;
@@ -954,7 +954,7 @@ void DrawModelFileEx(u32 id, void *params, void *obj, u32 flags) {
     partCountPtr = (u8 *) matAnim + (matAnim->mCount * 2 + 2);
     count = partCountPtr[0];
     cur = AlignPtrUp4(partCountPtr + 1);
-    if (model != NULL && model->mUnk_172_4 == 1) {
+    if (model != NULL && model->mHideParts == 1) {
         count = 0;
     }
     part = 0;
@@ -991,7 +991,7 @@ void DrawModelFileEx(u32 id, void *params, void *obj, u32 flags) {
             height = 8 << sizeT;
             texMask = drawParams->mUnk_2c & mesh->mTexAnimMask;
             srtMask = drawParams->mUnk_30 & mesh->mUnk_08;
-            if (texMask != 0 && (model == NULL || model->mUnk_172_12 == 0)) {
+            if (texMask != 0 && (model == NULL || model->mStopAnim == 0)) {
                 sc = 31 - LeadingZeroCount(texMask);
                 anim = (const ModelFrameAnim *) ((u32) texAnim + 2 + texAnim->mEntries[sc].mOffset * 2);
                 if (flags & 0x20) {
@@ -999,8 +999,8 @@ void DrawModelFileEx(u32 id, void *params, void *obj, u32 flags) {
                 } else {
                     if ((flags & 0x200) && drawParams->mUnk_3f != 0xff) {
                         frame = drawParams->mUnk_3f;
-                    } else if (model != NULL && (model->mUnk_14c.mId != 0 || model->mUnk_172_11 == 1)) {
-                        frame = model->mUnk_14c.mPlayFrames / model->mUnk_14c.mFramesPerAnimFrame;
+                    } else if (model != NULL && (model->mFirstAnim.mId != 0 || model->mStepTexAnim == 1)) {
+                        frame = model->mFirstAnim.mPlayFrames / model->mFirstAnim.mFramesPerAnimFrame;
                     } else {
                         frame = GetDrawFrame(drawParams);
                     }
@@ -1027,7 +1027,7 @@ void DrawModelFileEx(u32 id, void *params, void *obj, u32 flags) {
             }
             reg_G3X_MTX_MODE = 3;
             reg_G3X_MTX_IDENTITY = 0;
-            if (srtMask != 0 && (model == NULL || model->mUnk_172_12 == 0)) {
+            if (srtMask != 0 && (model == NULL || model->mStopAnim == 0)) {
                 k = 31 - LeadingZeroCount(srtMask);
                 track = (const ModelKeyTrack *) ((u32) srtAnim + 2 + srtAnim->mOffsets[k] * 2);
                 keyCursor = (const u16 *) ((const u8 *) track + track->mKeyOffset + 4);
@@ -1036,11 +1036,11 @@ void DrawModelFileEx(u32 id, void *params, void *obj, u32 flags) {
                 }
                 if ((flags & 0x200) && (frame = drawParams->mUnk_3e) != 0xff) {
                 } else if (model != NULL) {
-                    frame = model->mUnk_14c.mPlayFrames - 1;
+                    frame = model->mFirstAnim.mPlayFrames - 1;
                     if (frame < 0) {
-                        frame += GetAnimFrameCount(model->mUnk_14c.mId) * model->mUnk_14c.mFramesPerAnimFrame;
+                        frame += GetAnimFrameCount(model->mFirstAnim.mId) * model->mFirstAnim.mFramesPerAnimFrame;
                     }
-                    frame = frame / model->mUnk_14c.mFramesPerAnimFrame;
+                    frame = frame / model->mFirstAnim.mFramesPerAnimFrame;
                 } else {
                     frame = GetDrawFrame(drawParams) % track->mCount;
                 }
@@ -1085,7 +1085,7 @@ void DrawModelFileEx(u32 id, void *params, void *obj, u32 flags) {
         } else {
             reg_G3X_TEXIMAGE_PARAM = 0;
         }
-        if (visMask != 0 && (model == NULL || model->mUnk_172_12 == 0)) {
+        if (visMask != 0 && (model == NULL || model->mStopAnim == 0)) {
             k = 31 - LeadingZeroCount(visMask);
             track = (const ModelKeyTrack *) ((u32) matAnim + 2 + matAnim->mOffsets[k] * 2);
             keyCursor = (const u16 *) ((const u8 *) track + track->mKeyOffset + 4);
@@ -1095,7 +1095,7 @@ void DrawModelFileEx(u32 id, void *params, void *obj, u32 flags) {
             if ((flags & 0x200) && drawParams->mUnk_40 != 0xff) {
                 frame = drawParams->mUnk_40;
             } else if (model != NULL) {
-                frame = model->mUnk_14c.mPlayFrames / model->mUnk_14c.mFramesPerAnimFrame;
+                frame = model->mFirstAnim.mPlayFrames / model->mFirstAnim.mFramesPerAnimFrame;
             } else {
                 frame = GetDrawFrame(drawParams) % track->mCount;
             }
@@ -1224,13 +1224,13 @@ int GetTrackFrameCount(Model *model, int track) {
     return GetAnimFrameCount(model->mAnim[track].mId);
 }
 
-// Sets the frame of animation 0 (mUnk_14c is mAnim[0]) to frameIndex; GetModelFrameIndex reads it back.
+// Sets the frame of animation 0 (mFirstAnim is mAnim[0]) to frameIndex; GetModelFrameIndex reads it back.
 void SetModelFrameIndex(Model *model, int frameIndex) {
-    model->mUnk_14c.mPlayFrames = frameIndex * model->mUnk_14c.mFramesPerAnimFrame;
+    model->mFirstAnim.mPlayFrames = frameIndex * model->mFirstAnim.mFramesPerAnimFrame;
 }
 
 int GetModelFrameIndex(Model *model) {
-    return model->mUnk_14c.mPlayFrames / model->mUnk_14c.mFramesPerAnimFrame;
+    return model->mFirstAnim.mPlayFrames / model->mFirstAnim.mFramesPerAnimFrame;
 }
 
 void SplitAnimFrameAndAdvance(u16 id, u16 *frame, u32 count, int step, s32 *whole, s32 *next, s32 *rest, int loop) {
@@ -1258,14 +1258,14 @@ int WrapOrHoldModelTexAnim(Model *model) {
     data = (u16 *) ((u8 *) data + ((*(u32 *) data & 0xffff) * 4 + 1) * 4);
     r = data + data[1];
     limit = r[1];
-    count = model->mUnk_14c.mFramesPerAnimFrame;
+    count = model->mFirstAnim.mFramesPerAnimFrame;
     scale = data[2];
-    if ((u32) ((model->mUnk_14c.mPlayFrames << 8) / (scale * count)) >= limit) {
+    if ((u32) ((model->mFirstAnim.mPlayFrames << 8) / (scale * count)) >= limit) {
         s32 length = (limit * scale * count) / 256;
         if (model->mHoldAtEnd == FALSE) {
-            model->mUnk_14c.mPlayFrames -= length;
+            model->mFirstAnim.mPlayFrames -= length;
         } else {
-            model->mUnk_14c.mPlayFrames = length - 1;
+            model->mFirstAnim.mPlayFrames = length - 1;
         }
         return 1;
     }
@@ -1303,11 +1303,11 @@ int FillAnimTrack(Model *model, u32 track) {
             animTrack->mNextFrameIndex = pos + 1;
         }
         if (track < 1) {
-            if (!(anim->mFlags & 0x20) && !(gSystemState.mFlags & 0x80000000) && !model->mUnk_172_12) {
+            if (!(anim->mFlags & 0x20) && !(gSystemState.mFlags & 0x80000000) && !model->mStopAnim) {
                 anim->mPlayFrames++;
             }
-            if (model->mUnk_174 == 0) {
-                model->mUnk_172_6 = 0;
+            if (model->mBlendRemaining == 0) {
+                model->mIdChanged = 0;
                 model->mUnk_172_7 = 0;
             }
             if (anim->mPlayFrames == GetTrackFrameCount(model, track) * anim->mFramesPerAnimFrame - 1) {
@@ -1323,9 +1323,9 @@ int FillAnimTrack(Model *model, u32 track) {
         }
     } else {
         animTrack->mData = NULL;
-        if (model->mUnk_172_11 == 1) {
-            if (model->mUnk_172_9 == 0) {
-                model->mUnk_14c.mPlayFrames++;
+        if (model->mStepTexAnim == 1) {
+            if (model->mReachedStep == 0) {
+                model->mFirstAnim.mPlayFrames++;
             }
             return WrapOrHoldModelTexAnim(model);
         }
@@ -1386,23 +1386,23 @@ void StartModelAnim(Model *model, s32 *slot, int id, int framesPerAnimFrame, int
         frameIndex = GetModelFrameIndex(model);
         ClearAnimTracks();
         ClearFirstAnimId(model);
-        if (model->mUnk_172_1 == 1) {
+        if (model->mMovePending == 1) {
             u16 *hdr = FindOrLoadCachedFile(id);
             Vec3 target;
             GetMapEntryPosById(gGxState.mMoveEntryId, &target);
             model->mPosPerFrame.x = (target.x - model->mNodePos.x) / (hdr[1] * framesPerAnimFrame);
             model->mPosPerFrame.y = (target.y - model->mNodePos.y) / (hdr[1] * framesPerAnimFrame);
             model->mPosPerFrame.z = (target.z - model->mNodePos.z) / (hdr[1] * framesPerAnimFrame);
-            model->mUnk_172_2 = 1;
-            model->mUnk_172_1 = 0;
+            model->mUsePosPerFrame = 1;
+            model->mMovePending = 0;
         } else {
-            model->mUnk_172_2 = 0;
+            model->mUsePosPerFrame = 0;
         }
-        if (id != model->mUnk_152.mId && model->mUnk_152.mId != 0) {
+        if (id != model->mPrevAnim.mId && model->mPrevAnim.mId != 0) {
             if (flags & 0x20) {
-                model->mUnk_174 = 1;
+                model->mBlendRemaining = 1;
             } else {
-                model->mUnk_174 = 0x10;
+                model->mBlendRemaining = 0x10;
             }
         }
     }
@@ -1433,7 +1433,7 @@ int GetModelScriptReg(Model *model, u16 id) {
             return model->mEventKey;
         }
         if (id == 0x17) {
-            return model->mUnk_14c.mId;
+            return model->mFirstAnim.mId;
         }
         if (id == 0x1d) {
             return model->mId;
@@ -1451,8 +1451,8 @@ int GetModelScriptReg(Model *model, u16 id) {
             return model->mBlockedSignals;
         }
         if (id == 0x18) {
-            return (model->mUnk_172_4 << 4) +
-                   (((model->mFlags & 3) << 2) + (model->mUnk_172_5 + (model->mUnk_172_7 << 1)));
+            return (model->mHideParts << 4) +
+                   (((model->mFlags & 3) << 2) + (model->mClearBlend + (model->mUnk_172_7 << 1)));
         }
         if (id == 0x16) {
             return gSystemState.mModelScriptReg;
@@ -1478,12 +1478,12 @@ void SetModelScriptReg(Model *model, u16 id, u32 value) {
             return;
         }
         if (id == 0x17) {
-            model->mUnk_14c.mId = value;
+            model->mFirstAnim.mId = value;
             return;
         }
         if (id == 0x1d) {
             if (model->mId != value) {
-                model->mUnk_172_6 = 1;
+                model->mIdChanged = 1;
                 model->mId = value;
             }
             return;
@@ -1505,9 +1505,9 @@ void SetModelScriptReg(Model *model, u16 id, u32 value) {
             return;
         }
         if (id == 0x18) {
-            model->mUnk_172_5 = value & 1;
+            model->mClearBlend = value & 1;
             model->mUnk_172_7 = (value >> 1) & 1;
-            model->mUnk_172_4 = (value >> 4) & 1;
+            model->mHideParts = (value >> 4) & 1;
             return;
         }
         if (id == 0x16) {
@@ -1523,7 +1523,7 @@ void SetModelScriptReg(Model *model, u16 id, u32 value) {
 
 // Steps animation 0, then animation 1 while the blend count is not 0, else copies animation 0 to animation 1.
 void StepModelAnims(Model *model, s32 *slot) {
-    switch (model->mUnk_14c.mId) {
+    switch (model->mFirstAnim.mId) {
         default:
             model->mAnimEnded |= FillAnimTrackWithExtraStep(model, 0);
             break;
@@ -1531,11 +1531,11 @@ void StepModelAnims(Model *model, s32 *slot) {
             model->mAnimEnded |= FillAnimTrackWithExtraStep(model, 0);
             break;
     }
-    if (model->mUnk_174 != 0) {
+    if (model->mBlendRemaining != 0) {
         u8 blend;
         FillAnimTrackWithExtraStep(model, 1);
-        blend = model->mUnk_174;
-        model->mUnk_174 = blend - 1;
+        blend = model->mBlendRemaining;
+        model->mBlendRemaining = blend - 1;
         gGxState.mTrack1Blend = blend;
     } else {
         CopyAnimToTrack1AndClearAnimIndex(model, slot);
@@ -1557,9 +1557,9 @@ int ExecModelScript(Model *scriptModel) {
     } else {
         cont = TRUE;
         slot = 0;
-        scriptModel->mUnk_172_9 = 0;
+        scriptModel->mReachedStep = 0;
         scriptModel->mHoldAtEnd = FALSE;
-        scriptModel->mUnk_172_0 = 0;
+        scriptModel->mPlacePending = 0;
         do {
             u16 commandWord = scriptModel->mCommand[0];
             s8 arg = commandWord;
@@ -1804,7 +1804,7 @@ int ExecModelScript(Model *scriptModel) {
                     }
                     scriptModel->mCommand += 2;
                     break;
-                // Set gGxState.mPlaceEntryId and mUnk_172_0: the next DrawModelFileEx moves the model to that map
+                // Set gGxState.mPlaceEntryId and mPlacePending: the next DrawModelFileEx moves the model to that map
                 // entry.
                 case MC_SET_3C:
                     if (mode == MM_VALUE) {
@@ -1817,7 +1817,7 @@ int ExecModelScript(Model *scriptModel) {
                         gGxState.mPlaceEntryId = ((arg & 0xf0) << 4) + (arg & 0xf);
                         scriptModel->mCommand += 1;
                     }
-                    scriptModel->mUnk_172_0 = 1;
+                    scriptModel->mPlacePending = 1;
                     break;
                 // Set gMapState.mCamera.mMotion.mUnk_1ec from entry `id` (GetMapEntry), or clear it for id -1.
                 // UpdateCamera's modes 10 and 11 add this point to both the position and the look-at point.
@@ -1851,7 +1851,7 @@ int ExecModelScript(Model *scriptModel) {
                     break;
                 }
                 // Set gGxState.mMoveEntryId (the map entry StartModelAnim moves the model towards), reset
-                // mPlaceEntryId to 0xffff and set mUnk_172_0 and mUnk_172_1.
+                // mPlaceEntryId to 0xffff and set mPlacePending and mMovePending.
                 case MC_SET_3E:
                     if (mode == MM_VALUE) {
                         gGxState.mMoveEntryId = val;
@@ -1864,8 +1864,8 @@ int ExecModelScript(Model *scriptModel) {
                         scriptModel->mCommand += 1;
                     }
                     gGxState.mPlaceEntryId = 0xffff;
-                    scriptModel->mUnk_172_0 = 1;
-                    scriptModel->mUnk_172_1 = 1;
+                    scriptModel->mPlacePending = 1;
+                    scriptModel->mMovePending = 1;
                     break;
                 // Set flag bit 2 from the argument.
                 case MC_FLAG:
@@ -1905,15 +1905,15 @@ int ExecModelScript(Model *scriptModel) {
                     scriptModel->mId = val;
                     StartModelAnim(scriptModel, &slot, 0, arg & 0x7f, 0, 0);
                     slot++;
-                    scriptModel->mUnk_172_11 = 1;
+                    scriptModel->mStepTexAnim = 1;
                     if (arg & 0x80) {
-                        scriptModel->mUnk_14c.mPlayFrames =
-                            (scriptModel->mUnk_152.mPlayFrames * scriptModel->mUnk_14c.mFramesPerAnimFrame) /
-                            scriptModel->mUnk_152.mFramesPerAnimFrame;
+                        scriptModel->mFirstAnim.mPlayFrames =
+                            (scriptModel->mPrevAnim.mPlayFrames * scriptModel->mFirstAnim.mFramesPerAnimFrame) /
+                            scriptModel->mPrevAnim.mFramesPerAnimFrame;
                         WrapOrHoldModelTexAnim(scriptModel);
                     }
                     scriptModel->mCommand += 2;
-                    scriptModel->mUnk_172_14 = 0;
+                    scriptModel->mSkipWait = 0;
                     break;
                 // Start an animation.
                 case MC_ANIM:
@@ -1923,21 +1923,21 @@ int ExecModelScript(Model *scriptModel) {
                     StartModelAnim(scriptModel, &slot, val, arg & 0x7f, (arg >> 7) << 5, 0);
                     slot++;
                     scriptModel->mCommand += 2;
-                    scriptModel->mUnk_172_14 = 0;
+                    scriptModel->mSkipWait = 0;
                     break;
                 // Clear mEventKey, set bit `arg` of mSignals and return 0.
                 case MC_SIGNAL:
                     scriptModel->mEventKey = 0;
                     scriptModel->mSignals |= 1 << arg;
                     return 0;
-                // Advance the animation and return 1: with mUnk_172_14 set, clear it and step past, else set
-                // mUnk_172_9 and mUnk_172_7.
+                // Advance the animation and return 1: with mSkipWait set, clear it and step past, else set
+                // mReachedStep and mUnk_172_7.
                 case MC_STEP:
-                    if (scriptModel->mUnk_172_14 == 1) {
-                        scriptModel->mUnk_172_14 = 0;
+                    if (scriptModel->mSkipWait == 1) {
+                        scriptModel->mSkipWait = 0;
                         scriptModel->mCommand += 1;
                     } else {
-                        scriptModel->mUnk_172_9 = 1;
+                        scriptModel->mReachedStep = 1;
                         scriptModel->mUnk_172_7 = 1;
                     }
                     StepModelAnims(scriptModel, &slot);
@@ -1951,8 +1951,8 @@ int ExecModelScript(Model *scriptModel) {
                         break;
                     }
                     // fall through
-                // Stop for this frame (advance the animation; the command runs again) while mUnk_172_12 is set, or
-                // while the mask bit is set in mSignals and clear in mBlockedSignals and mUnk_172_14 is clear. Else
+                // Stop for this frame (advance the animation; the command runs again) while mStopAnim is set, or
+                // while the mask bit is set in mSignals and clear in mBlockedSignals and mSkipWait is clear. Else
                 // step past.
                 case MC_WAIT: {
                     u32 mask;
@@ -1962,9 +1962,9 @@ int ExecModelScript(Model *scriptModel) {
                         mask = 1 << GetModelScriptReg(scriptModel, arg);
                     }
                     if ((mask != (scriptModel->mSignals & mask & ~scriptModel->mBlockedSignals) ||
-                         scriptModel->mUnk_172_14 == 1) &&
-                        scriptModel->mUnk_172_12 == 0) {
-                        scriptModel->mUnk_172_14 = 0;
+                         scriptModel->mSkipWait == 1) &&
+                        scriptModel->mStopAnim == 0) {
+                        scriptModel->mSkipWait = 0;
                         scriptModel->mCommand += 1;
                         CopyAnimToTrack1AndClearAnimIndex(scriptModel, &slot);
                     } else {
@@ -1991,7 +1991,7 @@ void ClearAnimTracks(void) {
 
 // Sets the id of animation 0 to 0.
 void ClearFirstAnimId(Model *model) {
-    model->mUnk_14c.mId = 0;
+    model->mFirstAnim.mId = 0;
 }
 
 void InitModel(void *obj, int id, int anim, int framesPerAnimFrame, u32 script) {
@@ -2015,20 +2015,20 @@ void StartModelEx(Model *model, int id, int anim, int framesPerAnimFrame, int mo
             memset(model, 0, sizeof(Model));
         }
         model->mId = id;
-        model->mUnk_172_6 = 1;
+        model->mIdChanged = 1;
     } else {
-        model->mUnk_172_6 = 0;
+        model->mIdChanged = 0;
     }
-    model->mUnk_172_12 = 0;
+    model->mStopAnim = 0;
     model->mCommand = (s16 *) script;
     model->mSignals = 0;
     model->mBlockedSignals = 0;
     model->mUnk_148 = 0;
-    model->mUnk_172_5 = 0;
-    model->mUnk_172_0 = 0;
+    model->mClearBlend = 0;
+    model->mPlacePending = 0;
     model->mNodeIndex = 0xff;
     model->mUnk_172_8 = 1;
-    model->mUnk_172_11 = 0;
+    model->mStepTexAnim = 0;
     // Clear the return position, the registers and the flags (everything before the events).
     MIi_CpuClear16(0, model, 0x28);
     if (script != 0) {
@@ -2039,8 +2039,8 @@ void StartModelEx(Model *model, int id, int anim, int framesPerAnimFrame, int mo
         s32 slot = 0;
         StartModelAnim(model, &slot, anim, framesPerAnimFrame, 0, mode);
     }
-    model->mUnk_152.mId = model->mUnk_14c.mId;
-    model->mUnk_174 = 0;
+    model->mPrevAnim.mId = model->mFirstAnim.mId;
+    model->mBlendRemaining = 0;
     ClearAnimTracks();
 }
 

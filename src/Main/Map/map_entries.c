@@ -1069,7 +1069,7 @@ void RunMapRecordActions(MapRecord *rec) {
         switch (kind) {
             case 1:
                 rec->mAnimPlayFrames--;
-                rec->mUnk_176_9 = 1;
+                rec->mReachedStep = 1;
                 rec->mUnk_176_7 = 1;
                 break;
             case 2:
@@ -1116,9 +1116,9 @@ void PlaceAndDrawMapObjList(u8 *objs) {
             fresh->mDef = def;
             fresh->mModelFile = def->mModelFile + gMapState.mCamera.mModelFileBase;
             fresh->mAnimEnded = 0;
-            fresh->mUnk_176_4 = 0;
-            fresh->mUnk_176_9 = 0;
-            fresh->mUnk_176_12 = 0;
+            fresh->mHideParts = 0;
+            fresh->mReachedStep = 0;
+            fresh->mStopAnim = 0;
             rec = fresh;
             off = fresh->mDef->mEntryIndex * 16;
             fresh->mPos.x = GetMapEntryX((MapEntry *) (entries + off));
@@ -2048,12 +2048,12 @@ void UpdateCamera(void) {
                 OS_Terminate();
             }
             UpdateAndDrawModel(&gMapState.mCamera.mMotion.mModel, &gMapState.mCamera.mMotion.mDraw, 0);
-            count = gMapState.mCamera.mMotion.mModel.mUnk_14c.mFramesPerAnimFrame;
-            whole = DivideWithRemainder(gMapState.mCamera.mMotion.mModel.mUnk_14c.mPlayFrames, count, (u32 *) &rest);
-            next = (u32) (whole + 1) % GetAnimFrameCount(gMapState.mCamera.mMotion.mModel.mUnk_14c.mId);
+            count = gMapState.mCamera.mMotion.mModel.mFirstAnim.mFramesPerAnimFrame;
+            whole = DivideWithRemainder(gMapState.mCamera.mMotion.mModel.mFirstAnim.mPlayFrames, count, (u32 *) &rest);
+            next = (u32) (whole + 1) % GetAnimFrameCount(gMapState.mCamera.mMotion.mModel.mFirstAnim.mId);
             rest = (rest << 8) / count;
-            ReadAnimFileNode(gMapState.mCamera.mMotion.mModel.mUnk_14c.mId, NULL, &eye, NULL, whole, next, rest, 1);
-            ReadAnimFileNode(gMapState.mCamera.mMotion.mModel.mUnk_14c.mId, NULL, &at, NULL, whole, next, rest, 2);
+            ReadAnimFileNode(gMapState.mCamera.mMotion.mModel.mFirstAnim.mId, NULL, &eye, NULL, whole, next, rest, 1);
+            ReadAnimFileNode(gMapState.mCamera.mMotion.mModel.mFirstAnim.mId, NULL, &at, NULL, whole, next, rest, 2);
             break;
         case 10:
             AdvanceCameraTrack(&gMapState.mCamera.mMotion.mPosLookAtTrack, &whole, &next, &rest);

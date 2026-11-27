@@ -52,7 +52,7 @@ void StartMoveObj(MoveObj *moveObj, int speed, const Vec2i *target, int limit) {
     moveObj->mStartX = moveObj->mX;
     moveObj->mStartY = moveObj->mY;
     moveObj->mProgress = 0;
-    moveObj->mUnk_2b4 = limit;
+    moveObj->mStayAtTarget = limit;
     moveObj->mArrived = FALSE;
 }
 
@@ -89,7 +89,7 @@ BOOL UpdateMoveObj(MoveObj *moveObj, const Vec2i *pos) {
         }
         if (moveObj->mFlags & 2) {
             UpdateModelScript(&moveObj->mModel);
-            if (moveObj->mModel.mUnk_172_9 == 0) {
+            if (moveObj->mModel.mReachedStep == 0) {
                 keep = FALSE;
             }
             PlayObjectSe(&moveObj->mModel);
@@ -121,7 +121,7 @@ BOOL UpdateMoveObj(MoveObj *moveObj, const Vec2i *pos) {
                 moveObj->mY = targetY;
             }
             if (moveObj->mX == moveObj->mTargetX && moveObj->mY == moveObj->mTargetY) {
-                if (moveObj->mUnk_2b4 == 0) {
+                if (moveObj->mStayAtTarget == 0) {
                     int same = TRUE;
                     int i;
                     dx = moveObj->mTrailEnd - moveObj->mTrailStart;
@@ -195,7 +195,7 @@ void DrawMoveObj(MoveObj *moveObj) {
     if (moveObj->mPresent != 0) {
         if (moveObj->mFlags & 1) {
             layer = moveObj->mLayer;
-            if (moveObj->mSpeed == 0 || moveObj->mUnk_2b4 != 0 || moveObj->mX != moveObj->mTargetX ||
+            if (moveObj->mSpeed == 0 || moveObj->mStayAtTarget != 0 || moveObj->mX != moveObj->mTargetX ||
                 moveObj->mY != moveObj->mTargetY) {
                 GetMoveObjDrawPos(moveObj, &screenX, &screenY, &layer);
                 DrawSpriteReturnOne(moveObj->mSprite.mUnk_04, moveObj->mX >> 8, screenY, moveObj->mDrawOrder, -1,

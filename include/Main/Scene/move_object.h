@@ -28,6 +28,12 @@ typedef struct ModelEvent {
     u8 mUnk_6[2];
 } ModelEvent;
 
+// Model.mFlagBits: animation 0 has ended (Model.mAnimEnded).
+#define MODEL_FLAG_ANIM_ENDED 0x400
+// Model.mFlagBits: no part of the model is drawn (Model.mHideParts).
+#define MODEL_FLAG_HIDE_PARTS 0x10
+// Model.mFlagBits: the track 1 blend is cleared for the draw (Model.mClearBlend).
+#define MODEL_FLAG_CLEAR_BLEND 0x20
 // A model object: 0x178 bytes.
 typedef struct Model {
     // Read only by MC_CALL, which no model script uses in this build.
@@ -35,13 +41,13 @@ typedef struct Model {
     union {
         s16 mRegs[16];
         struct {
-            u16 mUnk_004;
+            u16 mCameraAnimId;
             u8 mUnk_006[6];
-            s16 mUnk_00c;
+            s16 mCompareStep;
             u8 mUnk_00e[2];
-            s16 mUnk_010;
+            s16 mSecondModelId;
             u8 mUnk_012[0x22 - 0x12];
-            s16 mUnk_022;
+            s16 mViewModelVariant;
         };
     };
     u8 mFlags;
@@ -71,8 +77,10 @@ typedef struct Model {
     u8 mUnk_14a[2];
     union {
         struct {
-            ModelAnim mUnk_14c;
-            ModelAnim mUnk_152;
+            // The current animation (mAnim[0]).
+            ModelAnim mFirstAnim;
+            // The animation that ran before the last start (mAnim[1]); the animation id kept for the blend.
+            ModelAnim mPrevAnim;
         };
         ModelAnim mAnim[2];
     };
@@ -85,33 +93,48 @@ typedef struct Model {
     Vec3 mPosPerFrame;
     u16 mId;
     union {
-        u16 mUnk_172;
+        // The bits below as one halfword (the MODEL_FLAG_ masks).
+        u16 mFlagBits;
         struct {
-            u16 mUnk_172_0 : 1;
-            u16 mUnk_172_1 : 1;
-            u16 mUnk_172_2 : 1;
-            u16 mUnk_172_3 : 1;
-            u16 mUnk_172_4 : 1;
-            u16 mUnk_172_5 : 1;
-            u16 mUnk_172_6 : 1;
+            // MC_SET_3C / MC_SET_3E set it; the next draw moves the model to the map entry or node position, then
+            // clears it.
+            u16 mPlacePending : 1;
+            // MC_SET_3E sets it; StartModelAnim then works out mPosPerFrame toward the map entry and clears it.
+            u16 mMovePending : 1;
+            // mPosPerFrame is added to the draw position while set.
+            u16 mUsePosPerFrame : 1;
+            // The draw stores pose node 0's position in mNodePos while set. Nothing sets it.
+            u16 mStoreNodePos : 1;
+            // No part is drawn while set (script register 0x18 bit 4).
+            u16 mHideParts : 1;
+            // The draw clears the track 1 blend while set (script register 0x18 bit 0).
+            u16 mClearBlend : 1;
+            // Set by StartModelEx when the id differs or is 0, and by register 0x1d when it changes the id; the draw
+            // clears the track 1 blend while set.
+            u16 mIdChanged : 1;
             u16 mUnk_172_7 : 1;
+            // Set by MC_STEP, cleared at the start of each script run.
             u16 mUnk_172_8 : 1;
-            u16 mUnk_172_9 : 1;
-            // Set when animation 0 reaches its end (the battle screen also sets it through mUnk_172, as 0x400). It
+            u16 mReachedStep : 1;
+            // Set when animation 0 reaches its end (the battle screen also sets it through mFlagBits, as 0x400). It
             // stays set, even while the animation loops, until the next StartModelAnim or a clear of the whole model.
             u16 mAnimEnded : 1;
-            u16 mUnk_172_11 : 1;
-            u16 mUnk_172_12 : 1;
+            // Set by MC_MODEL: the frame count keeps advancing for the texture animation while the animation id is 0.
+            u16 mStepTexAnim : 1;
+            // Stops the frame count, the texture animation and MC_WAIT's step past. Nothing sets it.
+            u16 mStopAnim : 1;
             // At the end of animation 0, hold instead of wrapping to the start. The count stops at the full length
             // less 2: the last frame when mFramesPerAnimFrame is 2 or more, the one before it when it is 1.
             // A scripted run of ExecModelScript clears it first and MC_WAIT_OR_IDLE sets it, so a scripted model holds
             // only while its script sits on MC_WAIT_OR_IDLE. SetupSharedModel sets it for loop 0.
             u16 mHoldAtEnd : 1;
-            u16 mUnk_172_14 : 1;
+            // Makes MC_STEP and MC_WAIT step past; they clear it. Nothing sets it.
+            u16 mSkipWait : 1;
             u16 mUnk_172_15 : 1;
         };
     };
-    u8 mUnk_174;
+    // Frames left to blend animation 1 with animation 0, set by StartModelAnim when it replaces a running animation.
+    u8 mBlendRemaining;
     // Pose node whose position UpdateAndDrawModel stores in mNodePos; 0xff (set by StartModelEx) for none.
     u8 mNodeIndex;
     u8 mUnk_176[2];
@@ -136,7 +159,7 @@ typedef struct MoveObj {
     s32 mStartX;
     s32 mStartY;
     s32 mProgress;
-    s32 mUnk_2b4;
+    s32 mStayAtTarget;
     s32 mArrived;
     Vec2i mTrail[TRAIL_LEN];
     u16 mTrailStart;

@@ -159,9 +159,9 @@ void SetupScene(void) {
     memset(&gScene->mDraw, 0, sizeof(DrawParams));
     GetMapEntryPosById(3, &gScene->mDraw.mPos);
     gScene->mDraw.mUnk_43 = 0;
-    InitModel(&gScene->mUnk_230, 0, 0, 0, gSceneModelScripts[gScene->mStage.mKind + 1]);
+    InitModel(&gScene->mModel, 0, 0, 0, gSceneModelScripts[gScene->mStage.mKind + 1]);
     gScene->mBasePos = gScene->mDraw.mPos;
-    InitModel(&gScene->mUnk_3ec, 0, 0, 0, gSceneModelScripts[0]);
+    InitModel(&gScene->mOrthoModel, 0, 0, 0, gSceneModelScripts[0]);
     gModeInfo.mSceneState = SCENE_STATE_START;
     gScene->mPopupRow = gModeInfo.mTableRow - 1;
     gScene->mScore = 0;
@@ -208,13 +208,13 @@ void UpdateScene(void) {
             gScene->mEndTimer--;
             if (gScene->mEndTimer <= 0) {
                 gModeInfo.mSceneState = SCENE_STATE_END;
-                gScene->mUnk_230.mSignals |= 2;
+                gScene->mModel.mSignals |= 2;
             }
         case SCENE_STATE_POPUPS_ONLY:
             UpdatePopups();
             break;
         case SCENE_STATE_END:
-            if (gScene->mUnk_230.mUnk_172_9) {
+            if (gScene->mModel.mReachedStep) {
                 StartModeSlide(0, gScene->mScore >= gScene->mScoreThreshold);
             }
             break;
@@ -231,9 +231,9 @@ void DrawScene(void) {
                          gScene->mEndTimer, 2);
     DrawKind3Touches();
     DrawMap(gMapState.mCamera.mMotion.mLookAtBlendPoint.x, gMapState.mCamera.mMotion.mLookAtBlendPoint.z);
-    UpdateAndDrawModel(&gScene->mUnk_230, &gScene->mDraw, 0xb0000002);
-    PlayObjectSe(&gScene->mUnk_230);
-    UpdateAndDrawModelOrtho(&gScene->mUnk_3ec, 255, 0, 0x1000, 0, 0);
+    UpdateAndDrawModel(&gScene->mModel, &gScene->mDraw, 0xb0000002);
+    PlayObjectSe(&gScene->mModel);
+    UpdateAndDrawModelOrtho(&gScene->mOrthoModel, 255, 0, 0x1000, 0, 0);
     if (gModeInfo.mSceneState < SCENE_STATE_END) {
         DrawNumber();
     }
@@ -404,7 +404,7 @@ void UpdatePopups(void) {
                 break;
             case POPUP_STATE_END_SCENE:
                 gModeInfo.mSceneState = SCENE_STATE_END;
-                scene->mUnk_230.mSignals |= 2;
+                scene->mModel.mSignals |= 2;
                 break;
             case 6:
             case POPUP_STATE_FREE:

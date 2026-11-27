@@ -36,10 +36,10 @@ typedef struct StageInfo {
     u8 mBattleX;
     u8 mBattleY;
     u8 mOthersHalfSumAdded;
-    // A random value 0..3 (SetRandomStageSprite; SetOtherStageSprite picks a different one). While the stage's mUnk_22e
+    // A random value 0..3 (SetRandomStageSprite; SetOtherStageSprite picks another one). While the stage's mSpriteShown
     // is 1, the panel compares it with gGameWork.mGaugeType. In panel states 2 and 5, while gGameWork.mGaugeStopped
-    // is 0, the selected stage is drawn with sprite mUnk_1a + 0x42 (DrawStageSprite).
-    u8 mUnk_1a;
+    // is 0, the selected stage is drawn with sprite mStageSprite + 0x42 (DrawStageSprite).
+    u8 mStageSprite;
     // Index in gStages; set only on the battle copies (gBattleSlotStages), -1 in gStageInfos.
     s8 mStageIndex;
     s16 mTableEntryIds[5];
@@ -101,9 +101,9 @@ typedef struct StageRec {
     // mInfo.mKind.
     s8 mPolygonGroupIndex;
     u8 mUnk_227[5];
-    u8 mUnk_22c;
+    u8 mMetPairObject;
     u8 mInSlot;
-    u8 mUnk_22e;
+    u8 mSpriteShown;
     // 1 when any part of the stage is in view (IsBoxInView, set every frame of state 10). The selected stage is still
     // projected and drawn while it is 0, but DrawStageSprite draws nothing for it.
     u8 mVisible;

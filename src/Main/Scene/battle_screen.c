@@ -66,7 +66,7 @@ void SetupStageModels(int stageId) {
     StopBattleViewModel();
     StartModel(&gGameWork.mModel[0], 0, 0, 0, gModelAndSpriteScripts[stageId]);
     gGameWork.mModel[0].mNodeIndex = 1;
-    secondModelId = gGameWork.mModel[0].mUnk_010;
+    secondModelId = gGameWork.mModel[0].mSecondModelId;
     if (secondModelId != 0) {
         InitModel(&gGameWork.mModel[1], secondModelId, secondModelId + 1, 4, 0);
     } else {
@@ -75,7 +75,7 @@ void SetupStageModels(int stageId) {
 }
 
 // Draws gGameWork's two models at mModelPos (mModel[1] only while it is set) and plays their sounds. When
-// mModel[0]'s mUnk_022 is not negative, starts gBattleView.mModel[1] with that value and clears it. Then runs
+// mModel[0]'s mViewModelVariant is not negative, starts gBattleView.mModel[1] with that value and clears it. Then runs
 // UpdateBattleViewModel, which draws gBattleView.mModel[1] and ends it once its animation has ended.
 void DrawBattleModels(void) {
     int flags = 0;
@@ -85,20 +85,20 @@ void DrawBattleModels(void) {
     modelId = gGameWork.mModel[1].mId;
     flags |= 8;
     if (modelId != 0) {
-        s32 half = (gGameWork.mModel[0].mUnk_14c.mId - gGameWork.mModel[0].mId) / 2;
-        gGameWork.mModel[1].mUnk_14c = gGameWork.mModel[0].mUnk_14c;
-        gGameWork.mModel[1].mUnk_14c.mId = modelId + half + 1;
-        gGameWork.mModel[1].mUnk_152 = gGameWork.mModel[1].mUnk_14c;
-        gGameWork.mModel[1].mUnk_172 |= 0x80;
+        s32 half = (gGameWork.mModel[0].mFirstAnim.mId - gGameWork.mModel[0].mId) / 2;
+        gGameWork.mModel[1].mFirstAnim = gGameWork.mModel[0].mFirstAnim;
+        gGameWork.mModel[1].mFirstAnim.mId = modelId + half + 1;
+        gGameWork.mModel[1].mPrevAnim = gGameWork.mModel[1].mFirstAnim;
+        gGameWork.mModel[1].mFlagBits |= 0x80;
         UpdateAndDrawModel(&gGameWork.mModel[1], &gGameWork.mModelPos, flags);
         PlayObjectSe(&gGameWork.mModel[1]);
     }
-    gGameWork.mModel[0].mUnk_172 |= 0x80;
+    gGameWork.mModel[0].mFlagBits |= 0x80;
     UpdateAndDrawModel(&gGameWork.mModel[0], &gGameWork.mModelPos, flags);
     PlayObjectSe(&gGameWork.mModel[0]);
-    if (gGameWork.mModel[0].mUnk_022 >= 0) {
-        StartBattleViewModel(gGameWork.mModel[0].mUnk_022);
-        gGameWork.mModel[0].mUnk_022 = -1;
+    if (gGameWork.mModel[0].mViewModelVariant >= 0) {
+        StartBattleViewModel(gGameWork.mModel[0].mViewModelVariant);
+        gGameWork.mModel[0].mViewModelVariant = -1;
     }
     UpdateBattleViewModel();
 }
@@ -125,16 +125,16 @@ void SetCameraFromModel(void) {
     {
         u8 table[17] = {0, 0, 1, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0};
         SplitAnimFrameAndAdvance(
-            gGameWork.mModel[0].mUnk_004,
-            table[gGameWork.mModel[0].mEventKey & 0x1f] == 0 ? &gGameWork.mModel[0].mUnk_14c.mPlayFrames
+            gGameWork.mModel[0].mCameraAnimId,
+            table[gGameWork.mModel[0].mEventKey & 0x1f] == 0 ? &gGameWork.mModel[0].mFirstAnim.mPlayFrames
                                                              : &animValues[0],
-            gGameWork.mModel[0].mUnk_14c.mFramesPerAnimFrame, 0, &wholeFrame, &nextFrame, &rest, 1);
+            gGameWork.mModel[0].mFirstAnim.mFramesPerAnimFrame, 0, &wholeFrame, &nextFrame, &rest, 1);
     }
-    ReadAnimFileNode(gGameWork.mModel[0].mUnk_004, NULL, &pos, 0, wholeFrame, nextFrame, rest, 2);
+    ReadAnimFileNode(gGameWork.mModel[0].mCameraAnimId, NULL, &pos, 0, wholeFrame, nextFrame, rest, 2);
     gMapState.mCamera.mLookAtGoal.x = pos.x + gGameWork.mModelPos.x;
     gMapState.mCamera.mLookAtGoal.z = pos.z + gGameWork.mModelPos.z;
     gMapState.mCamera.mLookAtGoal.y = pos.y + gGameWork.mModelPos.y;
-    ReadAnimFileNode(gGameWork.mModel[0].mUnk_004, &animValues[1], &pos, 0, wholeFrame, nextFrame, rest, 1);
+    ReadAnimFileNode(gGameWork.mModel[0].mCameraAnimId, &animValues[1], &pos, 0, wholeFrame, nextFrame, rest, 1);
     gMapState.mCamera.mPosGoal.x = pos.x + gGameWork.mModelPos.x;
     gMapState.mCamera.mPosGoal.z = pos.z + gGameWork.mModelPos.z;
     gMapState.mCamera.mPosGoal.y = pos.y + gGameWork.mModelPos.y;
@@ -798,7 +798,7 @@ void UpdateBattleCompare(void) {
     }
     if (gGameWork.mUnk_ff0 < 0x4000) {
         if (!(cur[0] > 0 && cur[1] > 0) && gGameWork.mUnk_fee < 10) {
-            s16 phase = gGameWork.mModel[0].mUnk_00c;
+            s16 phase = gGameWork.mModel[0].mCompareStep;
             if (phase == 0) {
                 SetupStageModels(cur[0] <= 0 ? gBattleView.mSide[1].mStageId : gBattleView.mSide[0].mStageId);
                 gGameWork.mModel[0].mSignals |= 0x10;
@@ -816,11 +816,11 @@ void UpdateBattleCompare(void) {
                     id = 11;
                 }
                 // Sets mAnimEnded, so that the test below switches to the shared model at once.
-                gGameWork.mModel[0].mUnk_172 |= 0x400;
+                gGameWork.mModel[0].mFlagBits |= 0x400;
                 SetupSharedModel(id, 0);
             }
         }
-        if (gGameWork.mModel[0].mUnk_00c != 2 || gGameWork.mModel[0].mAnimEnded != 1) {
+        if (gGameWork.mModel[0].mCompareStep != 2 || gGameWork.mModel[0].mAnimEnded != 1) {
             SetCameraFromModel();
             DrawMap(gMapState.mCamera.mPosGoal.x, gMapState.mCamera.mPosGoal.z);
             DrawAnimEndButton();
@@ -844,7 +844,7 @@ void UpdateBattleCompare(void) {
         }
         gBattleView.mState.mFirstSide ^= 1;
         gGameWork.mBattleState = BATTLE_STATE_STAGE_PICK;
-        gBattleView.mState.mUnk_1b = -1;
+        gBattleView.mState.mModelsSetUpFor = -1;
         gGameWork.mUnk_ff0 = 0;
         SetFaded(1);
     }
@@ -1109,8 +1109,8 @@ void UpdateBattleEntryPick(int side) {
                 }
             }
         }
-        if (gBattleView.mState.mUnk_1b != side) {
-            gBattleView.mState.mUnk_1b = side;
+        if (gBattleView.mState.mModelsSetUpFor != side) {
+            gBattleView.mState.mModelsSetUpFor = side;
             SetupStageModels(gBattleView.mSide[side].mStageId);
         }
         gGameWork.mModel[0].mSignals |= 4;
@@ -1230,7 +1230,7 @@ void UpdateBattleEntryPick(int side) {
         }
     }
     if (!(gGameWork.mEntryStartStep & 1) && (gGameWork.mUnk_ff8 == 0 || gGameWork.mUnk_ff8 == 0x4000)) {
-        if (gBattleView.mState.mUnk_1b == -1 && active == 0) {
+        if (gBattleView.mState.mModelsSetUpFor == -1 && active == 0) {
             SetCameraFromMapEntries0And1();
         } else {
             SetCameraFromModel();
@@ -1258,8 +1258,8 @@ void UpdateBattleStagePick(void) {
         gBattleView.mState.mPickIndices[1] = 0;
         gBattleView.mState.mPickIndices[0] = gBattleView.mState.mPickIndices[1];
         gGameWork.mModel[1].mId = 0;
-        gGameWork.mModel[0].mUnk_172 |= 0x10;
-        gBattleView.mState.mUnk_1b = -2;
+        gGameWork.mModel[0].mFlagBits |= 0x10;
+        gBattleView.mState.mModelsSetUpFor = -2;
     }
     AddLevel(&gGameWork.mUnk_fee, 400);
     if (gGameWork.mUnk_fee == 0x4000) {
@@ -1455,7 +1455,7 @@ void UpdateBattleStagePick(void) {
                 gBattleView.mState.mEntryPickCount = 0;
                 gBattleView.mState.mEntryTimer = 60;
                 gBattleView.mState.mSubtractedSide = -1;
-                gBattleView.mState.mUnk_1b = -1;
+                gBattleView.mState.mModelsSetUpFor = -1;
                 gBattleView.mState.mTotalFell[1] = 0;
                 gBattleView.mState.mTotalFell[0] = gBattleView.mState.mTotalFell[1];
                 SetupBattleSides(gBattleView.mState.mPickIndices[0], gBattleView.mState.mPickIndices[1]);
@@ -1476,14 +1476,14 @@ void UpdateBattleStagePick(void) {
         int cur = gBattleView.mState.mPickSide;
         int pickIndex = gBattleView.mState.mPickIndices[cur];
         u8 id = cur == 1 ? gStageInfos[pickIndex].mStageId : gBattleSlotStages[pickIndex].mInfo.mStageId;
-        if (gBattleView.mState.mUnk_1b != id) {
+        if (gBattleView.mState.mModelsSetUpFor != id) {
             SetupStageModels(id);
-            gGameWork.mModel[0].mUnk_172 |= 0x80;
-            gGameWork.mModel[0].mUnk_172 |= 0x20;
-            if (gBattleView.mState.mUnk_1b == -2) {
+            gGameWork.mModel[0].mFlagBits |= 0x80;
+            gGameWork.mModel[0].mFlagBits |= 0x20;
+            if (gBattleView.mState.mModelsSetUpFor == -2) {
                 StartBattleViewModel(1);
             }
-            gBattleView.mState.mUnk_1b = id;
+            gBattleView.mState.mModelsSetUpFor = id;
         }
     }
     if (selecting == FALSE) {
@@ -1576,7 +1576,7 @@ void UpdateBattleKindValues(void) {
         gGameWork.mPairLeftLevel = 0;
         gBattleView.mState.mPickSide = 0;
         gBattleView.mState.mFirstSide = 0;
-        gBattleView.mState.mUnk_1b = -1;
+        gBattleView.mState.mModelsSetUpFor = -1;
         id = GetNodeValue(gGameWork.mSelectedNodeIndex, 14);
         memset(&gGameWork.mUnk_fee, 0, 18);
         *(vu16 *) 0x04001050 = 0x2848;

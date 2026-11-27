@@ -111,11 +111,11 @@ void DrawCountedMapObjects(void) {
     for (i = 0; i < gGameWork.mCountedObjectCount; i++) {
         obj = &gGameWork.mCountedObjects[i];
         if (obj->mModel.mId != 0) {
-            SetDrawParams(&params, obj->mPosX << 9, 0, obj->mPosZ << 9, 0x1000, obj->mUnk_185 << 8, 0, 0xff, 0x100);
+            SetDrawParams(&params, obj->mPosX << 9, 0, obj->mPosZ << 9, 0x1000, obj->mAngle << 8, 0, 0xff, 0x100);
             if (IsBoxInView(&params.mPos, 0x12c000, 0x190000, 0x190000) == 1) {
                 UpdateAndDrawModel(&obj->mModel, &params, 0);
                 if (obj->mKind == 10) {
-                    sprintf(text, "%d", obj->mUnk_186);
+                    sprintf(text, "%d", obj->mRemaining);
                     ProjectToScreen(&params, pos);
                     DrawText(pos[0], pos[1], gFont02f6, text, 2, 0x82, 0x10, 1);
                 }
@@ -201,7 +201,7 @@ void ApplyAndDrawContactMapObjects(int stage) {
                 break;
             case 0x28:
                 moved = 1;
-                if (rec->mUnk_22c == 0) {
+                if (rec->mMetPairObject == 0) {
                     u8 key = object->mTargetId;
                     ContactMapObject *targetObject = gGameWork.mContactObjects;
                     int j;
@@ -222,7 +222,7 @@ void ApplyAndDrawContactMapObjects(int stage) {
     } else {
         rec->mPrevPos = rec->mPos;
     }
-    rec->mUnk_22c = moved;
+    rec->mMetPairObject = moved;
     drawObject = gGameWork.mContactObjects;
     i = 0;
     while (i < gGameWork.mContactObjectCount) {
@@ -352,7 +352,7 @@ void SetupMapObjects(void) {
             gGameWork.mContactObjects[contactObjectCount].mKind = type;
             gGameWork.mContactObjects[contactObjectCount].mPosX = pos.x / 512;
             gGameWork.mContactObjects[contactObjectCount].mPosZ = pos.z / 512;
-            gGameWork.mContactObjects[contactObjectCount].mUnk_183 = ReadBits(entry + 2, 0, 3);
+            gGameWork.mContactObjects[contactObjectCount].mTimeHundredsSubtracted = ReadBits(entry + 2, 0, 3);
             contactObjectCount++;
         } else if (type == 0x14) {
             gGameWork.mContactObjects[contactObjectCount].mKind = type;
@@ -405,14 +405,14 @@ void SetupMapObjects(void) {
         } else if (type == 0xa || type == 0x2d) {
             gGameWork.mCountedObjects[countedObjectCount].mPosX = pos.x / 512;
             gGameWork.mCountedObjects[countedObjectCount].mPosZ = pos.z / 512;
-            gGameWork.mCountedObjects[countedObjectCount].mUnk_185 = flags;
+            gGameWork.mCountedObjects[countedObjectCount].mAngle = flags;
             gGameWork.mCountedObjects[countedObjectCount].mKind = type;
             if (type == 0xa) {
-                gGameWork.mCountedObjects[countedObjectCount].mUnk_186 = ReadBits(entry + 2, 0, 2);
+                gGameWork.mCountedObjects[countedObjectCount].mRemaining = ReadBits(entry + 2, 0, 2);
                 InitModel(&gGameWork.mCountedObjects[countedObjectCount].mModel, 0, 0, 0, gStageCameraModelScripts[1]);
             } else if (type == 0x2d) {
                 gGameWork.mCountedObjects[countedObjectCount].mUnk_187 = ReadBits(entry + 2, 0, 2);
-                gGameWork.mCountedObjects[countedObjectCount].mUnk_186 = 0x20;
+                gGameWork.mCountedObjects[countedObjectCount].mRemaining = 0x20;
                 InitModel(&gGameWork.mCountedObjects[countedObjectCount].mModel, 0, 0, 0, gStageCameraModelScripts[2]);
             }
             countedObjectCount++;
@@ -545,10 +545,10 @@ void UpdateFollower(FollowerGroup *followers, int index, u16 angle) {
             if ((gMapState.mCamera.mNearestRingKey & 0x10) && gGameWork.mFixedTargetTimer != 0 &&
                 gGameWork.mFollowerEntries[follower->mFollowerEntryIndex].mKind == 0 &&
                 gGameWork.mFixedTargetRing == gMapState.mCamera.mNearestRing &&
-                gGameWork.mCountedObjects[gGameWork.mFixedTargetObjectIndex].mUnk_186 > 0) {
+                gGameWork.mCountedObjects[gGameWork.mFixedTargetObjectIndex].mRemaining > 0) {
                 gGameWork.mCountedObjects[gGameWork.mFixedTargetObjectIndex].mModel.mSignals |= 1;
-                gGameWork.mCountedObjects[gGameWork.mFixedTargetObjectIndex].mUnk_186--;
-                if (gGameWork.mCountedObjects[gGameWork.mFixedTargetObjectIndex].mUnk_186 == 0) {
+                gGameWork.mCountedObjects[gGameWork.mFixedTargetObjectIndex].mRemaining--;
+                if (gGameWork.mCountedObjects[gGameWork.mFixedTargetObjectIndex].mRemaining == 0) {
                     SetLinkedRingKeys(gGameWork.mFixedTargetRing, 0, 0);
                     gGameWork.mCountedObjects[gGameWork.mFixedTargetObjectIndex].mModel.mSignals |= 2;
                     PlayWaveKeepAlive(0xdb, 0x64, 0, 0x40, 0xffff, 0);
@@ -977,7 +977,7 @@ void UpdateStageMotion(int index, int *selectedStage, int flags) {
 
         for (i = 0; i < count; i++) {
             CountedMapObject *linkedObject = &gGameWork.mCountedObjects[i];
-            if (linkedObject->mKind == 0x2d && linkedObject->mUnk_180 == key) {
+            if (linkedObject->mKind == 0x2d && linkedObject->mFirstLinkedRing == key) {
                 break;
             }
         }
@@ -995,12 +995,12 @@ void UpdateStageMotion(int index, int *selectedStage, int flags) {
                     near = j;
                 }
             }
-            gGameWork.mCountedObjects[near].mUnk_180 = key;
+            gGameWork.mCountedObjects[near].mFirstLinkedRing = key;
             i = near;
         }
         damage = abs(rec->mDistancePerFrame * cosIdx((u16) AngleDistance(angle, rec->mMoveAngle)) / 4096 >> 12);
-        gGameWork.mCountedObjects[i].mUnk_186 -= damage;
-        if (gGameWork.mCountedObjects[i].mUnk_186 < 0) {
+        gGameWork.mCountedObjects[i].mRemaining -= damage;
+        if (gGameWork.mCountedObjects[i].mRemaining < 0) {
             SetLinkedRingKeys(gMapState.mCamera.mNearestRing, 0, 0);
             gGameWork.mCountedObjects[i].mModel.mSignals |= 2;
             PlayWaveKeepAlive(0xda, 100, 0, 0x40, 0xffff, 0);
@@ -1209,7 +1209,8 @@ void AddStageAmountObjSlots(StageRec *rec, int kind, int amount) {
 }
 
 // What meeting a map object of type `kind` gives the mode:
-//   - types 0xf (mUnk_183 * 100 of the object `index`), 0x14 and 5 (100 each) take time off mEndTimer and signal
+//   - types 0xf (mTimeHundredsSubtracted * 100 of the object `index`), 0x14 and 5 (100 each) take time off mEndTimer
+//   and signal
 //     gGameWork.mSelectedStageModel's model (bit 2 for 0x14, else bit 0);
 //   - type 0x1e adds mUnk_181[0] * 300 time or, for a score object (mUnk_181[1] 0), mUnk_181[0] * 100 score, and
 //     counts down mScoreObjectRemaining.
@@ -1224,7 +1225,7 @@ void AddMapObjectTimeOrScore(StageRec *rec, int kind, int index) {
             if (index < 0 || index >= gGameWork.mContactObjectCount) {
                 OS_Terminate();
             }
-            time = -gGameWork.mContactObjects[index].mUnk_183 * 100;
+            time = -gGameWork.mContactObjects[index].mTimeHundredsSubtracted * 100;
             gGameWork.mSelectedStageModel.mModel.mSignals |= 1;
             break;
         case 0x14:
@@ -1401,7 +1402,7 @@ void UpdateStageMap(void) {
             order[i].mKey = (rec->mDistancePerFrame >> 12) + 1;
         }
         order[i].mStage = i;
-        if (rec->mUnk_22e == 1) {
+        if (rec->mSpriteShown == 1) {
             counts[0]++;
         }
         if (rec->mDistancePerFrame != 0) {
@@ -1483,7 +1484,7 @@ void UpdateStageMap(void) {
                     if (rec->mInSlot == TRUE && (u32) gGameWork.mProgressState >= 0x11) {
                         DrawStageSprite(rec, 0, 0x76, 0, 0x15, 0xc8);
                     }
-                    DrawStageSprite(rec, 1, rec->mInfo.mUnk_1a + 0x42, 0xc, 0x11, 0xc8);
+                    DrawStageSprite(rec, 1, rec->mInfo.mStageSprite + 0x42, 0xc, 0x11, 0xc8);
                 }
             }
         }
@@ -1637,7 +1638,7 @@ void FindStagePolygonGroup(int stage) {
 
 // Called every frame of state 10; does nothing while mPanelState > 2. Picks a random stage. Unless that stage is the
 // selected one, moving or out of view, or the panel is in state 2, it may start a random turn or move or change its
-// mUnk_22e. About one call in 0x40 / mStageCount + 8 then updates that stage's polygon group. It adds 2 percent when
+// mSpriteShown. About one call in 0x40 / mStageCount + 8 then updates that stage's polygon group. It adds 2 percent if
 // the group equals mInfo.mKind, or -2 when it is another group and mProgressState is 99 or more. While
 // mPercentObjectCount < 4, one call in 512 also runs AddRandomPercentObject.
 void UpdateRandomStage(void) {
@@ -1674,13 +1675,13 @@ void UpdateRandomStage(void) {
                 }
                 break;
             case 2:
-                if (rec->mInfo.mUnk_1a >= 4) {
+                if (rec->mInfo.mStageSprite >= 4) {
                     OS_Terminate();
                 }
                 if (rec->mInfo.mPercent < 0x64) {
-                    rec->mUnk_22e = counts[0] < 3 ? 1 : rec->mUnk_22e;
+                    rec->mSpriteShown = counts[0] < 3 ? 1 : rec->mSpriteShown;
                 } else {
-                    rec->mUnk_22e = 0;
+                    rec->mSpriteShown = 0;
                 }
                 break;
         }
@@ -1818,7 +1819,7 @@ void AddRandomPercentObject(void) {
 
 // Eases the record's sprite offset index (0..2) toward mulX and mulY times a scale set by mPanelState (0x200 in state
 // 0, 0x280 in state 1, else 0x500), and draws sprite there. Does nothing while mVisible is 0. Sprite 0 is not drawn,
-// and index 1 only while mUnk_22e is set, on alternate 32-frame halves.
+// and index 1 only while mSpriteShown is set, on alternate 32-frame halves.
 void DrawStageSprite(StageRec *rec, int index, int sprite, int mulX, int mulY, int prio) {
     int scale;
     StageOffset *offset;
@@ -1839,7 +1840,7 @@ void DrawStageSprite(StageRec *rec, int index, int sprite, int mulX, int mulY, i
                 scale = 0x500;
                 break;
         }
-        if (index == 1 && rec->mUnk_22e == 0) {
+        if (index == 1 && rec->mSpriteShown == 0) {
             sprite = 0;
         }
         if (index == 1 && !((gSystemState.mElapsedFrames >> 5) & 1)) {

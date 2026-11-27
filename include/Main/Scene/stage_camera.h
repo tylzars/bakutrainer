@@ -14,11 +14,11 @@ typedef struct CountedMapObject {
     // Map position divided by 512.
     s32 mPosX;
     s32 mPosZ;
-    void *mUnk_180;
+    void *mFirstLinkedRing;
     // Map entry type: 0xa or 0x2d.
     u8 mKind;
-    u8 mUnk_185;
-    s8 mUnk_186;
+    u8 mAngle;
+    s8 mRemaining;
     u8 mUnk_187;
 } CountedMapObject;
 
@@ -30,7 +30,7 @@ typedef struct ContactMapObject {
     u8 mUnk_180[2];
     // Map entry type: 0xf, 0x14, 0x19, 0x23 or 0x28.
     u8 mKind;
-    u8 mUnk_183;
+    u8 mTimeHundredsSubtracted;
     // Set only for types 0x14 and 0x23 (the entry's flags >> 6). The draws of types 0xf, 0x14 and 0x28, and the
     // direction a type-0x23 object gives a stage, add one quarter turn to it. The type-0x23 draw uses it as it is.
     u8 mQuarterTurns;
@@ -114,7 +114,7 @@ typedef struct FollowerEntry {
     Vec3 mPos;
     s32 mScreenPos[2];
     u8 mUnk_14[4];
-    // 0: drawn as sprite 0xe24; a ring-test hit while the fixed target runs (and its object's mUnk_186 is above 0)
+    // 0: drawn as sprite 0xe24; a ring-test hit while the fixed target runs (and its object's mRemaining is above 0)
     // counts that down and removes the entry. 1: drawn as sprite 0xe23; removed, with AddMapObjectTimeOrScore(rec, 5,
     // -1), when it nearly stops right behind the chased point while that is not the fixed point.
     u8 mKind;

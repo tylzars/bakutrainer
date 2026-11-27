@@ -31,7 +31,7 @@ static const u32 sModeSpriteIds[5] = {0x11d4, 0x11d8, 0x11da, 0x11d6, 0x11dc};
 ResultRemainder gResultRemainder;
 ResultState gResultState;
 
-// Runs SetRandomStageSpritesAddPercent (every stage gets a new random mUnk_1a, and 10 percent more when it is not in a
+// Runs SetRandomStageSpritesAddPercent (every stage gets a new random mStageSprite, and 10 percent more if not in a
 // slot), saves (RunSaveScreen(0)) and goes to game state 10. Called by button 0x101 in RESULT_STATE_SCORE when no table
 // entry was picked, and in RESULT_STATE_TABLE_ENTRY.
 void RunSaveScreenAndCloseResultScreen(void) {
@@ -77,8 +77,8 @@ void SetupResultScreen(void) {
         gResultState.mSlideOffsets[i] = 0;
     }
     SetupSharedModel(sResultSharedModelIndices[gModeInfo.mScoreThresholdMet], 0);
-    StartSprite(&gResultState.mUnk_68, gSpriteScripts[3]);
-    StartSprite(&gResultState.mUnk_16c, gSpriteScripts[4]);
+    StartSprite(&gResultState.mPickedEntrySprite, gSpriteScripts[3]);
+    StartSprite(&gResultState.mSecondEntrySprite, gSpriteScripts[4]);
     RequestTrack(gModeInfo.mScoreThresholdMet == 1 ? 7 : 8, 102);
 }
 
@@ -199,8 +199,8 @@ void DrawResultScreenAndHandleButtons(void) {
     if (tableEntryId != -1 && gResultState.mEntryDecided == 0) {
         DrawText(70 + (gResultState.mSlideOffsets[0] >> 8), 37, gFont0751, GetText(52), 0, 256, 16, 2);
         if (gResultState.mSlideOffsets[0] == 0 && gResultState.mSlideOffsets[1] == 0) {
-            UpdateSprite(&gResultState.mUnk_68);
-            DrawSprite(gResultState.mUnk_68.mUnk_04, 57, 103, 150, 2);
+            UpdateSprite(&gResultState.mPickedEntrySprite);
+            DrawSprite(gResultState.mPickedEntrySprite.mUnk_04, 57, 103, 150, 2);
         }
         DrawTableEntryButton(&rec->mInfo, tableEntryId, gResultState.mEntryCursor == 5, 0x505, 57,
                              (gResultState.mSlideOffsets[2] >> 8) + 103, 2, 0);
@@ -210,10 +210,10 @@ void DrawResultScreenAndHandleButtons(void) {
         if (TestButton(0x80000000, 0x505) && ready) {
             gResultState.mEntryCursor = 5;
         }
-        if (gResultState.mUnk_68.mUnk_de != 0) {
-            UpdateSprite(&gResultState.mUnk_16c);
-            DrawSprite(gResultState.mUnk_16c.mUnk_04, 0, 137, 130, 2);
-            if (gResultState.mUnk_16c.mUnk_de != 0) {
+        if (gResultState.mPickedEntrySprite.mUnk_de != 0) {
+            UpdateSprite(&gResultState.mSecondEntrySprite);
+            DrawSprite(gResultState.mSecondEntrySprite.mUnk_04, 0, 137, 130, 2);
+            if (gResultState.mSecondEntrySprite.mUnk_de != 0) {
                 DrawSprite(0xfb4, gResultState.mReplaceEntryIndex * 26 + 116, 103, 141, 2);
             }
         }

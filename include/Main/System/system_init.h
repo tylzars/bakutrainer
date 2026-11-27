@@ -538,7 +538,7 @@ typedef struct GxState {
     Unk_PoolRange *mPlttBlocks;
     AnimTrack mAnimTracks[2];
     PoseNode *mPoseNodes;
-    // The map entry DrawModelFileEx moves a model to while its mUnk_172_0 is set. With 0xffff it instead moves the
+    // The map entry DrawModelFileEx moves a model to while its mPlacePending is set. With 0xffff it instead moves the
     // model so that node mNodeIndex lands on mNodePos. MC_SET_3C writes it and MC_SET_3E sets 0xffff; no model script
     // in this build uses either.
     u16 mPlaceEntryId;

@@ -286,12 +286,12 @@ void DrawSharedModel(void) {
     UpdateModelScript(&gSharedModel.mModel);
     DrawModelFileEx(gSharedModel.mModel.mId, params, &gSharedModel.mModel, 0);
     showAtPlayFrames = GetFileValue(0x235, idx * 4 + 2);
-    if (gSharedModel.mModel.mUnk_14c.mPlayFrames >= showAtPlayFrames) {
+    if (gSharedModel.mModel.mFirstAnim.mPlayFrames >= showAtPlayFrames) {
         spriteX = GetFileValue(0x235, idx * 4 + 4);
         spriteY = GetFileValue(0x235, idx * 4 + 5);
         spriteIdIndex = GetFileValue(0x235, idx * 4 + 3);
-        if (gSharedModel.mModel.mUnk_14c.mPlayFrames < showAtPlayFrames + 4) {
-            spriteX = MapRange(gSharedModel.mModel.mUnk_14c.mPlayFrames, showAtPlayFrames, showAtPlayFrames + 4,
+        if (gSharedModel.mModel.mFirstAnim.mPlayFrames < showAtPlayFrames + 4) {
+            spriteX = MapRange(gSharedModel.mModel.mFirstAnim.mPlayFrames, showAtPlayFrames, showAtPlayFrames + 4,
                                spriteX - 0x78, spriteX);
         }
         DrawSprite(spriteIdIndex * 6 + 0xee, spriteX, spriteY, 0x64, 1);
@@ -307,7 +307,7 @@ int IsSharedModelDone(void) {
 
 // The shared model's mPlayFrames: two per animation frame, as SetupSharedModel starts it with 2.
 u16 GetSharedModelPlayFrames(void) {
-    return gSharedModel.mModel.mUnk_14c.mPlayFrames;
+    return gSharedModel.mModel.mFirstAnim.mPlayFrames;
 }
 
 // Number of rows of table 0x235 (column 2 up to -1): the model indices SetupSharedModel accepts.

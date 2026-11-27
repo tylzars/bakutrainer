@@ -39,23 +39,23 @@ typedef struct MapObjDef {
 typedef struct MapRecord {
     MapObjDef *mDef;
     u8 mModel[0x150 - 4];
-    // Model.mUnk_14c.mId: the id of its animation 0.
+    // Model.mFirstAnim.mId: the id of its animation 0.
     u16 mAnimId;
     // That animation's mPlayFrames.
     u16 mAnimPlayFrames;
     u8 mUnk_154[0x174 - 0x154];
     // The Model's mId: the model file.
     u16 mModelFile;
-    // Model.mUnk_172.
+    // Model.mFlagBits.
     u16 mUnk_176_0 : 4;
-    u16 mUnk_176_4 : 1;
+    u16 mHideParts : 1;
     u16 mUnk_176_5 : 2;
     u16 mUnk_176_7 : 1;
     u16 mUnk_176_8 : 1;
-    u16 mUnk_176_9 : 1;
+    u16 mReachedStep : 1;
     u16 mAnimEnded : 1;
-    u16 mUnk_176_11 : 1;
-    u16 mUnk_176_12 : 1;
+    u16 mStepTexAnim : 1;
+    u16 mStopAnim : 1;
     u16 mUnk_176_13 : 3;
     u8 mUnk_178[4];
     Vec3 mPos;

@@ -39,7 +39,7 @@ void UpdateProgress(void) {
             if (GetState() == 10 && gGameWork.mSelectedStageIndex == 0) {
                 gGameWork.mProgressState = 3;
                 SetTextAndImage(0x54, 1, 0x1e0);
-                rec->mUnk_22e = 1;
+                rec->mSpriteShown = 1;
             }
             break;
         case 3:
@@ -301,7 +301,7 @@ void ApplyBattleSlotFlagsAndSetNodeStages(int node, int flags) {
     }
 }
 
-// Gives every stage a new random mInfo.mUnk_1a (SetRandomStageSprite) and 10 percent more when it is not in a slot.
+// Gives every stage a new random mInfo.mStageSprite (SetRandomStageSprite) and 10 percent more if it is not in a slot.
 void SetRandomStageSpritesAddPercent(void) {
     int i;
     StageRec *rec;
@@ -336,15 +336,15 @@ void LoadStageInfo(StageInfo *info) {
     SetRandomStageSprite(info);
 }
 
-// Sets mUnk_1a to a random value 0..3.
+// Sets mStageSprite to a random value 0..3.
 void SetRandomStageSprite(StageInfo *info) {
-    info->mUnk_1a = NextRandom() & 3;
+    info->mStageSprite = NextRandom() & 3;
 }
 
-// Sets mUnk_1a to a random value 0..3 other than its current one (adds 1..3, modulo 4).
+// Sets mStageSprite to a random value 0..3 other than its current one (adds 1..3, modulo 4).
 void SetOtherStageSprite(StageInfo *info) {
     u32 extraStep = NextRandom() % 3;
-    info->mUnk_1a = (info->mUnk_1a + 1 + extraStep) & 3;
+    info->mStageSprite = (info->mStageSprite + 1 + extraStep) & 3;
 }
 
 // Each of the five mTableEntryIds values that is -1 gets an entry id from PickWeightedTableEntry; -2 becomes -1.
@@ -542,7 +542,7 @@ BOOL AddValue(StageRec *rec, int delta) {
 
 // Adds amount to the stage's percent (mInfo.mPercent), clamped to 0..100; returns 1 when it was clamped. When amount
 // is positive: with a set, plays sound 0xe8 (PlayWaveKeepAlive); with b set and a stage selected, adds an ObjSlot
-// (AddAnimObjSlotEx) at the gauge position of the old value (PercentToX). Reaching 100 clears mUnk_22e.
+// (AddAnimObjSlotEx) at the gauge position of the old value (PercentToX). Reaching 100 clears mSpriteShown.
 BOOL AddPercent(StageRec *rec, int amount, int playSound, int addObjSlot) {
     StageInfo *info = &rec->mInfo;
     int value = info->mPercent;
@@ -554,7 +554,7 @@ BOOL AddPercent(StageRec *rec, int amount, int playSound, int addObjSlot) {
         AddAnimObjSlotEx(0x1e, 0, PercentToX(value), 0x5e, 0, 0, 0x3c, 2);
     }
     value += amount;
-    rec->mUnk_22e = value >= 100 ? 0 : rec->mUnk_22e;
+    rec->mSpriteShown = value >= 100 ? 0 : rec->mSpriteShown;
     if (value > 100) {
         info->mPercent = 100;
         return TRUE;

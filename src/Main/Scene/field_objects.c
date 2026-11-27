@@ -334,11 +334,11 @@ void SetupFieldCameraAndInfo(void) {
     gFieldObjects.mInfo.mMapEntry2Pos.x = GetMapEntryX(entry);
     gFieldObjects.mInfo.mMapEntry2Pos.y = GetMapEntryY(entry);
     gFieldObjects.mInfo.mMapEntry2Pos.z = GetMapEntryZ(entry);
-    gFieldObjects.mInfo.mUnk_0c.x =
+    gFieldObjects.mInfo.mCameraOffset.x =
         gMapState.mCamera.mMotion.mPosBlendPoint.x - gMapState.mCamera.mMotion.mLookAtBlendPoint.x;
-    gFieldObjects.mInfo.mUnk_0c.y =
+    gFieldObjects.mInfo.mCameraOffset.y =
         gMapState.mCamera.mMotion.mPosBlendPoint.y - gMapState.mCamera.mMotion.mLookAtBlendPoint.y;
-    gFieldObjects.mInfo.mUnk_0c.z =
+    gFieldObjects.mInfo.mCameraOffset.z =
         gMapState.mCamera.mMotion.mPosBlendPoint.z - gMapState.mCamera.mMotion.mLookAtBlendPoint.z;
     gFieldObjects.mInfo.mScrolledDistance = 0;
     entry = GetMapEntry(3, 0);
@@ -353,7 +353,7 @@ void SetupFieldCameraAndInfo(void) {
         OS_Terminate();
     }
     gFieldObjects.mInfo.mFirstGroupEndX = GetMapEntryX(entry);
-    gFieldObjects.mInfo.mUnk_2c = GetMapEntryY(entry);
+    gFieldObjects.mInfo.mMapEntry4Y = GetMapEntryY(entry);
     gFieldObjects.mInfo.mGridEndZ = GetMapEntryZ(entry);
     gMapState.mCamera.mView.mFogDepth = 0;
     gMapState.mCamera.mView.mFogColor = 0;
@@ -378,11 +378,11 @@ void UpdateFieldScrollAndScore(void) {
         }
     }
     gMapState.mCamera.mMotion.mPosBlendPoint.x =
-        gMapState.mCamera.mMotion.mLookAtBlendPoint.x + gFieldObjects.mInfo.mUnk_0c.x;
+        gMapState.mCamera.mMotion.mLookAtBlendPoint.x + gFieldObjects.mInfo.mCameraOffset.x;
     gMapState.mCamera.mMotion.mPosBlendPoint.y =
-        gMapState.mCamera.mMotion.mLookAtBlendPoint.y + gFieldObjects.mInfo.mUnk_0c.y;
+        gMapState.mCamera.mMotion.mLookAtBlendPoint.y + gFieldObjects.mInfo.mCameraOffset.y;
     gMapState.mCamera.mMotion.mPosBlendPoint.z =
-        gMapState.mCamera.mMotion.mLookAtBlendPoint.z + gFieldObjects.mInfo.mUnk_0c.z;
+        gMapState.mCamera.mMotion.mLookAtBlendPoint.z + gFieldObjects.mInfo.mCameraOffset.z;
     if (gFieldObjects.mNoScoreTimer != 0) {
         gFieldObjects.mNoScoreTimer--;
     }

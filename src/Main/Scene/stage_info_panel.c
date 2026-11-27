@@ -580,8 +580,8 @@ void StopGauge(int gained) {
     if (gGameWork.mGaugeType >= 3) {
         OS_Terminate();
     }
-    if (step == 2 && rec->mUnk_22e == 1 && rec->mInfo.mUnk_1a == gGameWork.mGaugeType) {
-        rec->mUnk_22e = 0;
+    if (step == 2 && rec->mSpriteShown == 1 && rec->mInfo.mStageSprite == gGameWork.mGaugeType) {
+        rec->mSpriteShown = 0;
         SetOtherStageSprite(&rec->mInfo);
     }
     rec->mDistancePerFrame = 0;
@@ -664,7 +664,7 @@ void UpdateGauge(u8 zone, int position) {
             gGameWork.mGaugeHitFrameIndex = 0;
             gGameWork.mGaugeHitTargetIndex = gGameWork.mGaugeTargetIndex;
             gGameWork.mGaugeDrainPending = TRUE;
-            if (rec->mUnk_22e == 1 && rec->mInfo.mUnk_1a == gGameWork.mGaugeType) {
+            if (rec->mSpriteShown == 1 && rec->mInfo.mStageSprite == gGameWork.mGaugeType) {
                 amount = sGaugeMatchPercents[gGameWork.mGaugeType];
             } else {
                 amount = sGaugePercents[gGameWork.mGaugeType];
@@ -1035,7 +1035,7 @@ void UpdatePanel(int stage) {
                     if (gGameWork.mGaugeType >= 4) {
                         OS_Terminate();
                     }
-                    if (rec->mUnk_22e == 1 && rec->mInfo.mUnk_1a == gGameWork.mGaugeType) {
+                    if (rec->mSpriteShown == 1 && rec->mInfo.mStageSprite == gGameWork.mGaugeType) {
                         id = sGaugeMatchPercents[gGameWork.mGaugeType];
                     } else {
                         id = sGaugePercents[gGameWork.mGaugeType];
@@ -1053,8 +1053,8 @@ void UpdatePanel(int stage) {
                 if (gGameWork.mGaugeType >= 4) {
                     OS_Terminate();
                 }
-                if (got == 2 && rec->mUnk_22e == 1 && rec->mInfo.mUnk_1a == gGameWork.mGaugeType) {
-                    rec->mUnk_22e = 0;
+                if (got == 2 && rec->mSpriteShown == 1 && rec->mInfo.mStageSprite == gGameWork.mGaugeType) {
+                    rec->mSpriteShown = 0;
                     SetOtherStageSprite(&rec->mInfo);
                 }
                 break;

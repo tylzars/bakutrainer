@@ -43,9 +43,9 @@ typedef struct Scene {
     u8 mUnk_000[0x178];
     StageInfo mStage;
     u8 mUnk_19e[0x230 - 0x19e];
-    Model mUnk_230;
+    Model mModel;
     DrawParams mDraw;
-    Model mUnk_3ec;
+    Model mOrthoModel;
     u8 mUnk_564[0x5a8 - 0x564];
     Vec3 mBasePos;
     Vec3 mMapEntry1Pos;

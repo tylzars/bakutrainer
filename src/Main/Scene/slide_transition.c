@@ -376,8 +376,8 @@ void RequestTitleState(int nextState, int direction) {
 // Copies of gLanguageMicAndSaveSlot.mUnk_04 and mUnk_08 that state 6's buttons change (0x709 / 0x70a and 0x70b /
 // 0x70c). CloseMicEdit(1) writes them back when they differ.
 typedef struct MicEdit {
-    u32 mUnk_00;
-    u32 mUnk_04;
+    u32 mGain;
+    u32 mLevel;
     // Falling peak of state 6's mic value: raised to each larger value, then lowered by one per frame. Drawn as sprite
     // 0xe01 + mPeak while not 0. 0 while gSystemState.mVolumeRampTimer is set.
     u32 mPeak;
@@ -390,8 +390,8 @@ TitleScreen gTitleScreen;
 // Also stops the title stream; CloseMicEdit starts it again.
 void OpenMicEdit(void) {
     CloseWaveStream(&gTitleStream);
-    sMicEdit.mUnk_00 = gLanguageMicAndSaveSlot.mMicGain;
-    sMicEdit.mUnk_04 = gLanguageMicAndSaveSlot.mMicLevel;
+    sMicEdit.mGain = gLanguageMicAndSaveSlot.mMicGain;
+    sMicEdit.mLevel = gLanguageMicAndSaveSlot.mMicLevel;
     SetupMic(0x400, gLanguageMicAndSaveSlot.mMicGain);
     StartMicSampling(0x82e, 0);
 }
@@ -401,10 +401,10 @@ void OpenMicEdit(void) {
 void CloseMicEdit(int writeBack) {
     ReleaseMic();
     if (writeBack != 0) {
-        if (sMicEdit.mUnk_04 != gLanguageMicAndSaveSlot.mMicLevel ||
-            sMicEdit.mUnk_00 != gLanguageMicAndSaveSlot.mMicGain) {
-            gLanguageMicAndSaveSlot.mMicGain = sMicEdit.mUnk_00;
-            gLanguageMicAndSaveSlot.mMicLevel = sMicEdit.mUnk_04;
+        if (sMicEdit.mLevel != gLanguageMicAndSaveSlot.mMicLevel ||
+            sMicEdit.mGain != gLanguageMicAndSaveSlot.mMicGain) {
+            gLanguageMicAndSaveSlot.mMicGain = sMicEdit.mGain;
+            gLanguageMicAndSaveSlot.mMicLevel = sMicEdit.mLevel;
             RunSaveScreen(1);
         }
     }
@@ -729,7 +729,7 @@ void UpdateTitleScreen(void) {
             DrawSprite(0xe21, (gTitleScreen.mSlideOffsets[0] >> 8) + 0x7f, 0x28, 0x8c, 1);
             DrawSprite(0xe00, (gTitleScreen.mSlideOffsets[1] >> 8) + 0x7f, 0x8f, 0x8c, 1);
             DrawText((gTitleScreen.mSlideOffsets[1] >> 8) + 0x7f, 0x9e, gFont02f6, GetText(0xd2), 2, 0xc0, 0xc, 1);
-            level = &sMicEdit.mUnk_04;
+            level = &sMicEdit.mLevel;
             range = &sMicRanges[1];
             sprintf(num, "%d", *level + 1);
             DrawText((gTitleScreen.mSlideOffsets[1] >> 8) + 0x82, 0xb4, gNumberFont0a0c, num, 0, 0xf0, 1, 1);
@@ -748,7 +748,7 @@ void UpdateTitleScreen(void) {
                         OS_Terminate();
                     }
                     micLevel = MapRangeFromZero(
-                        UpdateMicBandsAndGetLevel((sMicRanges[1].mMax - sMicEdit.mUnk_04 + 1) * 25), 7, 0, 0x1f);
+                        UpdateMicBandsAndGetLevel((sMicRanges[1].mMax - sMicEdit.mLevel + 1) * 25), 7, 0, 0x1f);
                 } else {
                     micLevel = 0;
                 }
@@ -767,13 +767,13 @@ void UpdateTitleScreen(void) {
             DrawButton(0xff, (gTitleScreen.mSlideOffsets[4] >> 8) + 0xa1, 0x101, 0x15, 0, 0, 0x17d, flag);
             DrawButton(0, (gTitleScreen.mSlideOffsets[4] >> 8) + 0xa1, 0x102, 0xe, 0, 0, 0x5a, flag);
             if (TestButton(0x20000000, 0x709)) {
-                SetMicGain(--sMicEdit.mUnk_00);
+                SetMicGain(--sMicEdit.mGain);
             } else if (TestButton(0x20000000, 0x70a)) {
-                SetMicGain(++sMicEdit.mUnk_00);
+                SetMicGain(++sMicEdit.mGain);
             } else if (TestButton(0x20000000, 0x70b)) {
-                sMicEdit.mUnk_04--;
+                sMicEdit.mLevel--;
             } else if (TestButton(0x20000000, 0x70c)) {
-                sMicEdit.mUnk_04++;
+                sMicEdit.mLevel++;
             }
             if (TestButton(0x20000000, 0x102)) {
                 RequestTitleState(5, 1);

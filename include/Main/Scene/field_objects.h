@@ -16,13 +16,13 @@ typedef struct Pos2 {
 typedef struct FieldInfo {
     // Position of map entry id 2 (SetupFieldCameraAndInfo), from which mGridShiftDistance is measured.
     Vec3 mMapEntry2Pos;
-    Vec3 mUnk_0c;
+    Vec3 mCameraOffset;
     s32 mScrolledDistance;
     s32 mGridStartX;
     s32 mGridY;
     s32 mGridStartZ;
     s32 mFirstGroupEndX;
-    s32 mUnk_2c;
+    s32 mMapEntry4Y;
     s32 mGridEndZ;
 } FieldInfo;
 
