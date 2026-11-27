@@ -493,6 +493,12 @@ libs/mobiclip/src/mobiclip_player.cpp:
     .rodata     start:0x020541d4 end:0x020583d4
     .data       start:0x0206447c end:0x020644a0
 
+// the picture decoder: assembler code and its tables in .rodata, which mobiclip_convert.cpp copies whole to RAM
+// and runs there
+libs/mobiclip/src/mobiclip_video_decoder.s:
+    complete
+    .rodata     start:0x020583d4 end:0x0205e970
+
 // the edge filter of decoded video frames: assembler code in .rodata, between the video decoder and
 // mobiclip_convert.cpp's tables
 libs/mobiclip/src/mobiclip_edge_filter.s:

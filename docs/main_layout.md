@@ -30,10 +30,10 @@ ROM's code, relocations and exception index. Each line says what shows it; what 
 | 0x02052458-0x0205f33c | Mobiclip decoder: assembler ARM routines mixed with their tables | referenced only from itself and the glue code |
 
 The decoder sits in the read-only data, after the game's tables and before the libraries'. Its audio decoders
-(`mobiclip_audio_decoder.s`) and picture edge filter (`mobiclip_edge_filter.s`) are assembler units in `.rodata`; the
-picture decoder's code tables are in `mobiclip_player.cpp` and three later tables in `mobiclip_tables.c`. The
-picture decoder itself (`func_020583d4`, 0x020583d4-0x0205e970) is not in the source yet: the build links it from
-your ROM, like every range no unit covers. Two 4-byte routines of the audio unit (`func_02052468` and
+(`mobiclip_audio_decoder.s`), picture decoder (`mobiclip_video_decoder.s`, `func_020583d4`, which the glue code
+copies whole to RAM and runs there) and picture edge filter (`mobiclip_edge_filter.s`) are assembler units in
+`.rodata`; the picture decoder's code tables are in `mobiclip_player.cpp` and three later tables in
+`mobiclip_tables.c`. Two 4-byte routines of the audio unit (`func_02052468` and
 `func_02052e28`, each a plain `b` to the decoder routine after it) are what compiled C gives under
 `#pragma interworking off`; they stay assembly because a compiled function can't be placed in `.rodata`.
 

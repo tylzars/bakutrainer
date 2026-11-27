@@ -796,9 +796,10 @@ Link order and linking:
 - Most hand-written routines are commented `asm` function bodies in C files, among them the start-up code, the CPU
   copy and fill routines, the cache, protection-region, interrupt, exception and thread-context routines, the divider
   save/restore pair, some matrix and graphics FIFO routines, and the Mobiclip YUV-to-RGB conversion. The soft-float
-  and division runtime, the secure area, the game's engine routines (`src/Main/System/engine_asm.s`) and the
-  Mobiclip audio decoders and picture edge filter (`libs/mobiclip/src/mobiclip_audio_decoder.s`,
-  `mobiclip_edge_filter.s`) are assembler files. The comment rules are in [CONTRIBUTING.md](../CONTRIBUTING.md#rules).
+  and division runtime, the secure area, the game's engine routines
+  (`src/Main/System/engine_asm.s`) and the Mobiclip audio decoders, picture decoder and picture edge filter
+  (`libs/mobiclip/src/mobiclip_audio_decoder.s`, `mobiclip_video_decoder.s`, `mobiclip_edge_filter.s`) are assembler
+  files. The comment rules are in [CONTRIBUTING.md](../CONTRIBUTING.md#rules).
 - [mwasm] Code in `.rodata` (the Mobiclip units) needs `.section .rodata, text`: under a plain `.section .rodata`
   mwasmarm refuses instructions ("Instructions must occur within code section").
 - [mwcc] The "Not compiled" facts in the Mobiclip assembler units come from a compile test in which every mwcc build
