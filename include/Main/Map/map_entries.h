@@ -252,9 +252,7 @@ typedef struct CameraState {
     u8 mHasBlock : 1;
     u8 mUnk_5b_5 : 3;
     Vec3 mPos;
-    s32 mUpX;
-    s32 mUpY;
-    s32 mUpZ;
+    Vec3 mUp;
     Vec3 mLookAt;
     Vec3 mPosGoal;
     Vec3 mLookAtGoal;
@@ -314,7 +312,7 @@ typedef struct MapState {
 #define MAP_CHUNK_RINGS 0x5540 // the ring quadtree (MapRingLeaf)
 
 // The chunk of the stage data file whose key is id; 0 when the file has no such chunk.
-u16 *GetMapChunk(u32 id);
+void *GetMapChunk(u32 id);
 
 // FindNearestRingSegment's result. With MAP_RING_HIT the low bits hold the segment's ring << 8 | segment.
 #define MAP_RING_HIT 0x80000000 // a segment was found

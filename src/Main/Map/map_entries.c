@@ -503,7 +503,7 @@ BOOL IsMapCellMarkedInViewDistance(s32 x, s32 z) {
             return TRUE;
         }
     }
-    areaChunk = (u8 *) GetMapChunk(MAP_CHUNK_AREAS);
+    areaChunk = GetMapChunk(MAP_CHUNK_AREAS);
     if (areaChunk == NULL) {
         return FALSE;
     }
@@ -540,7 +540,7 @@ BOOL IsMapCellMarkedInViewDistance(s32 x, s32 z) {
 // not start with MAP_FILE_MAGIC, and then also refreshes the cell record offsets in mView.mCellRecOffsets. Clears the
 // 20 records when the data pointer differs from the one seen last (mSeenMapData).
 #pragma thumb off
-u16 *GetMapChunk(u32 id) {
+void *GetMapChunk(u32 id) {
     u16 *cursor = gMapState.mCamera.mMapData;
     int chunkKey;
 
@@ -626,7 +626,7 @@ MapEntry *GetMapEntry(u32 entryId, u8 *count) {
 }
 
 static MapEntry *FindMapEntry(u8 group, u8 key, u8 *count) {
-    MapEntryChunk *chunk = (MapEntryChunk *) GetMapChunk(MAP_CHUNK_ENTRIES);
+    MapEntryChunk *chunk = GetMapChunk(MAP_CHUNK_ENTRIES);
     MapEntry *entry;
     int i;
     int entryCount;
@@ -694,7 +694,7 @@ BOOL IsPosInMapPoly(int group, int key, Vec3 *pos) {
 }
 
 static MapEntry *GetMapEntries(void) {
-    MapEntryChunk *chunk = (MapEntryChunk *) GetMapChunk(MAP_CHUNK_ENTRIES);
+    MapEntryChunk *chunk = GetMapChunk(MAP_CHUNK_ENTRIES);
 
     return chunk->mEntries;
 }
@@ -702,7 +702,7 @@ static MapEntry *GetMapEntries(void) {
 // The polygon with this group and key (-1 matches any). A missing chunk also gives NULL. A match also stores its group
 // and key in mCamera.mLastPolyGroup and mLastPolyKey, which nothing reads.
 u16 *FindMapPolyVerts(int group, int key, u32 *count) {
-    MapPoly *poly = (MapPoly *) GetMapChunk(MAP_CHUNK_POLYS);
+    MapPoly *poly = GetMapChunk(MAP_CHUNK_POLYS);
     u16 remaining;
 
     if (poly != NULL) {
@@ -719,7 +719,7 @@ u16 *FindMapPolyVerts(int group, int key, u32 *count) {
                 if (count != NULL) {
                     *count = poly[1].mFirstVertIndex - poly->mFirstVertIndex;
                 }
-                return GetMapChunk(MAP_CHUNK_POLY_VERTS) + poly->mFirstVertIndex;
+                return (u16 *) GetMapChunk(MAP_CHUNK_POLY_VERTS) + poly->mFirstVertIndex;
             }
         }
     }
@@ -728,7 +728,7 @@ u16 *FindMapPolyVerts(int group, int key, u32 *count) {
 
 // Stores the group and key of up to max polygons matching (group, key) (-1 matches any) in out; returns how many.
 u32 FindMapPolys(int group, int key, u16 *out, u32 max) {
-    MapPoly *poly = (MapPoly *) GetMapChunk(MAP_CHUNK_POLYS);
+    MapPoly *poly = GetMapChunk(MAP_CHUNK_POLYS);
     u32 remaining;
     u32 found = 0;
 
@@ -984,7 +984,7 @@ void ResetMap(u16 mapFile, u16 cameraModelFile, u16 markerFileBase, u16 count) {
         gMapState.mCamera.mMotion.mLookAtBlendPoint.z = 0x4b000;
     }
     gMapState.mCamera.mView.mLookAtMode = 8;
-    *(Vec3 *) &gMapState.mCamera.mView = gMapState.mCamera.mMotion.mLookAtBlendPoint;
+    gMapState.mCamera.mView.mLookAtBlendEnd = gMapState.mCamera.mMotion.mLookAtBlendPoint;
     gMapState.mMarkerFilter = 0;
     gMapState.mCamera.mView.mDrawLimit = 0x190;
     gMapState.mCamera.mView.mLookAtRestartDist = 0x3c00;
@@ -996,9 +996,9 @@ void ResetMap(u16 mapFile, u16 cameraModelFile, u16 markerFileBase, u16 count) {
     gMapState.mCamera.mView.mFieldOfViewAngle = 0xe38;
     gMapState.mCamera.mView.mFieldOfViewStart = gMapState.mCamera.mView.mFieldOfViewAngle;
     gMapState.mCamera.mView.mFieldOfViewGoal = gMapState.mCamera.mView.mFieldOfViewAngle;
-    gMapState.mCamera.mUpX = 1;
-    gMapState.mCamera.mUpY = 0x1000;
-    gMapState.mCamera.mUpZ = 0;
+    gMapState.mCamera.mUp.x = 1;
+    gMapState.mCamera.mUp.y = 0x1000;
+    gMapState.mCamera.mUp.z = 0;
     gMapState.mCamera.mPos.x = gMapState.mCamera.mMotion.mPosBlendPoint.x;
     gMapState.mCamera.mPos.y = gMapState.mCamera.mMotion.mPosBlendPoint.y;
     gMapState.mCamera.mPos.z = gMapState.mCamera.mMotion.mPosBlendPoint.z;
@@ -1296,7 +1296,7 @@ void WalkMapArea(u32 posX, u32 posZ) {
     if (!gMapState.mCamera.mAreaWalk) {
         return;
     }
-    area = (u8 *) GetMapChunk(MAP_CHUNK_AREAS);
+    area = GetMapChunk(MAP_CHUNK_AREAS);
     if (area == NULL) {
         OS_Terminate();
     }
@@ -1646,7 +1646,7 @@ void SetupCameraView(void) {
         G3i_PerspectiveW_(FX_SinCosTable_[i], FX_SinCosTable_[i + 1], 0x1555, 0x400,
                           gMapState.mCamera.mView.mViewDistance, 0x1000, 1, &gMapState.mProjectionMtx);
         *(vu32 *) 0x040004c8 = 0x20000000;
-        G3i_LookAt_(&gMapState.mCamera.mPos, (Vec3 *) &gMapState.mCamera.mUpX, &gMapState.mCamera.mLookAt, 1,
+        G3i_LookAt_(&gMapState.mCamera.mPos, &gMapState.mCamera.mUp, &gMapState.mCamera.mLookAt, 1,
                     &gMapState.mViewMtx);
         MTX_Transpose33_((MtxFx33 *) &gMapState.mViewMtx, (MtxFx33 *) &gMapState.mViewDerivedMtx);
         MTX_MultVec33((Vec3 *) &gMapState.mViewMtx._[9], (MtxFx33 *) &gMapState.mViewDerivedMtx,

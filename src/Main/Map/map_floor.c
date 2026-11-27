@@ -76,7 +76,7 @@ int GetFloorHeightEx(fx32 x, fx32 z, fx32 y, int allowedBelow, u32 mask, u8 *out
 
     grid = GetMapChunk(MAP_FLOOR_CELLS);
     lists = GetMapChunk(MAP_FLOOR_LISTS);
-    regions = (u8 *) GetMapChunk(MAP_FLOOR_REGIONS);
+    regions = GetMapChunk(MAP_FLOOR_REGIONS);
     count = 0;
     cx = x / 512;
     cz = z / 512;
