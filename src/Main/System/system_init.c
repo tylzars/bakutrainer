@@ -160,7 +160,7 @@ void InitSystemEx(u32 transferLimit, int unused, int nopArgument) {
         ReadBank(buf, size);
     }
     InitFileCache();
-    gSystemState.mTransfers = Alloc(20 * gSystemState.mTransferLimit);
+    gSystemState.mTransfers = Alloc(sizeof(Transfer) * gSystemState.mTransferLimit);
     gSystemState.mTransferCount = 0;
     gSystemState.mTransferSize = 0;
     gSystemState.mTransferSizeLimitKb = 200;
@@ -702,9 +702,8 @@ void QueueTransferEx(u32 file, u32 src, u32 dst, u32 size, u32 unpackedSize, u8 
     } else {
         limit = (u32) gSystemState.mTransferLimit >> 1;
     }
-    if (!(gSystemState.mTransferCount < limit &&
-          (u32) gSystemState.mTransferSize < (u32) gSystemState.mTransferSizeLimitKb << 10 &&
-          gSystemState.mTransferSize + unpackedSize < (u32) (gSystemState.mTransferSizeLimitKb + 0x40) << 10)) {
+    if (!(gSystemState.mTransferCount < limit && gSystemState.mTransferSize < gSystemState.mTransferSizeLimitKb << 10 &&
+          gSystemState.mTransferSize + unpackedSize < (gSystemState.mTransferSizeLimitKb + 0x40) << 10)) {
         UpdateSystem(3);
         if (gSystemState.mTransferCount >= gSystemState.mTransferLimit) {
             OS_Terminate();

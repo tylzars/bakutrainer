@@ -293,7 +293,7 @@ typedef struct SystemState {
     u16 mTransferCount;
     u8 mUnk_482[2];
     // Unpacked bytes queued since the last ClearTransferQueue; dropping entries does not lower it.
-    s32 mTransferSize;
+    u32 mTransferSize;
     u16 mFrameStartLine;
     u16 mTransferBytesPerLine;
     s8 mExtraSteps;
