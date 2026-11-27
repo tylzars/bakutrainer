@@ -226,8 +226,8 @@ BOOL TestButtonRange(u32 mask, u32 lo, u32 hi) {
 }
 
 // Writes weight (at most 16) and 16 - weight to the screens in screenMask (1: 0x04000050 pair, 2: 0x04001050 pair).
-void SetScreenWeightRegisters(int screenMask, int weight) {
-    if ((u32) weight >= 16) {
+void SetScreenWeightRegisters(int screenMask, u32 weight) {
+    if (weight >= 16) {
         weight = 16;
     }
     if (screenMask & 1) {

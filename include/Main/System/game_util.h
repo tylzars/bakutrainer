@@ -57,7 +57,7 @@ void DrawButtonEx(int screenX, int screenY, int halfWidth, int halfHeight, int p
                   int spriteHidden, int noHeldSprite, int heldMode);
 BOOL TestButton(u32 mask, u32 id);
 BOOL TestButtonRange(u32 mask, u32 lo, u32 hi);
-void SetScreenWeightRegisters(int screenMask, int weight);
+void SetScreenWeightRegisters(int screenMask, u32 weight);
 u16 PackColor(u32 red, u32 green, u32 blue);
 void SetLightFromAngles(u32 num, int verticalAngle, int horizontalAngle, u16 color);
 void SetLight(u32 num, s8 dirX, s8 dirY, s8 dirZ, u32 color);
