@@ -834,7 +834,7 @@ void UpdateFallingBlocks(void) {
     int slideState;
     int busy;
     Pair *cursor = &gBoard.mPair;
-    func_020059cc(gBoard.mScore);
+    ModeSelectScoreNop(gBoard.mScore);
     slideState = GetModeSlideState();
     if (slideState != MODE_SLIDE_STATE_NONE) {
         DrawFallingBlocks();

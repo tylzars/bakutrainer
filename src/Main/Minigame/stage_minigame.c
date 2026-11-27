@@ -677,7 +677,7 @@ void DrawParticleGame(void) {
 
 void UpdateParticleGame(void) {
     u8 slideState;
-    func_020059cc(gParticleGame.mScore);
+    ModeSelectScoreNop(gParticleGame.mScore);
     slideState = GetModeSlideState();
     if (slideState != MODE_SLIDE_STATE_NONE) {
         int busy;

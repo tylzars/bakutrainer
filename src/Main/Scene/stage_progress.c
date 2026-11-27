@@ -12,7 +12,8 @@
 #include <Main/Sound/wave_player.h>
 #include <Main/clib.h>
 
-const u8 data_020500d4[3] = {1, 0, 2};
+// The three slot positions, in the order SetupNodeStageInfos and FillEmptySlots walk them.
+const u8 gSlotOrder[3] = {1, 0, 2};
 
 void UpdateProgress(void) {
     StageRec *rec;
@@ -56,8 +57,8 @@ void UpdateProgress(void) {
             break;
         case 5:
             if (GetState() == 10) {
-                u8 v = data_020b6ee0.mPanelState;
-                if (v == 6 || v == 7 || v == 8 || v == 3) {
+                u8 panelState = data_020b6ee0.mPanelState;
+                if (panelState == 6 || panelState == 7 || panelState == 8 || panelState == 3) {
                     data_020b6ee0.mUnk_a56c = 1;
                     data_020b6ee0.mProgressState = 6;
                 }
@@ -181,14 +182,14 @@ void UpdateProgress(void) {
 }
 
 // 1 when the node under the cursor (mSelectedNodeIndex) is the furthest reached one; 0 once mLastNodeDone is set.
-int IsReachedNodeSelected(void) {
+BOOL IsReachedNodeSelected(void) {
     if (data_020b6ee0.mSelectedNodeIndex == -1) {
         OS_Terminate();
     }
     if (data_020b6ee0.mSelectedNodeIndex == data_020b6ee0.mReachedNodeIndex && data_020b6ee0.mLastNodeDone == 0) {
-        return 1;
+        return TRUE;
     }
-    return 0;
+    return FALSE;
 }
 
 void UpdateNodeState(void) {
@@ -217,12 +218,12 @@ void UpdateNodeState(void) {
                 if (IsReachedNodeSelected() == 1) {
                     data_020b6ee0.mNodeState = 0;
                     if (IsStageInfosOutClear() == 0) {
-                        func_02014bf0();
+                        SetRandomStageSpritesAddPercent();
                         ApplyBattleSlotFlagsAndSetNodeStages(data_020b6ee0.mSelectedNodeIndex, 3);
                         PushState(0x14);
                         PopState();
                     } else {
-                        func_02014bf0();
+                        SetRandomStageSpritesAddPercent();
                         ApplyBattleSlotFlagsAndSetNodeStages(data_020b6ee0.mSelectedNodeIndex, 1);
                         PushState(0x14);
                         PopState();
@@ -230,7 +231,7 @@ void UpdateNodeState(void) {
                 } else {
                     data_020b6ee0.mNodeState = 0;
                     IsStageInfosOutClear();
-                    func_02014bf0();
+                    SetRandomStageSpritesAddPercent();
                     ApplyBattleSlotFlagsAndSetNodeStages(data_020b6ee0.mSelectedNodeIndex, 1);
                     PushState(0x14);
                     PopState();
@@ -250,7 +251,7 @@ void SetupNodeStageInfos(u32 node, int mode) {
     }
     data_020b6ee0.mStageInfoCount = 0;
     for (i = 0; i < 3; i++) {
-        AddStage(1, GetSelectedNodeStageId(data_020500d4[i]));
+        AddStage(1, GetSelectedNodeStageId(gSlotOrder[i]));
     }
 }
 
@@ -286,10 +287,10 @@ void ApplyBattleSlotFlagsAndSetNodeStages(int node, int flags) {
             if (sel != -1) {
                 int found = FindStage(0, sel);
                 if (found == -1) {
-                    int v = AddStage(0, sel);
-                    data_020b6ee0.mNodeStages[data_020b6ee0.mNodeStageCount++] = v;
+                    int stageIndex = AddStage(0, sel);
+                    data_020b6ee0.mNodeStages[data_020b6ee0.mNodeStageCount++] = stageIndex;
                     if (data_020b6ee0.mSelectedStageIndex == -1) {
-                        data_020b6ee0.mSelectedStageIndex = v;
+                        data_020b6ee0.mSelectedStageIndex = stageIndex;
                         data_020b6ee0.mUnk_a14a = 1;
                     }
                 } else {
@@ -300,15 +301,15 @@ void ApplyBattleSlotFlagsAndSetNodeStages(int node, int flags) {
     }
 }
 
-// Gives every stage a new random mInfo.mUnk_1a (func_02014ccc) and 10 percent more when it is not in a slot.
-void func_02014bf0(void) {
+// Gives every stage a new random mInfo.mUnk_1a (SetRandomStageSprite) and 10 percent more when it is not in a slot.
+void SetRandomStageSpritesAddPercent(void) {
     int i;
     StageRec *rec;
 
     for (i = 0; i < data_020b6ee0.mStageCount; i++) {
         rec = &gStages[i];
-        func_02014ccc(&rec->mInfo);
-        if (rec->mInSlot == 0) {
+        SetRandomStageSprite(&rec->mInfo);
+        if (rec->mInSlot == FALSE) {
             AddPercent(rec, 10, 0, 0);
         }
     }
@@ -332,18 +333,18 @@ void LoadStageInfo(StageInfo *info) {
     info->mTableEntryIds[2] = GetFileValue(0xfd6, base + 0x19);
     info->mTableEntryIds[3] = GetFileValue(0xfd6, base + 0x1a);
     info->mTableEntryIds[4] = GetFileValue(0xfd6, base + 0x1b);
-    func_02014ccc(info);
+    SetRandomStageSprite(info);
 }
 
 // Sets mUnk_1a to a random value 0..3.
-void func_02014ccc(StageInfo *info) {
+void SetRandomStageSprite(StageInfo *info) {
     info->mUnk_1a = NextRandom() & 3;
 }
 
 // Sets mUnk_1a to a random value 0..3 other than its current one (adds 1..3, modulo 4).
-void func_02014cdc(StageInfo *info) {
-    u32 r = NextRandom() % 3;
-    info->mUnk_1a = (info->mUnk_1a + 1 + r) & 3;
+void SetOtherStageSprite(StageInfo *info) {
+    u32 extraStep = NextRandom() % 3;
+    info->mUnk_1a = (info->mUnk_1a + 1 + extraStep) & 3;
 }
 
 // Each of the five mTableEntryIds values that is -1 gets an entry id from PickWeightedTableEntry; -2 becomes -1.
@@ -361,13 +362,13 @@ void PickTableEntries(StageInfo *info) {
 
 int PickWeightedTableEntry(StageInfo *info) {
     int i;
-    int ok = 0;
+    int ok = FALSE;
     int row;
     int off;
     u32 roll;
 
     if (info->mGrade >= 1 && info->mGrade <= 12) {
-        ok = 1;
+        ok = TRUE;
     }
     if (!ok) {
         OS_Terminate();
@@ -394,7 +395,7 @@ static void InitStageInfo(int index, int id);
 
 // Clears both stage lists and adds stage ids 3, 4 and 5 to the StageInfo list. Only when a is 0, also adds stage id
 // 0x19 to the StageRec list.
-void ResetStages(int a) {
+void ResetStages(int readingSave) {
     memset(gStages, 0, 0x5550);
     memset(gStageInfos, 0, 0x72);
     data_020b6ee0.mStageCount = 0;
@@ -402,7 +403,7 @@ void ResetStages(int a) {
     AddStage(1, 3);
     AddStage(1, 4);
     AddStage(1, 5);
-    if (a == 0) {
+    if (readingSave == 0) {
         AddStage(0, 0x19);
     }
 }
@@ -480,34 +481,34 @@ static void InitStageInfo(int index, int id) {
 
 int FindStage(int list, int id) {
     int i;
-    u8 n;
-    int v;
+    u8 count;
+    int stageId;
 
     if ((u32) id >= STAGE_MAX) {
         OS_Terminate();
     }
     switch (list) {
         case 0:
-            n = data_020b6ee0.mStageCount;
-            for (i = 0; i < n; i++) {
-                v = gStages[i].mInfo.mStageId;
-                if (v == id) {
+            count = data_020b6ee0.mStageCount;
+            for (i = 0; i < count; i++) {
+                stageId = gStages[i].mInfo.mStageId;
+                if (stageId == id) {
                     break;
                 }
             }
-            if (i == n) {
+            if (i == count) {
                 i = -1;
             }
             break;
         case 1:
-            n = data_020b6ee0.mStageInfoCount;
-            for (i = 0; i < n; i++) {
-                v = gStageInfos[i].mStageId;
-                if (v == id) {
+            count = data_020b6ee0.mStageInfoCount;
+            for (i = 0; i < count; i++) {
+                stageId = gStageInfos[i].mStageId;
+                if (stageId == id) {
                     break;
                 }
             }
-            if (i == n) {
+            if (i == count) {
                 i = -1;
             }
             break;
@@ -520,7 +521,7 @@ int FindStage(int list, int id) {
     return i;
 }
 
-int AddValue(StageRec *rec, int delta) {
+BOOL AddValue(StageRec *rec, int delta) {
     StageInfo *info = &rec->mInfo;
     int low;
     int high;
@@ -530,61 +531,61 @@ int AddValue(StageRec *rec, int delta) {
     info->mValue += delta;
     if (delta > 0 && info->mValue > high) {
         info->mValue = high;
-        return 1;
+        return TRUE;
     }
     if (delta < 0 && info->mValue < low) {
         info->mValue = low;
-        return 1;
+        return TRUE;
     }
-    return 0;
+    return FALSE;
 }
 
 // Adds amount to the stage's percent (mInfo.mPercent), clamped to 0..100; returns 1 when it was clamped. When amount
 // is positive: with a set, plays sound 0xe8 (PlayWaveKeepAlive); with b set and a stage selected, adds an ObjSlot
 // (AddAnimObjSlotEx) at the gauge position of the old value (PercentToX). Reaching 100 clears mUnk_22e.
-int AddPercent(StageRec *rec, int amount, int a, int b) {
+BOOL AddPercent(StageRec *rec, int amount, int playSound, int addObjSlot) {
     StageInfo *info = &rec->mInfo;
     int value = info->mPercent;
 
-    if (a != 0 && amount > 0) {
+    if (playSound != 0 && amount > 0) {
         PlayWaveKeepAlive(0xe8, 100, 0, 0x40, 0xffff, 0);
     }
-    if (b != 0 && amount > 0 && data_020b6ee0.mSelectedStageIndex != -1) {
+    if (addObjSlot != 0 && amount > 0 && data_020b6ee0.mSelectedStageIndex != -1) {
         AddAnimObjSlotEx(0x1e, 0, PercentToX(value), 0x5e, 0, 0, 0x3c, 2);
     }
     value += amount;
     rec->mUnk_22e = value >= 100 ? 0 : rec->mUnk_22e;
     if (value > 100) {
         info->mPercent = 100;
-        return 1;
+        return TRUE;
     }
     if (value < 0) {
         info->mPercent = 0;
-        return 1;
+        return TRUE;
     }
     info->mPercent = value;
-    return 0;
+    return FALSE;
 }
 
-int AddGrade(StageRec *rec, int delta) {
+BOOL AddGrade(StageRec *rec, int delta) {
     StageInfo *info = &rec->mInfo;
 
     info->mGrade += delta;
     if (info->mGrade > 12) {
         info->mGrade = 12;
-        return 1;
+        return TRUE;
     }
-    return 0;
+    return FALSE;
 }
 
-int IsValueAtMax(StageInfo *info) {
+BOOL IsValueAtMax(StageInfo *info) {
     if (info->mValue >= GetFileValue(0xfd6, info->mGrade + (info->mStageId * 27 + 5))) {
-        return 1;
+        return TRUE;
     }
-    return 0;
+    return FALSE;
 }
 
-void ResetSlots(int a) {
+void ResetSlots(int readingSave) {
     int i;
 
     for (i = 0; i < 3; i++) {
@@ -612,7 +613,7 @@ int SetSlotStage(int slot, int stage) {
             OS_Terminate();
         }
         rec = &gStages[old];
-        rec->mInSlot = 0;
+        rec->mInSlot = FALSE;
     }
     if (stage != -1) {
         if (stage >= data_020b6ee0.mStageCount) {
@@ -620,7 +621,7 @@ int SetSlotStage(int slot, int stage) {
         }
         data_020b6ee0.mSlotStages[slot] = stage;
         rec = &gStages[stage];
-        rec->mInSlot = 1;
+        rec->mInSlot = TRUE;
     } else {
         data_020b6ee0.mSlotStages[slot] = -1;
     }
@@ -638,7 +639,7 @@ StageRec *GetSlotStage(int slot) {
         OS_Terminate();
     }
     if (stage == -1) {
-        return 0;
+        return NULL;
     }
     return &gStages[stage];
 }
@@ -665,10 +666,10 @@ void FillEmptySlots(void) {
     u8 stage;
 
     for (i = 0; i < 3; i++) {
-        stage = data_020500d4[i];
-        if (GetSlotStage(stage) == 0) {
+        stage = gSlotOrder[i];
+        if (GetSlotStage(stage) == NULL) {
             for (j = 0; j < data_020b6ee0.mStageCount; j++) {
-                if (gStages[j].mInSlot == 0) {
+                if (gStages[j].mInSlot == FALSE) {
                     SetSlotStage(stage, j);
                 }
             }
@@ -680,7 +681,7 @@ int FindFirstUnslottedStage(void) {
     int i;
 
     for (i = 0; i < data_020b6ee0.mStageCount; i++) {
-        if (gStages[i].mInSlot == 0) {
+        if (gStages[i].mInSlot == FALSE) {
             return i;
         }
     }
@@ -694,7 +695,7 @@ int FindNextUnslottedStage(int stage) {
         OS_Terminate();
     }
     for (i = stage + 1; i < data_020b6ee0.mStageCount; i++) {
-        if (gStages[i].mInSlot == 0) {
+        if (gStages[i].mInSlot == FALSE) {
             return i;
         }
     }
@@ -705,7 +706,7 @@ int FindLastUnslottedStage(void) {
     int i;
 
     for (i = data_020b6ee0.mStageCount - 1; i >= 0; i--) {
-        if (gStages[i].mInSlot == 0) {
+        if (gStages[i].mInSlot == FALSE) {
             return i;
         }
     }
@@ -719,7 +720,7 @@ int FindPrevUnslottedStage(int stage) {
         OS_Terminate();
     }
     for (i = stage - 1; i >= 0; i--) {
-        if (gStages[i].mInSlot == 0) {
+        if (gStages[i].mInSlot == FALSE) {
             return i;
         }
     }

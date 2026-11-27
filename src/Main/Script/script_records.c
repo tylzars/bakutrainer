@@ -520,7 +520,7 @@ void AddScriptSprite(u8 *text, int mode) {
             sprite->mUnk_21 &= ~0x10;
         }
     } else {
-        tableValue = data_0204e214[buf[0]];
+        tableValue = gScriptShapes[buf[0]];
         sprite->mDrawId = 0x80000000 | (u16) tableValue;
         shiftX = 1 << (tableValue >> 24);
         shiftY = 1 << (u8) (tableValue >> 16);
@@ -771,7 +771,7 @@ void SetScriptScrSprite(u8 *text, int flag) {
         Unk_020c642c *o = &gScriptWork.mUnk_280;
         if (o->mUnk_40 == 0) {
             if (flag == 0) {
-                x = data_0204e214[v[0]] & 0x7fff;
+                x = gScriptShapes[v[0]] & 0x7fff;
                 sel = 2;
             } else {
                 x = gScriptSpriteIds[v[0]];

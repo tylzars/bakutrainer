@@ -1262,7 +1262,7 @@ int WrapOrHoldModelTexAnim(Model *model) {
     scale = data[2];
     if ((u32) ((model->mUnk_14c.mPlayFrames << 8) / (scale * count)) >= limit) {
         s32 length = (limit * scale * count) / 256;
-        if (model->mHoldAtEnd == 0) {
+        if (model->mHoldAtEnd == FALSE) {
             model->mUnk_14c.mPlayFrames -= length;
         } else {
             model->mUnk_14c.mPlayFrames = length - 1;
@@ -1311,7 +1311,7 @@ int FillAnimTrack(Model *model, u32 track) {
                 model->mUnk_172_7 = 0;
             }
             if (anim->mPlayFrames == GetTrackFrameCount(model, track) * anim->mFramesPerAnimFrame - 1) {
-                if (model->mHoldAtEnd == 1) {
+                if (model->mHoldAtEnd == TRUE) {
                     anim->mFlags |= 0x20;
                     anim->mPlayFrames--;
                 }
@@ -1558,7 +1558,7 @@ int ExecModelScript(Model *scriptModel) {
         cont = TRUE;
         slot = 0;
         scriptModel->mUnk_172_9 = 0;
-        scriptModel->mHoldAtEnd = 0;
+        scriptModel->mHoldAtEnd = FALSE;
         scriptModel->mUnk_172_0 = 0;
         do {
             u16 commandWord = scriptModel->mCommand[0];
@@ -1944,7 +1944,7 @@ int ExecModelScript(Model *scriptModel) {
                     return 1;
                 // Set mHoldAtEnd; with mAnimEnded set, step past and copy the animation state, else go on as MC_WAIT.
                 case MC_WAIT_OR_IDLE:
-                    scriptModel->mHoldAtEnd = 1;
+                    scriptModel->mHoldAtEnd = TRUE;
                     if (scriptModel->mAnimEnded) {
                         scriptModel->mCommand += 1;
                         CopyAnimToTrack1AndClearAnimIndex(scriptModel, &slot);

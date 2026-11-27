@@ -101,7 +101,7 @@ extern Scene *gScene;
 extern const u16 gSceneMapIds[];
 extern const s32 gKind3TouchPositions[][2];
 
-void GetMapEntryPos(int index, VecFx32 *out);
+void GetMapEntryPos(int entryId, VecFx32 *out);
 void StartShake(int ms);
 void SetupSceneCamera(void);
 void UpdateSceneCamera(void);

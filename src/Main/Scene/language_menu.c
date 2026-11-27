@@ -42,7 +42,8 @@ static const Prompt sPrompts[0x49] = {
 const u16 gScriptTrackFileIds[1] = {0};
 const u16 gScriptImageIds[1] = {0};
 const u16 gScriptSoundIds[1] = {0};
-const u32 data_0204e214[1] = {0};
+// The table the SHAPE and SHPSCR script commands index.
+const u32 gScriptShapes[1] = {0};
 const PromptSpriteDef gPromptSpriteDefs[3] = {
     {0, 0xc0, 0x49, 0x131},
     {0xff, 0xc0, 0x49, 0x130},
@@ -86,7 +87,7 @@ PromptSprite gPromptSprite;
 LangMenu gLangMenu;
 
 void SetupPrompt(void) {
-    s32 *p = &gPromptSprite.mSpriteIndex;
+    s32 *spriteIndexPtr = &gPromptSprite.mSpriteIndex;
     u32 idx = GetFlowValue(0x14);
     u32 v;
     func_02010294(0x180, 1, 1);
@@ -99,12 +100,12 @@ void SetupPrompt(void) {
     LoadImage(0x237, 2);
     SetupGxDisplay();
     RequestTrack(5, 0x66);
-    *p = -1;
-    SetupScript(0xfbc, LookupLanguageFileId(data_020b1084.mLanguage), 0x244, 0x246, 2, 0, 0, 0, 0);
+    *spriteIndexPtr = -1;
+    SetupScript(0xfbc, LookupLanguageFileId(data_020b1084.mLanguage), 0x244, 0x246, 2, 0, NULL, NULL, NULL);
     gScriptWork.mCharFrameCount = 0;
     SetScriptRecord("LANGUAGE", data_020b1084.mLanguage);
     v = LookupLanguageFileId(data_020b1084.mLanguage);
-    SetupScript(0xfbc, v, 0x244, 0x246, GetFlowValue(0x17), 0, 0, func_0200f588, 0);
+    SetupScript(0xfbc, v, 0x244, 0x246, GetFlowValue(0x17), 0, 0, GetEmptyTextEscapeByte, 0);
     v = GetFlowValue(0x16);
     if (v != 0) {
         PushState(v);
@@ -117,12 +118,13 @@ void SetupPrompt(void) {
 int DrawPromptSprite(void) {
     PromptSprite *state = &gPromptSprite;
     if (gPromptSprite.mSpriteIndex != -1) {
-        int i = state->mSpriteIndex;
-        const PromptSpriteDef *e = &gPromptSpriteDefs[i];
+        int spriteIndex = state->mSpriteIndex;
+        const PromptSpriteDef *spriteDef = &gPromptSpriteDefs[spriteIndex];
         EaseLevel(&state->mSlideLevel, 8);
-        gScriptWork.mTextOffsetY = MapRangeFromZero(state->mSlideLevel, 0x4000, e->mSlideY, 0);
+        gScriptWork.mTextOffsetY = MapRangeFromZero(state->mSlideLevel, 0x4000, spriteDef->mSlideY, 0);
         func_0202a1cc();
-        DrawSprite(e->mSpriteId + 0x800000, gPromptSpriteDefs[i].mX, e->mY + gScriptWork.mTextOffsetY, 0x80, 1);
+        DrawSprite(spriteDef->mSpriteId + 0x800000, gPromptSpriteDefs[spriteIndex].mX,
+                   spriteDef->mY + gScriptWork.mTextOffsetY, 0x80, 1);
         return 0x7e;
     }
     return 0;
@@ -160,12 +162,13 @@ void LeavePrompt(void) {
     func_020102f8();
 }
 
-u8 func_0200f588(void) {
+// The prompt script's text escape function: gives no replacement bytes.
+u8 GetEmptyTextEscapeByte(void) {
     u8 buf[0x20];
-    u8 i;
+    u8 byteIndex;
     buf[0] = 0;
-    i = gSystemState.mUnk_316++;
-    return buf[i];
+    byteIndex = gSystemState.mUnk_316++;
+    return buf[byteIndex];
 }
 
 void SetScriptRecord(const char *key, u32 value) {
@@ -178,7 +181,7 @@ void HandlePromptEvents(void) {
     ScriptEvent *rec;
     PromptSprite *state = &gPromptSprite;
     int ok;
-    while ((rec = NextScriptEvent()) != 0) {
+    while ((rec = NextScriptEvent()) != NULL) {
         switch (rec->mKind) {
             case 6:
                 ok = rec->mParam >= 0 && rec->mParam <= 3;
@@ -190,9 +193,9 @@ void HandlePromptEvents(void) {
                 break;
             case 7:
                 if (!gScriptWork.mSkipToEnd) {
-                    const PromptWave *e = &gPromptWaves[rec->mParam];
-                    u32 base = e->mAddLanguage == 1 ? data_020b1084.mLanguage : 0;
-                    PlayWaveKeepAlive(base + e->mWaveId, 100, 0, 0x40, 0xffff, 0);
+                    const PromptWave *wave = &gPromptWaves[rec->mParam];
+                    u32 base = wave->mAddLanguage == 1 ? data_020b1084.mLanguage : 0;
+                    PlayWaveKeepAlive(base + wave->mWaveId, 100, 0, 0x40, 0xffff, 0);
                 }
                 break;
         }
@@ -201,26 +204,26 @@ void HandlePromptEvents(void) {
 
 void SetupLangMenu(void) {
     LangMenu *menu = &gLangMenu;
-    int i;
+    int lineId;
     char buf[0x20];
     func_02010294(0x100, 1, 0);
     LoadImage(0xdaa, 3);
     SetupGxDisplay();
     RequestTrack(0, 0x80);
-    i = 2;
+    lineId = 2;
     gLangMenu.mCount = 0;
-    for (;; i++) {
-        if (GetFileValueType(0x246, i) == 4) {
-            const u8 *s = GetFileString(0x246, i);
-            if (s[0] != 0) {
-                CopyUpperWord(buf, s);
+    for (;; lineId++) {
+        if (GetFileValueType(0x246, lineId) == 4) {
+            const u8 *fileString = GetFileString(0x246, lineId);
+            if (fileString[0] != 0) {
+                CopyUpperWord(buf, fileString);
                 if (StringsEqual("LAST", buf) == 1) {
                     break;
                 }
                 if (menu->mCount >= LANG_MENU_MAX) {
                     OS_Terminate();
                 }
-                menu->mEntries[menu->mCount].mLineId = i;
+                menu->mEntries[menu->mCount].mLineId = lineId;
                 menu->mEntries[menu->mCount].mIndex = menu->mCount - 1;
                 strcpy(menu->mEntries[menu->mCount].mText, buf);
                 menu->mCount++;
@@ -269,27 +272,28 @@ void SetupSharedModel(u32 index, int loop) {
     StartModel(&gSharedModel.mModel, index * 2 + 0x1f5, index * 2 + 0x1f4, 2, 0);
     gSharedModel.mLoop = loop;
     if (loop == 0) {
-        gSharedModel.mModel.mHoldAtEnd = 1;
+        gSharedModel.mModel.mHoldAtEnd = TRUE;
     }
 }
 
 void DrawSharedModel(void) {
     u8 params[0x44];
     int idx = (gSharedModel.mModel.mId - 0x1f5) / 2;
-    int a, x, y, z;
+    int showAtPlayFrames, spriteX, spriteY, spriteIdIndex;
     SetOrthoDrawParams(params, 0xff, 0, 0, 0x1000, 0x8000, -1, 0x100);
     params[0x43] |= 8;
     UpdateModelScript(&gSharedModel.mModel);
     DrawModelFileEx(gSharedModel.mModel.mId, params, &gSharedModel.mModel, 0);
-    a = GetFileValue(0x235, idx * 4 + 2);
-    if (gSharedModel.mModel.mUnk_14c.mPlayFrames >= a) {
-        x = GetFileValue(0x235, idx * 4 + 4);
-        y = GetFileValue(0x235, idx * 4 + 5);
-        z = GetFileValue(0x235, idx * 4 + 3);
-        if (gSharedModel.mModel.mUnk_14c.mPlayFrames < a + 4) {
-            x = MapRange(gSharedModel.mModel.mUnk_14c.mPlayFrames, a, a + 4, x - 0x78, x);
+    showAtPlayFrames = GetFileValue(0x235, idx * 4 + 2);
+    if (gSharedModel.mModel.mUnk_14c.mPlayFrames >= showAtPlayFrames) {
+        spriteX = GetFileValue(0x235, idx * 4 + 4);
+        spriteY = GetFileValue(0x235, idx * 4 + 5);
+        spriteIdIndex = GetFileValue(0x235, idx * 4 + 3);
+        if (gSharedModel.mModel.mUnk_14c.mPlayFrames < showAtPlayFrames + 4) {
+            spriteX = MapRange(gSharedModel.mModel.mUnk_14c.mPlayFrames, showAtPlayFrames, showAtPlayFrames + 4,
+                               spriteX - 0x78, spriteX);
         }
-        DrawSprite(z * 6 + 0xee, x, y, 0x64, 1);
+        DrawSprite(spriteIdIndex * 6 + 0xee, spriteX, spriteY, 0x64, 1);
     }
 }
 
@@ -307,11 +311,11 @@ u16 GetSharedModelPlayFrames(void) {
 
 // Number of rows of table 0x235 (column 2 up to -1): the model indices SetupSharedModel accepts.
 int CountSharedModels(void) {
-    int n = 0;
-    while (GetFileValue(0x235, 2 + n * 4) != -1) {
-        n++;
+    int count = 0;
+    while (GetFileValue(0x235, 2 + count * 4) != -1) {
+        count++;
     }
-    return n;
+    return count;
 }
 
 // Always 0 in this build; the owner info it reads is not used.

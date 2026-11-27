@@ -53,10 +53,10 @@ typedef struct TitleScreen {
 
 extern TitleScreen gTitleScreen;
 
-int UpdateTitleSlide(void);
-void RequestTitleState(int a, int b);
+BOOL UpdateTitleSlide(void);
+void RequestTitleState(int nextState, int direction);
 void OpenMicEdit(void);
-void CloseMicEdit(int a);
+void CloseMicEdit(int writeBack);
 void ResetTitleReturnState(void);
 void SetupTitleImageAndModel(void);
 void SetupTitleScreen(void);

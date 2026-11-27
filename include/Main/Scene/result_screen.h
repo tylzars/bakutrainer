@@ -33,7 +33,7 @@ typedef struct ResultState {
     // a positive value would neither move nor show it.
     s32 mPercentChange;
     // Button 0x101 is added and drawn while set. It starts RESULT_STATE_TABLE_ENTRY, or leaves the screen
-    // (func_0200494c) when no table entry was picked.
+    // (RunSaveScreenAndCloseResultScreen) when no table entry was picked.
     s32 mNextButtonVisible;
     // -1: none (always while data_020b10fc.mUnk_0c is not 1).
     s32 mPickedTableEntryId;
@@ -69,7 +69,7 @@ typedef struct ResultRemainder {
 extern ResultState gResultState;
 extern ResultRemainder gResultRemainder;
 
-void func_0200494c(void);
+void RunSaveScreenAndCloseResultScreen(void);
 void SetupResultScreen(void);
 void DrawResultScreenAndHandleButtons(void);
 void UpdateResultScreen(void);

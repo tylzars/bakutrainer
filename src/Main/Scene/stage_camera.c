@@ -1184,7 +1184,7 @@ void UpdateMapObjectModeTimer(int stage) {
         OS_Terminate();
     }
     modeState->mEndTimer--;
-    func_020059cc(modeState->mScore);
+    ModeSelectScoreNop(modeState->mScore);
     if (modeState->mEndTimer <= 0 || data_020b6ee0.mUnk_8ad9 == 0) {
         StartModeSlide(0, modeState->mScore >= GetMapObjectModeTableValue(rec->mInfo.mGrade - 1, 3));
     }
@@ -1474,14 +1474,14 @@ void UpdateStageMap(void) {
                     DrawModelFileAtPos(0x10c8, &marker, 0, gSystemState.mElapsedFrames << 10, 0x100000, 0);
                     StartPercentObjectMove(rec);
                 }
-                if (rec->mInSlot == 1 && (u32) data_020b6ee0.mProgressState >= 0x11) {
+                if (rec->mInSlot == TRUE && (u32) data_020b6ee0.mProgressState >= 0x11) {
                     DrawStageSprite(rec, 0, 0x76, 0, 0x15, 0xc8);
                 }
                 DrawStageSprite(rec, 1, 0x77, 0xc, 0x11, 0xc8);
             } else if (data_020b6ee0.mPanelState == 2 || data_020b6ee0.mPanelState == 5) {
                 if (stageIndex == data_020b6ee0.mSelectedStageIndex && data_020b6ee0.mUnk_a148 == 0) {
                     StartPercentObjectMove(rec);
-                    if (rec->mInSlot == 1 && (u32) data_020b6ee0.mProgressState >= 0x11) {
+                    if (rec->mInSlot == TRUE && (u32) data_020b6ee0.mProgressState >= 0x11) {
                         DrawStageSprite(rec, 0, 0x76, 0, 0x15, 0xc8);
                     }
                     DrawStageSprite(rec, 1, rec->mInfo.mUnk_1a + 0x42, 0xc, 0x11, 0xc8);

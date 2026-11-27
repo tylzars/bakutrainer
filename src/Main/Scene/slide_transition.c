@@ -38,8 +38,8 @@ typedef struct SaveRecordHead {
 #define SLIDE_MID 0x8000
 #define SLIDE_NEAR 0x4000
 
-int UpdateTitleSlide(void) {
-    s32 x;
+BOOL UpdateTitleSlide(void) {
+    s32 nextOffset;
     int i;
     s32 sum;
     switch (gTitleScreen.mSlideState) {
@@ -47,37 +47,37 @@ int UpdateTitleSlide(void) {
             switch (gTitleScreen.mState) {
                 case 1:
                     if (gTitleScreen.mSlideDirection > 0) {
-                        x = gTitleScreen.mSlideOffsets[0] + SLIDE_STEP;
-                        if (x >= 0) {
-                            x = 0;
+                        nextOffset = gTitleScreen.mSlideOffsets[0] + SLIDE_STEP;
+                        if (nextOffset >= 0) {
+                            nextOffset = 0;
                         }
-                        gTitleScreen.mSlideOffsets[0] = x;
-                        x = gTitleScreen.mSlideOffsets[1] + SLIDE_STEP;
-                        if (x >= 0) {
-                            x = 0;
+                        gTitleScreen.mSlideOffsets[0] = nextOffset;
+                        nextOffset = gTitleScreen.mSlideOffsets[1] + SLIDE_STEP;
+                        if (nextOffset >= 0) {
+                            nextOffset = 0;
                         }
-                        gTitleScreen.mSlideOffsets[1] = x;
-                        x = gTitleScreen.mSlideOffsets[2] + SLIDE_STEP;
-                        if (x >= 0) {
-                            x = 0;
+                        gTitleScreen.mSlideOffsets[1] = nextOffset;
+                        nextOffset = gTitleScreen.mSlideOffsets[2] + SLIDE_STEP;
+                        if (nextOffset >= 0) {
+                            nextOffset = 0;
                         }
-                        gTitleScreen.mSlideOffsets[2] = x;
+                        gTitleScreen.mSlideOffsets[2] = nextOffset;
                     } else {
-                        x = gTitleScreen.mSlideOffsets[0] - SLIDE_STEP;
-                        if (x < 0) {
-                            x = 0;
+                        nextOffset = gTitleScreen.mSlideOffsets[0] - SLIDE_STEP;
+                        if (nextOffset < 0) {
+                            nextOffset = 0;
                         }
-                        gTitleScreen.mSlideOffsets[0] = x;
-                        x = gTitleScreen.mSlideOffsets[1] - SLIDE_STEP;
-                        if (x < 0) {
-                            x = 0;
+                        gTitleScreen.mSlideOffsets[0] = nextOffset;
+                        nextOffset = gTitleScreen.mSlideOffsets[1] - SLIDE_STEP;
+                        if (nextOffset < 0) {
+                            nextOffset = 0;
                         }
-                        gTitleScreen.mSlideOffsets[1] = x;
-                        x = gTitleScreen.mSlideOffsets[2] - SLIDE_STEP;
-                        if (x < 0) {
-                            x = 0;
+                        gTitleScreen.mSlideOffsets[1] = nextOffset;
+                        nextOffset = gTitleScreen.mSlideOffsets[2] - SLIDE_STEP;
+                        if (nextOffset < 0) {
+                            nextOffset = 0;
                         }
-                        gTitleScreen.mSlideOffsets[2] = x;
+                        gTitleScreen.mSlideOffsets[2] = nextOffset;
                     }
                     if (gTitleScreen.mSlideOffsets[0] == 0 && gTitleScreen.mSlideOffsets[1] == 0 &&
                         gTitleScreen.mSlideOffsets[2] == 0) {
@@ -87,70 +87,70 @@ int UpdateTitleSlide(void) {
                 case 2:
                 case 5:
                     if (gTitleScreen.mSlideDirection > 0) {
-                        x = gTitleScreen.mSlideOffsets[0] + SLIDE_STEP;
-                        if (x >= 0) {
-                            x = 0;
+                        nextOffset = gTitleScreen.mSlideOffsets[0] + SLIDE_STEP;
+                        if (nextOffset >= 0) {
+                            nextOffset = 0;
                         }
-                        gTitleScreen.mSlideOffsets[0] = x;
-                        x = gTitleScreen.mSlideOffsets[1] + SLIDE_STEP;
-                        if (x >= 0) {
-                            x = 0;
+                        gTitleScreen.mSlideOffsets[0] = nextOffset;
+                        nextOffset = gTitleScreen.mSlideOffsets[1] + SLIDE_STEP;
+                        if (nextOffset >= 0) {
+                            nextOffset = 0;
                         }
-                        gTitleScreen.mSlideOffsets[1] = x;
-                        x = gTitleScreen.mSlideOffsets[2] + SLIDE_STEP;
-                        if (x >= 0) {
-                            x = 0;
+                        gTitleScreen.mSlideOffsets[1] = nextOffset;
+                        nextOffset = gTitleScreen.mSlideOffsets[2] + SLIDE_STEP;
+                        if (nextOffset >= 0) {
+                            nextOffset = 0;
                         }
-                        gTitleScreen.mSlideOffsets[2] = x;
+                        gTitleScreen.mSlideOffsets[2] = nextOffset;
                     } else {
-                        x = gTitleScreen.mSlideOffsets[0] - SLIDE_STEP;
-                        if (x < 0) {
-                            x = 0;
+                        nextOffset = gTitleScreen.mSlideOffsets[0] - SLIDE_STEP;
+                        if (nextOffset < 0) {
+                            nextOffset = 0;
                         }
-                        gTitleScreen.mSlideOffsets[0] = x;
-                        x = gTitleScreen.mSlideOffsets[1] - SLIDE_STEP;
-                        if (x < 0) {
-                            x = 0;
+                        gTitleScreen.mSlideOffsets[0] = nextOffset;
+                        nextOffset = gTitleScreen.mSlideOffsets[1] - SLIDE_STEP;
+                        if (nextOffset < 0) {
+                            nextOffset = 0;
                         }
-                        gTitleScreen.mSlideOffsets[1] = x;
-                        x = gTitleScreen.mSlideOffsets[2] - SLIDE_STEP;
-                        if (x < 0) {
-                            x = 0;
+                        gTitleScreen.mSlideOffsets[1] = nextOffset;
+                        nextOffset = gTitleScreen.mSlideOffsets[2] - SLIDE_STEP;
+                        if (nextOffset < 0) {
+                            nextOffset = 0;
                         }
-                        gTitleScreen.mSlideOffsets[2] = x;
+                        gTitleScreen.mSlideOffsets[2] = nextOffset;
                     }
-                    x = gTitleScreen.mSlideOffsets[3] + SLIDE_STEP_SMALL;
-                    if (x >= 0) {
-                        x = 0;
+                    nextOffset = gTitleScreen.mSlideOffsets[3] + SLIDE_STEP_SMALL;
+                    if (nextOffset >= 0) {
+                        nextOffset = 0;
                     }
-                    gTitleScreen.mSlideOffsets[3] = x;
-                    x = gTitleScreen.mSlideOffsets[4] - SLIDE_STEP_SMALL;
-                    if (x < 0) {
-                        x = 0;
+                    gTitleScreen.mSlideOffsets[3] = nextOffset;
+                    nextOffset = gTitleScreen.mSlideOffsets[4] - SLIDE_STEP_SMALL;
+                    if (nextOffset < 0) {
+                        nextOffset = 0;
                     }
-                    gTitleScreen.mSlideOffsets[4] = x;
+                    gTitleScreen.mSlideOffsets[4] = nextOffset;
                     if (gTitleScreen.mSlideOffsets[0] == 0 && gTitleScreen.mSlideOffsets[1] == 0 &&
-                        gTitleScreen.mSlideOffsets[2] == 0 && gTitleScreen.mSlideOffsets[3] == 0 && x == 0) {
+                        gTitleScreen.mSlideOffsets[2] == 0 && gTitleScreen.mSlideOffsets[3] == 0 && nextOffset == 0) {
                         gTitleScreen.mSlideState = TITLE_SLIDE_STATE_IN_PLACE;
                     }
                     break;
                 case 4:
-                    x = gTitleScreen.mSlideOffsets[0] + SLIDE_STEP_SMALL;
-                    if (x >= 0) {
-                        x = 0;
+                    nextOffset = gTitleScreen.mSlideOffsets[0] + SLIDE_STEP_SMALL;
+                    if (nextOffset >= 0) {
+                        nextOffset = 0;
                     }
-                    gTitleScreen.mSlideOffsets[0] = x;
-                    x = gTitleScreen.mSlideOffsets[1] - SLIDE_STEP_SMALL;
-                    if (x < 0) {
-                        x = 0;
+                    gTitleScreen.mSlideOffsets[0] = nextOffset;
+                    nextOffset = gTitleScreen.mSlideOffsets[1] - SLIDE_STEP_SMALL;
+                    if (nextOffset < 0) {
+                        nextOffset = 0;
                     }
-                    gTitleScreen.mSlideOffsets[1] = x;
+                    gTitleScreen.mSlideOffsets[1] = nextOffset;
                     for (i = 0; i < 1; i++) {
-                        x = gTitleScreen.mSlideOffsets[i + 2] - SLIDE_STEP;
-                        if (x < 0) {
-                            x = 0;
+                        nextOffset = gTitleScreen.mSlideOffsets[i + 2] - SLIDE_STEP;
+                        if (nextOffset < 0) {
+                            nextOffset = 0;
                         }
-                        gTitleScreen.mSlideOffsets[i + 2] = x;
+                        gTitleScreen.mSlideOffsets[i + 2] = nextOffset;
                     }
                     sum = 0;
                     for (i = 0; i < 8; i++) {
@@ -161,43 +161,43 @@ int UpdateTitleSlide(void) {
                     }
                     break;
                 case 3:
-                    x = gTitleScreen.mSlideOffsets[0] - SLIDE_STEP;
-                    if (x < 0) {
-                        x = 0;
+                    nextOffset = gTitleScreen.mSlideOffsets[0] - SLIDE_STEP;
+                    if (nextOffset < 0) {
+                        nextOffset = 0;
                     }
-                    gTitleScreen.mSlideOffsets[0] = x;
-                    x = gTitleScreen.mSlideOffsets[4] - SLIDE_STEP_SMALL;
-                    if (x < 0) {
-                        x = 0;
+                    gTitleScreen.mSlideOffsets[0] = nextOffset;
+                    nextOffset = gTitleScreen.mSlideOffsets[4] - SLIDE_STEP_SMALL;
+                    if (nextOffset < 0) {
+                        nextOffset = 0;
                     }
-                    gTitleScreen.mSlideOffsets[4] = x;
-                    if (gTitleScreen.mSlideOffsets[0] == 0 && x == 0) {
+                    gTitleScreen.mSlideOffsets[4] = nextOffset;
+                    if (gTitleScreen.mSlideOffsets[0] == 0 && nextOffset == 0) {
                         gTitleScreen.mSlideState = TITLE_SLIDE_STATE_IN_PLACE;
                     }
                     break;
                 case 6:
-                    x = gTitleScreen.mSlideOffsets[0] - SLIDE_STEP;
-                    if (x < 0) {
-                        x = 0;
+                    nextOffset = gTitleScreen.mSlideOffsets[0] - SLIDE_STEP;
+                    if (nextOffset < 0) {
+                        nextOffset = 0;
                     }
-                    gTitleScreen.mSlideOffsets[0] = x;
-                    x = gTitleScreen.mSlideOffsets[1] - SLIDE_STEP;
-                    if (x < 0) {
-                        x = 0;
+                    gTitleScreen.mSlideOffsets[0] = nextOffset;
+                    nextOffset = gTitleScreen.mSlideOffsets[1] - SLIDE_STEP;
+                    if (nextOffset < 0) {
+                        nextOffset = 0;
                     }
-                    gTitleScreen.mSlideOffsets[1] = x;
-                    x = gTitleScreen.mSlideOffsets[3] + SLIDE_STEP_SMALL;
-                    if (x >= 0) {
-                        x = 0;
+                    gTitleScreen.mSlideOffsets[1] = nextOffset;
+                    nextOffset = gTitleScreen.mSlideOffsets[3] + SLIDE_STEP_SMALL;
+                    if (nextOffset >= 0) {
+                        nextOffset = 0;
                     }
-                    gTitleScreen.mSlideOffsets[3] = x;
-                    x = gTitleScreen.mSlideOffsets[4] - SLIDE_STEP_SMALL;
-                    if (x < 0) {
-                        x = 0;
+                    gTitleScreen.mSlideOffsets[3] = nextOffset;
+                    nextOffset = gTitleScreen.mSlideOffsets[4] - SLIDE_STEP_SMALL;
+                    if (nextOffset < 0) {
+                        nextOffset = 0;
                     }
-                    gTitleScreen.mSlideOffsets[4] = x;
+                    gTitleScreen.mSlideOffsets[4] = nextOffset;
                     if (gTitleScreen.mSlideOffsets[0] == 0 && gTitleScreen.mSlideOffsets[1] == 0 &&
-                        gTitleScreen.mSlideOffsets[3] == 0 && x == 0) {
+                        gTitleScreen.mSlideOffsets[3] == 0 && nextOffset == 0) {
                         gTitleScreen.mSlideState = TITLE_SLIDE_STATE_IN_PLACE;
                     }
                     break;
@@ -206,171 +206,171 @@ int UpdateTitleSlide(void) {
         case TITLE_SLIDE_STATE_OUT:
             switch (gTitleScreen.mState) {
                 case 1:
-                    x = gTitleScreen.mSlideOffsets[0] - SLIDE_STEP;
-                    if (x < -SLIDE_FAR) {
-                        x = -SLIDE_FAR;
+                    nextOffset = gTitleScreen.mSlideOffsets[0] - SLIDE_STEP;
+                    if (nextOffset < -SLIDE_FAR) {
+                        nextOffset = -SLIDE_FAR;
                     }
-                    gTitleScreen.mSlideOffsets[0] = x;
-                    if (x <= -SLIDE_MID) {
-                        x = gTitleScreen.mSlideOffsets[1] - SLIDE_STEP;
-                        if (x < -SLIDE_FAR) {
-                            x = -SLIDE_FAR;
+                    gTitleScreen.mSlideOffsets[0] = nextOffset;
+                    if (nextOffset <= -SLIDE_MID) {
+                        nextOffset = gTitleScreen.mSlideOffsets[1] - SLIDE_STEP;
+                        if (nextOffset < -SLIDE_FAR) {
+                            nextOffset = -SLIDE_FAR;
                         }
-                        gTitleScreen.mSlideOffsets[1] = x;
+                        gTitleScreen.mSlideOffsets[1] = nextOffset;
                     }
                     if (gTitleScreen.mSlideOffsets[1] <= -2 * SLIDE_MID) {
-                        x = gTitleScreen.mSlideOffsets[2] - SLIDE_STEP;
-                        if (x < -SLIDE_FAR) {
-                            x = -SLIDE_FAR;
+                        nextOffset = gTitleScreen.mSlideOffsets[2] - SLIDE_STEP;
+                        if (nextOffset < -SLIDE_FAR) {
+                            nextOffset = -SLIDE_FAR;
                         }
-                        gTitleScreen.mSlideOffsets[2] = x;
+                        gTitleScreen.mSlideOffsets[2] = nextOffset;
                     }
                     if (gTitleScreen.mSlideOffsets[0] == -SLIDE_FAR && gTitleScreen.mSlideOffsets[1] == -SLIDE_FAR &&
                         gTitleScreen.mSlideOffsets[2] == -SLIDE_FAR) {
-                        return 1;
+                        return TRUE;
                     }
                     break;
                 case 2:
                 case 5:
                     if (gTitleScreen.mSlideDirection > 0) {
-                        x = gTitleScreen.mSlideOffsets[0] + SLIDE_STEP;
-                        if (x >= SLIDE_FAR) {
-                            x = SLIDE_FAR;
+                        nextOffset = gTitleScreen.mSlideOffsets[0] + SLIDE_STEP;
+                        if (nextOffset >= SLIDE_FAR) {
+                            nextOffset = SLIDE_FAR;
                         }
-                        gTitleScreen.mSlideOffsets[0] = x;
-                        if (x >= 2 * SLIDE_NEAR) {
-                            x = gTitleScreen.mSlideOffsets[1] + SLIDE_STEP;
-                            if (x >= SLIDE_FAR) {
-                                x = SLIDE_FAR;
+                        gTitleScreen.mSlideOffsets[0] = nextOffset;
+                        if (nextOffset >= 2 * SLIDE_NEAR) {
+                            nextOffset = gTitleScreen.mSlideOffsets[1] + SLIDE_STEP;
+                            if (nextOffset >= SLIDE_FAR) {
+                                nextOffset = SLIDE_FAR;
                             }
-                            gTitleScreen.mSlideOffsets[1] = x;
+                            gTitleScreen.mSlideOffsets[1] = nextOffset;
                         }
                         if (gTitleScreen.mSlideOffsets[1] >= 4 * SLIDE_NEAR) {
-                            x = gTitleScreen.mSlideOffsets[2] + SLIDE_STEP;
-                            if (x >= SLIDE_FAR) {
-                                x = SLIDE_FAR;
+                            nextOffset = gTitleScreen.mSlideOffsets[2] + SLIDE_STEP;
+                            if (nextOffset >= SLIDE_FAR) {
+                                nextOffset = SLIDE_FAR;
                             }
-                            gTitleScreen.mSlideOffsets[2] = x;
+                            gTitleScreen.mSlideOffsets[2] = nextOffset;
                         }
                     } else {
-                        x = gTitleScreen.mSlideOffsets[0] - SLIDE_STEP;
-                        if (x < -SLIDE_FAR) {
-                            x = -SLIDE_FAR;
+                        nextOffset = gTitleScreen.mSlideOffsets[0] - SLIDE_STEP;
+                        if (nextOffset < -SLIDE_FAR) {
+                            nextOffset = -SLIDE_FAR;
                         }
-                        gTitleScreen.mSlideOffsets[0] = x;
-                        if (x <= -2 * SLIDE_NEAR) {
-                            x = gTitleScreen.mSlideOffsets[1] - SLIDE_STEP;
-                            if (x < -SLIDE_FAR) {
-                                x = -SLIDE_FAR;
+                        gTitleScreen.mSlideOffsets[0] = nextOffset;
+                        if (nextOffset <= -2 * SLIDE_NEAR) {
+                            nextOffset = gTitleScreen.mSlideOffsets[1] - SLIDE_STEP;
+                            if (nextOffset < -SLIDE_FAR) {
+                                nextOffset = -SLIDE_FAR;
                             }
-                            gTitleScreen.mSlideOffsets[1] = x;
+                            gTitleScreen.mSlideOffsets[1] = nextOffset;
                         }
                         if (gTitleScreen.mSlideOffsets[1] <= -4 * SLIDE_NEAR) {
-                            x = gTitleScreen.mSlideOffsets[2] - SLIDE_STEP;
-                            if (x < -SLIDE_FAR) {
-                                x = -SLIDE_FAR;
+                            nextOffset = gTitleScreen.mSlideOffsets[2] - SLIDE_STEP;
+                            if (nextOffset < -SLIDE_FAR) {
+                                nextOffset = -SLIDE_FAR;
                             }
-                            gTitleScreen.mSlideOffsets[2] = x;
+                            gTitleScreen.mSlideOffsets[2] = nextOffset;
                         }
                     }
-                    x = gTitleScreen.mSlideOffsets[3] - SLIDE_STEP_SMALL;
-                    if (x < -SLIDE_NEAR) {
-                        x = -SLIDE_NEAR;
+                    nextOffset = gTitleScreen.mSlideOffsets[3] - SLIDE_STEP_SMALL;
+                    if (nextOffset < -SLIDE_NEAR) {
+                        nextOffset = -SLIDE_NEAR;
                     }
-                    gTitleScreen.mSlideOffsets[3] = x;
-                    x = gTitleScreen.mSlideOffsets[4] + SLIDE_STEP_SMALL;
-                    if (x >= SLIDE_NEAR) {
-                        x = SLIDE_NEAR;
+                    gTitleScreen.mSlideOffsets[3] = nextOffset;
+                    nextOffset = gTitleScreen.mSlideOffsets[4] + SLIDE_STEP_SMALL;
+                    if (nextOffset >= SLIDE_NEAR) {
+                        nextOffset = SLIDE_NEAR;
                     }
-                    gTitleScreen.mSlideOffsets[4] = x;
+                    gTitleScreen.mSlideOffsets[4] = nextOffset;
                     sum = gTitleScreen.mSlideDirection * SLIDE_FAR;
                     if (gTitleScreen.mSlideOffsets[0] == sum && gTitleScreen.mSlideOffsets[1] == sum &&
                         gTitleScreen.mSlideOffsets[2] == sum && gTitleScreen.mSlideOffsets[3] == -SLIDE_NEAR &&
-                        x == SLIDE_NEAR) {
-                        return 1;
+                        nextOffset == SLIDE_NEAR) {
+                        return TRUE;
                     }
                     break;
                 case 4:
-                    x = gTitleScreen.mSlideOffsets[0] - SLIDE_STEP_SMALL;
-                    if (x < -SLIDE_NEAR) {
-                        x = -SLIDE_NEAR;
+                    nextOffset = gTitleScreen.mSlideOffsets[0] - SLIDE_STEP_SMALL;
+                    if (nextOffset < -SLIDE_NEAR) {
+                        nextOffset = -SLIDE_NEAR;
                     }
-                    gTitleScreen.mSlideOffsets[0] = x;
-                    x = gTitleScreen.mSlideOffsets[1] + SLIDE_STEP_SMALL;
-                    if (x >= SLIDE_NEAR) {
-                        x = SLIDE_NEAR;
+                    gTitleScreen.mSlideOffsets[0] = nextOffset;
+                    nextOffset = gTitleScreen.mSlideOffsets[1] + SLIDE_STEP_SMALL;
+                    if (nextOffset >= SLIDE_NEAR) {
+                        nextOffset = SLIDE_NEAR;
                     }
-                    gTitleScreen.mSlideOffsets[1] = x;
+                    gTitleScreen.mSlideOffsets[1] = nextOffset;
                     for (i = 0; i < 1; i++) {
-                        x = gTitleScreen.mSlideOffsets[i + 2] + SLIDE_STEP;
-                        if (x >= SLIDE_FAR) {
-                            x = SLIDE_FAR;
+                        nextOffset = gTitleScreen.mSlideOffsets[i + 2] + SLIDE_STEP;
+                        if (nextOffset >= SLIDE_FAR) {
+                            nextOffset = SLIDE_FAR;
                         }
-                        gTitleScreen.mSlideOffsets[i + 2] = x;
+                        gTitleScreen.mSlideOffsets[i + 2] = nextOffset;
                     }
                     if (gTitleScreen.mSlideOffsets[0] == -SLIDE_NEAR && gTitleScreen.mSlideOffsets[1] == SLIDE_NEAR) {
                         for (i = 0; i < 1; i++) {
                             if (gTitleScreen.mSlideOffsets[i + 2] < SLIDE_FAR) {
-                                return 0;
+                                return FALSE;
                             }
                         }
-                        return 1;
+                        return TRUE;
                     }
                     break;
                 case 3:
-                    x = gTitleScreen.mSlideOffsets[0] + SLIDE_STEP;
-                    if (x >= SLIDE_FAR) {
-                        x = SLIDE_FAR;
+                    nextOffset = gTitleScreen.mSlideOffsets[0] + SLIDE_STEP;
+                    if (nextOffset >= SLIDE_FAR) {
+                        nextOffset = SLIDE_FAR;
                     }
-                    gTitleScreen.mSlideOffsets[0] = x;
-                    x = gTitleScreen.mSlideOffsets[4] + SLIDE_STEP_SMALL;
-                    if (x >= SLIDE_NEAR) {
-                        x = SLIDE_NEAR;
+                    gTitleScreen.mSlideOffsets[0] = nextOffset;
+                    nextOffset = gTitleScreen.mSlideOffsets[4] + SLIDE_STEP_SMALL;
+                    if (nextOffset >= SLIDE_NEAR) {
+                        nextOffset = SLIDE_NEAR;
                     }
-                    gTitleScreen.mSlideOffsets[4] = x;
-                    if (gTitleScreen.mSlideOffsets[0] == SLIDE_FAR && x == SLIDE_NEAR) {
-                        return 1;
+                    gTitleScreen.mSlideOffsets[4] = nextOffset;
+                    if (gTitleScreen.mSlideOffsets[0] == SLIDE_FAR && nextOffset == SLIDE_NEAR) {
+                        return TRUE;
                     }
                     break;
                 case 6:
-                    x = gTitleScreen.mSlideOffsets[0] + SLIDE_STEP;
-                    if (x >= SLIDE_FAR) {
-                        x = SLIDE_FAR;
+                    nextOffset = gTitleScreen.mSlideOffsets[0] + SLIDE_STEP;
+                    if (nextOffset >= SLIDE_FAR) {
+                        nextOffset = SLIDE_FAR;
                     }
-                    gTitleScreen.mSlideOffsets[0] = x;
-                    if (x >= 4 * SLIDE_NEAR) {
-                        x = gTitleScreen.mSlideOffsets[1] + SLIDE_STEP;
-                        if (x >= SLIDE_FAR) {
-                            x = SLIDE_FAR;
+                    gTitleScreen.mSlideOffsets[0] = nextOffset;
+                    if (nextOffset >= 4 * SLIDE_NEAR) {
+                        nextOffset = gTitleScreen.mSlideOffsets[1] + SLIDE_STEP;
+                        if (nextOffset >= SLIDE_FAR) {
+                            nextOffset = SLIDE_FAR;
                         }
-                        gTitleScreen.mSlideOffsets[1] = x;
+                        gTitleScreen.mSlideOffsets[1] = nextOffset;
                     }
-                    x = gTitleScreen.mSlideOffsets[3] - SLIDE_STEP_SMALL;
-                    if (x < -SLIDE_NEAR) {
-                        x = -SLIDE_NEAR;
+                    nextOffset = gTitleScreen.mSlideOffsets[3] - SLIDE_STEP_SMALL;
+                    if (nextOffset < -SLIDE_NEAR) {
+                        nextOffset = -SLIDE_NEAR;
                     }
-                    gTitleScreen.mSlideOffsets[3] = x;
-                    x = gTitleScreen.mSlideOffsets[4] + SLIDE_STEP_SMALL;
-                    if (x >= SLIDE_NEAR) {
-                        x = SLIDE_NEAR;
+                    gTitleScreen.mSlideOffsets[3] = nextOffset;
+                    nextOffset = gTitleScreen.mSlideOffsets[4] + SLIDE_STEP_SMALL;
+                    if (nextOffset >= SLIDE_NEAR) {
+                        nextOffset = SLIDE_NEAR;
                     }
-                    gTitleScreen.mSlideOffsets[4] = x;
+                    gTitleScreen.mSlideOffsets[4] = nextOffset;
                     if (gTitleScreen.mSlideOffsets[0] == SLIDE_FAR && gTitleScreen.mSlideOffsets[1] == SLIDE_FAR &&
-                        gTitleScreen.mSlideOffsets[3] == -SLIDE_NEAR && x == SLIDE_NEAR) {
-                        return 1;
+                        gTitleScreen.mSlideOffsets[3] == -SLIDE_NEAR && nextOffset == SLIDE_NEAR) {
+                        return TRUE;
                     }
                     break;
             }
             break;
     }
-    return 0;
+    return FALSE;
 }
 
 // Also starts the slide-out, in direction b; UpdateTitleScreen moves to state a once it is done.
-void RequestTitleState(int a, int b) {
-    gTitleScreen.mNextState = a;
+void RequestTitleState(int nextState, int direction) {
+    gTitleScreen.mNextState = nextState;
     gTitleScreen.mSlideState = TITLE_SLIDE_STATE_OUT;
-    gTitleScreen.mSlideDirection = b;
+    gTitleScreen.mSlideDirection = direction;
 }
 
 // Copies of data_020b1084.mUnk_04 and mUnk_08 that state 6's buttons change (0x709 / 0x70a and 0x70b / 0x70c).
@@ -398,9 +398,9 @@ void OpenMicEdit(void) {
 
 // With a = 1 (button 0x101) writes the copies back and saves when they changed; a = 0 (0x102) drops them. Then starts
 // the title stream again.
-void CloseMicEdit(int a) {
+void CloseMicEdit(int writeBack) {
     ReleaseMic();
-    if (a != 0) {
+    if (writeBack != 0) {
         if (sMicEdit.mUnk_04 != data_020b1084.mUnk_08 || sMicEdit.mUnk_00 != data_020b1084.mUnk_04) {
             data_020b1084.mUnk_04 = sMicEdit.mUnk_00;
             data_020b1084.mUnk_08 = sMicEdit.mUnk_04;
@@ -421,24 +421,24 @@ void SetupTitleImageAndModel(void) {
 }
 
 void SetupTitleScreen(void) {
-    TitleScreen *s = &gTitleScreen;
+    TitleScreen *titleScreen = &gTitleScreen;
     int i;
     SetupTitleImageAndModel();
-    s->mState = gTitleScreen.mReturnState < 0 ? 1 : s->mReturnState;
-    s->mNextState = -1;
-    s->mReadSelected = 0;
-    s->mAnySaveWritten = 0;
-    s->mIntroTimer = (data_020b6ee0.mUnk_a91a != 0 && s->mReturnState < 0) ? 1 : 0x4b0;
-    s->mSlideDirection = -1;
+    titleScreen->mState = gTitleScreen.mReturnState < 0 ? 1 : titleScreen->mReturnState;
+    titleScreen->mNextState = -1;
+    titleScreen->mReadSelected = 0;
+    titleScreen->mAnySaveWritten = 0;
+    titleScreen->mIntroTimer = (data_020b6ee0.mUnk_a91a != 0 && titleScreen->mReturnState < 0) ? 1 : 0x4b0;
+    titleScreen->mSlideDirection = -1;
     StartTitleSlideIn();
-    if (s->mReturnState < 0) {
-        s->mSpritePairDone = 0;
-        s->mSpritePairOffset = 0x10000;
+    if (titleScreen->mReturnState < 0) {
+        titleScreen->mSpritePairDone = 0;
+        titleScreen->mSpritePairOffset = 0x10000;
     } else {
-        s->mSpritePairDone = 1;
-        s->mSpritePairOffset = 0;
+        titleScreen->mSpritePairDone = 1;
+        titleScreen->mSpritePairOffset = 0;
     }
-    s->mReturnState = -1;
+    titleScreen->mReturnState = -1;
     data_020b6ee0.mUnk_a91a = 0;
     data_020b6ee0.mUnk_a91b = 0;
     RequestTrack(0, 0x80);
@@ -446,11 +446,11 @@ void SetupTitleScreen(void) {
     for (i = 0; i < 3; i++) {
         SaveRecordHead *buf = AllocSaveRecord();
         ReadSaveBlock(i, buf, SAVE_BLOCK_ID);
-        s->mSaveSlots[i].mWritten = buf->mWritten;
-        if (s->mSaveSlots[i].mWritten == 1) {
-            s->mAnySaveWritten = 1;
-            s->mSaveSlots[i].mReachedNodeIndex = buf->mReachedNodeIndex;
-            s->mSaveSlots[i].mLastNodeDone = buf->mLastNodeDone;
+        titleScreen->mSaveSlots[i].mWritten = buf->mWritten;
+        if (titleScreen->mSaveSlots[i].mWritten == 1) {
+            titleScreen->mAnySaveWritten = 1;
+            titleScreen->mSaveSlots[i].mReachedNodeIndex = buf->mReachedNodeIndex;
+            titleScreen->mSaveSlots[i].mLastNodeDone = buf->mLastNodeDone;
         }
         FreeSaveRecord(&buf);
     }
@@ -478,7 +478,7 @@ void UpdateTitleScreen(void) {
     static s32 sShakeTimer;
     static s32 sShakeX;
     static s32 sShakeY;
-    TitleScreen *s = &gTitleScreen;
+    TitleScreen *titleScreen = &gTitleScreen;
     DrawParams params;
     char text[0x40];
     char num[8];
@@ -488,67 +488,67 @@ void UpdateTitleScreen(void) {
     s16 idx;
     const s16 *pos;
     const u32 *id;
-    u32 v;
+    u32 micLevel;
     u32 *level;
     const MicRange *range;
 
-    if (s->mIntroTimer == 0) {
+    if (titleScreen->mIntroTimer == 0) {
         SetFaded(3);
         ReleaseGxPool();
         ReleaseTextureLayers();
         LoadImage(0xdaa, 1);
         PauseWaveStream(&gTitleStream);
         RunVideo("BAK_Intro.mods", 2);
-        s->mIntroTimer = 0x4b0;
+        titleScreen->mIntroTimer = 0x4b0;
         SetupImageLayer(1, 0, 0x100, 0x100);
         SetupTitleImageAndModel();
         ResumeWaveStream(&gTitleStream);
         return;
     }
-    if (s->mState != 6 && s->mNextState != 6) {
+    if (titleScreen->mState != 6 && titleScreen->mNextState != 6) {
         UpdateWaveStream(&gTitleStream);
     }
-    if (s->mState == 1 && s->mNextState < 0) {
+    if (titleScreen->mState == 1 && titleScreen->mNextState < 0) {
         if (gSystemState.mKeysDown != 0 || gSystemState.mTouchDown) {
-            s->mIntroTimer = 0x4b0;
+            titleScreen->mIntroTimer = 0x4b0;
         } else {
-            s->mIntroTimer--;
+            titleScreen->mIntroTimer--;
         }
     }
     SetOrthoDrawParams(&params, 0xff, 0, 0, 0x1000, 0x8000, -1, 0x100);
     params.mUnk_43_3 = 1;
-    UpdateModelScript(&s->mModel);
-    DrawModelFileEx(s->mModel.mId, &params, &s->mModel, 0);
-    if (s->mSpritePairDone == 0) {
-        if (s->mSpritePairOffset >= 0) {
-            s32 x = s->mSpritePairOffset - 0x1900;
-            if (x < 0) {
-                x = 0;
+    UpdateModelScript(&titleScreen->mModel);
+    DrawModelFileEx(titleScreen->mModel.mId, &params, &titleScreen->mModel, 0);
+    if (titleScreen->mSpritePairDone == 0) {
+        if (titleScreen->mSpritePairOffset >= 0) {
+            s32 nextPairOffset = titleScreen->mSpritePairOffset - 0x1900;
+            if (nextPairOffset < 0) {
+                nextPairOffset = 0;
             }
-            s->mSpritePairOffset = x;
-            DrawSprite(0xdfa, 0x59 - (s->mSpritePairOffset >> 8), 0x35, 0x96, 2);
-            DrawSprite(0xdfb, (s->mSpritePairOffset >> 8) + 0x59, 0x35, 0x8c, 2);
-            if (s->mSpritePairOffset == 0) {
+            titleScreen->mSpritePairOffset = nextPairOffset;
+            DrawSprite(0xdfa, 0x59 - (titleScreen->mSpritePairOffset >> 8), 0x35, 0x96, 2);
+            DrawSprite(0xdfb, (titleScreen->mSpritePairOffset >> 8) + 0x59, 0x35, 0x8c, 2);
+            if (titleScreen->mSpritePairOffset == 0) {
                 PlayWaveKeepAlive(0xe7, 100, 0, 0x40, 0xffff, 0);
-                s->mSpritePairOffset = -1;
+                titleScreen->mSpritePairOffset = -1;
                 sShakeTimer = 12;
                 return;
             }
         } else {
             int sign;
-            s32 d;
+            s32 shakeOffset;
             sign = (NextRandom() & 1) ? -1 : 1;
-            d = RandomRange(0, 2);
-            d *= sign;
-            sShakeX = d;
+            shakeOffset = RandomRange(0, 2);
+            shakeOffset *= sign;
+            sShakeX = shakeOffset;
             sign = (NextRandom() & 1) ? -1 : 1;
-            d = RandomRange(0, 2);
-            d *= sign;
-            sShakeY = d;
-            DrawSprite(0xdfa, sShakeX + 0x59, d + 0x35, 0x96, 2);
+            shakeOffset = RandomRange(0, 2);
+            shakeOffset *= sign;
+            sShakeY = shakeOffset;
+            DrawSprite(0xdfa, sShakeX + 0x59, shakeOffset + 0x35, 0x96, 2);
             DrawSprite(0xdfb, sShakeX + 0x59, sShakeY + 0x35, 0x8c, 2);
             if (--sShakeTimer == 0) {
-                s->mSpritePairDone = 1;
+                titleScreen->mSpritePairDone = 1;
                 return;
             }
         }
@@ -556,17 +556,17 @@ void UpdateTitleScreen(void) {
     }
     DrawSprite(0xdfa, 0x59, 0x35, 0x96, 2);
     DrawSprite(0xdfb, 0x59, 0x35, 0x8c, 2);
-    if (UpdateTitleSlide() != 0 && s->mNextState >= 0) {
-        s->mState = s->mNextState;
-        s->mNextState = -1;
+    if (UpdateTitleSlide() != 0 && titleScreen->mNextState >= 0) {
+        titleScreen->mState = titleScreen->mNextState;
+        titleScreen->mNextState = -1;
         StartTitleSlideIn();
     }
     flag = gTitleScreen.mSlideState == TITLE_SLIDE_STATE_IN_PLACE ? 1 : 0;
-    switch (s->mState) {
+    switch (titleScreen->mState) {
         case 1:
             DrawButtonEx((gTitleScreen.mSlideOffsets[0] >> 8) + 0x80, 0x3e, 0, 0, 0x8c, 0x701, 0xdda, GetText(0xc4),
                          gFont02f6, 2, 0, 0x167, flag, 0, 0, 0);
-            if (s->mAnySaveWritten != 0) {
+            if (titleScreen->mAnySaveWritten != 0) {
                 DrawButtonEx((gTitleScreen.mSlideOffsets[1] >> 8) + 0x80, 0x66, 0, 0, 0x8c, 0x700, 0xdda, GetText(0xc5),
                              gFont02f6, 2, 0, 0x167, flag, 0, 0, 0);
             } else {
@@ -577,11 +577,11 @@ void UpdateTitleScreen(void) {
                          gFont02f6, 2, 0, 0x167, flag, 0, 0, 0);
             if (TestButton(0x20000000, 0x700)) {
                 RequestTitleState(2, -1);
-                s->mReadSelected = 1;
+                titleScreen->mReadSelected = 1;
             }
             if (TestButton(0x20000000, 0x701)) {
                 RequestTitleState(2, -1);
-                s->mReadSelected = 0;
+                titleScreen->mReadSelected = 0;
             }
             if (TestButton(0x20000000, 0x706)) {
                 RequestTitleState(5, -1);
@@ -590,29 +590,30 @@ void UpdateTitleScreen(void) {
             break;
         case 2:
             DrawSprite(0xe22, 0x2f, (gTitleScreen.mSlideOffsets[3] >> 8) + 0x11, 0x8c, 1);
-            if (s->mReadSelected == 0) {
+            if (titleScreen->mReadSelected == 0) {
                 DrawText(0x2f, (gTitleScreen.mSlideOffsets[3] >> 8) + 0x11, gFont02f6, GetText(0xc4), 0, 200, 16, 1);
             } else {
                 DrawText(0x2f, (gTitleScreen.mSlideOffsets[3] >> 8) + 0x11, gFont02f6, GetText(0xc5), 0, 200, 16, 1);
             }
             for (i = 0; i < 3; i++) {
-                if (s->mSaveSlots[i].mWritten == 1) {
-                    pct = s->mSaveSlots[i].mLastNodeDone != 0
+                if (titleScreen->mSaveSlots[i].mWritten == 1) {
+                    pct = titleScreen->mSaveSlots[i].mLastNodeDone != 0
                               ? 100
-                              : s->mSaveSlots[i].mReachedNodeIndex * 100 / MAP_NODE_COUNT;
+                              : titleScreen->mSaveSlots[i].mReachedNodeIndex * 100 / MAP_NODE_COUNT;
                     DrawButtonEx((gTitleScreen.mSlideOffsets[i] >> 8) + 0x39, i * 0x2c + 0x36, 0, 0, 0x8c, 0x704 + i,
                                  0xdf6, 0, 0, 2, 0, 0x167, flag, 0, 0, 0);
                     sprintf(text, "%s %d", GetText(0xcd), i + 1);
                     DrawText((gTitleScreen.mSlideOffsets[i] >> 8) + 0x39, i * 0x2c + 0x36, gFont02f6, text, 0, 0xf0,
                              0x10, 1);
                     if (pct != 0) {
-                        u8 n = MapRange(pct, 0, 100, 0, 0x18);
-                        DrawSprite(0xddd + n, (gTitleScreen.mSlideOffsets[i] >> 8) + 0xa0, i * 0x2c + 0x36, 0x82, 1);
+                        u8 progressSpriteOffset = MapRange(pct, 0, 100, 0, 0x18);
+                        DrawSprite(0xddd + progressSpriteOffset, (gTitleScreen.mSlideOffsets[i] >> 8) + 0xa0,
+                                   i * 0x2c + 0x36, 0x82, 1);
                     }
                     sprintf(text, "%d%", pct);
                     DrawText((gTitleScreen.mSlideOffsets[i] >> 8) + 0xa0, i * 0x2c + 0x36, gFont090f, text, 2, 0xf0,
                              0x10, 1);
-                } else if (s->mReadSelected == 0) {
+                } else if (titleScreen->mReadSelected == 0) {
                     DrawButtonEx((gTitleScreen.mSlideOffsets[i] >> 8) + 0x39, i * 0x2c + 0x36, 0, 0, 0x8c, 0x704 + i,
                                  0xdf8, 0, 0, 2, 0, 0, flag, 0, 0, 0);
                     DrawText((gTitleScreen.mSlideOffsets[i] >> 8) + 0x39, i * 0x2c + 0x36, gFont02f6, GetText(0xcc), 0,
@@ -622,8 +623,8 @@ void UpdateTitleScreen(void) {
             DrawButton(0, (gTitleScreen.mSlideOffsets[4] >> 8) + 0xa1, 0x102, 0xe, 0, 0, 0x5a, flag);
             if (TestButtonRange(0x20000000, 0x704, 0x706)) {
                 data_020b1084.mSaveSlot = (u16) gTouchInput.mTrail.mTouchState.mButtonState - 0x704;
-                if (s->mReadSelected == 0) {
-                    if (s->mSaveSlots[data_020b1084.mSaveSlot].mWritten == 1) {
+                if (titleScreen->mReadSelected == 0) {
+                    if (titleScreen->mSaveSlots[data_020b1084.mSaveSlot].mWritten == 1) {
                         RequestTitleState(3, -1);
                     } else {
                         ResetAllProgress();
@@ -654,7 +655,7 @@ void UpdateTitleScreen(void) {
             }
             if (TestButton(0x20000000, 0x102)) {
                 RequestTitleState(2, 1);
-                s->mReadSelected = 0;
+                titleScreen->mReadSelected = 0;
                 return;
             }
             break;
@@ -672,7 +673,7 @@ void UpdateTitleScreen(void) {
                 RequestTitleState(4, -1);
             }
             if (TestButton(0x20000000, 0x703)) {
-                s->mReturnState = s->mState;
+                titleScreen->mReturnState = titleScreen->mState;
                 PushState(0x18);
                 PopState();
             }
@@ -741,22 +742,22 @@ void UpdateTitleScreen(void) {
             }
             if (gSystemState.mUnk_492 == 0) {
                 DrawText((gTitleScreen.mSlideOffsets[0] >> 8) + 0x7f, 0x28, gFont02f6, GetText(0xd1), 2, 0xc0, 0xc, 1);
-                if (s->mNextState < 0) {
+                if (titleScreen->mNextState < 0) {
                     if (!(gSystemState.mFlags & 0x800)) {
                         OS_Terminate();
                     }
-                    v = MapRangeFromZero(UpdateMicBandsAndGetLevel((sMicRanges[1].mMax - sMicEdit.mUnk_04 + 1) * 25), 7,
-                                         0, 0x1f);
+                    micLevel = MapRangeFromZero(
+                        UpdateMicBandsAndGetLevel((sMicRanges[1].mMax - sMicEdit.mUnk_04 + 1) * 25), 7, 0, 0x1f);
                 } else {
-                    v = 0;
+                    micLevel = 0;
                 }
             } else {
                 DrawText((gTitleScreen.mSlideOffsets[0] >> 8) + 0x7f, 0x28, gFont02f6, GetText(0xd3), 2, 0xc0, 0xc, 1);
                 sMicEdit.mPeak = 0;
-                v = 0;
+                micLevel = 0;
             }
-            if (v > sMicEdit.mPeak) {
-                sMicEdit.mPeak = v;
+            if (micLevel > sMicEdit.mPeak) {
+                sMicEdit.mPeak = micLevel;
             }
             if (sMicEdit.mPeak != 0) {
                 DrawSprite(sMicEdit.mPeak + 0xe01, (gTitleScreen.mSlideOffsets[1] >> 8) + 0x7f, 0x8f, 0x8c, 1);

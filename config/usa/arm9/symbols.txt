@@ -78,7 +78,7 @@ DrawFallingBlocks kind:function(thumb,size=0x48) addr:0x02004720
 UpdateFallingBlocks kind:function(thumb,size=0x1c8) addr:0x02004768
 LeaveFallingBlocks kind:function(thumb,size=0xe) addr:0x02004930
 GetFallingBlocksScoreThreshold kind:function(thumb,size=0xc) addr:0x02004940
-func_0200494c kind:function(thumb,size=0x18) addr:0x0200494c
+RunSaveScreenAndCloseResultScreen kind:function(thumb,size=0x18) addr:0x0200494c
 SetupResultScreen kind:function(thumb,size=0x144) addr:0x02004964
 DrawResultScreenAndHandleButtons kind:function(thumb,size=0x6ec) addr:0x02004aa8
 UpdateResultScreen kind:function(thumb,size=0x2f8) addr:0x02005194
@@ -89,7 +89,7 @@ DrawModeSelect kind:function(thumb,size=0x2f0) addr:0x020055a8
 UpdateModeSelect kind:function(thumb,size=0x114) addr:0x02005898
 LeaveModeSelect kind:function(thumb,size=0x8) addr:0x020059ac
 StartResultScreen kind:function(thumb,size=0x18) addr:0x020059b4
-func_020059cc kind:function(thumb,size=0x2) addr:0x020059cc
+ModeSelectScoreNop kind:function(thumb,size=0x2) addr:0x020059cc
 AddCappedAt999Shifted kind:function(thumb,size=0x18) addr:0x020059d0
 AddCappedAt5999 kind:function(thumb,size=0x18) addr:0x020059e8
 UpdateTimeRemaining kind:function(thumb,size=0x8c) addr:0x02005a00
@@ -270,7 +270,7 @@ SetupPrompt kind:function(thumb,size=0xf4) addr:0x0200f374
 DrawPromptSprite kind:function(thumb,size=0x6c) addr:0x0200f468
 UpdatePrompt kind:function(thumb,size=0xac) addr:0x0200f4d4
 LeavePrompt kind:function(thumb,size=0x8) addr:0x0200f580
-func_0200f588 kind:function(thumb,size=0x1c) addr:0x0200f588
+GetEmptyTextEscapeByte kind:function(thumb,size=0x1c) addr:0x0200f588
 SetScriptRecord kind:function(thumb,size=0x20) addr:0x0200f5a4
 HandlePromptEvents kind:function(thumb,size=0x9c) addr:0x0200f5c4
 SetupLangMenu kind:function(thumb,size=0xf0) addr:0x0200f660
@@ -378,10 +378,10 @@ IsReachedNodeSelected kind:function(thumb,size=0x30) addr:0x020149b0
 UpdateNodeState kind:function(thumb,size=0xe8) addr:0x020149e0
 SetupNodeStageInfos kind:function(thumb,size=0x34) addr:0x02014ac8
 ApplyBattleSlotFlagsAndSetNodeStages kind:function(thumb,size=0xf4) addr:0x02014afc
-func_02014bf0 kind:function(thumb,size=0x48) addr:0x02014bf0
+SetRandomStageSpritesAddPercent kind:function(thumb,size=0x48) addr:0x02014bf0
 LoadStageInfo kind:function(thumb,size=0x94) addr:0x02014c38
-func_02014ccc kind:function(thumb,size=0x10) addr:0x02014ccc
-func_02014cdc kind:function(thumb,size=0x1c) addr:0x02014cdc
+SetRandomStageSprite kind:function(thumb,size=0x10) addr:0x02014ccc
+SetOtherStageSprite kind:function(thumb,size=0x1c) addr:0x02014cdc
 PickTableEntries kind:function(thumb,size=0x32) addr:0x02014cf8
 PickWeightedTableEntry kind:function(thumb,size=0x60) addr:0x02014d2c
 ResetStages kind:function(thumb,size=0x58) addr:0x02014d8c
@@ -1835,7 +1835,7 @@ sMicRanges kind:data(byte[16]) addr:0x0204e1f8 local
 gScriptSoundIds kind:data(short[2]) addr:0x0204e208
 gScriptImageIds kind:data(short[2]) addr:0x0204e20c
 gScriptTrackFileIds kind:data(short[2]) addr:0x0204e210
-data_0204e214 kind:data(word[1]) addr:0x0204e214
+gScriptShapes kind:data(word[1]) addr:0x0204e214
 gPromptSpriteDefs kind:data(word[12]) addr:0x0204e218
 gPromptWaves kind:data(short[64]) addr:0x0204e248
 gScriptSpriteIds kind:data(short[86]) addr:0x0204e2c8
@@ -1864,7 +1864,7 @@ sGradeTextStarts kind:data(byte[48]) addr:0x0204ff90 local
 sGradeTextCounts kind:data(byte[48]) addr:0x0204ffc0 local
 sPermutationsOf3 kind:data(byte[72]) addr:0x0204fff0 local
 sStageModelFrameLimits kind:data(byte[156]) addr:0x02050038 local
-data_020500d4 kind:data(byte[3]) addr:0x020500d4
+gSlotOrder kind:data(byte[3]) addr:0x020500d4
 gShapeCellOffsets kind:data(byte[9]) addr:0x020500d8
 gBoardTemplate kind:data(byte[20]) addr:0x020500e4
 gShapeMasks kind:data(byte[108]) addr:0x020500f8
@@ -2145,7 +2145,7 @@ gBattleView kind:bss addr:0x02098d84
 gBattleSlotStages kind:bss addr:0x020990e0
 data_02099770 kind:bss addr:0x02099770
 gParticleGame kind:bss addr:0x020997a4
-data_020ab7e0 kind:bss addr:0x020ab7e0
+gSceneObject kind:bss addr:0x020ab7e0
 gSlotCounters kind:bss addr:0x020abfc0
 gAnimSlots kind:bss addr:0x020abfcc
 gObjSlots kind:bss addr:0x020ace4c

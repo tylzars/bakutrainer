@@ -498,7 +498,7 @@ void DrawField(void) {
 void UpdateField(void) {
     s32 pos[2];
     u8 slideState;
-    func_020059cc(gFieldObjects.mScore >> 8);
+    ModeSelectScoreNop(gFieldObjects.mScore >> 8);
     slideState = GetModeSlideState();
     if (slideState != MODE_SLIDE_STATE_NONE) {
         int busy;

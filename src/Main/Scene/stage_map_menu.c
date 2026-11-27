@@ -39,7 +39,7 @@ void UpdateMapMenu(void) {
     char buf[0x20];
     u32 i;
     u32 j;
-    MapMenu *p = &data_020b6ee0.mMapMenu;
+    MapMenu *mapMenu = &data_020b6ee0.mMapMenu;
     Unk_020c1454 *q = &data_020b6ee0.mUnk_a574;
 
     UpdateMapCursorAndCamera(&gMapMenuLookAt, &gMapMenuCameraPos);
@@ -52,60 +52,61 @@ void UpdateMapMenu(void) {
         } else if (i == data_020b6ee0.mReachedNodeIndex) {
             GetMapEntryPosById(i + MAP_NODE_POS_ID, &dp.mPos);
             SetDrawParams(&dp, dp.mPos.x, dp.mPos.y, dp.mPos.z, 0x1000, 0, 0, gSystemState.mElapsedFrames % 400, 0x100);
-            UpdateAndDrawModel(&p->mReachedNodeModel, &dp, 0);
+            UpdateAndDrawModel(&mapMenu->mReachedNodeModel, &dp, 0);
         } else {
             DrawModelFileAtMapEntry(0xde3, i + MAP_NODE_POS_ID, 0, 0, 0x1000, 0);
         }
         if (i < data_020b6ee0.mReachedNodeIndex || i == data_020b6ee0.mReachedNodeIndex) {
             GetMapEntryPosById(i + MAP_NODE_POS_ID, &pos);
-            if (MaxAbsDeltaXz(&p->mCursor.mPos, &pos) < 0x3200) {
+            if (MaxAbsDeltaXz(&mapMenu->mCursor.mPos, &pos) < 0x3200) {
                 data_020b6ee0.mSelectedNodeIndex = i;
             }
         }
     }
-    if (data_020b6ee0.mSelectedNodeIndex != -1 && p->mDelayTimer == 0) {
+    if (data_020b6ee0.mSelectedNodeIndex != -1 && mapMenu->mDelayTimer == 0) {
         if (data_020b6ee0.mSelectedNodeIndex != prevSel) {
             PlayWaveKeepAlive(0x167, 0x64, 0, 0x40, 0xffff, 0);
         }
-        if (p->mCursorSnapped == 0) {
+        if (mapMenu->mCursorSnapped == 0) {
             GetMapEntryPosById(data_020b6ee0.mSelectedNodeIndex + MAP_NODE_POS_ID, &pos);
-            p->mCursor.mPos.x = pos.x;
-            p->mCursor.mPos.z = pos.z;
-            p->mCursor.mPos.y =
-                GetFloorHeight(p->mCursor.mPos.x, p->mCursor.mPos.z, p->mCursor.mPos.y + 0x32000, 0, 0, 0) + 0x1900;
-            p->mCursorSnapped = 1;
-            p->mNodeInfoHidden = 0;
-            p->mTargetBlend = 0x100;
-            p->mCursorXPerFrame = 0;
-            p->mCursorZPerFrame = 0;
+            mapMenu->mCursor.mPos.x = pos.x;
+            mapMenu->mCursor.mPos.z = pos.z;
+            mapMenu->mCursor.mPos.y = GetFloorHeight(mapMenu->mCursor.mPos.x, mapMenu->mCursor.mPos.z,
+                                                     mapMenu->mCursor.mPos.y + 0x32000, 0, 0, 0) +
+                                      0x1900;
+            mapMenu->mCursorSnapped = 1;
+            mapMenu->mNodeInfoHidden = 0;
+            mapMenu->mTargetBlend = 0x100;
+            mapMenu->mCursorXPerFrame = 0;
+            mapMenu->mCursorZPerFrame = 0;
             q->mMapButtonOffsetX = 0x28;
-            StartSprite(&p->mUnk_1c8, gSpriteScripts[0]);
-            StartSprite(&p->mUnk_2cc, gSpriteScripts[1]);
+            StartSprite(&mapMenu->mUnk_1c8, gSpriteScripts[0]);
+            StartSprite(&mapMenu->mUnk_2cc, gSpriteScripts[1]);
         }
-        if (p->mNodeInfoHidden == 0) {
-            int a = GetNodeValue(data_020b6ee0.mSelectedNodeIndex, 0xe);
-            int b = GetNodeValue(data_020b6ee0.mSelectedNodeIndex, 7);
+        if (mapMenu->mNodeInfoHidden == 0) {
+            int nodeValue0xe = GetNodeValue(data_020b6ee0.mSelectedNodeIndex, 0xe);
+            int nodeValue7 = GetNodeValue(data_020b6ee0.mSelectedNodeIndex, 7);
 
-            if (p->mUnk_1c8.mUnk_de == 0) {
-                DrawSprite(UpdateSprite(&p->mUnk_1c8), 0, 7, 0xfa, 2);
+            if (mapMenu->mUnk_1c8.mUnk_de == 0) {
+                DrawSprite(UpdateSprite(&mapMenu->mUnk_1c8), 0, 7, 0xfa, 2);
             } else {
-                DrawSprite(a + 0xed6, 0, 7, 0xfa, 2);
-                DrawSprite(b + 0xedc, 0, 7, 0xfa, 2);
+                DrawSprite(nodeValue0xe + 0xed6, 0, 7, 0xfa, 2);
+                DrawSprite(nodeValue7 + 0xedc, 0, 7, 0xfa, 2);
                 DrawText(0x72, 0x1c, gFont04b4, GetText(0x46), 2, 0xf0, 0x10, 2);
                 sprintf(buf, "%d", data_020b6ee0.mSelectedNodeIndex + 1);
                 DrawText(0x72, 0x3b, gNumberFont0a71, buf, 2, 0xf0, 0x10, 2);
             }
             for (j = 0; j < 3; j++) {
-                int k = GetSelectedNodeStageId(j);
+                int stageId = GetSelectedNodeStageId(j);
 
-                if (k >= 0) {
-                    int v1 = GetFileValue(0xfd6, k * 0x1b + 2);
-                    int v2 = GetFileValue(0xfd6, k * 0x1b + 5);
+                if (stageId >= 0) {
+                    int stageKind = GetFileValue(0xfd6, stageId * 0x1b + 2);
+                    int stageValue = GetFileValue(0xfd6, stageId * 0x1b + 5);
 
-                    DrawSprite(k + 0x1089, j * 0x37 + 0x22, 0x85, 0xfa, 2);
+                    DrawSprite(stageId + 0x1089, j * 0x37 + 0x22, 0x85, 0xfa, 2);
                     DrawSprite(0x41088, j * 0x37 + 0x22, 0x85, 0xfc, 2);
-                    DrawSprite(v1 + 0x11a1, j * 0x37 + 0x13, 0x56, 0xfa, 2);
-                    sprintf(buf, "%d", v2);
+                    DrawSprite(stageKind + 0x11a1, j * 0x37 + 0x13, 0x56, 0xfa, 2);
+                    sprintf(buf, "%d", stageValue);
                     DrawText(j * 0x37 + 0x13, 0x56, gNumberFont0a82, buf, 0, 0x60, 0, 2);
                 }
             }
@@ -116,10 +117,10 @@ void UpdateMapMenu(void) {
             DrawText(0x5a, 0x5a, gFont0751, GetText(0x47), 2, 0xc8, 0x10, 2);
         }
     } else {
-        p->mCursorSnapped = 0;
+        mapMenu->mCursorSnapped = 0;
         DrawText(0x5a, 0x5a, gFont0751, GetText(0x47), 2, 0xc8, 0x10, 2);
     }
-    if (p->mNodeInfoHidden == 1) {
+    if (mapMenu->mNodeInfoHidden == 1) {
         EaseToward(&q->mMapButtonOffsetX, 0, 4);
         DrawButton(-q->mMapButtonOffsetX, 0xa1, 0x102, 0xe, 0, 0, 0x5a, 1);
     }
@@ -132,18 +133,18 @@ void LeaveMapMenu(void) {
 }
 
 void UpdateMapMenuInput(void) {
-    MapMenu *p = &data_020b6ee0.mMapMenu;
+    MapMenu *mapMenu = &data_020b6ee0.mMapMenu;
     Unk_020c1454 *q = &data_020b6ee0.mUnk_a574;
     if (TestButton(0x20000000, 0x101)) {
-        p->mNodeInfoHidden = 1;
-        p->mTargetBlend = 0x200;
+        mapMenu->mNodeInfoHidden = 1;
+        mapMenu->mTargetBlend = 0x200;
         data_020b6ee0.mNodeState = 1;
         SetStateFlag(1);
     }
     if (TestButton(0x20000000, 0x102)) {
-        if (p->mNodeInfoHidden == 0) {
-            p->mNodeInfoHidden = 1;
-            p->mTargetBlend = 0x200;
+        if (mapMenu->mNodeInfoHidden == 0) {
+            mapMenu->mNodeInfoHidden = 1;
+            mapMenu->mTargetBlend = 0x200;
             q->mMapButtonOffsetX = 0x28;
         } else {
             PushState(10);
@@ -154,7 +155,7 @@ void UpdateMapMenuInput(void) {
         if (TestButton(0x80000000, 0x101) == 0 && TestButton(0x80000000, 0x102) == 0) {
             data_020b6ee0.mUnk_a574.mCameraEaseDivisor = 0x10;
             data_020b6ee0.mButtonsEnabled = 0;
-            p->mDelayTimer = 0;
+            mapMenu->mDelayTimer = 0;
         }
     }
     if (gSystemState.mTouchDown == 0 && gSystemState.mTouchReleased == 0) {

@@ -63,10 +63,10 @@ void SelectMode(int mode) {
 void SetupModeSelect(void) {
     ResetAndSetupGraphics(0, 0x10d1, gStages[data_020b6ee0.mSelectedStageIndex].mInfo.mStageId + 0xdb3, 32, 16, 130, 2);
     SetupGxDisplay();
-    if (gKeepSelectedMode == 0) {
+    if (gKeepSelectedMode == FALSE) {
         SelectMode(4);
     } else {
-        gKeepSelectedMode = 0;
+        gKeepSelectedMode = FALSE;
     }
 }
 
@@ -137,7 +137,7 @@ void UpdateModeSelect(void) {
         }
     }
     if (TestButton(0x20000000, 0x320)) {
-        gKeepSelectedMode = 1;
+        gKeepSelectedMode = TRUE;
         StartPrompt(sModePrompts[data_020b10fc.mMode], 13);
     }
     DrawModeSelect();
@@ -147,14 +147,15 @@ void LeaveModeSelect(void) {
     func_020102f8();
 }
 
-void StartResultScreen(int a, u32 b) {
-    data_020b10fc.mUnk_0c = a;
-    data_020b10fc.mScore = b;
+void StartResultScreen(int scoreThresholdMet, u32 score) {
+    data_020b10fc.mUnk_0c = scoreThresholdMet;
+    data_020b10fc.mScore = score;
     PushState(18);
     PopState();
 }
 
-void func_020059cc(u32 value) {}
+// Empty; each mode calls it every frame with its score.
+void ModeSelectScoreNop(u32 value) {}
 
 // Adds 'add' to *value and limits the result to 999 << shift.
 void AddCappedAt999Shifted(u32 *value, u32 add, int shift) {
@@ -169,7 +170,7 @@ void AddCappedAt5999(u32 *value, u32 add) {
 
 // Stores the new time value and plays the countdown sound when it falls below one of the thresholds. Returns 1 while
 // the value is nonzero and at most 600, and the clock low bits are at most 8.
-int UpdateTimeRemaining(u32 value) {
+BOOL UpdateTimeRemaining(u32 value) {
     u32 prev = gPrevTimeRemaining;
     if ((prev >= 600 && value < 600) || (prev >= 300 && value < 300) || (prev >= 240 && value < 240) ||
         (prev >= 180 && value < 180) || (prev >= 120 && value < 120) || (prev >= 60 && value < 60)) {
@@ -177,71 +178,71 @@ int UpdateTimeRemaining(u32 value) {
     }
     gPrevTimeRemaining = value;
     if (value <= 600 && value != 0 && (gSystemState.mElapsedFrames & 0x1f) <= 8) {
-        return 1;
+        return TRUE;
     }
-    return 0;
+    return FALSE;
 }
 
-void StartModeSlide(int a, int b) {
-    gModeSelectState.mSlideState = a == 1 ? MODE_SLIDE_STATE_START : MODE_SLIDE_STATE_END;
+void StartModeSlide(int isStartSlide, int thresholdMet) {
+    gModeSelectState.mSlideState = isStartSlide == 1 ? MODE_SLIDE_STATE_START : MODE_SLIDE_STATE_END;
     gModeSelectState.mSlideX = 6 << 14;
     gModeSelectState.mSlideHoldTimer = 120;
-    gModeSelectState.mScoreThresholdMet = b;
-    if (a == 0) {
-        if (b == 1) {
+    gModeSelectState.mScoreThresholdMet = thresholdMet;
+    if (isStartSlide == 0) {
+        if (thresholdMet == 1) {
             PlayWaveKeepAlive(data_020b1084.mLanguage + sThresholdMetWaveIds[NextRandom() % 3], 100, 0, 64, 0xffff, 0);
-        } else if (b == 0) {
+        } else if (thresholdMet == 0) {
             PlayWaveKeepAlive(data_020b1084.mLanguage + sThresholdNotMetWaveIds[NextRandom() & 1], 100, 0, 64, 0xffff,
                               0);
         }
     }
 }
 
-int UpdateModeSlide(int layer) {
-    s32 v;
+BOOL UpdateModeSlide(int layer) {
+    s32 nextSlideX;
     switch (gModeSelectState.mSlideState) {
         case MODE_SLIDE_STATE_START:
             if (gModeSelectState.mSlideHoldTimer != 0) {
-                v = gModeSelectState.mSlideX - (30 << 8);
-                if (v < 0) {
-                    v = 0;
+                nextSlideX = gModeSelectState.mSlideX - (30 << 8);
+                if (nextSlideX < 0) {
+                    nextSlideX = 0;
                 }
-                gModeSelectState.mSlideX = v;
-                if (v == 0) {
+                gModeSelectState.mSlideX = nextSlideX;
+                if (nextSlideX == 0) {
                     gModeSelectState.mSlideHoldTimer--;
                 }
             } else {
-                v = gModeSelectState.mSlideX - (30 << 8);
-                if (v < -65536) {
-                    v = -65536;
+                nextSlideX = gModeSelectState.mSlideX - (30 << 8);
+                if (nextSlideX < -65536) {
+                    nextSlideX = -65536;
                 }
-                gModeSelectState.mSlideX = v;
-                if (v == -65536) {
+                gModeSelectState.mSlideX = nextSlideX;
+                if (nextSlideX == -65536) {
                     gModeSelectState.mSlideState = MODE_SLIDE_STATE_NONE;
-                    return 0;
+                    return FALSE;
                 }
             }
             DrawSprite(data_020b1084.mLanguage + 0xe77, (gModeSelectState.mSlideX >> 8) + 128, 96, 10, layer);
-            return 1;
+            return TRUE;
         case MODE_SLIDE_STATE_END: {
             int id = gModeSelectState.mScoreThresholdMet == 1 ? 0xec5 : 0xe7d;
             if (gModeSelectState.mSlideHoldTimer != 0) {
-                v = gModeSelectState.mSlideX - (30 << 8);
-                if (v < 0) {
-                    v = 0;
+                nextSlideX = gModeSelectState.mSlideX - (30 << 8);
+                if (nextSlideX < 0) {
+                    nextSlideX = 0;
                 }
-                gModeSelectState.mSlideX = v;
-                if (v == 0) {
+                gModeSelectState.mSlideX = nextSlideX;
+                if (nextSlideX == 0) {
                     gModeSelectState.mSlideHoldTimer--;
                 }
             } else {
-                return 0;
+                return FALSE;
             }
             DrawSprite(id + data_020b1084.mLanguage, (gModeSelectState.mSlideX >> 8) + 128, 96, 10, layer);
-            return 1;
+            return TRUE;
         }
         default:
-            return 0;
+            return FALSE;
     }
 }
 

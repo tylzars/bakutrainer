@@ -8,24 +8,24 @@ extern "C" {
 #endif
 
 void UpdateProgress(void);
-int IsReachedNodeSelected(void);
+BOOL IsReachedNodeSelected(void);
 void UpdateNodeState(void);
 void SetupNodeStageInfos(u32 node, int mode);
 void ApplyBattleSlotFlagsAndSetNodeStages(int node, int flags);
-void func_02014bf0(void);
+void SetRandomStageSpritesAddPercent(void);
 void LoadStageInfo(StageInfo *info);
-void func_02014ccc(StageInfo *info);
-void func_02014cdc(StageInfo *info);
+void SetRandomStageSprite(StageInfo *info);
+void SetOtherStageSprite(StageInfo *info);
 void PickTableEntries(StageInfo *info);
 int PickWeightedTableEntry(StageInfo *info);
-void ResetStages(int a);
+void ResetStages(int readingSave);
 int AddStage(int list, int id);
 int FindStage(int list, int id);
-int AddValue(StageRec *rec, int delta);
-int AddPercent(StageRec *rec, int amount, int a, int b);
-int AddGrade(StageRec *rec, int delta);
-int IsValueAtMax(StageInfo *info);
-void ResetSlots(int a);
+BOOL AddValue(StageRec *rec, int delta);
+BOOL AddPercent(StageRec *rec, int amount, int playSound, int addObjSlot);
+BOOL AddGrade(StageRec *rec, int delta);
+BOOL IsValueAtMax(StageInfo *info);
+void ResetSlots(int readingSave);
 int SetSlotStage(int slot, int stage);
 StageRec *GetSlotStage(int slot);
 int FindStageSlot(int stage);
@@ -35,7 +35,7 @@ int FindNextUnslottedStage(int stage);
 int FindLastUnslottedStage(void);
 int FindPrevUnslottedStage(int stage);
 
-extern const u8 data_020500d4[3];
+extern const u8 gSlotOrder[3];
 
 #ifdef __cplusplus
 }

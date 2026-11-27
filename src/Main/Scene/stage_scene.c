@@ -45,12 +45,12 @@ const u16 gSceneMapIds[6] = {0xd10, 0xd14, 0xd18, 0xd1c, 0xd20, 0xd24};
 const s32 gKind3TouchPositions[3][2] = {{28, 90}, {48, 90}, {68, 90}};
 
 // The stage scene object; the code reaches it through gScene.
-Scene data_020ab7e0;
-Scene *gScene = &data_020ab7e0;
+Scene gSceneObject;
+Scene *gScene = &gSceneObject;
 
-void GetMapEntryPos(int index, VecFx32 *out) {
-    void *entry = GetMapEntry(index, 0);
-    if (entry == 0) {
+void GetMapEntryPos(int entryId, VecFx32 *out) {
+    void *entry = GetMapEntry(entryId, 0);
+    if (entry == NULL) {
         OS_Terminate();
     }
     out->x = GetMapEntryX(entry);
@@ -88,28 +88,28 @@ void SetupSceneCamera(void) {
 
 void UpdateSceneCamera(void) {
     CameraMotion *cam = &gMapState.mCamera.mMotion;
-    VecFx32 a;
-    VecFx32 b;
-    a.x =
+    VecFx32 posTarget;
+    VecFx32 lookAtTarget;
+    posTarget.x =
         MapRange(gScene->mEndTimer, 0, gScene->mEndTimerMax, gScene->mMapEntry2Pos.x >> 8, gScene->mMapEntry1Pos.x >> 8)
         << 8;
-    a.y =
+    posTarget.y =
         MapRange(gScene->mEndTimer, 0, gScene->mEndTimerMax, gScene->mMapEntry2Pos.y >> 8, gScene->mMapEntry1Pos.y >> 8)
         << 8;
-    a.z =
+    posTarget.z =
         MapRange(gScene->mEndTimer, 0, gScene->mEndTimerMax, gScene->mMapEntry2Pos.z >> 8, gScene->mMapEntry1Pos.z >> 8)
         << 8;
-    b.x =
+    lookAtTarget.x =
         MapRange(gScene->mEndTimer, 0, gScene->mEndTimerMax, gScene->mMapEntry4Pos.x >> 8, gScene->mMapEntry0Pos.x >> 8)
         << 8;
-    b.y =
+    lookAtTarget.y =
         MapRange(gScene->mEndTimer, 0, gScene->mEndTimerMax, gScene->mMapEntry4Pos.y >> 8, gScene->mMapEntry0Pos.y >> 8)
         << 8;
-    b.z =
+    lookAtTarget.z =
         MapRange(gScene->mEndTimer, 0, gScene->mEndTimerMax, gScene->mMapEntry4Pos.z >> 8, gScene->mMapEntry0Pos.z >> 8)
         << 8;
-    EaseVecToward(&cam->mPosBlendPoint, a, 4);
-    EaseVecToward(&cam->mLookAtBlendPoint, b, 4);
+    EaseVecToward(&cam->mPosBlendPoint, posTarget, 4);
+    EaseVecToward(&cam->mLookAtBlendPoint, lookAtTarget, 4);
     if (gScene->mShakeTimer != 0) {
         gScene->mShakeTimer--;
         gScene->mShakeFrameIndex = (gScene->mShakeFrameIndex + 1) % 3;
@@ -141,9 +141,9 @@ void SetupScene(void) {
     }
     gScene->mStage = gStages[stage].mInfo;
     data_020b10fc.mTableRow = gScene->mStage.mGrade - 1;
-    ok = 0;
+    ok = FALSE;
     if (data_020b10fc.mTableRow >= 0 && data_020b10fc.mTableRow < 12) {
-        ok = 1;
+        ok = TRUE;
     }
     if (!ok) {
         OS_Terminate();
@@ -178,7 +178,7 @@ void SetupScene(void) {
 void UpdateScene(void) {
     u8 slideState;
     int busy;
-    func_020059cc(gScene->mScore);
+    ModeSelectScoreNop(gScene->mScore);
     slideState = GetModeSlideState();
     if (slideState != MODE_SLIDE_STATE_NONE) {
         UpdateSceneCamera();
@@ -242,10 +242,10 @@ void DrawScene(void) {
 // Draws sprite 0xe3a, and 3 - mKind3TouchesRemaining sprites 0xe39 at gKind3TouchPositions: one per touched kind-3
 // popup when the scene starts with 3 of them to touch.
 void DrawKind3Touches(void) {
-    int n = 3 - gScene->mKind3TouchesRemaining;
+    int touchedCount = 3 - gScene->mKind3TouchesRemaining;
     int i;
     DrawSpriteReturnOne(0xe3a, 8, 84, 100, -1, 2);
-    for (i = 0; i < n; i++) {
+    for (i = 0; i < touchedCount; i++) {
         DrawSpriteReturnOne(0xe39, gKind3TouchPositions[i][0], gKind3TouchPositions[i][1], 100, -1, 2);
     }
 }
@@ -273,16 +273,16 @@ void AddPopups(void) {
     s32 cum[4];
     s32 total;
     int i;
-    int n;
-    int k;
+    int startedCount;
+    int kind;
     int slot;
     int roll;
-    Scene *p;
+    Scene *scene;
 
     total = -1;
     mask = func_0200bf54(POPUP_SLOT_COUNT);
-    p = gScene;
-    p->mPopupTimer = p->mPopupIntervalMs * 60 / 1000;
+    scene = gScene;
+    scene->mPopupTimer = scene->mPopupIntervalMs * 60 / 1000;
     for (i = 0; i < POPUP_SLOT_COUNT; i++) {
         if (gScene->mSlots[i].mState != POPUP_STATE_FREE) {
             mask |= 1 << gScene->mSlots[i].mCellIndex;
@@ -290,12 +290,12 @@ void AddPopups(void) {
     }
     if (mask != -1) {
         do {
-            int t = gScene->mPopupRow * 5;
-            int cellType = GetFileValueType(0xd64, t + 6);
+            int rowOffset = gScene->mPopupRow * 5;
+            int cellType = GetFileValueType(0xd64, rowOffset + 6);
             if (cellType != 2 && cellType != 3) {
                 OS_Terminate();
             }
-            gScene->mRowPopupCount = GetFileValue(0xd64, t + 6);
+            gScene->mRowPopupCount = GetFileValue(0xd64, rowOffset + 6);
             if (gScene->mRowPopupCount == 0) {
                 gScene->mPopupRow--;
             }
@@ -304,114 +304,115 @@ void AddPopups(void) {
             total += GetFileValue(0xd64, gScene->mPopupRow * 5 + 2 + i);
             cum[i] = total;
         }
-        n = 0;
+        startedCount = 0;
         if (gScene->mTouchCount > gScene->mKind1TouchThreshold) {
             gScene->mTouchCount = 0;
             slot = TakeRandomClearBit(&mask);
             StartPopup(slot, 1, slot);
-            n++;
+            startedCount++;
         }
-        for (; n < gScene->mRowPopupCount; n++) {
+        for (; startedCount < gScene->mRowPopupCount; startedCount++) {
             if (mask == -1) {
                 break;
             }
             roll = RandomRange(0, total - 1);
-            k = 0;
-            while (cum[k] < roll) {
-                k++;
+            kind = 0;
+            while (cum[kind] < roll) {
+                kind++;
             }
             slot = TakeRandomClearBit(&mask);
-            StartPopup(slot, k, slot);
+            StartPopup(slot, kind, slot);
         }
     }
 }
 
 void StartPopup(int slot, int type, int index) {
     PopupSlot *slots = gScene->mSlots;
-    PopupSlot *e = &slots[slot];
-    e->mState = POPUP_STATE_WAIT;
-    e->mCellIndex = index;
+    PopupSlot *popup = &slots[slot];
+    popup->mState = POPUP_STATE_WAIT;
+    popup->mCellIndex = index;
     slots[slot].mKind = type;
-    e->mAppearFrameCount = 0x10;
-    e->mAppearTimer = 0x10;
-    e->mDisappearFrameCount = 0x10;
-    e->mDisappearTimer = 0x10;
-    e->mShowTimer = gScene->mPopupShowMs * 60 / 1000;
-    e->mWaitTimer = 0;
+    popup->mAppearFrameCount = 0x10;
+    popup->mAppearTimer = 0x10;
+    popup->mDisappearFrameCount = 0x10;
+    popup->mDisappearTimer = 0x10;
+    popup->mShowTimer = gScene->mPopupShowMs * 60 / 1000;
+    popup->mWaitTimer = 0;
     if (slots[slot].mKind == 2) {
-        e->mAmount = gScene->mKind2Amount;
+        popup->mAmount = gScene->mKind2Amount;
     } else if (slots[slot].mKind == 1) {
-        e->mAmount = gScene->mKind1Amount;
+        popup->mAmount = gScene->mKind1Amount;
     } else if (slots[slot].mKind != 3) {
-        e->mAmount = gScene->mKind0Amount;
+        popup->mAmount = gScene->mKind0Amount;
     }
 }
 
 void UpdatePopups(void) {
     int i;
-    Scene *p;
-    PopupSlot *e;
-    int x;
-    int y;
+    Scene *scene;
+    PopupSlot *popup;
+    int popupX;
+    int popupY;
     int redraw;
 
     for (i = 0; i < POPUP_SLOT_COUNT; i++) {
-        p = gScene;
-        e = &p->mSlots[i];
-        redraw = 0;
-        x = e->mCellIndex % 3 * 64 + 63;
-        y = e->mCellIndex / 3 * 48 + 64;
-        switch (e->mState) {
+        scene = gScene;
+        popup = &scene->mSlots[i];
+        redraw = FALSE;
+        popupX = popup->mCellIndex % 3 * 64 + 63;
+        popupY = popup->mCellIndex / 3 * 48 + 64;
+        switch (popup->mState) {
             case POPUP_STATE_WAIT:
-                e->mWaitTimer--;
-                if (e->mWaitTimer <= 0) {
-                    e->mState = POPUP_STATE_APPEAR;
+                popup->mWaitTimer--;
+                if (popup->mWaitTimer <= 0) {
+                    popup->mState = POPUP_STATE_APPEAR;
                 }
                 break;
             case POPUP_STATE_APPEAR:
-                e->mAppearTimer--;
-                DrawSpriteReturnOne(MapRangeClamped(e->mAppearTimer, e->mAppearFrameCount, 0, 0, 6) + 0xe85, x, y, 0xbe,
-                                    -1, 1);
-                if (e->mAppearTimer <= 2) {
-                    redraw = 1;
+                popup->mAppearTimer--;
+                DrawSpriteReturnOne(MapRangeClamped(popup->mAppearTimer, popup->mAppearFrameCount, 0, 0, 6) + 0xe85,
+                                    popupX, popupY, 0xbe, -1, 1);
+                if (popup->mAppearTimer <= 2) {
+                    redraw = TRUE;
                 }
-                if (e->mAppearTimer <= 0) {
-                    e->mState = POPUP_STATE_SHOWN;
+                if (popup->mAppearTimer <= 0) {
+                    popup->mState = POPUP_STATE_SHOWN;
                 }
                 break;
             case POPUP_STATE_SHOWN:
-                e->mShowTimer--;
-                redraw = 1;
-                if (e->mShowTimer <= 0) {
-                    e->mState = POPUP_STATE_DISAPPEAR;
+                popup->mShowTimer--;
+                redraw = TRUE;
+                if (popup->mShowTimer <= 0) {
+                    popup->mState = POPUP_STATE_DISAPPEAR;
                 }
                 break;
             case POPUP_STATE_DISAPPEAR:
-                e->mDisappearTimer--;
-                DrawSpriteReturnOne(MapRangeClamped(e->mDisappearTimer, e->mDisappearFrameCount, 0, 6, 0) + 0xe85, x, y,
-                                    0xbe, -1, 1);
-                if (e->mDisappearTimer <= 0) {
-                    e->mState = POPUP_STATE_FREE;
+                popup->mDisappearTimer--;
+                DrawSpriteReturnOne(MapRangeClamped(popup->mDisappearTimer, popup->mDisappearFrameCount, 0, 6, 0) +
+                                        0xe85,
+                                    popupX, popupY, 0xbe, -1, 1);
+                if (popup->mDisappearTimer <= 0) {
+                    popup->mState = POPUP_STATE_FREE;
                 }
                 break;
             case POPUP_STATE_TOUCHED:
-                e->mDisappearTimer--;
-                DrawModelFileOrtho(0xd0f, x, y, 0x1000, 0x1000, 0, 0xff, 0);
-                if (e->mDisappearTimer <= 0) {
-                    e->mState = POPUP_STATE_FREE;
+                popup->mDisappearTimer--;
+                DrawModelFileOrtho(0xd0f, popupX, popupY, 0x1000, 0x1000, 0, 0xff, 0);
+                if (popup->mDisappearTimer <= 0) {
+                    popup->mState = POPUP_STATE_FREE;
                 }
                 break;
             case POPUP_STATE_END_SCENE:
                 data_020b10fc.mSceneState = SCENE_STATE_END;
-                p->mUnk_230.mSignals |= 2;
+                scene->mUnk_230.mSignals |= 2;
                 break;
             case 6:
             case POPUP_STATE_FREE:
                 break;
         }
-        if (redraw == 1) {
-            DrawModelFileOrtho(e->mKind + 0xd0b, x, y, 0x1000, 0x1000, 0, 0xff, 0);
-            AddTouchButton(i + 0x100, x, y, 0, 0, 0xe83);
+        if (redraw == TRUE) {
+            DrawModelFileOrtho(popup->mKind + 0xd0b, popupX, popupY, 0x1000, 0x1000, 0, 0xff, 0);
+            AddTouchButton(i + 0x100, popupX, popupY, 0, 0, 0xe83);
         }
     }
     if (data_020b10fc.mSceneState < SCENE_STATE_POPUPS_ONLY && gSystemState.mTouchPressed) {
@@ -502,19 +503,19 @@ void ShowNumber(int value, const PopupPos *pos) {
 }
 
 void DrawNumber(void) {
-    Scene *p = gScene;
-    int x;
-    int y;
+    Scene *scene = gScene;
+    int drawX;
+    int drawY;
 
-    if (p->mNumberLevel < 0x4000 && p->mNumber != 0) {
-        x = p->mPos.x;
-        EaseLevel(&p->mNumberLevel, 12);
-        p = gScene;
-        y = p->mPos.y - MapRange(p->mNumberLevel, 0, 0x4000, 0, 30);
-        if (y <= 20) {
-            y = 20;
+    if (scene->mNumberLevel < 0x4000 && scene->mNumber != 0) {
+        drawX = scene->mPos.x;
+        EaseLevel(&scene->mNumberLevel, 12);
+        scene = gScene;
+        drawY = scene->mPos.y - MapRange(scene->mNumberLevel, 0, 0x4000, 0, 30);
+        if (drawY <= 20) {
+            drawY = 20;
         }
-        DrawDecimal(x, y, p->mNumber, gNumberFont0a1d, 2, 1);
+        DrawDecimal(drawX, drawY, scene->mNumber, gNumberFont0a1d, 2, 1);
     }
 }
 

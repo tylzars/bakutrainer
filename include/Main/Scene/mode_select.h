@@ -35,13 +35,13 @@ void SetupModeSelect(void);
 void DrawModeSelect(void);
 void UpdateModeSelect(void);
 void LeaveModeSelect(void);
-void StartResultScreen(int a, u32 b);
-void func_020059cc(u32 value);
+void StartResultScreen(int scoreThresholdMet, u32 score);
+void ModeSelectScoreNop(u32 value);
 void AddCappedAt999Shifted(u32 *value, u32 add, int shift);
 void AddCappedAt5999(u32 *value, u32 add);
-int UpdateTimeRemaining(u32 value);
-void StartModeSlide(int a, int b);
-int UpdateModeSlide(int layer);
+BOOL UpdateTimeRemaining(u32 value);
+void StartModeSlide(int isStartSlide, int thresholdMet);
+BOOL UpdateModeSlide(int layer);
 u8 GetModeSlideState(void);
 s32 GetScoreThresholdMet(void);
 

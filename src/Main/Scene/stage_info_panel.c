@@ -581,7 +581,7 @@ void StopGauge(int gained) {
     }
     if (step == 2 && rec->mUnk_22e == 1 && rec->mInfo.mUnk_1a == data_020b6ee0.mUnk_a13d) {
         rec->mUnk_22e = 0;
-        func_02014cdc(&rec->mInfo);
+        SetOtherStageSprite(&rec->mInfo);
     }
     rec->mDistancePerFrame = 0;
     rec->mPosYPerFrame = 0;
@@ -1055,7 +1055,7 @@ void UpdatePanel(int stage) {
                 }
                 if (got == 2 && rec->mUnk_22e == 1 && rec->mInfo.mUnk_1a == data_020b6ee0.mUnk_a13d) {
                     rec->mUnk_22e = 0;
-                    func_02014cdc(&rec->mInfo);
+                    SetOtherStageSprite(&rec->mInfo);
                 }
                 break;
             }

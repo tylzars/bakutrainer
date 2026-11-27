@@ -31,11 +31,11 @@ static const u32 sModeSpriteIds[5] = {0x11d4, 0x11d8, 0x11da, 0x11d6, 0x11dc};
 ResultRemainder gResultRemainder;
 ResultState gResultState;
 
-// Runs func_02014bf0 (every stage gets a new random mUnk_1a, and 10 percent more when it is not in a slot), saves
-// (RunSaveScreen(0)) and goes to game state 10. Called by button 0x101 in RESULT_STATE_SCORE when no table entry was
-// picked, and in RESULT_STATE_TABLE_ENTRY.
-void func_0200494c(void) {
-    func_02014bf0();
+// Runs SetRandomStageSpritesAddPercent (every stage gets a new random mUnk_1a, and 10 percent more when it is not in a
+// slot), saves (RunSaveScreen(0)) and goes to game state 10. Called by button 0x101 in RESULT_STATE_SCORE when no table
+// entry was picked, and in RESULT_STATE_TABLE_ENTRY.
+void RunSaveScreenAndCloseResultScreen(void) {
+    SetRandomStageSpritesAddPercent();
     RunSaveScreen(0);
     PushState(10);
     PopState();
@@ -45,7 +45,7 @@ void SetupResultScreen(void) {
     int i;
     int imageId;
     int stageIndex;
-    s32 v;
+    s32 amount;
     imageId = data_020b10fc.mUnk_0c == 1 ? 0x1d1 : 0x1ca;
     stageIndex = data_020b6ee0.mSelectedStageIndex;
     if (stageIndex < 0) {
@@ -58,12 +58,12 @@ void SetupResultScreen(void) {
     gResultState.mStateFrames = 0;
     gResultState.mStateFramesEnabled = 1;
     gResultState.mStageIndex = stageIndex;
-    v = GetFileValue(488, 5) << 8;
-    gResultState.mValueGain = v;
-    gResultState.mValueGainTotal = (v << 8) >> 8;
-    v = GetFileValue(488, 7) << 8;
-    gResultState.mNewBestValueGain = v;
-    gResultState.mNewBestValueGainTotal = (v << 8) >> 8;
+    amount = GetFileValue(488, 5) << 8;
+    gResultState.mValueGain = amount;
+    gResultState.mValueGainTotal = (amount << 8) >> 8;
+    amount = GetFileValue(488, 7) << 8;
+    gResultState.mNewBestValueGain = amount;
+    gResultState.mNewBestValueGainTotal = (amount << 8) >> 8;
     gResultState.mNewBestSet = 0;
     gResultState.mPercentChange = GetFileValue(488, 9) << 8;
     gResultState.mNextButtonVisible = 0;
@@ -93,13 +93,13 @@ void DrawResultScreenAndHandleButtons(void) {
     StageRec *rec;
     int ready;
     int tableEntryId;
-    s32 v;
+    s32 slideOffset;
     if (gResultState.mState != RESULT_STATE_TABLE_ENTRY) {
         DrawStageInfo(gResultState.mStageIndex, 2);
     } else {
-        s32 t = gResultState.mEntryCursor;
-        if (t < 0 || (t == 5 && gResultState.mPrevEntryDecided != 0) ||
-            (t >= 0 && t < 5 && gStages[gResultState.mStageIndex].mInfo.mTableEntryIds[t] < 0)) {
+        s32 cursor = gResultState.mEntryCursor;
+        if (cursor < 0 || (cursor == 5 && gResultState.mPrevEntryDecided != 0) ||
+            (cursor >= 0 && cursor < 5 && gStages[gResultState.mStageIndex].mInfo.mTableEntryIds[cursor] < 0)) {
             DrawStageInfo(gResultState.mStageIndex, 1);
         }
     }
@@ -158,36 +158,36 @@ void DrawResultScreenAndHandleButtons(void) {
     }
     rec = &gStages[gResultState.mStageIndex];
     tableEntryId = gResultState.mPickedTableEntryId;
-    ready = 0;
+    ready = FALSE;
     if (IsFadeState(3, FADE_STATE_CLEAR)) {
-        v = gResultState.mSlideOffsets[0] - (5 << 10);
-        if (v < 0) {
-            v = 0;
+        slideOffset = gResultState.mSlideOffsets[0] - (5 << 10);
+        if (slideOffset < 0) {
+            slideOffset = 0;
         }
-        gResultState.mSlideOffsets[0] = v;
-        v = gResultState.mSlideOffsets[1] + (5 << 10);
-        if (v >= 0) {
-            v = 0;
+        gResultState.mSlideOffsets[0] = slideOffset;
+        slideOffset = gResultState.mSlideOffsets[1] + (5 << 10);
+        if (slideOffset >= 0) {
+            slideOffset = 0;
         }
-        gResultState.mSlideOffsets[1] = v;
-        v = gResultState.mSlideOffsets[2] + (5 << 10);
-        if (v >= 0) {
-            v = 0;
+        gResultState.mSlideOffsets[1] = slideOffset;
+        slideOffset = gResultState.mSlideOffsets[2] + (5 << 10);
+        if (slideOffset >= 0) {
+            slideOffset = 0;
         }
-        gResultState.mSlideOffsets[2] = v;
-        v = gResultState.mSlideOffsets[3] + (5 << 10);
-        if (v >= 0) {
-            v = 0;
+        gResultState.mSlideOffsets[2] = slideOffset;
+        slideOffset = gResultState.mSlideOffsets[3] + (5 << 10);
+        if (slideOffset >= 0) {
+            slideOffset = 0;
         }
-        gResultState.mSlideOffsets[3] = v;
-        v = gResultState.mSlideOffsets[4] - (5 << 10);
-        if (v < 0) {
-            v = 0;
+        gResultState.mSlideOffsets[3] = slideOffset;
+        slideOffset = gResultState.mSlideOffsets[4] - (5 << 10);
+        if (slideOffset < 0) {
+            slideOffset = 0;
         }
-        gResultState.mSlideOffsets[4] = v;
+        gResultState.mSlideOffsets[4] = slideOffset;
         if (gResultState.mSlideOffsets[0] == 0 && gResultState.mSlideOffsets[1] == 0 &&
-            gResultState.mSlideOffsets[2] == 0 && gResultState.mSlideOffsets[3] == 0 && v == 0) {
-            ready = 1;
+            gResultState.mSlideOffsets[2] == 0 && gResultState.mSlideOffsets[3] == 0 && slideOffset == 0) {
+            ready = TRUE;
         }
     }
     if (gResultState.mPrevEntryDecided == 1) {
@@ -245,7 +245,7 @@ void DrawResultScreenAndHandleButtons(void) {
                2);
     DrawSprite(0x1088, (gResultState.mSlideOffsets[1] >> 8) + 40, 45, gSystemState.mUnk_308 - 2, 2);
     DrawTableEntryRowAndHandleButtons(gResultState.mStageIndex, &gResultState.mEntryCursor, 168, 103, 2,
-                                      (ready == 1 ? 0 : 4) + 2);
+                                      (ready == TRUE ? 0 : 4) + 2);
     gResultState.mPrevEntryDecided = gResultState.mEntryDecided;
 }
 
@@ -375,7 +375,7 @@ void UpdateResultScreen(void) {
         }
         if (TestButton(0x20000000, 0x101)) {
             if (gResultState.mPickedTableEntryId < 0) {
-                func_0200494c();
+                RunSaveScreenAndCloseResultScreen();
             } else {
                 gResultState.mPendingState = RESULT_STATE_TABLE_ENTRY;
                 gResultState.mStateFrames = 0;
@@ -385,7 +385,7 @@ void UpdateResultScreen(void) {
         }
     } else if (gResultState.mState == RESULT_STATE_TABLE_ENTRY) {
         if (TestButton(0x20000000, 0x101)) {
-            func_0200494c();
+            RunSaveScreenAndCloseResultScreen();
         }
     }
     DrawResultScreenAndHandleButtons();

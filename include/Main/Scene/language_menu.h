@@ -55,14 +55,14 @@ extern const PromptWave gPromptWaves[];
 extern const u16 gScriptSoundIds[1];
 extern const u16 gScriptImageIds[1];
 extern const u16 gScriptTrackFileIds[1];
-extern const u32 data_0204e214[1];
+extern const u32 gScriptShapes[1];
 extern const u16 gScriptSpriteIds[86];
 
 void SetupPrompt(void);
 int DrawPromptSprite(void);
 void UpdatePrompt(void);
 void LeavePrompt(void);
-u8 func_0200f588(void);
+u8 GetEmptyTextEscapeByte(void);
 void SetScriptRecord(const char *key, u32 value);
 void HandlePromptEvents(void);
 void SetupLangMenu(void);
