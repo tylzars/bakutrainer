@@ -27,13 +27,15 @@ ROM's code, relocations and exception index. Each line says what shows it; what 
 | 0x02039dd8-0x0203b8bc | Mobiclip glue code (ARM, C++) | the only code that references the Mobiclip decoder ([compiler.md](compiler.md#mobiclip-glue-code)); its first routine passes the decoder's identification string to the start-up hook |
 | 0x0203b8bc-0x02048b3c | NitroSDK (FX, GX, OS, MI, SND, PXI, FS, CP, TP, MIC, PM, RTC, CARD, WM, CTRDG, MATH) | the SDK's public API; the build-info block gives the SDK version |
 | 0x02048b3c-0x0204df14 | C runtime: strings, printf, math, decimal conversion, soft float and division, the constructor walk | the runtime's public names; the last function, `func_0204dee8`, walks the `.ctor` table |
-| 0x02052468-0x0205f33c | Mobiclip decoder: hand-written ARM routines mixed with their tables | referenced only from itself and the glue code |
+| 0x02052458-0x0205f33c | Mobiclip decoder: assembler ARM routines mixed with their tables | referenced only from itself and the glue code |
 
-The decoder sits in the read-only data, after the game's tables and before the libraries'. It is not in the
-source: the build links it from your ROM, like every range no unit covers. Two 4-byte routines in that range are
-compiled C (`func_02052468` and `func_02052e28`, each a plain `b` to the decoder routine after it, as
-`#pragma interworking off` gives). They link from the ROM with the decoder, because a compiled function can't be
-placed in `.rodata`.
+The decoder sits in the read-only data, after the game's tables and before the libraries'. Its audio decoders
+(`mobiclip_audio_decoder.s`) and picture edge filter (`mobiclip_edge_filter.s`) are assembler units in `.rodata`; the
+picture decoder's code tables are in `mobiclip_player.cpp` and three later tables in `mobiclip_tables.c`. The
+picture decoder itself (`func_020583d4`, 0x020583d4-0x0205e970) is not in the source yet: the build links it from
+your ROM, like every range no unit covers. Two 4-byte routines of the audio unit (`func_02052468` and
+`func_02052e28`, each a plain `b` to the decoder routine after it) are what compiled C gives under
+`#pragma interworking off`; they stay assembly because a compiled function can't be placed in `.rodata`.
 
 ## Read-only data after the code
 

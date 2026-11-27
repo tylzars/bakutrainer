@@ -3,8 +3,8 @@
 // Tables of the decoder that no assembler routine addresses pc-relative; mobiclip_convert.cpp hands out copies of the
 // last two.
 
-// The type 1 audio frame sizes by pulse layout (as in the audio decoder's own copy). Nothing reads it; the link keeps
-// it (force_active.txt).
+// Its four values equal the frame sizes of type 1 audio by pulse layout (the audio decoder's own copy follows
+// func_02052c78). Nothing reads it; the link keeps it (force_active.txt).
 const u32 data_0205eeac[4] = {20, 14, 12, 10};
 
 // Clamp table of the picture filter: entry i is i - 64 clamped to 0..255 (func_0203b6e0 hands out a copy).

@@ -3,17 +3,19 @@
 ; buffer on the way. Planes are 256 bytes per row; the two chroma planes share rows, the second one 128 bytes
 ; in. func_0205e970 is the C-callable entry; the four routines under it take the argument block it builds on
 ; its stack in r0.
-; Each routine's "Not compiled" line says why the compiler cannot have produced it. It rests on two facts about
+; Each routine's "Not compiled" line says why the compiler cannot have produced it. It rests on these facts about
 ; compiled code (the compile test in docs/decompiling.md):
-;   - a compiled ARM function's stmfd list holds the callee-saved registers it writes, r3 as a stack pad and lr;
-;     r12 appears only with the compiler's special entry flag, which also saves r0-r3;
+;   - the compiler puts each function in .text; all of this sits in .rodata, among its tables;
+;   - a compiled ARM function keeps r4-r11: every callee-saved register it writes is in its stmfd/ldmfd list. r12
+;     is never in that list, and r0-r3 only all four for a variable argument list (r1-r3 with lr, in the DSi
+;     builds, for a function of six arguments);
 ;   - the compiler places constant tables in .rodata apart from the code and loads their address from a literal
 ;     pool; it never makes an address with `add rX, pc, #imm`, and it never emits a conditional call (`blne`).
 
 	.section .rodata, text		; code and its tables, in .rodata
 
 ; func_0205e970(args): filters a frame. args is 9 words: 0 the luma source, 1 the chroma source, 2 the luma
-; destination, 3 the chroma destination, 4 the width, 5 the height, 6 the filter strength (16 or more), 7 the
+; destination, 3 the chroma destination, 4 the width, 5 the height, 6 the filter strength (12 to 48), 7 the
 ; clamp table (64 zeros, 0..255, 64 times 255), 8 one to filter only the edges between columns. It looks up the
 ; two thresholds of the strength, then filters the luma plane at full size and each chroma plane at half the
 ; width and height: the edges between columns while copying to the destination, then, unless args[8] is 1, the

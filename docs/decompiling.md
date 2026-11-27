@@ -796,9 +796,19 @@ Link order and linking:
 - Most hand-written routines are commented `asm` function bodies in C files, among them the start-up code, the CPU
   copy and fill routines, the cache, protection-region, interrupt, exception and thread-context routines, the divider
   save/restore pair, some matrix and graphics FIFO routines, and the Mobiclip YUV-to-RGB conversion. The soft-float
-  and division runtime, the secure area and the game's engine routines
-  (`src/Main/System/engine_asm.s`) are assembler files. The
-  comment rules are in [CONTRIBUTING.md](../CONTRIBUTING.md#rules).
+  and division runtime, the secure area, the game's engine routines (`src/Main/System/engine_asm.s`) and the
+  Mobiclip audio decoders and picture edge filter (`libs/mobiclip/src/mobiclip_audio_decoder.s`,
+  `mobiclip_edge_filter.s`) are assembler files. The comment rules are in [CONTRIBUTING.md](../CONTRIBUTING.md#rules).
+- [mwasm] Code in `.rodata` (the Mobiclip units) needs `.section .rodata, text`: under a plain `.section .rodata`
+  mwasmarm refuses instructions ("Instructions must occur within code section").
+- [mwcc] The "Not compiled" facts in the Mobiclip assembler units come from a compile test in which every mwcc build
+  present (1.2, 2.0 and the DSi builds), with and without -interworking at -O1 to -O4, compiled C functions with
+  values live across calls, high register pressure, six arguments, a variable argument list, guarded calls, local
+  const tables and a switch: every build put each function in .text, took the arguments in r0-r3 and then on the
+  stack, saved every callee-saved register it wrote and never r12 (r0-r3 only all four, for the variable argument
+  list, and in the DSi builds r1-r3 with lr for six arguments), reached the tables through literal-pool loads, and
+  emitted no conditional call and no `add rX, pc, #imm` or `sub rX, pc, #imm` (the DSi builds reach a switch's
+  table with `add rX, pc, rY, lsl #1`).
 - Each compiled function gets its own 4-byte-aligned section, so Thumb BIOS thunks at halfword addresses can't come
   from C: use an assembler file (mwasmarm), which can place global labels anywhere in one section.
 - Labels inside one asm function aren't visible to another: a branch into the middle of a neighbouring routine is a
@@ -812,6 +822,8 @@ Link order and linking:
 ### objdiff and dsd quirks
 
 Identical code that objdiff still scores below 100%:
+- Code in `.rodata` (the Mobiclip assembler units): objdiff scores the section as data, lists none of its
+  functions and never counts its bytes as matched.
 - A `bl` to the function that starts right where the caller ends stays a mismatch (99.99%): symbol + -8 addend lands
   inside the caller. Linking is the proof.
 - A `bl` to another function of the same unit counts as a mismatch while that callee doesn't match.

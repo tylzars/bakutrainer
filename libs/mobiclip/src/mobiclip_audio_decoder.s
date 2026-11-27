@@ -22,6 +22,7 @@
 ; ones are func_02052468 and func_02052e28, each a branch to the routine that does the work.
 ; Each routine's "Not compiled" line says why the compiler cannot have produced it. It rests on these facts
 ; about compiled code (the compile test in docs/decompiling.md):
+;   - the compiler puts each function in .text; all of this sits in .rodata, among its tables;
 ;   - a compiled ARM function takes its arguments in r0-r3 (the rest on the stack) and keeps r4-r11: every
 ;     callee-saved register it writes is in its stmfd/ldmfd list. r12 is never in that list, and r0-r3 only all
 ;     four for a variable argument list (r1-r3 with lr, in the DSi builds, for a function of six arguments);
@@ -42,8 +43,7 @@ data_02052458:
 
 ; func_02052468(channel): decodes one frame of type 1 into the channel's output buffer and returns the frame's
 ; size in bytes (func_02052c78).
-; Not compiled: a lone branch into a routine of this block, padded with zero words to 16 bytes, where compiled
-; functions follow each other on 4 bytes.
+; Not compiled: sits in .rodata. The branch itself is what a compiled tail call gives.
 	.global func_02052468
 	.type func_02052468, @function
 func_02052468:
@@ -820,7 +820,7 @@ func_02052dc8:
 
 ; func_02052e28(channel): decodes one block of type 2 (40 bytes) into 256 samples of the channel's output
 ; buffer (func_02053834).
-; Not compiled: a lone branch into a routine of this block.
+; Not compiled: sits in .rodata. The branch itself is what a compiled tail call gives.
 	.global func_02052e28
 	.type func_02052e28, @function
 func_02052e28:
