@@ -542,7 +542,7 @@ void ClosePromptScreen(void) {
 // Draws the prompt screen: the backdrop tiles, the text and the two buttons. In PROMPT_SCREEN_STATE_IN_PLACE the
 // buttons are also added to the frame's touch buttons.
 void DrawPromptScreen(void) {
-    int i;
+    u32 i;
     int flag;
     int layer;
 
@@ -552,13 +552,13 @@ void DrawPromptScreen(void) {
         flag = FALSE;
     }
     if (gSystemState.mImageIds[0] == IMAGE_ID_NONE) {
-        for (i = 0; (u32) i < 12; i++) {
-            DrawSprite(0x8011ea + i, (i & 3) << 6, (u32) i / 4 << 6, 250, 1);
+        for (i = 0; i < 12; i++) {
+            DrawSprite(0x8011ea + i, (i & 3) << 6, i / 4 << 6, 250, 1);
         }
     }
     if (gPromptScreen.mSavedImageIds[1] == IMAGE_ID_NONE) {
-        for (i = 0; (u32) i < 12; i++) {
-            DrawSprite(0x11ea + i, (i & 3) << 6, (u32) i / 4 << 6, 250, 2);
+        for (i = 0; i < 12; i++) {
+            DrawSprite(0x11ea + i, (i & 3) << 6, i / 4 << 6, 250, 2);
         }
     }
     layer = IsLcdSwapped() != 0 ? 1 : 2;
@@ -672,18 +672,18 @@ void RunPromptScreen(void) {
 // IMAGE_ID_NONE and on layer 2 while gPromptScreen.mSavedImageIds[1] is, then the status message at (128, 90) on layer
 // 2 while the LCDs are swapped, else layer 1.
 void DrawSaveScreen(void) {
-    int i;
+    u32 i;
     int layer;
     int id = gSystemState.mSaveLastField + 4 + gLanguageMicAndSaveSlot.mLanguage * 10;
 
     if (gSystemState.mImageIds[0] == IMAGE_ID_NONE) {
-        for (i = 0; (u32) i < 12; i++) {
-            DrawSprite(0x8011ea + i, (i & 3) << 6, (u32) i / 4 << 6, 250, 1);
+        for (i = 0; i < 12; i++) {
+            DrawSprite(0x8011ea + i, (i & 3) << 6, i / 4 << 6, 250, 1);
         }
     }
     if (gPromptScreen.mSavedImageIds[1] == IMAGE_ID_NONE) {
-        for (i = 0; (u32) i < 12; i++) {
-            DrawSprite(0x11ea + i, (i & 3) << 6, (u32) i / 4 << 6, 250, 2);
+        for (i = 0; i < 12; i++) {
+            DrawSprite(0x11ea + i, (i & 3) << 6, i / 4 << 6, 250, 2);
         }
     }
     layer = IsLcdSwapped() != 0 ? 2 : 1;
@@ -1140,9 +1140,9 @@ void WriteSaveSlot(u32 slot) {
 // slot does, sets the defaults, calls gSystemState.mSaveCallback(6) and writes them to every slot.
 void ReadLanguageAndMicOrWriteDefaults(void) {
     SaveRecord *buf = AllocSaveRecord();
-    int i;
+    u32 i;
     int usedDefaults = FALSE;
-    for (i = 0; (u32) i < SAVE_SLOT_COUNT; i++) {
+    for (i = 0; i < SAVE_SLOT_COUNT; i++) {
         ReadSaveBlock(i, buf, SAVE_BLOCK_ID);
         if (buf->mLanguageAndMic[0] == 1) {
             gLanguageMicAndSaveSlot.mLanguage = buf->mLanguageAndMic[1];
@@ -1165,8 +1165,8 @@ void ReadLanguageAndMicOrWriteDefaults(void) {
 // Stores the language and mic settings into the record of every slot, keeping the rest of each record.
 void WriteLanguageAndMic(void) {
     SaveRecord *buf = AllocSaveRecord();
-    int i;
-    for (i = 0; (u32) i < SAVE_SLOT_COUNT; i++) {
+    u32 i;
+    for (i = 0; i < SAVE_SLOT_COUNT; i++) {
         ReadSaveBlock(i, buf, SAVE_BLOCK_ID);
         StoreLanguageAndMic(buf);
         WriteSaveBlock(i, buf, SAVE_BLOCK_ID);
