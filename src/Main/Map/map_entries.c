@@ -484,8 +484,8 @@ BOOL IsBoxInView(Vec3 *pos, int scaleX, int scaleY, int scaleZ) {
 // bit in the second set is marked.
 BOOL IsMapCellMarkedInViewDistance(s32 x, s32 z) {
     u32 cellSize = gMapState.mCamera.mCellSize;
-    s32 cx = (u32) x / cellSize;
-    s32 cz = (u32) z / cellSize;
+    s32 cx = x / cellSize;
+    s32 cz = z / cellSize;
     u16 *cells;
     u16 blockNumber;
     u8 *areaChunk;
