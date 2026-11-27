@@ -24,8 +24,8 @@ struct ReaderBase {
     virtual ~ReaderBase() {}
     virtual int Seek(void *addr) = 0;
     virtual int Read(void *dst, u32 size) = 0;
-    virtual int v4(u8 *dst, u32 size) = 0;
-    virtual void v5() = 0;
+    virtual int StartAlignedRead(u8 *dst, u32 size) = 0;
+    virtual void WaitForRead() = 0;
     virtual void Close() = 0;
     s32 mUnk_4;
     s32 mPos;
@@ -38,8 +38,8 @@ struct Reader : ReaderBase {
     virtual ~Reader() {}
     virtual int Seek(void *addr);
     virtual int Read(void *dst, u32 size);
-    virtual int v4(u8 *dst, u32 size);
-    virtual void v5();
+    virtual int StartAlignedRead(u8 *dst, u32 size);
+    virtual void WaitForRead();
     virtual void Close();
     FSFile *file;
     u8 flag;

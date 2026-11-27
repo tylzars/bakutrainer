@@ -841,13 +841,13 @@ int func_0203a800(Player *p) {
     p->mUnk_98++;
     int old = p->mCur;
     p->mCur = (old + 1) % 2;
-    p->mReader->v5();
+    p->mReader->WaitForRead();
     u32 w = *(u32 *) (p->mBuf[p->mCur] + (p->mUnk_80[p->mCur] + p->mUnk_78[p->mCur]));
     p->mUnk_78[old] = w >> 14;
     p->mUnk_88[old] = w & 0x3fff;
     p->mCtx->ptr = p->mBuf[p->mCur] + p->mUnk_80[p->mCur];
     if (p->mUnk_98 < p->mFrames) {
-        p->mUnk_80[old] = p->mReader->v4(p->mBuf[old], p->mUnk_78[old] + 4);
+        p->mUnk_80[old] = p->mReader->StartAlignedRead(p->mBuf[old], p->mUnk_78[old] + 4);
     }
     for (int i = 0; i < 6; i++) {
         p->mCtx->mUnk_c[i] = p->mPlaneY[p->mUnk_ac[i]];
@@ -1038,7 +1038,7 @@ int Reader::Read(void *dst, u32 size) {
 
 // Starts a read of whole 0x200-byte sectors that covers size bytes at the current position; returns the
 // offset of the requested bytes in dst.
-int Reader::v4(u8 *dst, u32 size) {
+int Reader::StartAlignedRead(u8 *dst, u32 size) {
     u32 aligned = mPos & -0x200;
     u32 off = mPos - aligned;
     u32 len = size + off;
@@ -1054,8 +1054,8 @@ int Reader::v4(u8 *dst, u32 size) {
     return off;
 }
 
-// Waits for the read started by v4.
-void Reader::v5() {
+// Waits for the read started by StartAlignedRead.
+void Reader::WaitForRead() {
     if (flag == 1) {
         FS_WaitAsync(file);
     }
@@ -1063,5 +1063,5 @@ void Reader::v5() {
 }
 
 void Reader::Close() {
-    v5();
+    WaitForRead();
 }
