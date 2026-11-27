@@ -117,7 +117,7 @@ void ClearWaveChannel(u32 index);
 void InitWavePlayer(void);
 void StopWavePlayer(void);
 void RefreshWaveChannelCount(void);
-void PlayWaveKeepAlive(int id, int volume, int repeat, int pan, int mask, int loop);
+void PlayWaveKeepAlive(int id, int volume, int repeat, int pan, int mask, WaveLoop *loop);
 void UpdateKeepAliveWaves(void);
 void ScaleWaveTimer(int id, int scale);
 void OpenWaveStream(WaveStream *stream, const char *name, u32 rate);

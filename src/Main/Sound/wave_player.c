@@ -340,16 +340,16 @@ void RefreshWaveChannelCount(void) {
 // With repeat 0 the same as PlayWave. Otherwise, if id is not playing, plays it and marks its repeating channels. If
 // it plays, renews the mark of its first repeating channel and sends the pan and a changed volume. A caller keeps the
 // wave by calling this every frame: UpdateKeepAliveWaves stops a channel whose mark was not renewed.
-void PlayWaveKeepAlive(int id, int volume, int repeat, int pan, int mask, int loop) {
+void PlayWaveKeepAlive(int id, int volume, int repeat, int pan, int mask, WaveLoop *loop) {
     u32 i;
     u32 bit;
     u32 index;
     if (repeat == 0) {
-        PlayWave(id, volume, repeat, pan, mask, (WaveLoop *) loop);
+        PlayWave(id, volume, repeat, pan, mask, loop);
         return;
     }
     if (IsWavePlaying(id) == FALSE) {
-        PlayWave(id, volume, repeat, pan, mask, (WaveLoop *) loop);
+        PlayWave(id, volume, repeat, pan, mask, loop);
         for (i = 0; i < gWavePlayer.mChannelCount; i++) {
             WaveChannel *channel = &gWavePlayer.mChannels[i];
             if (id == channel->mId && channel->mRepeat == TRUE) {
@@ -395,10 +395,10 @@ void UpdateKeepAliveWaves(void) {
 // changed). Never called in this build: PlaySeEx calls it only for a scale other than 0x100, and PlaySe, the only
 // caller of PlaySeEx, passes 0x100.
 void ScaleWaveTimer(int id, int scale) {
-    int i;
+    u32 i;
     u32 mask = 0;
     u32 timer = 0;
-    for (i = 0; i < (u32) gWavePlayer.mChannelCount; i++) {
+    for (i = 0; i < gWavePlayer.mChannelCount; i++) {
         WaveChannel *channel = &gWavePlayer.mChannels[i];
         if (channel->mUsed == TRUE && id == channel->mId) {
             mask |= 1 << i;
