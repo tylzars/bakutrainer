@@ -159,7 +159,7 @@ extern GxState gGxState;
 extern MapState gMapState;
 extern MtxFx43 gPoseNodeMatrices[64];
 
-void ReadAnimTrackNode(u16 *rot, s32 *pos, s32 *scale, u32 node, u32 track);
+void ReadAnimTrackNode(u16 *rot, Vec3 *pos, Vec3 *scale, u32 node, u32 track);
 void ComputePoseMatrices(int from, int node);
 void GetPoseNodePos(Vec3 *out, int node);
 void SetDrawParams(DrawParams *drawParams, int x, int y, int z, int scale, u16 angle, u8 drawMode, u8 frame, int flags);

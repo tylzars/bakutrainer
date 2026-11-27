@@ -390,10 +390,10 @@ u32 FindOrLoadPltt(u32 kind, u32 key, u32 size) {
 // position and scale. Flag 1 adds the difference from the node's own angles; flag 2 takes the read angles when one
 // is more than 0x100 from the node's; any other value stops the program. Both callers clear *done first, so that
 // path does not run in this build.
-void ApplyAnimTrack(u32 track, u16 *out, s32 *pos, s32 *scale, u32 nodeIndex, int *done, const PoseNode *node) {
+void ApplyAnimTrack(u32 track, u16 *out, Vec3 *pos, Vec3 *scale, u32 nodeIndex, int *done, const PoseNode *node) {
     u16 readRot[3];
-    s32 readPos[3];
-    s32 readScale[3];
+    Vec3 readPos;
+    Vec3 readScale;
     u32 kind;
 
     if (gGxState.mAnimTracks[track].mData == NULL) {
@@ -404,7 +404,7 @@ void ApplyAnimTrack(u32 track, u16 *out, s32 *pos, s32 *scale, u32 nodeIndex, in
         *done = TRUE;
         return;
     }
-    ReadAnimTrackNode(readRot, readPos, readScale, nodeIndex, track);
+    ReadAnimTrackNode(readRot, &readPos, &readScale, nodeIndex, track);
     kind = gGxState.mAnimTracks[track].mFlags & 3;
     if (kind == 1) {
         out[0] += AngleDelta((u16) (node->mAngleX << 8), readRot[0]);
@@ -430,7 +430,7 @@ void ReadAnimFileNode(u16 file, u16 *rot, Vec3 *pos, Vec3 *scale, int frame, int
     gGxState.mAnimTracks[0].mNextFrameIndex = nextFrame;
     gGxState.mAnimTracks[0].mFrameIndex = frame;
     gGxState.mAnimTracks[0].mData = FindOrLoadCachedFile(file);
-    ReadAnimTrackNode(rot, (s32 *) pos, (s32 *) scale, node, 0);
+    ReadAnimTrackNode(rot, pos, scale, node, 0);
     if (pos != NULL) {
         pos->x >>= 3;
         pos->y >>= 3;

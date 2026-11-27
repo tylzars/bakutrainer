@@ -115,7 +115,7 @@ static inline int MatKeyByte(const MatKey *key, const ModelKeyTrack *track, int 
 
 #pragma thumb off
 
-void ReadAnimTrackNode(u16 *rot, s32 *pos, s32 *scale, u32 node, u32 track) {
+void ReadAnimTrackNode(u16 *rot, Vec3 *pos, Vec3 *scale, u32 node, u32 track) {
     u8 weight;
     u32 nextFrameIndex;
     u32 frameIndex;
@@ -124,8 +124,8 @@ void ReadAnimTrackNode(u16 *rot, s32 *pos, s32 *scale, u32 node, u32 track) {
     s16 *halfs;
     s32 *words;
     u16 tmpRot[3];
-    s32 tmpPos[3];
-    s32 tmpScale[3];
+    Vec3 tmpPos;
+    Vec3 tmpScale;
 
     hdr = gGxState.mAnimTracks[track].mData;
     halfs = gGxState.mAnimTracks[track].mData;
@@ -151,30 +151,30 @@ void ReadAnimTrackNode(u16 *rot, s32 *pos, s32 *scale, u32 node, u32 track) {
     }
     if (pos != NULL) {
         if (!(hdr->mFlags & 2)) {
-            pos[0] = halfs[(channels->mPosChannels[0].mUnk_0 > 1 ? frameIndex : 0) +
+            pos->x = halfs[(channels->mPosChannels[0].mUnk_0 > 1 ? frameIndex : 0) +
                            (channels->mPosChannels[0].mByteOffset >> 1)]
                      << 5;
-            pos[1] = halfs[(channels->mPosChannels[1].mUnk_0 > 1 ? frameIndex : 0) +
+            pos->y = halfs[(channels->mPosChannels[1].mUnk_0 > 1 ? frameIndex : 0) +
                            (channels->mPosChannels[1].mByteOffset >> 1)]
                      << 5;
-            pos[2] = halfs[(channels->mPosChannels[2].mUnk_0 > 1 ? frameIndex : 0) +
+            pos->z = halfs[(channels->mPosChannels[2].mUnk_0 > 1 ? frameIndex : 0) +
                            (channels->mPosChannels[2].mByteOffset >> 1)]
                      << 5;
         } else {
-            pos[0] = words[(channels->mPosChannels[0].mUnk_0 > 1 ? frameIndex : 0) +
+            pos->x = words[(channels->mPosChannels[0].mUnk_0 > 1 ? frameIndex : 0) +
                            (channels->mPosChannels[0].mByteOffset >> 2)];
-            pos[1] = words[(channels->mPosChannels[1].mUnk_0 > 1 ? frameIndex : 0) +
+            pos->y = words[(channels->mPosChannels[1].mUnk_0 > 1 ? frameIndex : 0) +
                            (channels->mPosChannels[1].mByteOffset >> 2)];
-            pos[2] = words[(channels->mPosChannels[2].mUnk_0 > 1 ? frameIndex : 0) +
+            pos->z = words[(channels->mPosChannels[2].mUnk_0 > 1 ? frameIndex : 0) +
                            (channels->mPosChannels[2].mByteOffset >> 2)];
         }
     }
     if (scale != NULL) {
-        scale[0] = halfs[(channels->mScaleChannels[0].mUnk_0 > 1 ? frameIndex : 0) +
+        scale->x = halfs[(channels->mScaleChannels[0].mUnk_0 > 1 ? frameIndex : 0) +
                          (channels->mScaleChannels[0].mByteOffset >> 1)];
-        scale[1] = halfs[(channels->mScaleChannels[1].mUnk_0 > 1 ? frameIndex : 0) +
+        scale->y = halfs[(channels->mScaleChannels[1].mUnk_0 > 1 ? frameIndex : 0) +
                          (channels->mScaleChannels[1].mByteOffset >> 1)];
-        scale[2] = halfs[(channels->mScaleChannels[2].mUnk_0 > 1 ? frameIndex : 0) +
+        scale->z = halfs[(channels->mScaleChannels[2].mUnk_0 > 1 ? frameIndex : 0) +
                          (channels->mScaleChannels[2].mByteOffset >> 1)];
     }
     if (weight == 0 || frameIndex == nextFrameIndex) {
@@ -191,33 +191,33 @@ void ReadAnimTrackNode(u16 *rot, s32 *pos, s32 *scale, u32 node, u32 track) {
     }
     if (pos != NULL) {
         if (!(hdr->mFlags & 2)) {
-            tmpPos[0] = halfs[(channels->mPosChannels[0].mUnk_0 > 1 ? nextFrameIndex : 0) +
-                              (channels->mPosChannels[0].mByteOffset >> 1)]
-                        << 5;
-            tmpPos[1] = halfs[(channels->mPosChannels[1].mUnk_0 > 1 ? nextFrameIndex : 0) +
-                              (channels->mPosChannels[1].mByteOffset >> 1)]
-                        << 5;
-            tmpPos[2] = halfs[(channels->mPosChannels[2].mUnk_0 > 1 ? nextFrameIndex : 0) +
-                              (channels->mPosChannels[2].mByteOffset >> 1)]
-                        << 5;
+            tmpPos.x = halfs[(channels->mPosChannels[0].mUnk_0 > 1 ? nextFrameIndex : 0) +
+                             (channels->mPosChannels[0].mByteOffset >> 1)]
+                       << 5;
+            tmpPos.y = halfs[(channels->mPosChannels[1].mUnk_0 > 1 ? nextFrameIndex : 0) +
+                             (channels->mPosChannels[1].mByteOffset >> 1)]
+                       << 5;
+            tmpPos.z = halfs[(channels->mPosChannels[2].mUnk_0 > 1 ? nextFrameIndex : 0) +
+                             (channels->mPosChannels[2].mByteOffset >> 1)]
+                       << 5;
         } else {
-            tmpPos[0] = words[(channels->mPosChannels[0].mUnk_0 > 1 ? nextFrameIndex : 0) +
-                              (channels->mPosChannels[0].mByteOffset >> 2)];
-            tmpPos[1] = words[(channels->mPosChannels[1].mUnk_0 > 1 ? nextFrameIndex : 0) +
-                              (channels->mPosChannels[1].mByteOffset >> 2)];
-            tmpPos[2] = words[(channels->mPosChannels[2].mUnk_0 > 1 ? nextFrameIndex : 0) +
-                              (channels->mPosChannels[2].mByteOffset >> 2)];
+            tmpPos.x = words[(channels->mPosChannels[0].mUnk_0 > 1 ? nextFrameIndex : 0) +
+                             (channels->mPosChannels[0].mByteOffset >> 2)];
+            tmpPos.y = words[(channels->mPosChannels[1].mUnk_0 > 1 ? nextFrameIndex : 0) +
+                             (channels->mPosChannels[1].mByteOffset >> 2)];
+            tmpPos.z = words[(channels->mPosChannels[2].mUnk_0 > 1 ? nextFrameIndex : 0) +
+                             (channels->mPosChannels[2].mByteOffset >> 2)];
         }
-        BlendVec3(weight, 8, pos, tmpPos);
+        BlendVec3(weight, 8, pos, &tmpPos);
     }
     if (scale != NULL) {
-        tmpScale[0] = halfs[(channels->mScaleChannels[0].mUnk_0 > 1 ? nextFrameIndex : 0) +
-                            (channels->mScaleChannels[0].mByteOffset >> 1)];
-        tmpScale[1] = halfs[(channels->mScaleChannels[1].mUnk_0 > 1 ? nextFrameIndex : 0) +
-                            (channels->mScaleChannels[1].mByteOffset >> 1)];
-        tmpScale[2] = halfs[(channels->mScaleChannels[2].mUnk_0 > 1 ? nextFrameIndex : 0) +
-                            (channels->mScaleChannels[2].mByteOffset >> 1)];
-        BlendVec3(weight, 8, scale, tmpScale);
+        tmpScale.x = halfs[(channels->mScaleChannels[0].mUnk_0 > 1 ? nextFrameIndex : 0) +
+                           (channels->mScaleChannels[0].mByteOffset >> 1)];
+        tmpScale.y = halfs[(channels->mScaleChannels[1].mUnk_0 > 1 ? nextFrameIndex : 0) +
+                           (channels->mScaleChannels[1].mByteOffset >> 1)];
+        tmpScale.z = halfs[(channels->mScaleChannels[2].mUnk_0 > 1 ? nextFrameIndex : 0) +
+                           (channels->mScaleChannels[2].mByteOffset >> 1)];
+        BlendVec3(weight, 8, scale, &tmpScale);
     }
 }
 
@@ -230,10 +230,10 @@ void ReadAnimTrackNode(u16 *rot, s32 *pos, s32 *scale, u32 node, u32 track) {
 void ComputePoseMatrices(int from, int node) {
     PoseNode *poseNode;
     MtxFx43 nodeMtx;
-    s32 pos[3];
-    s32 scale[3];
-    s32 tmpPos[3];
-    s32 tmpScale[3];
+    Vec3 pos;
+    Vec3 scale;
+    Vec3 tmpPos;
+    Vec3 tmpScale;
     u16 rot[3];
     int done;
     u16 tmpRot[3];
@@ -260,27 +260,27 @@ void ComputePoseMatrices(int from, int node) {
         rot[0] = poseNode->mAngleX << 8;
         rot[1] = poseNode->mAngleY << 8;
         rot[2] = poseNode->mAngleZ << 8;
-        pos[0] = poseNode->mPosX << 5;
-        pos[1] = poseNode->mPosY << 5;
-        pos[2] = poseNode->mPosZ << 5;
-        scale[0] = poseNode->mScaleX << 4;
-        scale[1] = poseNode->mScaleY << 4;
-        scale[2] = poseNode->mScaleZ << 4;
+        pos.x = poseNode->mPosX << 5;
+        pos.y = poseNode->mPosY << 5;
+        pos.z = poseNode->mPosZ << 5;
+        scale.x = poseNode->mScaleX << 4;
+        scale.y = poseNode->mScaleY << 4;
+        scale.z = poseNode->mScaleZ << 4;
     } else {
         done = FALSE;
-        ApplyAnimTrack(0, rot, pos, scale, node, &done, poseNode);
+        ApplyAnimTrack(0, rot, &pos, &scale, node, &done, poseNode);
         if (gGxState.mTrack1Blend != 0) {
             done = FALSE;
-            ApplyAnimTrack(1, tmpRot, tmpPos, tmpScale, node, &done, poseNode);
+            ApplyAnimTrack(1, tmpRot, &tmpPos, &tmpScale, node, &done, poseNode);
             BlendAngles(gGxState.mTrack1Blend, 4, rot, tmpRot);
-            BlendVec3(gGxState.mTrack1Blend, 4, scale, tmpScale);
+            BlendVec3(gGxState.mTrack1Blend, 4, &scale, &tmpScale);
             if (gGxState.mUnk_45 == 0 || node > gGxState.mStopNodeIndex) {
-                BlendVec3(gGxState.mTrack1Blend, 4, pos, tmpPos);
+                BlendVec3(gGxState.mTrack1Blend, 4, &pos, &tmpPos);
             }
         }
-        pos[0] = pos[0] >> gGxState.mModelShift;
-        pos[1] = pos[1] >> gGxState.mModelShift;
-        pos[2] = pos[2] >> gGxState.mModelShift;
+        pos.x = pos.x >> gGxState.mModelShift;
+        pos.y = pos.y >> gGxState.mModelShift;
+        pos.z = pos.z >> gGxState.mModelShift;
     }
     angleX = -rot[0];
     angleZ = -rot[2];
@@ -305,9 +305,9 @@ void ComputePoseMatrices(int from, int node) {
     r20 = (cosXSinY * cosZ + sinX * sinZ) >> 12;
     r21 = ((-cosXSinY) * sinZ + sinX * cosZ) >> 12;
     r22 = (cosX * cosY) >> 12;
-    ix = poseNode->mScaleX * scale[0];
-    iy = poseNode->mScaleY * scale[1];
-    iz = poseNode->mScaleZ * scale[2];
+    ix = poseNode->mScaleX * scale.x;
+    iy = poseNode->mScaleY * scale.y;
+    iz = poseNode->mScaleZ * scale.z;
     nodeMtx._[0] = (ix * r00) / 4096;
     nodeMtx._[1] = (iy * r01) / 4096;
     nodeMtx._[2] = (r02 * iz) / 4096;
@@ -318,13 +318,13 @@ void ComputePoseMatrices(int from, int node) {
     nodeMtx._[7] = (iy * r21) / 4096;
     nodeMtx._[8] = (iz * r22) / 4096;
     if (node == gGxState.mInverseScaleNodeIndex) {
-        pos[0] = pos[0] * gGxState.mInverseScale / 256;
-        pos[1] = pos[1] * gGxState.mInverseScale / 256;
-        pos[2] = pos[2] * gGxState.mInverseScale / 256;
+        pos.x = pos.x * gGxState.mInverseScale / 256;
+        pos.y = pos.y * gGxState.mInverseScale / 256;
+        pos.z = pos.z * gGxState.mInverseScale / 256;
     }
-    nodeMtx._[9] = pos[0];
-    nodeMtx._[10] = pos[1];
-    nodeMtx._[11] = pos[2];
+    nodeMtx._[9] = pos.x;
+    nodeMtx._[10] = pos.y;
+    nodeMtx._[11] = pos.z;
     MTX_Concat43(&nodeMtx, &gCurrentMtx, &gCurrentMtx);
     if (poseNode->mFlags & 3) {
         step = (poseNode->mFlags & 2) ? 2 : 1;

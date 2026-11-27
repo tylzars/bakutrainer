@@ -56,10 +56,10 @@ void BlendAngles(u32 weight, u32 shift, u16 *cur, const u16 *target) {
     }
 }
 
-void BlendVec3(int weight, int shift, s32 *dst, const s32 *target) {
-    dst[0] = dst[0] + ((weight * (target[0] - dst[0])) >> shift);
-    dst[1] = dst[1] + ((weight * (target[1] - dst[1])) >> shift);
-    dst[2] = dst[2] + ((weight * (target[2] - dst[2])) >> shift);
+void BlendVec3(int weight, int shift, Vec3 *dst, const Vec3 *target) {
+    dst->x = dst->x + ((weight * (target->x - dst->x)) >> shift);
+    dst->y = dst->y + ((weight * (target->y - dst->y)) >> shift);
+    dst->z = dst->z + ((weight * (target->z - dst->z)) >> shift);
 }
 
 #pragma thumb on
