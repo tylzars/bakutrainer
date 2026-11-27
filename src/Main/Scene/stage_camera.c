@@ -584,13 +584,11 @@ void UpdateFollower(FollowerGroup *followers, int index, u16 angle) {
                 if (dist < followers->mNearDistance) {
                     u32 direction = AngleOfVector(dx, dz);
                     const s16 *sinCosMinusQuarter = &FX_SinCosTable_[((u16) (direction - 0x4000) >> 4) * 2];
-                    int ownEdgeX =
-                        follower->mPos.x + (float) (follower->mDiameter * sinCosMinusQuarter[0] / 2 / 0x1000);
-                    int ownEdgeZ =
-                        follower->mPos.z - (float) (follower->mDiameter * sinCosMinusQuarter[1] / 2 / 0x1000);
+                    int ownEdgeX = follower->mPos.x + (follower->mDiameter * sinCosMinusQuarter[0] / 2 / 0x1000);
+                    int ownEdgeZ = follower->mPos.z - (follower->mDiameter * sinCosMinusQuarter[1] / 2 / 0x1000);
                     const s16 *sinCosPlusQuarter = &FX_SinCosTable_[((u16) (direction + 0x4000) >> 4) * 2];
-                    int otherEdgeX = other->mPos.x + (float) (other->mDiameter * sinCosPlusQuarter[0] / 2 / 0x1000);
-                    int otherEdgeZ = other->mPos.z - (float) (other->mDiameter * sinCosPlusQuarter[1] / 2 / 0x1000);
+                    int otherEdgeX = other->mPos.x + (other->mDiameter * sinCosPlusQuarter[0] / 2 / 0x1000);
+                    int otherEdgeZ = other->mPos.z - (other->mDiameter * sinCosPlusQuarter[1] / 2 / 0x1000);
                     u32 span = AngleDistance(direction, AngleOfVector(otherEdgeX - ownEdgeX, otherEdgeZ - ownEdgeZ));
                     u16 sweepAngle = direction - (u16) span;
                     u32 sweepEnd = direction + span;
@@ -618,7 +616,7 @@ void UpdateFollower(FollowerGroup *followers, int index, u16 angle) {
 
         bestDist = (bestDist >= limit) ? limit : bestDist;
         follower->mDistancePerFrame =
-            follower->mMaxDistancePerFrame * (float) MapRange(bestDist, meanDiameter, limit, 0, 0x400) / 1024.0f;
+            follower->mMaxDistancePerFrame * MapRange(bestDist, meanDiameter, limit, 0, 0x400) / 1024.0f;
         follower->mNeighbourAhead = TRUE;
         if (follower->mDistancePerFrame < 0.1) {
             if (gGameWork.mFollowerEntries[follower->mFollowerEntryIndex].mKind == 1 &&
@@ -679,10 +677,10 @@ void MoveFollowers(FollowerGroup *followers) {
             UpdateFollower(followers, i, follower->mAngle);
         }
         follower->mPrevPos = follower->mPos;
-        follower->mPos.x = follower->mPos.x +
-                           follower->mDistancePerFrame * (float) FX_SinCosTable_[(follower->mAngle >> 4) * 2] / 4096.0f;
-        follower->mPos.z = follower->mPos.z - follower->mDistancePerFrame *
-                                                  (float) FX_SinCosTable_[(follower->mAngle >> 4) * 2 + 1] / 4096.0f;
+        follower->mPos.x =
+            follower->mPos.x + follower->mDistancePerFrame * FX_SinCosTable_[(follower->mAngle >> 4) * 2] / 4096.0f;
+        follower->mPos.z =
+            follower->mPos.z - follower->mDistancePerFrame * FX_SinCosTable_[(follower->mAngle >> 4) * 2 + 1] / 4096.0f;
         angleToTarget = AngleOfVector(target->mPos.x - follower->mPos.x, target->mPos.z - follower->mPos.z);
         if (follower->mNeighbourAhead == TRUE && 2.0f * follower->mDistancePerFrame < follower->mMaxDistancePerFrame) {
             bestDistance = 0;
