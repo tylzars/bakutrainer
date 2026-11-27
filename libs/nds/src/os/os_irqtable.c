@@ -15,34 +15,33 @@ IrqSlot data_020ca6a8[8];
 // Interrupt bit number of each slot.
 u16 data_020644a8[8] = {8, 9, 10, 11, 3, 4, 5, 6};
 
-#define IRQ_CHECK (*(vu32 *) (HW_DTCM + 0x3ff8))
+#define IRQ_CHECK_FLAGS (*(vu32 *) (HW_DTCM + 0x3ff8))
 
-// Optionally clears irqFlags in the interrupt-check word, then sleeps on a thread queue until any of those bits is
-// set there.
+// Optionally clears the bits irqFlags of the IRQ check flag, then sleeps the thread until one of them is set.
 void OS_WaitIrq(BOOL clear, OSIrqMask irqFlags) {
-    OSIntrMode e = OS_DisableInterrupts();
+    OSIntrMode enabled = OS_DisableInterrupts();
     if (clear) {
-        IRQ_CHECK &= ~irqFlags;
+        IRQ_CHECK_FLAGS &= ~irqFlags;
     }
-    OS_RestoreInterrupts(e);
-    while ((irqFlags & IRQ_CHECK) == 0) {
+    OS_RestoreInterrupts(enabled);
+    while ((irqFlags & IRQ_CHECK_FLAGS) == 0) {
         OS_SleepThread(&data_027e0060);
     }
 }
 
 void OS_IrqDummy(void) {}
 
-// Common interrupt entry for slot n: takes the slot's callback and clears it, calls it with its argument, marks the
-// slot's interrupt bit in the check word, and masks the interrupt again unless the slot is flagged to stay enabled.
-void OSi_IrqCallback(int n) {
-    u32 bit = 1 << data_020644a8[n];
-    void (*fn)(void *) = data_020ca6a8[n].fn;
-    data_020ca6a8[n].fn = 0;
+// Runs and clears the callback of entry index, marks its interrupt as handled and disables it again unless the entry
+// stays enabled.
+void OSi_IrqCallback(int index) {
+    u32 bit = 1 << data_020644a8[index];
+    void (*fn)(void *) = data_020ca6a8[index].fn;
+    data_020ca6a8[index].fn = 0;
     if (fn != 0) {
-        fn(data_020ca6a8[n].arg);
+        fn(data_020ca6a8[index].arg);
     }
-    IRQ_CHECK |= bit;
-    if (data_020ca6a8[n].keep == 0) {
+    IRQ_CHECK_FLAGS |= bit;
+    if (data_020ca6a8[index].keep == 0) {
         OS_DisableIrqMask(bit);
     }
 }
@@ -72,26 +71,25 @@ void OSi_IrqTimer3(void) {
     OSi_IrqCallback(7);
 }
 
-// Zeroes the two words of the interrupt-wait thread queue.
+// Empties the queue of threads waiting for an interrupt.
 void OS_InitIrqTable(void) {
     data_027e0060.tail = 0;
     data_027e0060.head = 0;
 }
 
-// For each interrupt bit set in mask (0..21), installs function: bits 3-6 and 8-11 go to the callback slots (with
-// keep = 1, arg = 0), every other bit into the handler table at the start of fast data memory.
-void OS_SetIrqFunction(OSIrqMask mask, void (*function)(void)) {
-    int i;
+// Sets the handler for each interrupt bit in intrBit. DMA and timer bits register a callback with no argument.
+void OS_SetIrqFunction(OSIrqMask intrBit, void (*function)(void)) {
+    int irqNo;
     IrqSlot *s;
-    for (i = 0; i < 22; i++, mask >>= 1) {
-        if (mask & 1) {
+    for (irqNo = 0; irqNo < 22; irqNo++, intrBit >>= 1) {
+        if (intrBit & 1) {
             s = 0;
-            if (i >= 8 && i <= 11) {
-                s = &data_020ca6a8[i - 8];
-            } else if (i >= 3 && i <= 6) {
-                s = &data_020ca6a8[i + 1];
+            if (irqNo >= 8 && irqNo <= 11) {
+                s = &data_020ca6a8[irqNo - 8];
+            } else if (irqNo >= 3 && irqNo <= 6) {
+                s = &data_020ca6a8[irqNo + 1];
             } else {
-                ((void (**)(void)) SDK_AUTOLOAD_DTCM_START)[i] = function;
+                ((void (**)(void)) SDK_AUTOLOAD_DTCM_START)[irqNo] = function;
             }
             if (s != 0) {
                 s->fn = (void (*)(void *)) function;
@@ -102,15 +100,16 @@ void OS_SetIrqFunction(OSIrqMask mask, void (*function)(void)) {
     }
 }
 
-// Fills DMA slot dmaNo, enables the DMA interrupt, and records in keep whether it was already enabled.
+// Registers callback with arg for DMA channel dmaNo and enables its interrupt; the interrupt is only disabled again
+// after the callback when it was not already enabled.
 void OSi_EnterDmaCallback(int dmaNo, void (*callback)(void *), void *arg) {
-    u32 bit = 1 << (dmaNo + 8);
+    u32 irqBit = 1 << (dmaNo + 8);
     data_020ca6a8[dmaNo].fn = callback;
     data_020ca6a8[dmaNo].arg = arg;
-    data_020ca6a8[dmaNo].keep = OS_EnableIrqMask(bit) & bit;
+    data_020ca6a8[dmaNo].keep = OS_EnableIrqMask(irqBit) & irqBit;
 }
 
-// Fills timer slot timerNo, enables the timer interrupt, and marks the slot to stay enabled.
+// Registers callback with arg for timer timerNo and enables its interrupt, which stays enabled afterwards.
 void OSi_EnterTimerCallback(int timerNo, void (*callback)(void *), void *arg) {
     TIMER_SLOTS[timerNo].fn = callback;
     TIMER_SLOTS[timerNo].arg = arg;

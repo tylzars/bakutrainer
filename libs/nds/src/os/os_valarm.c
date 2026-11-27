@@ -8,6 +8,7 @@ static struct {
     u32 mUnk_10;
 } sVAlarmState;
 
+// Runs once: empties the vertical count alarm state and clears the V-count interrupt enable.
 void OS_InitVAlarm(void) {
     if (sVAlarmState.initialized) {
         return;

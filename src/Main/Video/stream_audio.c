@@ -70,18 +70,18 @@ void StartVideo(const char *path, int layer) {
     if (GetLayerColorCount(layer) != 0x8000 || GetLayerRowSize(layer) != 0x200) {
         SetupImageLayer(layer, 1, 0x100, 0xc0);
     }
-    lo = (u32) OS_GetArenaLo(OS_ARENA_ITCM);
-    itcmSize = (u32) OS_GetArenaHi(OS_ARENA_ITCM) - lo;
-    lo = (u32) OS_GetArenaLo(OS_ARENA_DTCM);
-    dtcmSize = (u32) OS_GetArenaHi(OS_ARENA_DTCM) - lo;
+    lo = (u32) OS_GetArenaLo(MEM_REGION_ITCM);
+    itcmSize = (u32) OS_GetArenaHi(MEM_REGION_ITCM) - lo;
+    lo = (u32) OS_GetArenaLo(MEM_REGION_DTCM);
+    dtcmSize = (u32) OS_GetArenaHi(MEM_REGION_DTCM) - lo;
     if (itcmSize >= func_0203b528()) {
         itcmSize = func_0203b528();
     }
-    func_0203b53c(OS_GetArenaLo(OS_ARENA_ITCM), itcmSize);
+    func_0203b53c(OS_GetArenaLo(MEM_REGION_ITCM), itcmSize);
     if (dtcmSize >= func_0203b534()) {
         dtcmSize = func_0203b534();
     }
-    func_0203b55c(OS_GetArenaLo(OS_ARENA_DTCM), dtcmSize);
+    func_0203b55c(OS_GetArenaLo(MEM_REGION_DTCM), dtcmSize);
     FS_InitFile(&gVideoState.mFile);
     if (FS_OpenFile(&gVideoState.mFile, path) == FALSE) {
         OS_Terminate();

@@ -1,12 +1,13 @@
 #include <nitro/os.h>
 
-static u32 sIrqOwnerMask;
-static u16 sIrqOwnerTable[9];
+static u32 gVramBankLockedMask;
+static u16 gVramBankLockIds[9];
 
+// Sets the locked-bank mask and the nine bank lock ids to 0.
 void OSi_InitVramExclusive(void) {
-    int i;
-    sIrqOwnerMask = 0;
-    for (i = 0; i < 9; i++) {
-        sIrqOwnerTable[i] = 0;
+    int bankIndex;
+    gVramBankLockedMask = 0;
+    for (bankIndex = 0; bankIndex < 9; bankIndex++) {
+        gVramBankLockIds[bankIndex] = 0;
     }
 }

@@ -36,14 +36,14 @@ void OS_InitLock(void) {
 }
 
 s32 OSi_DoLockByWord(u16 lockID, OSLockWord *lockp, void (*ctrlFuncp)(void), BOOL disableFiq) {
-    s32 lastLockFlag = OSi_DoTryLockByWord(lockID, lockp, ctrlFuncp, disableFiq);
-    if (lastLockFlag > 0) {
+    s32 previousFlag = OSi_DoTryLockByWord(lockID, lockp, ctrlFuncp, disableFiq);
+    if (previousFlag > 0) {
         do {
             WaitByLoop(0x400);
-            lastLockFlag = OSi_DoTryLockByWord(lockID, lockp, ctrlFuncp, disableFiq);
-        } while (lastLockFlag > 0);
+            previousFlag = OSi_DoTryLockByWord(lockID, lockp, ctrlFuncp, disableFiq);
+        } while (previousFlag > 0);
     }
-    return lastLockFlag;
+    return previousFlag;
 }
 
 s32 OS_LockByWord(u16 lockID, OSLockWord *lockp, void (*ctrlFuncp)(void)) {
@@ -51,14 +51,14 @@ s32 OS_LockByWord(u16 lockID, OSLockWord *lockp, void (*ctrlFuncp)(void)) {
 }
 
 s32 OSi_DoUnlockByWord(u16 lockID, OSLockWord *lockp, void (*ctrlFuncp)(void), BOOL disableFiq) {
-    OSIntrMode irq;
+    OSIntrMode savedIrqState;
     if (lockID != lockp->ownerID) {
         return -2;
     }
     if (disableFiq) {
-        irq = OS_DisableInterrupts_IrqAndFiq();
+        savedIrqState = OS_DisableInterrupts_IrqAndFiq();
     } else {
-        irq = OS_DisableInterrupts();
+        savedIrqState = OS_DisableInterrupts();
     }
     lockp->ownerID = 0;
     if (ctrlFuncp) {
@@ -66,9 +66,9 @@ s32 OSi_DoUnlockByWord(u16 lockID, OSLockWord *lockp, void (*ctrlFuncp)(void), B
     }
     lockp->lockFlag = 0;
     if (disableFiq) {
-        OS_RestoreInterrupts_IrqAndFiq(irq);
+        OS_RestoreInterrupts_IrqAndFiq(savedIrqState);
     } else {
-        OS_RestoreInterrupts(irq);
+        OS_RestoreInterrupts(savedIrqState);
     }
     return 0;
 }
@@ -78,12 +78,12 @@ s32 OS_UnlockByWord(u16 lockID, OSLockWord *lockp, void (*ctrlFuncp)(void)) {
 }
 
 s32 OSi_DoTryLockByWord(u16 lockID, OSLockWord *lockp, void (*ctrlFuncp)(void), BOOL disableFiq) {
-    OSIntrMode irq;
+    OSIntrMode savedIrqState;
     s32 lastLockFlag;
     if (disableFiq) {
-        irq = OS_DisableInterrupts_IrqAndFiq();
+        savedIrqState = OS_DisableInterrupts_IrqAndFiq();
     } else {
-        irq = OS_DisableInterrupts();
+        savedIrqState = OS_DisableInterrupts();
     }
     lastLockFlag = MI_SwapWord(lockID, &lockp->lockFlag);
     if (lastLockFlag == 0) {
@@ -93,9 +93,9 @@ s32 OSi_DoTryLockByWord(u16 lockID, OSLockWord *lockp, void (*ctrlFuncp)(void), 
         lockp->ownerID = lockID;
     }
     if (disableFiq) {
-        OS_RestoreInterrupts_IrqAndFiq(irq);
+        OS_RestoreInterrupts_IrqAndFiq(savedIrqState);
     } else {
-        OS_RestoreInterrupts(irq);
+        OS_RestoreInterrupts(savedIrqState);
     }
     return lastLockFlag;
 }

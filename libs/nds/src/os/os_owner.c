@@ -1,10 +1,12 @@
 #include <nitro/os.h>
 #include <nitro/mi.h>
 
+// Copies the 6-byte MAC address from the fixed system block into macAddress.
 void OS_GetMacAddress(u8 *macAddress) {
     MI_CpuCopy8((const void *) 0x27ffcf4, macAddress, 6);
 }
 
+// Fills info from the owner data block in the system area.
 void OS_GetOwnerInfo(OSOwnerInfo *info) {
     vu8 *src = (vu8 *) 0x27ffc80;
     info->language = ((u32) * (vu16 *) (src + 0x64) << 29) >> 29;

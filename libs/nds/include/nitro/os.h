@@ -59,9 +59,9 @@ typedef struct {
     /* 48 */ u32 cp_context[7];
 } OSContext; /* 64 */
 
-#define OS_THREAD_STATE_WAITING 0
-#define OS_THREAD_STATE_READY 1
-#define OS_THREAD_STATE_TERMINATED 2
+#define THREAD_STATE_PARKED 0
+#define THREAD_STATE_RUNNABLE 1
+#define THREAD_STATE_FINISHED 2
 
 struct OSThread {
     /* 00 */ OSContext context;
@@ -152,12 +152,12 @@ typedef struct {
 } OSOwnerInfo; /* 54 */
 
 // Arenas.
-#define OS_ARENA_MAIN 0
-#define OS_ARENA_MAINEX 2
-#define OS_ARENA_ITCM 3
-#define OS_ARENA_DTCM 4
-#define OS_ARENA_SHARED 5
-#define OS_ARENA_WRAM_MAIN 6
+#define MEM_REGION_MAIN_RAM 0
+#define MEM_REGION_MAIN_RAM_EXTRA 2
+#define MEM_REGION_ITCM 3
+#define MEM_REGION_DTCM 4
+#define MEM_REGION_SHARED 5
+#define MEM_REGION_WRAM 6
 
 // Heap cell header.
 typedef struct Cell {
@@ -176,7 +176,7 @@ extern OSThreadQueue data_027e0060;
 // Interrupt table (os_irqtable.c)
 void OS_WaitIrq(BOOL clear, OSIrqMask irqFlags);
 void OS_IrqDummy(void);
-void OSi_IrqCallback(int n);
+void OSi_IrqCallback(int index);
 void OSi_IrqDma0(void);
 void OSi_IrqDma1(void);
 void OSi_IrqDma2(void);
@@ -186,15 +186,15 @@ void OSi_IrqTimer1(void);
 void OSi_IrqTimer2(void);
 void OSi_IrqTimer3(void);
 void OS_InitIrqTable(void);
-void OS_SetIrqFunction(OSIrqMask mask, void (*function)(void));
+void OS_SetIrqFunction(OSIrqMask intrBit, void (*function)(void));
 void OSi_EnterDmaCallback(int dmaNo, void (*callback)(void *), void *arg);
 void OSi_EnterTimerCallback(int timerNo, void (*callback)(void *), void *arg);
 
 // Interrupt masks (os_interrupt.c)
-OSIrqMask OS_SetIrqMask(OSIrqMask mask);
-OSIrqMask OS_EnableIrqMask(OSIrqMask mask);
-OSIrqMask OS_DisableIrqMask(OSIrqMask mask);
-OSIrqMask OS_ResetRequestIrqMask(OSIrqMask mask);
+OSIrqMask OS_SetIrqMask(OSIrqMask intr);
+OSIrqMask OS_EnableIrqMask(OSIrqMask intr);
+OSIrqMask OS_DisableIrqMask(OSIrqMask intr);
+OSIrqMask OS_ResetRequestIrqMask(OSIrqMask intr);
 void OS_SetIrqStackChecker(void);
 
 // Spinlocks (os_spinlock.c)
@@ -246,9 +246,9 @@ void OS_LoadContext(OSContext *context);
 // Messages and mutexes (os_message.c)
 u32 OS_IsRunOnEmulator(void);
 u32 OS_GetConsoleType(void);
-BOOL OS_SendMessage(OSMessageQueue *mq, void *msg, s32 flags);
-BOOL OS_ReceiveMessage(OSMessageQueue *mq, void **msg, s32 flags);
-BOOL OS_JamMessage(OSMessageQueue *mq, void *msg, s32 flags);
+BOOL OS_SendMessage(OSMessageQueue *queue, void *message, s32 flags);
+BOOL OS_ReceiveMessage(OSMessageQueue *queue, void **message, s32 flags);
+BOOL OS_JamMessage(OSMessageQueue *queue, void *message, s32 flags);
 void OS_InitMutex(OSMutex *mutex);
 void OSi_UnlockAllMutex(OSThread *thread);
 
@@ -314,7 +314,7 @@ void OSi_CountUpTick(void);
 OSTick OS_GetTick(void);
 
 // Alarms (os_alarm.c, os_valarm.c)
-void OSi_ArrangeTimer(OSAlarm *alarm);
+void OSi_SetTimer(OSAlarm *alarm);
 void OS_InitAlarm(void);
 void OS_CreateAlarm(OSAlarm *alarm);
 void OSi_InsertAlarm(OSAlarm *alarm, OSTick fire);

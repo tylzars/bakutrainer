@@ -6,7 +6,7 @@ static struct {
     OSAlarm *tail;
 } sAlarmQueue;
 
-void OSi_ArrangeTimer(OSAlarm *alarm) {
+void OSi_SetTimer(OSAlarm *alarm) {
     OSTick tick = OS_GetTick();
     s64 delta;
     u16 timer;
@@ -25,6 +25,7 @@ void OSi_ArrangeTimer(OSAlarm *alarm) {
     OS_EnableIrqMask(0x10);
 }
 
+// Runs once: reserves timer 1, empties gAlarmList and clears the timer 1 interrupt enable.
 void OS_InitAlarm(void) {
     if (sAlarmQueue.initialized) {
         return;
@@ -36,11 +37,14 @@ void OS_InitAlarm(void) {
     OS_DisableIrqMask(0x10);
 }
 
+// Clears OSAlarm.mHandler and OSAlarm.mTag.
 void OS_CreateAlarm(OSAlarm *alarm) {
     alarm->handler = NULL;
     alarm->tag = 0;
 }
 
+// Inserts alarm into gAlarmList in order of OSAlarm.mFire. A periodic alarm takes OSAlarm.mStart moved forward by whole
+// periods to the first time after now. Starts the timer when the alarm became the first one.
 void OSi_InsertAlarm(OSAlarm *alarm, OSTick fire) {
     OSAlarm *next;
     if (alarm->period != 0) {
@@ -61,7 +65,7 @@ void OSi_InsertAlarm(OSAlarm *alarm, OSTick fire) {
                 return;
             }
             sAlarmQueue.head = alarm;
-            OSi_ArrangeTimer(alarm);
+            OSi_SetTimer(alarm);
             return;
         }
     }
@@ -75,7 +79,7 @@ void OSi_InsertAlarm(OSAlarm *alarm, OSTick fire) {
     }
     sAlarmQueue.tail = alarm;
     sAlarmQueue.head = alarm;
-    OSi_ArrangeTimer(alarm);
+    OSi_SetTimer(alarm);
 }
 
 void OS_SetPeriodicAlarm(OSAlarm *alarm, OSTick start, OSTick period, void (*handler)(void *), void *arg) {
@@ -92,12 +96,13 @@ void OS_SetPeriodicAlarm(OSAlarm *alarm, OSTick start, OSTick period, void (*han
     OS_RestoreInterrupts(e);
 }
 
+// Unlinks an armed alarm from gAlarmList and clears OSAlarm.mHandler and OSAlarm.mPeriod.
 void OS_CancelAlarm(OSAlarm *alarm) {
-    OSIntrMode e = OS_DisableInterrupts();
+    OSIntrMode enabled = OS_DisableInterrupts();
     OSAlarm *next;
     OSAlarm *prev;
     if (alarm->handler == NULL) {
-        OS_RestoreInterrupts(e);
+        OS_RestoreInterrupts(enabled);
         return;
     }
     next = alarm->next;
@@ -112,12 +117,12 @@ void OS_CancelAlarm(OSAlarm *alarm) {
     } else {
         sAlarmQueue.head = next;
         if (next != NULL) {
-            OSi_ArrangeTimer(next);
+            OSi_SetTimer(next);
         }
     }
     alarm->handler = NULL;
     alarm->period = 0;
-    OS_RestoreInterrupts(e);
+    OS_RestoreInterrupts(enabled);
 }
 
 // Timer interrupt entry: calls OSi_AlarmHandler with r0 kept.
@@ -133,6 +138,9 @@ asm void AlarmTimerEntry(void *arg) {
 }
 // clang-format on
 
+// clang-format off
+// Timer 1 handler: calls OSi_ArrangeTimer and returns.
+// Kept as asm: pushes only lr with `stmdb`, calls OSi_ArrangeTimer with `bl`, pops lr and returns with `bx lr`.
 void OSi_AlarmHandler(void) {
     OSAlarm *alarm;
     void (*handler)(void *);
@@ -146,7 +154,7 @@ void OSi_AlarmHandler(void) {
         return;
     }
     if (tick < alarm->fire) {
-        OSi_ArrangeTimer(alarm);
+        OSi_SetTimer(alarm);
         return;
     }
     sAlarmQueue.head = alarm->next;
@@ -167,6 +175,6 @@ void OSi_AlarmHandler(void) {
         OSi_InsertAlarm(alarm, 0);
     }
     if (sAlarmQueue.head != NULL) {
-        OSi_ArrangeTimer(sAlarmQueue.head);
+        OSi_SetTimer(sAlarmQueue.head);
     }
 }

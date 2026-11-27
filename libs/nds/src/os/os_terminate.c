@@ -1,5 +1,6 @@
 #include <nitro/os.h>
 
+// Disables interrupts and halts forever.
 void OS_Terminate(void) {
     while (1) {
         OS_DisableInterrupts();

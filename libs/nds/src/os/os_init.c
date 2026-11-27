@@ -25,6 +25,8 @@ L1:
 }
 // clang-format on
 
+// Starts up the OS: arenas, PXI, locks, interrupts, exceptions, memory, threads, reset, cartridge, card and power
+// management.
 void OS_Init(void) {
     OS_InitArena();
     PXI_Init();

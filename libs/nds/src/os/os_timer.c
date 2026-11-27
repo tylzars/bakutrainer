@@ -2,6 +2,7 @@
 
 static u16 sTimerReserved;
 
+// Marks timer timerNum as reserved.
 void OSi_SetTimerReserved(int timerNum) {
     sTimerReserved |= 1 << timerNum;
 }

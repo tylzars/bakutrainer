@@ -1401,7 +1401,7 @@ OS_InitTick kind:function(arm,size=0x78) addr:0x0203f03c
 OS_IsTickAvailable kind:function(arm,size=0x10) addr:0x0203f0b4
 OSi_CountUpTick kind:function(arm,size=0x68) addr:0x0203f0c4
 OS_GetTick kind:function(arm,size=0xa0) addr:0x0203f12c
-OSi_ArrangeTimer kind:function(arm,size=0x8c) addr:0x0203f1cc
+OSi_SetTimer kind:function(arm,size=0x8c) addr:0x0203f1cc
 OS_InitAlarm kind:function(arm,size=0x40) addr:0x0203f258
 OS_CreateAlarm kind:function(arm,size=0x10) addr:0x0203f298
 OSi_InsertAlarm kind:function(arm,size=0x12c) addr:0x0203f2a8
@@ -2238,8 +2238,8 @@ sTickState kind:bss addr:0x020caa64 local
 sAlarmQueue kind:bss addr:0x020caa74 local
 sVAlarmState kind:bss addr:0x020caa80 local
 sResetState kind:bss addr:0x020caa94 local
-sIrqOwnerMask kind:bss addr:0x020caa98 local
-sIrqOwnerTable kind:bss addr:0x020caa9c local
+gVramBankLockedMask kind:bss addr:0x020caa98 local
+gVramBankLockIds kind:bss addr:0x020caa9c local
 sndInitialized kind:bss addr:0x020caab0 local
 sndMutex kind:bss addr:0x020caab4 local
 cmdFreeList kind:bss addr:0x020caae0 local
