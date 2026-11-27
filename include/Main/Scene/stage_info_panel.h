@@ -46,7 +46,7 @@ void BattleModelViewerCameraActionNop(void);
 void SetupBattleModelViewer(void);
 void UpdateBattleModelViewer(void);
 void LeaveBattleModelViewer(void);
-void ResetProgress(int a);
+void ResetProgress(int readingSave);
 void ResetAllProgress(void);
 void ResetAndReadSaveSlot(void);
 void RunSaveScreen(int mode);

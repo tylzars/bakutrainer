@@ -144,9 +144,9 @@ BOOL UpdateMoveObj(MoveObj *moveObj, const Vec2i *pos) {
             }
         }
         {
-            int n = moveObj->mTrailEnd - moveObj->mTrailStart;
-            if (n > 0) {
-                int i = n - 1;
+            int trailLength = moveObj->mTrailEnd - moveObj->mTrailStart;
+            if (trailLength > 0) {
+                int i = trailLength - 1;
                 for (; i > 0; i--) {
                     moveObj->mTrail[i] = moveObj->mTrail[i - 1];
                 }

@@ -130,7 +130,7 @@ void StartScript(int index) {
 // it stores the ids and allocates the buffers. Then starts the script at line index `line` and runs its first frame
 // (UpdateScript).
 void SetupScript(int scriptFileId, int textFileId, int textNameFileId, int lineNameFileId, int line, int charSoundId,
-                 void (*spriteDrawFunc)(u32 id, int x, int y, int w, int mode), u8 (*textEscapeFunc)(void),
+                 void (*spriteDrawFunc)(u32 id, int x, int y, int drawOrder, int mode), u8 (*textEscapeFunc)(void),
                  u32 (*soundIdFunc)(u32)) {
     gScriptWork.mUnk_280.mTextEscapeFunc = textEscapeFunc;
     gScriptWork.mSoundIdFunc = soundIdFunc;
@@ -783,8 +783,8 @@ void SetScriptScrSprite(const u8 *text, int flag) {
         OS_Terminate();
     }
     {
-        Unk_020c642c *o = &gScriptWork.mUnk_280;
-        if (o->mHasSharedModel == 0) {
+        Unk_020c642c *workTail = &gScriptWork.mUnk_280;
+        if (workTail->mHasSharedModel == 0) {
             if (flag == 0) {
                 drawId = gScriptShapes[values[0]] & 0x7fff;
                 sel = 2;
@@ -792,7 +792,7 @@ void SetScriptScrSprite(const u8 *text, int flag) {
                 drawId = gScriptSpriteIds[values[0]];
                 sel = 1;
             }
-            o->mScrDrawId = drawId - (sel << 30);
+            workTail->mScrDrawId = drawId - (sel << 30);
             gScriptWork.mUnk_280.mScrX = values[1];
             gScriptWork.mUnk_280.mScrY = values[2];
         }

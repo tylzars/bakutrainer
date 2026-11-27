@@ -41,7 +41,7 @@ void UpdateMapMenu(void) {
     u32 i;
     u32 j;
     MapMenu *mapMenu = &gGameWork.mMapMenu;
-    StageMapView *q = &gGameWork.mStageMapView;
+    StageMapView *mapView = &gGameWork.mStageMapView;
 
     UpdateMapCursorAndCamera(&gMapMenuLookAt, &gMapMenuCameraPos);
     DrawMap(gMapState.mCamera.mLookAt.x, gMapState.mCamera.mLookAt.z);
@@ -80,7 +80,7 @@ void UpdateMapMenu(void) {
             mapMenu->mTargetBlend = 0x100;
             mapMenu->mCursorXPerFrame = 0;
             mapMenu->mCursorZPerFrame = 0;
-            q->mMapButtonOffsetX = 0x28;
+            mapView->mMapButtonOffsetX = 0x28;
             StartSprite(&mapMenu->mUnk_1c8, gSpriteScripts[0]);
             StartSprite(&mapMenu->mUnk_2cc, gSpriteScripts[1]);
         }
@@ -112,9 +112,9 @@ void UpdateMapMenu(void) {
                     DrawText(j * 0x37 + 0x13, 0x56, gNumberFont0a82, buf, 0, 0x60, 0, 2);
                 }
             }
-            EaseToward(&q->mMapButtonOffsetX, 0, 4);
-            DrawButton(q->mMapButtonOffsetX + 0xff, 0xa1, 0x101, 0x15, 0, 0, 0x17d, 1);
-            DrawButton(-q->mMapButtonOffsetX, 0xa1, 0x102, 0xe, 0, 0, 0x5a, 1);
+            EaseToward(&mapView->mMapButtonOffsetX, 0, 4);
+            DrawButton(mapView->mMapButtonOffsetX + 0xff, 0xa1, 0x101, 0x15, 0, 0, 0x17d, 1);
+            DrawButton(-mapView->mMapButtonOffsetX, 0xa1, 0x102, 0xe, 0, 0, 0x5a, 1);
         } else {
             DrawText(0x5a, 0x5a, gFont0751, GetText(0x47), 2, 0xc8, 0x10, 2);
         }
@@ -123,8 +123,8 @@ void UpdateMapMenu(void) {
         DrawText(0x5a, 0x5a, gFont0751, GetText(0x47), 2, 0xc8, 0x10, 2);
     }
     if (mapMenu->mNodeInfoHidden == TRUE) {
-        EaseToward(&q->mMapButtonOffsetX, 0, 4);
-        DrawButton(-q->mMapButtonOffsetX, 0xa1, 0x102, 0xe, 0, 0, 0x5a, 1);
+        EaseToward(&mapView->mMapButtonOffsetX, 0, 4);
+        DrawButton(-mapView->mMapButtonOffsetX, 0xa1, 0x102, 0xe, 0, 0, 0x5a, 1);
     }
     UpdateMapMenuInput();
 }
@@ -136,7 +136,7 @@ void LeaveMapMenu(void) {
 
 void UpdateMapMenuInput(void) {
     MapMenu *mapMenu = &gGameWork.mMapMenu;
-    StageMapView *q = &gGameWork.mStageMapView;
+    StageMapView *mapView = &gGameWork.mStageMapView;
     if (TestButton(TOUCH_RELEASED, 0x101)) {
         mapMenu->mNodeInfoHidden = TRUE;
         mapMenu->mTargetBlend = 0x200;
@@ -147,7 +147,7 @@ void UpdateMapMenuInput(void) {
         if (mapMenu->mNodeInfoHidden == FALSE) {
             mapMenu->mNodeInfoHidden = TRUE;
             mapMenu->mTargetBlend = 0x200;
-            q->mMapButtonOffsetX = 0x28;
+            mapView->mMapButtonOffsetX = 0x28;
         } else {
             PushState(GAME_STATE_STAGE_MAP);
             PopState();

@@ -104,14 +104,15 @@ void MoveCacheNodeBeforeLast(FileCacheNode *nodes, u32 index) {
 // one path; a removed slot (-2) left with no path becomes free (-1). The key's own slot becomes free if no path goes
 // through it, removed otherwise. Its node moves in front of the last node.
 void RemoveCacheEntry(u32 key, FileCache *cache) {
-    u32 n;
+    u32 step;
     u32 idx;
     FileCacheSlot *slots;
     FileCacheNode *nodes;
 
-    n = cache->mHashBits;
-    idx = KEEP_LOW_BITS(key, n);
-    n = gHashSteps[(key >> n) & 0x7f];
+// step first holds the cache's hash bit count, used for the next two lines.
+    step = cache->mHashBits;
+    idx = KEEP_LOW_BITS(key, step);
+    step = gHashSteps[(key >> step) & 0x7f];
     slots = cache->mSlots;
     nodes = cache->mNodes;
     for (;;) {
@@ -135,7 +136,7 @@ void RemoveCacheEntry(u32 key, FileCache *cache) {
         if (slots[idx].mPathCount == 0 && slots[idx].mKey == -2) {
             slots[idx].mKey = -1;
         }
-        idx += n;
+        idx += step;
         idx = KEEP_LOW_BITS(idx, cache->mHashBits);
     }
 }

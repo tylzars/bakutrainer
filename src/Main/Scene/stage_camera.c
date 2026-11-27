@@ -1957,16 +1957,17 @@ void UpdateMapCursorAndCamera(Vec3 *lookAt, Vec3 *cameraPos) {
         mapMenu->mCursorZPerFrame = (dy << 9) / 16;
     }
     if (mapMenu->mCursorXPerFrame != 0 || mapMenu->mCursorZPerFrame != 0) {
-        s32 d;
+        s32 cursorDistance;
 
         mapMenu->mCursor.mPos.x += mapMenu->mCursorXPerFrame;
         mapMenu->mCursor.mPos.z += mapMenu->mCursorZPerFrame;
         mapMenu->mCursor.mPos.y = GetFloorHeight(mapMenu->mCursor.mPos.x, mapMenu->mCursor.mPos.z,
                                                  mapMenu->mCursor.mPos.y + 0x32000, 0, 0, 0) +
                                   0x1900;
-        d = Length2d((mapMenu->mCursor.mPos.x - entryPos.x) / 512, (mapMenu->mCursor.mPos.z - entryPos.z) / 512);
-        if (d > 0x320) {
-            s32 scale = 0x64000 / d;
+        cursorDistance =
+            Length2d((mapMenu->mCursor.mPos.x - entryPos.x) / 512, (mapMenu->mCursor.mPos.z - entryPos.z) / 512);
+        if (cursorDistance > 0x320) {
+            s32 scale = 0x64000 / cursorDistance;
             s32 dx = (mapMenu->mCursor.mPos.x - entryPos.x) / 512;
             s32 dz = (mapMenu->mCursor.mPos.z - entryPos.z) / 512;
 
@@ -1979,16 +1980,16 @@ void UpdateMapCursorAndCamera(Vec3 *lookAt, Vec3 *cameraPos) {
     EaseToward(&mapMenu->mCursorXPerFrame, 0, 0x10);
     EaseToward(&mapMenu->mCursorZPerFrame, 0, 0x10);
     {
-        s32 d = (mapMenu->mCursor.mPos.z - lookAt->z) / 16;
+        s32 shiftZ = (mapMenu->mCursor.mPos.z - lookAt->z) / 16;
 
-        cameraPos->z += d;
-        lookAt->z += d;
+        cameraPos->z += shiftZ;
+        lookAt->z += shiftZ;
     }
     {
-        s32 d = (mapMenu->mCursor.mPos.x - lookAt->x) / 16;
+        s32 shiftX = (mapMenu->mCursor.mPos.x - lookAt->x) / 16;
 
-        cameraPos->x += d;
-        lookAt->x += d;
+        cameraPos->x += shiftX;
+        lookAt->x += shiftX;
     }
 }
 

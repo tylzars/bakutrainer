@@ -51,7 +51,7 @@ static u8 sQrkLowBitOrder[64] = {
     0x03, 0x23, 0x13, 0x33, 0x0b, 0x2b, 0x1b, 0x3b, 0x07, 0x27, 0x17, 0x37, 0x0f, 0x2f, 0x1f, 0x3f,
 };
 
-// Unpacks `size` bytes of range-coded LZ data from `src` to `dst`; `p` is the probability work area.
+// Unpacks `size` bytes of range-coded LZ data from `src` to `dst`; `probTables` is the probability work area.
 // Matching: plainer forms of the following give other registers or another instruction order.
 // - The locals are declared in this order, code and range last.
 // - code is built up through bound.
@@ -61,9 +61,9 @@ static u8 sQrkLowBitOrder[64] = {
 // - The matched-literal loop sets k, sym and matching before a `for (; k >= 0; k--)`.
 // - nbits counts the 4-bit length tree and the 5-bit slot tree (whose table is pp), and is read through `sym & 0x1f`
 //   before slot is set.
-// - The 6-bit tree takes a fresh pp = &p->mDistLowBitProbs[sym] each step. That puts the moves of 1 and 0 ahead of
-//   the table address add before that loop.
-static void UnpackQrkData(QrkProbs *p, u8 *dst, const u8 *src, u32 size) {
+// - The 6-bit tree takes a fresh pp = &probTables->mDistLowBitProbs[sym] each step. That puts the moves of 1 and 0
+//   ahead of the table address add before that loop.
+static void UnpackQrkData(QrkProbs *probTables, u8 *dst, const u8 *src, u32 size) {
     u8 *end;
     u32 matchByte;
     u32 lenState;
@@ -91,38 +91,38 @@ static void UnpackQrkData(QrkProbs *p, u8 *dst, const u8 *src, u32 size) {
     u32 range;
 
     end = dst + size;
-    for (i = 0; i < sizeof(p->mDistSlotProbs) / 4; i++) {
-        ((u32 *) p->mDistSlotProbs)[i] = (QRK_PROB_INIT << 16) | QRK_PROB_INIT;
+    for (i = 0; i < sizeof(probTables->mDistSlotProbs) / 4; i++) {
+        ((u32 *) probTables->mDistSlotProbs)[i] = (QRK_PROB_INIT << 16) | QRK_PROB_INIT;
     }
-    for (i = 0; i < sizeof(p->mDistLowBitProbs) / 4; i++) {
-        ((u32 *) p->mDistLowBitProbs)[i] = (QRK_PROB_INIT << 16) | QRK_PROB_INIT;
+    for (i = 0; i < sizeof(probTables->mDistLowBitProbs) / 4; i++) {
+        ((u32 *) probTables->mDistLowBitProbs)[i] = (QRK_PROB_INIT << 16) | QRK_PROB_INIT;
     }
-    for (i = 0; i < sizeof(p->mOneByteMatchDistProbs) / 4; i++) {
-        ((u32 *) p->mOneByteMatchDistProbs)[i] = (QRK_PROB_INIT << 16) | QRK_PROB_INIT;
+    for (i = 0; i < sizeof(probTables->mOneByteMatchDistProbs) / 4; i++) {
+        ((u32 *) probTables->mOneByteMatchDistProbs)[i] = (QRK_PROB_INIT << 16) | QRK_PROB_INIT;
     }
-    for (i = 0; i < sizeof(p->mRepeatOrNewMatchProbs) / 4; i++) {
-        ((u32 *) p->mRepeatOrNewMatchProbs)[i] = (QRK_PROB_INIT << 16) | QRK_PROB_INIT;
+    for (i = 0; i < sizeof(probTables->mRepeatOrNewMatchProbs) / 4; i++) {
+        ((u32 *) probTables->mRepeatOrNewMatchProbs)[i] = (QRK_PROB_INIT << 16) | QRK_PROB_INIT;
     }
-    for (i = 0; i < sizeof(p->mMatchLenProbs) / 4; i++) {
-        ((u32 *) p->mMatchLenProbs)[i] = (QRK_PROB_INIT << 16) | QRK_PROB_INIT;
+    for (i = 0; i < sizeof(probTables->mMatchLenProbs) / 4; i++) {
+        ((u32 *) probTables->mMatchLenProbs)[i] = (QRK_PROB_INIT << 16) | QRK_PROB_INIT;
     }
-    for (i = 0; i < sizeof(p->mMatchLongLenProbs) / 4; i++) {
-        ((u32 *) p->mMatchLongLenProbs)[i] = (QRK_PROB_INIT << 16) | QRK_PROB_INIT;
+    for (i = 0; i < sizeof(probTables->mMatchLongLenProbs) / 4; i++) {
+        ((u32 *) probTables->mMatchLongLenProbs)[i] = (QRK_PROB_INIT << 16) | QRK_PROB_INIT;
     }
-    for (i = 0; i < sizeof(p->mRepeatLenProbs) / 4; i++) {
-        ((u32 *) p->mRepeatLenProbs)[i] = (QRK_PROB_INIT << 16) | QRK_PROB_INIT;
+    for (i = 0; i < sizeof(probTables->mRepeatLenProbs) / 4; i++) {
+        ((u32 *) probTables->mRepeatLenProbs)[i] = (QRK_PROB_INIT << 16) | QRK_PROB_INIT;
     }
-    for (i = 0; i < sizeof(p->mRepeatLongLenProbs) / 4; i++) {
-        ((u32 *) p->mRepeatLongLenProbs)[i] = (QRK_PROB_INIT << 16) | QRK_PROB_INIT;
+    for (i = 0; i < sizeof(probTables->mRepeatLongLenProbs) / 4; i++) {
+        ((u32 *) probTables->mRepeatLongLenProbs)[i] = (QRK_PROB_INIT << 16) | QRK_PROB_INIT;
     }
-    for (i = 0; i < sizeof(p->mRepeatDistIndexProbs) / 4; i++) {
-        ((u32 *) p->mRepeatDistIndexProbs)[i] = (QRK_PROB_INIT << 16) | QRK_PROB_INIT;
+    for (i = 0; i < sizeof(probTables->mRepeatDistIndexProbs) / 4; i++) {
+        ((u32 *) probTables->mRepeatDistIndexProbs)[i] = (QRK_PROB_INIT << 16) | QRK_PROB_INIT;
     }
-    for (i = 0; i < sizeof(p->mLiteralOrMatchProbs) / 4; i++) {
-        ((u32 *) p->mLiteralOrMatchProbs)[i] = (QRK_PROB_INIT << 16) | QRK_PROB_INIT;
+    for (i = 0; i < sizeof(probTables->mLiteralOrMatchProbs) / 4; i++) {
+        ((u32 *) probTables->mLiteralOrMatchProbs)[i] = (QRK_PROB_INIT << 16) | QRK_PROB_INIT;
     }
-    for (i = 0; i < sizeof(p->mLiteralProbs) / 4; i++) {
-        ((u32 *) p->mLiteralProbs)[i] = (QRK_PROB_INIT << 16) | QRK_PROB_INIT;
+    for (i = 0; i < sizeof(probTables->mLiteralProbs) / 4; i++) {
+        ((u32 *) probTables->mLiteralProbs)[i] = (QRK_PROB_INIT << 16) | QRK_PROB_INIT;
     }
 
     bound = src[0];
@@ -146,7 +146,7 @@ static void UnpackQrkData(QrkProbs *p, u8 *dst, const u8 *src, u32 size) {
 
         lsym = 1;
         for (lk = 7; lk >= 0; lk--) {
-            pp = &p->mLiteralProbs[0][lsym];
+            pp = &probTables->mLiteralProbs[0][lsym];
             lprob = *pp;
             bound = (range >> QRK_PROB_BITS) * lprob;
             if (code < bound) {
@@ -178,7 +178,7 @@ static void UnpackQrkData(QrkProbs *p, u8 *dst, const u8 *src, u32 size) {
 
     do {
         len = 1;
-        pp = &p->mLiteralOrMatchProbs[state * 2];
+        pp = &probTables->mLiteralOrMatchProbs[state * 2];
         for (i = 0; i >= 0; i--) {
             prob = pp[len];
             bound = (range >> QRK_PROB_BITS) * prob;
@@ -213,7 +213,7 @@ static void UnpackQrkData(QrkProbs *p, u8 *dst, const u8 *src, u32 size) {
                     } else {
                         idx = 0;
                     }
-                    pp = &p->mLiteralProbs[0][(idx << 8) + sym];
+                    pp = &probTables->mLiteralProbs[0][(idx << 8) + sym];
                     uprob = *pp;
                     bound = (range >> QRK_PROB_BITS) * uprob;
                     if (code < bound) {
@@ -248,7 +248,7 @@ static void UnpackQrkData(QrkProbs *p, u8 *dst, const u8 *src, u32 size) {
 
                     lsym = 1;
                     for (lk = 7; lk >= 0; lk--) {
-                        pp = &p->mLiteralProbs[0][lsym];
+                        pp = &probTables->mLiteralProbs[0][lsym];
                         uprob = *pp;
                         bound = (range >> QRK_PROB_BITS) * uprob;
                         if (code < bound) {
@@ -287,7 +287,7 @@ static void UnpackQrkData(QrkProbs *p, u8 *dst, const u8 *src, u32 size) {
             continue;
         }
         sym = 1;
-        probs = &p->mRepeatOrNewMatchProbs[state * 2];
+        probs = &probTables->mRepeatOrNewMatchProbs[state * 2];
         for (k = 0; k >= 0; k--) {
             prob = probs[sym];
             bound = (range >> QRK_PROB_BITS) * prob;
@@ -309,7 +309,7 @@ static void UnpackQrkData(QrkProbs *p, u8 *dst, const u8 *src, u32 size) {
         if (!(sym & 1)) {
             // A new match: its length, then its distance.
             sym = 1;
-            probs = p->mMatchLenProbs[lenState];
+            probs = probTables->mMatchLenProbs[lenState];
             for (nbits = 3; nbits >= 0; nbits--) {
                 prob = probs[sym];
                 bound = (range >> QRK_PROB_BITS) * prob;
@@ -331,7 +331,7 @@ static void UnpackQrkData(QrkProbs *p, u8 *dst, const u8 *src, u32 size) {
             len = sym & 0xf;
             if (len++ == 15) {
                 sym = 1;
-                probs = p->mMatchLongLenProbs;
+                probs = probTables->mMatchLongLenProbs;
                 for (k = 7; k >= 0; k--) {
                     prob = probs[sym];
                     bound = (range >> QRK_PROB_BITS) * prob;
@@ -354,7 +354,7 @@ static void UnpackQrkData(QrkProbs *p, u8 *dst, const u8 *src, u32 size) {
             }
             if (len == 1) {
                 sym = 1;
-                probs = p->mOneByteMatchDistProbs;
+                probs = probTables->mOneByteMatchDistProbs;
                 for (k = 1; k >= 0; k--) {
                     prob = probs[sym];
                     bound = (range >> QRK_PROB_BITS) * prob;
@@ -380,7 +380,7 @@ static void UnpackQrkData(QrkProbs *p, u8 *dst, const u8 *src, u32 size) {
                     k = 7;
                 }
                 sym = 1;
-                pp = p->mDistSlotProbs[k];
+                pp = probTables->mDistSlotProbs[k];
                 for (nbits = 4; nbits >= 0; nbits--) {
                     prob = pp[sym];
                     bound = (range >> QRK_PROB_BITS) * prob;
@@ -420,7 +420,7 @@ static void UnpackQrkData(QrkProbs *p, u8 *dst, const u8 *src, u32 size) {
                 }
                 sym = 1;
                 for (nbits = 0; nbits < 6; nbits++) {
-                    pp = &p->mDistLowBitProbs[sym];
+                    pp = &probTables->mDistLowBitProbs[sym];
                     prob = *pp;
                     bound = (range >> QRK_PROB_BITS) * prob;
                     if (code < bound) {
@@ -457,7 +457,7 @@ static void UnpackQrkData(QrkProbs *p, u8 *dst, const u8 *src, u32 size) {
         } else {
             // A repeated match: its length, then which of the last four distances.
             sym = 1;
-            probs = p->mRepeatLenProbs[lenState];
+            probs = probTables->mRepeatLenProbs[lenState];
             for (k = 3; k >= 0; k--) {
                 prob = probs[sym];
                 bound = (range >> QRK_PROB_BITS) * prob;
@@ -479,7 +479,7 @@ static void UnpackQrkData(QrkProbs *p, u8 *dst, const u8 *src, u32 size) {
             len = sym & 0xf;
             if (len++ == 15) {
                 sym = 1;
-                probs = p->mRepeatLongLenProbs;
+                probs = probTables->mRepeatLongLenProbs;
                 for (k = 7; k >= 0; k--) {
                     prob = probs[sym];
                     bound = (range >> QRK_PROB_BITS) * prob;
@@ -501,7 +501,7 @@ static void UnpackQrkData(QrkProbs *p, u8 *dst, const u8 *src, u32 size) {
                 len += sym & 0xff;
             }
             sym = 1;
-            probs = p->mRepeatDistIndexProbs[state];
+            probs = probTables->mRepeatDistIndexProbs[state];
             for (k = 1; k >= 0; k--) {
                 prob = probs[sym];
                 bound = (range >> QRK_PROB_BITS) * prob;

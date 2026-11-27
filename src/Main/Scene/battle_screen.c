@@ -1248,7 +1248,7 @@ void UpdateBattleStagePick(void) {
     u8 xs[6] = {118, 168, 218, 29, 79, 129};
     u8 ys[6] = {177, 152, 127, 129, 104, 79};
     char text[8];
-    int a;
+    int spriteIdBits;
     int selecting = FALSE;
     int i;
     int j;
@@ -1298,20 +1298,21 @@ void UpdateBattleStagePick(void) {
                     int levelTrim = (2 - j) * 1920;
                     if (gGameWork.mSideListLevels[0] >= j * 1920) {
                         int hit;
-                        a = MapRangeFromZero(gGameWork.mSideListLevels[i] < 0x4000 - levelTrim
-                                                 ? gGameWork.mSideListLevels[i]
-                                                 : 0x4000 - levelTrim,
-                                             0x4000 - levelTrim, 0, 23);
+                        spriteIdBits = MapRangeFromZero(gGameWork.mSideListLevels[i] < 0x4000 - levelTrim
+                                                            ? gGameWork.mSideListLevels[i]
+                                                            : 0x4000 - levelTrim,
+                                                        0x4000 - levelTrim, 0, 23);
                         if (gGameWork.mSideListLevels[i] < 0x4000) {
-                            DrawSprite(a + 0x106a, x, y, 248, 2);
+                            DrawSprite(spriteIdBits + 0x106a, x, y, 248, 2);
                         }
-                        if (a >= 16) {
-                            a = (gGameWork.mUnk_ff0 == 0x4000 ||
-                                 (gBattleView.mState.mKeptSide == i && j == gBattleView.mState.mPickIndices[i]))
-                                    ? 0
-                                    : 0x40000;
+                        if (spriteIdBits >= 16) {
+                            spriteIdBits = (gGameWork.mUnk_ff0 == 0x4000 || (gBattleView.mState.mKeptSide == i &&
+                                                                             j == gBattleView.mState.mPickIndices[i]))
+                                               ? 0
+                                               : 0x40000;
                             AddTouchButtonWithSounds(j + 16 + i * 4, x, y, 0, 0, 0x1089, 0, 0x167);
-                            DrawSprite(a | (info->mStageId + ((i == 1 ? 0x10000 : 0) + 0x1089)), x, y, 250, 2);
+                            DrawSprite(spriteIdBits | (info->mStageId + ((i == 1 ? 0x10000 : 0) + 0x1089)), x, y, 250,
+                                       2);
                             DrawSprite(0x41088, x, y, 252, 2);
                             info->mBattleX = x;
                             info->mBattleY = y;
@@ -1442,10 +1443,10 @@ void UpdateBattleStagePick(void) {
                     gBattleView.mState.mPickIndices[j] = 0;
                 }
             }
-            a = j == gBattleView.mState.mPickSide ? (gSystemState.mElapsedFrames >> 2) & 7 : 0;
+            spriteIdBits = j == gBattleView.mState.mPickSide ? (gSystemState.mElapsedFrames >> 2) & 7 : 0;
             yi = j == 0 ? pickIndex : pickIndex + 3;
             hi = j == 1 ? 1 : 0;
-            DrawSprite(a + (hi * 8 + 0x11be), xs[j == 0 ? pickIndex : pickIndex + 3], ys[yi], 251, 2);
+            DrawSprite(spriteIdBits + (hi * 8 + 0x11be), xs[j == 0 ? pickIndex : pickIndex + 3], ys[yi], 251, 2);
         }
         if (move == SELECT_CONFIRM || gTouchInput.mTrail.mTouchState.mButtonState == (TOUCH_RELEASED | 0xc8)) {
             if (gBattleSlotStages[gBattleView.mState.mPickIndices[0]].mInfo.mValue > -5000 &&

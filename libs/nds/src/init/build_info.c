@@ -6,8 +6,8 @@ extern u8 data_02064c40[];
 extern u8 data_02064c58[];
 extern u8 ARM9_BSS_START[];
 
-// End of the static .bss, the end of the range the start-up code clears.
-#define BSS_END 0x020ce200
+// End of the .bss (delinks.txt), the end of the range the start-up code clears.
+#define ARM9_BSS_END 0x020ce200
 
 // The block sits in .text right after the start-up code, where the start-up code reads it.
 #pragma define_section BUILD_INFO_TEXT ".text"                                                                         \
@@ -19,7 +19,7 @@ BuildInfoBlock BuildInfo = {
     data_02064c58,
     ARM9_BSS_START,
     ARM9_BSS_START,
-    (void *) BSS_END,
+    (void *) ARM9_BSS_END,
     NULL,
     0x04027539,
     0xdec00621,

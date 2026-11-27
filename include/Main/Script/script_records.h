@@ -192,7 +192,7 @@ typedef struct Unk_020c642c {
 typedef struct ScriptWork {
     // When set, draws the sprites instead of DrawSprite, and maps the queued sound ids. Neither is set in this build
     // (both SetupScript calls pass 0).
-    void (*mSpriteDrawFunc)(u32 id, int x, int y, int w, int mode);
+    void (*mSpriteDrawFunc)(u32 id, int x, int y, int drawOrder, int mode);
     u32 (*mSoundIdFunc)(u32);
     u16 mScriptFileId;
     u16 mTextFileId;
@@ -271,7 +271,7 @@ extern ScriptWork gScriptWork;
 void StartScriptAtName(const char *name);
 void StartScript(int index);
 void SetupScript(int scriptFileId, int textFileId, int textNameFileId, int lineNameFileId, int line, int charSoundId,
-                 void (*spriteDrawFunc)(u32 id, int x, int y, int w, int mode), u8 (*textEscapeFunc)(void),
+                 void (*spriteDrawFunc)(u32 id, int x, int y, int drawOrder, int mode), u8 (*textEscapeFunc)(void),
                  u32 (*soundIdFunc)(u32));
 void ReleaseScript(void);
 u8 ToUpper(u8 character);

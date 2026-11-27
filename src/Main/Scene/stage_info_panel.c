@@ -1558,7 +1558,7 @@ void UpdateBattleModelViewer(void) {
 
 void LeaveBattleModelViewer(void) {}
 
-void ResetProgress(int a) {
+void ResetProgress(int readingSave) {
     int i;
 
     gGameWork.mReachedNodeIndex = 0;

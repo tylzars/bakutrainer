@@ -88,7 +88,7 @@ LangMenu gLangMenu;
 void SetupPrompt(void) {
     s32 *spriteIndexPtr = &gPromptSprite.mSpriteIndex;
     u32 idx = GetFlowValue(FLOW_VALUE_PROMPT);
-    u32 v;
+    u32 nextState;
     ResetAndSetupLayers(0x180, 1, 1);
     if (sPrompts[idx].mSharedModelIndex >= 0) {
         SetupSharedModel(sPrompts[idx].mSharedModelIndex, sPrompts[idx].mSharedModelLoop);
@@ -103,11 +103,13 @@ void SetupPrompt(void) {
     SetupScript(0xfbc, LookupLanguageFileId(gLanguageMicAndSaveSlot.mLanguage), 0x244, 0x246, 2, 0, NULL, NULL, NULL);
     gScriptWork.mCharFrameCount = 0;
     SetScriptRecord("LANGUAGE", gLanguageMicAndSaveSlot.mLanguage);
-    v = LookupLanguageFileId(gLanguageMicAndSaveSlot.mLanguage);
-    SetupScript(0xfbc, v, 0x244, 0x246, GetFlowValue(FLOW_VALUE_LINE_ID), 0, NULL, GetEmptyTextEscapeByte, NULL);
-    v = GetFlowValue(FLOW_VALUE_NEXT_STATE);
-    if (v != 0) {
-        PushState(v);
+// nextState first holds the language's file id for the SetupScript call below.
+    nextState = LookupLanguageFileId(gLanguageMicAndSaveSlot.mLanguage);
+    SetupScript(0xfbc, nextState, 0x244, 0x246, GetFlowValue(FLOW_VALUE_LINE_ID), 0, NULL, GetEmptyTextEscapeByte,
+                NULL);
+    nextState = GetFlowValue(FLOW_VALUE_NEXT_STATE);
+    if (nextState != 0) {
+        PushState(nextState);
         SetFlowValue(FLOW_VALUE_NEXT_STATE, 0);
     }
 }
