@@ -43,7 +43,7 @@ typedef struct CTRDGState {
 } CTRDGState;
 
 // ctrdg_init.c
-extern CTRDGState data_020cdbe8;
+extern CTRDGState gCartridgeWork;
 
 // Cartridge information block in main memory, filled from the cartridge header.
 typedef struct {
@@ -69,8 +69,8 @@ int CTRDGi_IsAgbCartridgeAtInit(void);
 int CTRDG_IsExisting(void);
 void CTRDGi_ChangeLatestAccessCycle(CTRDGRomCycle *timing);
 void CTRDGi_RestoreAccessCycle(CTRDGRomCycle *timing);
-void CTRDGi_LockByProcessor(u16 id, CTRDGLockByProc *lock);
-void CTRDGi_UnlockByProcessor(u16 id, CTRDGLockByProc *lock);
+void CTRDGi_LockByProcessor(u16 lockID, CTRDGLockByProc *lock);
+void CTRDGi_UnlockByProcessor(u16 lockID, CTRDGLockByProc *lock);
 void CTRDGi_SendtoPxi(u32 data);
 void CTRDG_Enable(u32 value);
 void CTRDG_Init(void);

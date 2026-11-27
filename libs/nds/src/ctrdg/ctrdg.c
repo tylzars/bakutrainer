@@ -46,11 +46,11 @@ void CTRDG_Init(void) {
 }
 
 void CTRDGi_InitModuleInfo(void) {
-    CTRDGLockByProc lock;
+    CTRDGLockByProc procLock;
     CTRDGRomCycle timing;
-    u32 irq;
+    u32 savedIrqMask;
     u16 ime;
-    s32 cart;
+    s32 savedBit15;
     vu16 *reg;
     u16 imeold;
     if (data_020cdc00.mUnk_00 != 0) {
@@ -61,48 +61,48 @@ void CTRDGi_InitModuleInfo(void) {
     if (!(*reg & 1)) {
         return;
     }
-    irq = OS_SetIrqMask(0x40000);
+    savedIrqMask = OS_SetIrqMask(0x40000);
     ime = *(vu16 *) 0x04000208;
     *(vu16 *) 0x04000208 = 1;
-    CTRDGi_LockByProcessor(data_020cdbe8.id, &lock);
-    cart = (REG_EXMEMCNT & 0x8000) >> 15;
+    CTRDGi_LockByProcessor(gCartridgeWork.id, &procLock);
+    savedBit15 = (REG_EXMEMCNT & 0x8000) >> 15;
     CTRDGi_ChangeLatestAccessCycle(&timing);
     REG_EXMEMCNT &= ~0x8000;
     DC_InvalidateRange((u8 *) &data_020cdc20 + 0x80, 0x40);
     MI_DmaCopy16(1, (void *) 0x8000080, (u8 *) &data_020cdc20 + 0x80, 0x40);
-    REG_EXMEMCNT = (REG_EXMEMCNT & ~0x8000) | (cart << 15);
+    REG_EXMEMCNT = (REG_EXMEMCNT & ~0x8000) | (savedBit15 << 15);
     CTRDGi_RestoreAccessCycle(&timing);
-    CTRDGi_UnlockByProcessor(data_020cdbe8.id, &lock);
+    CTRDGi_UnlockByProcessor(gCartridgeWork.id, &procLock);
     if (*(u8 *) 0x027fff9b == 0 && *(u8 *) 0x027fff9a != 0) {
     } else {
         int i;
         CartHeader *hdr = &data_020cdc20;
-        CTRDGModuleInfo *dst = (CTRDGModuleInfo *) 0x027ffc30;
-        dst->moduleID = hdr->mUnk_be;
+        CTRDGModuleInfo *idInfo = (CTRDGModuleInfo *) 0x027ffc30;
+        idInfo->moduleID = hdr->mUnk_be;
         i = 0;
         while (i < 3) {
-            dst->exLsiID[i] = hdr->mUnk_b5[i];
+            idInfo->exLsiID[i] = hdr->mUnk_b5[i];
             i++;
         }
-        dst->makerCode = hdr->mUnk_b0;
-        dst->gameCode = hdr->mUnk_ac;
+        idInfo->makerCode = hdr->mUnk_b0;
+        idInfo->gameCode = hdr->mUnk_ac;
         *(u8 *) 0x027fff9b = CTRDG_IsExisting() != 0;
         *(u8 *) 0x027fff9a = 1;
     }
     MIi_CpuCopy32((void *) 0xffff0020, data_020cdc20.mUnk_04, 0x9c);
     DC_FlushAll();
     CTRDGi_SendtoPxi((((u32) &data_020cdc20 - 0x02000000) >> 5 << 6) | 1);
-    while (data_020cdbe8.flag != 1) {
+    while (gCartridgeWork.flag != 1) {
         WaitByLoop(1);
     }
     imeold = *(vu16 *) 0x04000208;
     *(vu16 *) 0x04000208 = ime;
-    OS_SetIrqMask(irq);
+    OS_SetIrqMask(savedIrqMask);
 }
 
 void CTRDGi_CallbackForInitModuleInfo(int tag, u32 data, BOOL err) {
     if ((data & 0x3f) == 1) {
-        data_020cdbe8.flag = 1;
+        gCartridgeWork.flag = 1;
         return;
     }
     OS_Terminate();

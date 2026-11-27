@@ -2273,7 +2273,7 @@ data_020cd128 kind:bss addr:0x020cd128
 data_020cdba0 kind:bss addr:0x020cdba0
 data_020cdbe0 kind:bss addr:0x020cdbe0
 data_020cdbe4 kind:bss addr:0x020cdbe4
-data_020cdbe8 kind:bss addr:0x020cdbe8
+gCartridgeWork kind:bss addr:0x020cdbe8
 data_020cdbec kind:bss addr:0x020cdbec
 data_020cdc00 kind:bss addr:0x020cdc00
 data_020cdc20 kind:bss addr:0x020cdc20
