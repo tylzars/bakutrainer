@@ -435,7 +435,7 @@ BOOL AddParticle(Particle *src, int kind) {
 }
 
 // Points the velocity along angle and keeps its length.
-void SetParticleDirection(Particle *particle, int angle) {
+void SetParticleDirection(Particle *particle, u16 angle) {
     int len = SqrtU32(particle->mVel.x * particle->mVel.x + particle->mVel.y * particle->mVel.y);
     int len2;
     particle->mVel.x = -FX_SinCosTable_[(angle >> 4) * 2];
@@ -510,13 +510,13 @@ void ApplyParticleFacingHit(Particle *particle, int angle) {
             child = *particle;
             child.mKind = 0;
             child.mFacingHitTimer = PARTICLE_FACING_HIT_FRAMES;
-            SetParticleDirection(&child, (u16) (base - 0x2000));
+            SetParticleDirection(&child, base - 0x2000);
             StartSprite(&child.mSprite, gSpriteScripts[child.mKind + 6]);
             AddParticle(&child, -1);
             child = *particle;
             child.mKind = 0;
             child.mFacingHitTimer = PARTICLE_FACING_HIT_FRAMES;
-            SetParticleDirection(&child, (u16) (base + 0x2000));
+            SetParticleDirection(&child, base + 0x2000);
             StartSprite(&child.mSprite, gSpriteScripts[child.mKind + 6]);
             AddParticle(&child, -1);
             AddCappedAt999Shifted(&gParticleGame.mScore, gParticleGame.mKindScores[particle->mKind], 0);

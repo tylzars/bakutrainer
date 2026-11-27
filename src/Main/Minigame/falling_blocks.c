@@ -587,7 +587,7 @@ const u8 gStartingBoards[2][BOARD_ROWS][BOARD_COLS] = {
     },
 };
 
-void FillStartingBoard(int level) {
+void FillStartingBoard(u8 level) {
     int col;
     int row;
 
@@ -846,7 +846,7 @@ void SetupFallingBlocks(void) {
     }
     PickNextPair();
     if (stagger > 0) {
-        FillStartingBoard((u8) ((stagger - 1 < 1 ? stagger - 1 : 1) < 0 ? 0 : (stagger - 1 < 1 ? stagger - 1 : 1)));
+        FillStartingBoard((stagger - 1 < 1 ? stagger - 1 : 1) < 0 ? 0 : (stagger - 1 < 1 ? stagger - 1 : 1));
     }
     CellToBoardPos(2, 0, &gBoard.mPair.mPos);
     gBoard.mPair.mPos.y -= PAIR_STEP;

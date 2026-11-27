@@ -164,7 +164,7 @@ BOOL IsBoardSettled(void);
 void AddFallingPiece(const Piece *src);
 BOOL IsCellEmpty(u8 col, u8 row);
 void ClearCell(u8 col, u8 row);
-void FillStartingBoard(int level);
+void FillStartingBoard(u8 level);
 void RemovePiecesOfType(u8 type);
 void StartPieceFall(u8 col, u8 row);
 BOOL PiecesMatch(u8 col, u8 row, u8 col2, u8 row2);

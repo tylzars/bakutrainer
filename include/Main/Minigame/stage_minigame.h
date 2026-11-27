@@ -112,7 +112,7 @@ void DrawModelFileOrthoSecondAngle(u16 id, u32 posX, u32 posY, u32 posZ, s32 sca
                                    s32 flags);
 int PickParticleKind(void);
 BOOL AddParticle(Particle *src, int kind);
-void SetParticleDirection(Particle *particle, int angle);
+void SetParticleDirection(Particle *particle, u16 angle);
 void RemoveParticle(Particle *particle, int flag);
 void ApplyParticleNearHit(Particle *particle);
 void ApplyParticleFacingHit(Particle *particle, int angle);
