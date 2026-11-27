@@ -1107,9 +1107,10 @@ void PlaceAndDrawMapObjList(u8 *objs) {
             }
         }
         if (i == MAP_RECORDS) {
-            u8 *entries = (u8 *) GetMapChunk(MAP_CHUNK_ENTRIES) + 0xa;
+            MapEntryChunk *chunk = GetMapChunk(MAP_CHUNK_ENTRIES);
+            MapEntry *entries = chunk->mEntries;
             MapRecord *slot;
-            int off;
+            int entryIndex;
 
             slot = gMapState.mRecords;
             for (i = 0; i < MAP_RECORDS; i++, slot++) {
@@ -1128,11 +1129,11 @@ void PlaceAndDrawMapObjList(u8 *objs) {
             fresh->mReachedStep = FALSE;
             fresh->mStopAnim = FALSE;
             rec = fresh;
-            off = fresh->mDef->mEntryIndex * 16;
-            fresh->mPos.x = GetMapEntryX((MapEntry *) (entries + off));
-            fresh->mPos.y = GetMapEntryY((MapEntry *) (entries + off));
-            fresh->mPos.z = GetMapEntryZ((MapEntry *) (entries + off));
-            fresh->mAngle = GetMapEntryAngle((MapEntry *) (entries + off));
+            entryIndex = fresh->mDef->mEntryIndex;
+            fresh->mPos.x = GetMapEntryX(entries + entryIndex);
+            fresh->mPos.y = GetMapEntryY(entries + entryIndex);
+            fresh->mPos.z = GetMapEntryZ(entries + entryIndex);
+            fresh->mAngle = GetMapEntryAngle(entries + entryIndex);
             fresh->mHidden = FALSE;
             fresh->mAlpha = 0;
             fresh->mSkipped = FALSE;
