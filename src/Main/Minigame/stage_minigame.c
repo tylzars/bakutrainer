@@ -189,8 +189,8 @@ void UpdateSlotNodeStagesState(void) {
                     x += 76;
                 }
                 y = MapRangeFromZero(levels[0], 0x4000, -32, 106);
-                DrawSprite(rec->mInfo.mStageId + 0x1089, x, y, gSystemState.mUnk_308 - 4, 2);
-                DrawSprite(0x1088, x, 106, gSystemState.mUnk_308 - 2, 2);
+                DrawSprite(rec->mInfo.mStageId + 0x1089, x, y, gSystemState.mTextDrawOrder - 4, 2);
+                DrawSprite(0x1088, x, 106, gSystemState.mTextDrawOrder - 2, 2);
                 if (slot == 0) {
                     flagSpriteX = MapRangeFromZero(levels[1], 0x4000, -128, x);
                     flagSpriteY = 121;
@@ -210,7 +210,7 @@ void UpdateSlotNodeStagesState(void) {
                 } else {
                     id = 0xfd6;
                 }
-                DrawSprite(id, flagSpriteX, flagSpriteY, gSystemState.mUnk_308 - 4, 2);
+                DrawSprite(id, flagSpriteX, flagSpriteY, gSystemState.mTextDrawOrder - 4, 2);
                 if (gGameWork.mBattleSlotFlags[slot] & BATTLE_SLOT_GRADE_UP) {
                     gGameWork.mUnk_c6c[slot] = -1;
                     if (slot == 0) {
@@ -222,9 +222,9 @@ void UpdateSlotNodeStagesState(void) {
                         x = MapRangeFromZero(levels[2], 0x4000, 384, x);
                         y = 48;
                     }
-                    DrawSprite(0xfca, x, y, gSystemState.mUnk_308 - 8, 2);
-                    DrawSprite(gSystemState.mElapsedFrames / 4 % 9 + 0x11ad, x + 14, y + 24, gSystemState.mUnk_308 - 6,
-                               2);
+                    DrawSprite(0xfca, x, y, gSystemState.mTextDrawOrder - 8, 2);
+                    DrawSprite(gSystemState.mElapsedFrames / 4 % 9 + 0x11ad, x + 14, y + 24,
+                               gSystemState.mTextDrawOrder - 6, 2);
                 }
             }
             if (sel->mStageIndex == 3) {
@@ -241,8 +241,8 @@ void UpdateSlotNodeStagesState(void) {
             rec = &gStages[id];
             DrawText(127, 37, gFont0751, GetText(50), 2, 256, 16, 2);
             DrawSprite(rec->mInfo.mStageId + 0x1089, 127, MapRangeFromZero(sel->mLevels[0], 0x4000, -32, 106),
-                       gSystemState.mUnk_308 - 4, 2);
-            DrawSprite(0x1088, 127, 106, gSystemState.mUnk_308 - 2, 2);
+                       gSystemState.mTextDrawOrder - 4, 2);
+            DrawSprite(0x1088, 127, 106, gSystemState.mTextDrawOrder - 2, 2);
             DrawText(127, MapRangeFromZero(sel->mLevels[0], 0x4000, 208, 135), gFont02f6,
                      GetText(rec->mInfo.mStageId + 98), 2, 256, 16, 2);
             if (sel->mLevels[0] == 0x4000) {

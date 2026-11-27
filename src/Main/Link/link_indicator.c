@@ -12,7 +12,7 @@
 #include <Main/Link/link_indicator.h>
 
 // Only GetIndicatorLayer does any work in this build. The link conditions the rest needs (gSystemState.mFlags 0x200 or
-// 0x400, mUnk_2a6_0, mUnk_2a6_1, mUnk_2a4[1] above 1) never hold, so UpdateIndicator returns at once and the other
+// 0x400, mLinkActive, mCommActive, mUnk_2a4[1] above 1) never hold, so UpdateIndicator returns at once and the other
 // functions are never called.
 
 void LinkCallbackErrorNop(u16 code) {}
@@ -84,12 +84,12 @@ void UpdateCommIndicator(u32 attr1, u32 attr0, int screen) {
     u32 mask;
 
     if (IsCommReading() == TRUE) {
-        gSystemState.mUnk_250.mUnk_28[0]++;
-        if (gSystemState.mUnk_250.mUnk_28[0] != 0) {
-            gSystemState.mUnk_250.mUnk_28[0] = 20;
+        gSystemState.mCommFileWork.mIndicatorTimer[0]++;
+        if (gSystemState.mCommFileWork.mIndicatorTimer[0] != 0) {
+            gSystemState.mCommFileWork.mIndicatorTimer[0] = 20;
         }
-    } else if (gSystemState.mUnk_250.mUnk_28[0] != 0) {
-        gSystemState.mUnk_250.mUnk_28[0]--;
+    } else if (gSystemState.mCommFileWork.mIndicatorTimer[0] != 0) {
+        gSystemState.mCommFileWork.mIndicatorTimer[0]--;
     }
     if (!(gSystemState.mFlags & 3)) {
         return;
@@ -126,10 +126,11 @@ void UpdateCommIndicator(u32 attr1, u32 attr0, int screen) {
                 gSystemState.mUnk_27c[i] = 0;
             }
         }
-        if ((gSystemState.mFlags & 0xc0000) && gSystemState.mUnk_250.mUnk_28[0] != 0) {
-            WriteIndicatorOam(gSystemState.mUnk_290 + 9, 0, 0x7e, 0x61, 0x41, TRUE, layer);
+        if ((gSystemState.mFlags & 0xc0000) && gSystemState.mCommFileWork.mIndicatorTimer[0] != 0) {
+            WriteIndicatorOam(gSystemState.mIndicatorSpriteBase + 9, 0, 0x7e, 0x61, 0x41, TRUE, layer);
         }
-        WriteIndicatorOam(gSystemState.mUnk_290 + 10, 3 - WM_GetLinkLevel(), 0x7f, attr1, attr0, FALSE, layer);
+        WriteIndicatorOam(gSystemState.mIndicatorSpriteBase + 10, 3 - WM_GetLinkLevel(), 0x7f, attr1, attr0, FALSE,
+                          layer);
     }
 }
 
@@ -153,7 +154,7 @@ void UpdateIndicator(void) {
     int col;
     int row;
 
-    if (!gSystemState.mUnk_2a6_0 && !gSystemState.mUnk_2a6_1) {
+    if (!gSystemState.mLinkActive && !gSystemState.mCommActive) {
         return;
     }
     if (WMi_CheckInitialized() != 0) {
@@ -171,14 +172,14 @@ void UpdateIndicator(void) {
         if (gSystemState.mFlags & 0x200) {
             UpdateCommIndicator(indicatorX, indicatorY, layer);
         } else {
-            DrawSprite(gSystemState.mUnk_290 + level, indicatorX, indicatorY, 0, layer);
+            DrawSprite(gSystemState.mIndicatorSpriteBase + level, indicatorX, indicatorY, 0, layer);
         }
-        if (gSystemState.mUnk_240 != NULL) {
-            gSystemState.mUnk_240();
+        if (gSystemState.mIndicatorFunc != NULL) {
+            gSystemState.mIndicatorFunc();
         }
-        Free(&gSystemState.mUnk_284);
+        Free(&gSystemState.mIndicatorPicture);
     } else {
-        src = gSystemState.mUnk_284;
+        src = gSystemState.mIndicatorPicture;
         if (src == NULL) {
             return;
         }
@@ -201,7 +202,7 @@ void WaitForLinkStatus(void) {
     char spin[4] = {'-', '\\', '|', '/'};
     u16 buf[1000];
 
-    gSystemState.mUnk_2a3 = 60;
+    gSystemState.mLinkWaitTimer = 60;
     if (WM_ReadStatus(buf) == 0 && buf[0] == 3) {
         WaitForLinkStep(LINK_STEP_STATUS, 0x78);
     }
@@ -212,7 +213,7 @@ void WaitForLinkStatus(void) {
 // Matching: the link level is compared with 1 once, before the flags, and the result dropped. The compiler does not
 // optimise a function that uses the 32-byte aligned gLinkBuffers, so the test stays.
 void ShutDownLink(void) {
-    gSystemState.mUnk_2a3 = 60;
+    gSystemState.mLinkWaitTimer = 60;
     ShutDownLinkFormatNop("WIR Shut Down\n");
     (void) ((gSystemState.mUnk_2a4[1] >= 1) ? 0 : 0);
     if ((gSystemState.mFlags & 0x600) || gSystemState.mUnk_2a4[1] >= 1) {
@@ -224,9 +225,9 @@ void ShutDownLink(void) {
         }
     }
     gSystemState.mUnk_2a4[1] = -1;
-    gSystemState.mUnk_2a6_0 = 0;
-    gSystemState.mUnk_2a6_1 = 0;
-    gSystemState.mUnk_250.mUnk_08 = 0;
+    gSystemState.mLinkActive = FALSE;
+    gSystemState.mCommActive = FALSE;
+    gSystemState.mCommFileWork.mRemainingSize = 0;
     Free(&gLinkBuffers.mUnk_08);
     Free(&gLinkBuffers.mUnk_0c);
     Free(&gLinkBuffers.mRecvBuffer);
@@ -265,7 +266,7 @@ u8 *ReserveLinkMessage(u32 size) {
     u8 *message;
 
     if (gSystemState.mUnk_2a4[1] > 1) {
-        pos = gSystemState.mUnk_296;
+        pos = gSystemState.mLinkMessageSize;
         if (pos + size <= 0x54) {
             if (gSystemState.mFlags & 0x600) {
                 message = gCommSendData;
@@ -274,7 +275,7 @@ u8 *ReserveLinkMessage(u32 size) {
             }
             message += pos;
             message[1] = size;
-            gSystemState.mUnk_296 += size;
+            gSystemState.mLinkMessageSize += size;
             return message;
         }
     }
@@ -291,7 +292,7 @@ void EndLinkMessage(void) {
             terminator[0] = 0xff;
             terminator[1] = 0;
         }
-        gSystemState.mUnk_296 = 0;
+        gSystemState.mLinkMessageSize = 0;
         if (!(gSystemState.mFlags & 0x600)) {
             MIi_CpuCopyFast(gLinkBuffers.mOutMessage, gLinkBuffers.mSendBuffer, 0x200);
         }

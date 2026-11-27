@@ -241,9 +241,9 @@ void DrawResultScreenAndHandleButtons(void) {
             rec->mInfo.mTableEntryIds[gResultState.mReplaceEntryIndex] = gResultState.mReplacedTableEntryId;
         }
     }
-    DrawSprite(rec->mInfo.mStageId + 0x1089, (gResultState.mSlideOffsets[1] >> 8) + 40, 45, gSystemState.mUnk_308 - 4,
-               2);
-    DrawSprite(0x1088, (gResultState.mSlideOffsets[1] >> 8) + 40, 45, gSystemState.mUnk_308 - 2, 2);
+    DrawSprite(rec->mInfo.mStageId + 0x1089, (gResultState.mSlideOffsets[1] >> 8) + 40, 45,
+               gSystemState.mTextDrawOrder - 4, 2);
+    DrawSprite(0x1088, (gResultState.mSlideOffsets[1] >> 8) + 40, 45, gSystemState.mTextDrawOrder - 2, 2);
     DrawTableEntryRowAndHandleButtons(gResultState.mStageIndex, &gResultState.mEntryCursor, 168, 103, 2,
                                       (ready == TRUE ? 0 : 4) + 2);
     gResultState.mPrevEntryDecided = gResultState.mEntryDecided;

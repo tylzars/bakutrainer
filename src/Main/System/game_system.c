@@ -916,7 +916,7 @@ void ShowSaveStatusMessage(u32 status) {
     u32 base;
     u32 id;
 
-    if (status > gSystemState.mUnk_32e) {
+    if (status > gSystemState.mSaveStatus) {
         GetFileValue(SAVE_BLOCK_ID, 0x1c9);
         state = status;
         lang10 = gLanguageMicAndSaveSlot.mLanguage * 10;
@@ -924,7 +924,7 @@ void ShowSaveStatusMessage(u32 status) {
         base = gSystemState.mSaveLastField + 9;
         WaitForSaveCallbackScreen(0);
         if (status != 2) {
-            gSystemState.mUnk_324 = gSystemState.mElapsedFrames;
+            gSystemState.mSaveStatusStartFrame = gSystemState.mElapsedFrames;
             SetFaded(3);
             SetLcdSwap(1);
             ReleaseTextureLayers();
@@ -941,8 +941,8 @@ void ShowSaveStatusMessage(u32 status) {
                 state = 1;
                 break;
             case 5:
-                gSystemState.mUnk_450 |= 2;
-                gSystemState.mUnk_457 = 0x78;
+                gSystemState.mOamSpinFlags |= 2;
+                gSystemState.mSaveWaitFrameCount = 0x78;
                 id += 4;
                 break;
             case 3:
@@ -965,7 +965,7 @@ void ShowSaveStatusMessage(u32 status) {
         UpdateSystemAndWait();
         gSystemState.mFlags |= 0x80000;
         FadeClearAndWait(3);
-        gSystemState.mUnk_32e = state;
+        gSystemState.mSaveStatus = state;
     }
 }
 

@@ -18,11 +18,11 @@ u8 gCommRecords[0x1fc] __attribute__((aligned(32)));
 
 void ReleaseComm(void) {
     Free(&gCommWork->mPacket);
-    Free(&gSystemState.mUnk_250.mUnk_24);
-    memset(&gSystemState.mUnk_250, 0, 0x2c);
+    Free(&gSystemState.mCommFileWork.mChunkBits);
+    memset(&gSystemState.mCommFileWork, 0, 0x2c);
     gSystemState.mConnectAttemptCount = 0;
-    gSystemState.mUnk_2a8 = 0;
-    gSystemState.mUnk_296 = 0;
+    gSystemState.mDataSharingResult = 0;
+    gSystemState.mLinkMessageSize = 0;
     gSystemState.mUnk_292 = 0;
     memset(gCommSendData, 0, 0xfe);
     memset(gCommRecords, 0, 0x1fc);
@@ -52,11 +52,11 @@ BOOL WaitForCommLinkStateZero(u32 timeout) {
 
 // Shuts the file link down. Unless the comm link state is 0 or 5, it first runs StartCommShutDownStep and waits up
 // to 0x3c frames for the state to clear. Then releases the link's buffers and shuts the link down. In this build the
-// state stays 0, so the wait never runs; and the function is never reached, as its caller needs mUnk_2a6_1, which is
+// state stays 0, so the wait never runs; and the function is never reached, as its caller needs mCommActive, which is
 // never set.
 void ShutDownComm(void) {
-    gSystemState.mUnk_2a6_1 = 0;
-    gSystemState.mUnk_2a3 = 0x10;
+    gSystemState.mCommActive = FALSE;
+    gSystemState.mLinkWaitTimer = 0x10;
     if (GetCommLinkState() != 5 && GetCommLinkState() != 0) {
         StartCommShutDownStep();
         WaitForCommLinkStateZero(0x3c);

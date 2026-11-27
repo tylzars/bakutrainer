@@ -379,7 +379,7 @@ typedef struct MicEdit {
     u32 mUnk_00;
     u32 mUnk_04;
     // Falling peak of state 6's mic value: raised to each larger value, then lowered by one per frame. Drawn as sprite
-    // 0xe01 + mPeak while not 0. 0 while gSystemState.mUnk_492 is set.
+    // 0xe01 + mPeak while not 0. 0 while gSystemState.mVolumeRampTimer is set.
     u32 mPeak;
 } MicEdit;
 
@@ -735,13 +735,13 @@ void UpdateTitleScreen(void) {
             DrawText((gTitleScreen.mSlideOffsets[1] >> 8) + 0x82, 0xb4, gNumberFont0a0c, num, 0, 0xf0, 1, 1);
             if (*level > range->mMin) {
                 DrawButton((gTitleScreen.mSlideOffsets[1] >> 8) + 0x50, 0x85, 0x70b, 0xdfc, 0, 0, 0x17d,
-                           gSystemState.mUnk_492 == 0 ? 1 : 0);
+                           gSystemState.mVolumeRampTimer == 0 ? 1 : 0);
             }
             if (*level < range->mMax) {
                 DrawButton((gTitleScreen.mSlideOffsets[1] >> 8) + 0xaf, 0x85, 0x70c, 0xdfe, 0, 0, 0x17d,
-                           gSystemState.mUnk_492 == 0 ? 1 : 0);
+                           gSystemState.mVolumeRampTimer == 0 ? 1 : 0);
             }
-            if (gSystemState.mUnk_492 == 0) {
+            if (gSystemState.mVolumeRampTimer == 0) {
                 DrawText((gTitleScreen.mSlideOffsets[0] >> 8) + 0x7f, 0x28, gFont02f6, GetText(0xd1), 2, 0xc0, 0xc, 1);
                 if (titleScreen->mNextState < 0) {
                     if (!(gSystemState.mFlags & 0x800)) {

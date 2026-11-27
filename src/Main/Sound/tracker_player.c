@@ -769,8 +769,8 @@ void TrackerPlayerNop(void) {}
 // advances.  On the first tick of a row the row's cells are read (note, instrument, volume column, effect, parameter;
 // the volume column is applied first, then the effect column). The samples of new notes start and the first-tick
 // effects apply.  On the other ticks the running effects and envelopes update period, volume and pan.  The changes go
-// to the sound driver as channel commands. With flag 0x400 of gSystemState.mUnk_2c8 each channel's effect parameter is
-// written as two hex digits (or "--") to a local text buffer that is never read.
+// to the sound driver as channel commands. With flag 0x400 of gSystemState.mTraceFlags each channel's effect parameter
+// is written as two hex digits (or "--") to a local text buffer that is never read.
 void AdvanceTracker(void) {
     s8 globalVol;
     char text[3];
@@ -1453,14 +1453,14 @@ void AdvanceTracker(void) {
                                     1 << (gTrackerPlayer.mFirstChannel + i),
                                     ComputePan(trackerChannel->mPan, trackerChannel->mPanEnvState.mValue) >> 1);
                             }
-                            if (gSystemState.mUnk_2c8 & 0x400) {
-                                // The 0x400 flag of gSystemState.mUnk_2c8 is tested here and this statement assigns
+                            if (gSystemState.mTraceFlags & 0x400) {
+                                // The 0x400 flag of gSystemState.mTraceFlags is tested here and this statement assigns
                                 // param to itself; it has no effect.
                                 param = (u16) param;
                             }
                         }
                     } else {
-                        if (gSystemState.mUnk_2c8 & 0x400) {
+                        if (gSystemState.mTraceFlags & 0x400) {
                             effect = TRACKER_FX_NONE;
                             param = 0;
                         }
@@ -1485,7 +1485,7 @@ void AdvanceTracker(void) {
                     }
                 }
             next:
-                if (gSystemState.mUnk_2c8 & 0x400) {
+                if (gSystemState.mTraceFlags & 0x400) {
                     if (effect != TRACKER_FX_NONE) {
                         sprintf(text, "%02x", param);
                     } else {

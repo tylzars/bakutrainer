@@ -185,8 +185,8 @@ void UpdateObjSlots(void) {
                 } else {
                     strcpy(buf, objSlot->mText);
                 }
-                saved = gSystemState.mUnk_308;
-                gSystemState.mUnk_308 = objSlot->mDrawOrder;
+                saved = gSystemState.mTextDrawOrder;
+                gSystemState.mTextDrawOrder = objSlot->mDrawOrder;
                 if (objSlot->mUsePos != 0) {
                     ProjectToScreen(&objSlot->mPos, projected);
                     DrawText(projected[0] + pixelX, projected[1] + pixelY, objSlot->mUnk_30, buf, align, 0x100, 0x18,
@@ -194,7 +194,7 @@ void UpdateObjSlots(void) {
                 } else {
                     DrawText(pixelX, pixelY, objSlot->mUnk_30, buf, align, 0x100, 0x18, objSlot->mLayer);
                 }
-                gSystemState.mUnk_308 = saved;
+                gSystemState.mTextDrawOrder = saved;
             } else {
                 objSlot->mKind = OBJ_KIND_FREE;
             }

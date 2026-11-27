@@ -14,15 +14,15 @@ extern "C" {
 // The system state block and its parts. Only the members the code touches are named.
 // Block cleared together at start-up: 0x24 bytes and the object at member 0x24.
 typedef struct CommFileWork {
-    s32 mUnk_00;
-    u32 mUnk_04;
-    s32 mUnk_08;
-    void *mUnk_0c;
-    u8 mUnk_10[4];
-    u32 mUnk_14[2];
-    u32 mUnk_1c[2];
-    u8 *mUnk_24;
-    u8 mUnk_28[4];
+    s32 mFileOffset;
+    u32 mTotalSize;
+    s32 mRemainingSize;
+    void *mDestination;
+    u8 mSlotState[4];
+    u32 mSlotRangeStart[2];
+    u32 mSlotRangeLength[2];
+    u8 *mChunkBits;
+    u8 mIndicatorTimer[4];
 } CommFileWork;
 
 // One queued transfer (0x14 bytes).
@@ -37,7 +37,7 @@ typedef struct Transfer {
     u32 mUnpackedSize;
     u16 mFile;
     // Two format bytes.
-    u8 mUnk_12;
+    u8 mWidthShiftAndPalette;
     u8 mUnk_13;
 } Transfer;
 
@@ -88,8 +88,8 @@ typedef struct SystemState {
     Transfer *mTransfers;
     VramGroup mPlttVramGroup;
     VramGroup mTexVramGroup;
-    VramBank mUnk_0a0;
-    VramBank mUnk_0ac;
+    VramBank mLayer1PlttBank;
+    VramBank mLayer2PlttBank;
     // Per bank, its gVramBankRecords index; 0xff = not mapped.
     u8 mVramBankRecordIndex[9];
     u8 mVramBanksChanged;
@@ -108,18 +108,18 @@ typedef struct SystemState {
     // log2 of the number of samples transformed.
     u8 mMicSpectrumShift;
     u8 mUnk_22d[3];
-    void (*mUnk_230)(u16);
+    void (*mChildDisconnectedFunc)(u16);
     s32 mUnk_234;
     s32 mUnk_238;
     s32 mUnk_23c;
-    void (*mUnk_240)(void);
+    void (*mIndicatorFunc)(void);
     s32 mUnk_244;
     s32 mUnk_248;
     void (*mCommErrorFunc)(int);
-    CommFileWork mUnk_250;
+    CommFileWork mCommFileWork;
     u8 mUnk_27c[4];
     s32 mUnk_280;
-    u16 *mUnk_284;
+    u16 *mIndicatorPicture;
     // Bit i is set when entry i came in on the last exchange. ExchangeCommRecords writes it for the 16 comm slots,
     // UpdateSystem's other link exchange for its 2 entries; neither runs in this build. CountUnchangedSlotMask keeps
     // the previous mask and counts the calls that left it unchanged (up to 0x800); nothing else reads the count.
@@ -127,21 +127,21 @@ typedef struct SystemState {
     u16 mPrevLinkSlotMask;
     u16 mUnchangedLinkSlotMaskCount;
     u16 mUnk_28e;
-    u16 mUnk_290;
+    u16 mIndicatorSpriteBase;
     u16 mUnk_292;
     u16 mUnk_294;
-    u16 mUnk_296;
+    u16 mLinkMessageSize;
     u8 *mUnk_298;
     u8 mUnk_29c[0x2a2 - 0x29c];
     // Connection tries of the comm link; UpdateCommChild enters the error case after 5.
     u8 mConnectAttemptCount;
-    u8 mUnk_2a3;
+    u8 mLinkWaitTimer;
     s8 mUnk_2a4[2];
-    u8 mUnk_2a6_0 : 1;
-    u8 mUnk_2a6_1 : 1;
+    u8 mLinkActive : 1;
+    u8 mCommActive : 1;
     u8 mUnk_2a6_2 : 6;
     u8 mUnk_2a7;
-    s32 mUnk_2a8;
+    s32 mDataSharingResult;
     u8 mTouchPressed : 1;
     u8 mTouchDown : 1;
     u8 mTouchReleased : 1;
@@ -169,7 +169,7 @@ typedef struct SystemState {
     s32 mUnk_2bc;
     s32 mUnk_2c0;
     s32 mUnk_2c4;
-    s32 mUnk_2c8;
+    s32 mTraceFlags;
     // Written by LoadImageData; nothing reads mImageWidth or mImageHeight.
     u16 mImageWidth;
     u16 mImageHeight;
@@ -204,7 +204,7 @@ typedef struct SystemState {
     s16 mTextBoundsMaxX;
     s16 mTextBoundsMaxY;
     u32 (*mTextEscapeFunc)(u32);
-    u16 mUnk_308;
+    u16 mTextDrawOrder;
     u8 mUnk_30a[2];
     u16 mTextCharLimit;
     // Replaces a character no font in the chain holds. Only start-up writes it (0x20), so DrawTextEx's branch for any
@@ -219,7 +219,7 @@ typedef struct SystemState {
     u8 mTextWindowLineCount;
     // Lines laid out by the last DrawTextEx call; only the script code reads it.
     u8 mTextLineCount;
-    u8 mUnk_316;
+    u8 mTextEscapeByteIndex;
     // Cleared by each DrawTextEx call and set when TEXT_LIMIT holds a character back.
     u8 mTextIncomplete : 1;
     u8 mUnk_317_1 : 7;
@@ -228,8 +228,8 @@ typedef struct SystemState {
     u8 mUseTextEscapes;
     u8 mUnk_319[3];
     void (*mSaveCallback)(u32);
-    u8 *mUnk_320;
-    s32 mUnk_324;
+    u8 *mSaveBuffer;
+    s32 mSaveStatusStartFrame;
     // The whole store (0x200 or 0x2000 bytes), split evenly into the set's blocks.
     u16 mSaveStoreSize;
     // Entry of the first field in the set's data file; each field's entry holds its largest value.
@@ -237,8 +237,8 @@ typedef struct SystemState {
     // Entry of the last field. The entries after it hold the block count (+1), the tag table (+2) and the status
     // messages (+4 to +10, plus language * 10).
     u16 mSaveLastField;
-    u8 mUnk_32e;
-    u8 mUnk_32f;
+    u8 mSaveStatus;
+    u8 mLastSaveStatus;
     u16 mBackupLockId;
     u8 mUnk_332[2];
     s32 mFileTableSize;
@@ -247,24 +247,24 @@ typedef struct SystemState {
     u8 mUnk_33e[2];
     u16 mUnk_340[4];
     u8 mUnk_348[4];
-    u8 *mUnk_34c;
-    u32 mUnk_350;
-    u16 mUnk_354;
+    u8 *mUnpackBuffer;
+    u32 mUnpackBufferOffset;
+    u16 mUnpackBufferFile;
     u8 mUnk_356[0x390 - 0x356];
     u32 mUnk_390[(0x42c - 0x390) / 4];
     s32 mUnk_42c;
     u8 mUnk_430[0x450 - 0x430];
-    u32 mUnk_450;
+    u32 mOamSpinFlags;
     u16 mUnk_454;
     // UpdateSystem's lid-closed handling is held off while it is not 0.
     u8 mBackupTimer;
-    u8 mUnk_457;
+    u8 mSaveWaitFrameCount;
     // Bit per block WriteZeroSaveBlock wrote; only entry 0 is used and nothing reads it.
     u8 mClearedSaveBlocks[4];
     // Counted up by HandleFrameIrq, not by UpdateSystem.
     vu32 mElapsedFrames;
-    u32 mUnk_460;
-    void (*mUnk_464)(void *data, u32 size);
+    u32 mStepWindowStartFrame;
+    void (*mPlttTransferFunc)(void *data, u32 size);
     // Called by HandleFrameIrq when set; only ever set to 0 in this build.
     void (*mFrameIrqCallback)(void);
     u32 mFlags;
@@ -282,21 +282,21 @@ typedef struct SystemState {
     s32 mTransferSize;
     u16 mFrameStartLine;
     u16 mTransferBytesPerLine;
-    s8 mUnk_48c;
-    s8 mUnk_48d;
+    s8 mExtraSteps;
+    s8 mNextExtraSteps;
     u8 mUnk_48e;
-    u8 mUnk_48f;
+    u8 mExtraStepsInWindow;
     u8 mFadeState[2];
-    u8 mUnk_492;
+    u8 mVolumeRampTimer;
     // Only main sets it (to 1). While it is 0 PlayTrack and SetGlobalVolume force the tracker volume to 0; the song
     // still plays.
     u8 mUseTrackerVolume;
     u8 mUseWaves;
-    u8 mUnk_495;
-    s16 mUnk_496;
-    s32 mUnk_498;
+    u8 mSkipVolumeRamp;
+    s16 mModelScriptReg;
+    s32 mVolumeRampLimit;
     u16 mImageIds[2];
-    s32 mUnk_4a0;
+    s32 mWaitForNoTouch;
 } SystemState;
 
 extern SystemState gSystemState;
@@ -347,7 +347,7 @@ typedef struct PaletteListEntry {
 // A slot of a layer's hash table (16 bytes).
 typedef struct TextureSlot {
     // The block's sixteen 4-bit palette positions (mode 0).
-    u32 mUnk_0[2];
+    u32 mPalettePositions[2];
     // -1 = never used, -2 = removed.
     s32 mKey;
     // The cache list entry that holds the block.
@@ -368,7 +368,7 @@ typedef struct PaletteChainEntry {
     u8 mPrev;
     u8 mNext;
     // The palette position: high nibble the slot, low nibble the index in it.
-    u8 mUnk_6;
+    u8 mPalettePosition;
     u8 mUnk_7;
 } PaletteChainEntry;
 
@@ -413,16 +413,16 @@ typedef struct TextureLayer {
 
 // Texture blocks. The first members hold a preloaded block: a valid flag, its address and its offset.
 typedef struct TextureBlocks {
-    u32 mUnk_000;
-    void *mUnk_004;
-    u8 *mUnk_008;
-    u32 mUnk_00c;
-    u16 mUnk_010;
-    u16 mUnk_012;
+    u32 mPreloadValid;
+    void *mPreloadData;
+    u8 *mPreloadPaletteData;
+    u32 mPreloadOffset;
+    u16 mPreloadKey;
+    u16 mPreloadPaletteKey;
     // The palette file's size in 32-byte palettes.
     u16 mPaletteCount;
     u8 mUnk_016;
-    u8 mUnk_017;
+    u8 mPreloadUnused;
     TextureLayer mLayers[2];
     u8 mUnk_b18[4];
     // File offsets of a PACK block file.
@@ -462,8 +462,8 @@ typedef struct VramBankRecord {
     u8 mUse;
     u8 mUnk_3;
     u32 mAddr;
-    u8 mUnk_8;
-    u8 mUnk_9;
+    u8 mMst;
+    u8 mOfs;
     u8 mUnk_a[2];
 } VramBankRecord;
 
@@ -524,7 +524,7 @@ typedef struct PoseNode {
     s16 mPosY;
     s16 mPosZ;
     s8 mMtxStoreIndex;
-    u8 mUnk_f;
+    u8 mFlags;
 } PoseNode;
 
 // The two VRAM caches (texture and palette) and the state of the model draw and pose walk (mAnimTracks to mUnk_4b).

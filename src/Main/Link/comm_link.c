@@ -40,8 +40,8 @@ CommLinkState gCommLinkState;
 #define COMM_CHUNK 0x1f7
 // Bit 9 of gLinkBufferFlags: a packet is out.
 #define COMM_BUSY 0x200
-// Bit 23 of gSystemState.mUnk_2c8. Where the code tests it, the test survives but whatever it guarded does not, so it
-// is written as a conditional expression whose value is unused.
+// Bit 23 of gSystemState.mTraceFlags. Where the code tests it, the test survives but whatever it guarded does not, so
+// it is written as a conditional expression whose value is unused.
 #define COMM_TRACE 0x800000
 
 // A received record: the kind of message, then the message. A request carries a file number at 4; a range message
@@ -237,28 +237,28 @@ void ServeCommFiles(void) {
             slot = 0;
         }
     }
-    fileWork = &gSystemState.mUnk_250;
+    fileWork = &gSystemState.mCommFileWork;
     for (i = 0; i < 1; i++) {
         sendSlot = order[i];
-        if (gSystemState.mUnk_250.mUnk_10[sendSlot] == COMM_PENDING && (gLinkBufferFlags & COMM_BUSY) == 0) {
+        if (gSystemState.mCommFileWork.mSlotState[sendSlot] == COMM_PENDING && (gLinkBufferFlags & COMM_BUSY) == 0) {
             packet = gCommWork->mPacket;
-            len = fileWork->mUnk_1c[sendSlot];
+            len = fileWork->mSlotRangeLength[sendSlot];
 
             if (len >= COMM_CHUNK) {
                 len = COMM_CHUNK;
             }
             packet[0] = COMM_PENDING;
-            WriteU32Bytes(fileWork->mUnk_14[sendSlot], packet + 1);
-            FS_SeekFile(&gBankFile, fileWork->mUnk_14[sendSlot], 0);
+            WriteU32Bytes(fileWork->mSlotRangeStart[sendSlot], packet + 1);
+            FS_SeekFile(&gBankFile, fileWork->mSlotRangeStart[sendSlot], 0);
             FS_ReadFile(&gBankFile, packet + 5, len);
             gLinkBufferFlags |= COMM_BUSY;
             packet = gCommWork->mPacket;
             if (WM_SetMPDataToPortEx(PacketSentCallback, 0, packet, len + 5, 3, 10, 0) == 2) {
-                fileWork->mUnk_14[sendSlot] += len;
-                fileWork->mUnk_1c[sendSlot] -= len;
-                if (fileWork->mUnk_1c[sendSlot] == 0) {
-                    gSystemState.mUnk_250.mUnk_10[sendSlot] = 0;
-                    (void) ((gSystemState.mUnk_2c8 & COMM_TRACE) ? 0 : 0);
+                fileWork->mSlotRangeStart[sendSlot] += len;
+                fileWork->mSlotRangeLength[sendSlot] -= len;
+                if (fileWork->mSlotRangeLength[sendSlot] == 0) {
+                    gSystemState.mCommFileWork.mSlotState[sendSlot] = 0;
+                    (void) ((gSystemState.mTraceFlags & COMM_TRACE) ? 0 : 0);
                 }
             }
         }
@@ -271,7 +271,7 @@ void ServeCommFiles(void) {
         }
         switch (rec->mKind) {
             case COMM_REQUEST: {
-                gSystemState.mUnk_296 = 0;
+                gSystemState.mLinkMessageSize = 0;
                 reply = ReserveLinkMessage(0x12);
                 rec->mKind = 0;
                 reply[0] = COMM_REPLY;
@@ -280,7 +280,7 @@ void ServeCommFiles(void) {
                 WriteU32AsHalfwords(((FileEntry *) gSystemState.mFileTable)[rec->mUnk_4].mOffset, reply + 6);
                 WriteU32AsHalfwords(((FileEntry *) gSystemState.mFileTable)[rec->mUnk_4].mStoredSize, reply + 10);
                 WriteU32AsHalfwords(gSystemState.mFileTableSize, reply + 14);
-                (void) ((gSystemState.mUnk_2c8 & COMM_TRACE) ? 0 : 0);
+                (void) ((gSystemState.mTraceFlags & COMM_TRACE) ? 0 : 0);
                 break;
             }
             case COMM_RANGE:
@@ -292,23 +292,24 @@ void ServeCommFiles(void) {
                     if (receiveSlot == otherSlot) {
                         continue;
                     }
-                    if (gSystemState.mUnk_250.mUnk_10[otherSlot] != COMM_PENDING) {
+                    if (gSystemState.mCommFileWork.mSlotState[otherSlot] != COMM_PENDING) {
                         continue;
                     }
-                    if ((rangeStart <= gSystemState.mUnk_250.mUnk_14[otherSlot] &&
-                         rangeStart + rangeLength > gSystemState.mUnk_250.mUnk_14[otherSlot]) ||
-                        (gSystemState.mUnk_250.mUnk_14[otherSlot] <= rangeStart &&
-                         gSystemState.mUnk_250.mUnk_14[otherSlot] + gSystemState.mUnk_250.mUnk_1c[otherSlot] >
+                    if ((rangeStart <= gSystemState.mCommFileWork.mSlotRangeStart[otherSlot] &&
+                         rangeStart + rangeLength > gSystemState.mCommFileWork.mSlotRangeStart[otherSlot]) ||
+                        (gSystemState.mCommFileWork.mSlotRangeStart[otherSlot] <= rangeStart &&
+                         gSystemState.mCommFileWork.mSlotRangeStart[otherSlot] +
+                                 gSystemState.mCommFileWork.mSlotRangeLength[otherSlot] >
                              rangeStart)) {
                         state = 0;
                     }
                 }
                 if (state != 0) {
-                    gSystemState.mUnk_250.mUnk_10[receiveSlot] = state;
-                    gSystemState.mUnk_250.mUnk_14[receiveSlot] = rangeStart;
-                    gSystemState.mUnk_250.mUnk_1c[receiveSlot] = rangeLength;
+                    gSystemState.mCommFileWork.mSlotState[receiveSlot] = state;
+                    gSystemState.mCommFileWork.mSlotRangeStart[receiveSlot] = rangeStart;
+                    gSystemState.mCommFileWork.mSlotRangeLength[receiveSlot] = rangeLength;
                 } else {
-                    (void) ((gSystemState.mUnk_2c8 & COMM_TRACE) ? 0 : 0);
+                    (void) ((gSystemState.mTraceFlags & COMM_TRACE) ? 0 : 0);
                 }
                 break;
         }
@@ -319,7 +320,7 @@ void ServeCommFiles(void) {
 // received or the send buffer's high nibble is 5. In this build the flag is never set, so it returns 0.
 BOOL IsCommReading(void) {
     if (gSystemState.mFlags & 0x200) {
-        if (gSystemState.mUnk_250.mUnk_08 != 0 || (gCommSendData[0] >> 4) == 5) {
+        if (gSystemState.mCommFileWork.mRemainingSize != 0 || (gCommSendData[0] >> 4) == 5) {
             return TRUE;
         }
     }

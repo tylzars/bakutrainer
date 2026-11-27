@@ -83,7 +83,7 @@ u16 GetBlockCount(void) {
 // flag byte or bit 9 of the system flags is set.
 u32 GetOamFillCount(int layer) {
     if (layer == GetIndicatorLayer()) {
-        if (gSystemState.mUnk_250.mUnk_28[0] != 0) {
+        if (gSystemState.mCommFileWork.mIndicatorTimer[0] != 0) {
             return 0x7e;
         }
         if (gSystemState.mFlags & 0x200) {
@@ -283,9 +283,9 @@ u16 FindOrLoadLayerBlock(u32 code, u32 key, u32 sub, u32 mode, u32 count, int la
     s32 freePos = -1;
     u32 k;
 
-    if (gTextureBlocks.mUnk_000 != 0 && gTextureBlocks.mUnk_017 == 1) {
-        if (gTextureBlocks.mUnk_00c == ((key << 2) | (sub << 25))) {
-            gTextureBlocks.mUnk_017 = 0;
+    if (gTextureBlocks.mPreloadValid != 0 && gTextureBlocks.mPreloadUnused == 1) {
+        if (gTextureBlocks.mPreloadOffset == ((key << 2) | (sub << 25))) {
+            gTextureBlocks.mPreloadUnused = 0;
             loaded = 1;
         }
     }
@@ -311,8 +311,8 @@ u16 FindOrLoadLayerBlock(u32 code, u32 key, u32 sub, u32 mode, u32 count, int la
                         hashSlot->mKey = -1;
                     }
                 }
-                textureLayer->mSlots[freePos].mUnk_0[0] = textureLayer->mSlots[pos].mUnk_0[0];
-                textureLayer->mSlots[freePos].mUnk_0[1] = textureLayer->mSlots[pos].mUnk_0[1];
+                textureLayer->mSlots[freePos].mPalettePositions[0] = textureLayer->mSlots[pos].mPalettePositions[0];
+                textureLayer->mSlots[freePos].mPalettePositions[1] = textureLayer->mSlots[pos].mPalettePositions[1];
                 textureLayer->mSlots[freePos].mKey = textureLayer->mSlots[pos].mKey;
                 textureLayer->mSlots[freePos].mNodeIndex = textureLayer->mSlots[pos].mNodeIndex;
                 hashSlot = &textureLayer->mSlots[pos];
@@ -326,9 +326,9 @@ u16 FindOrLoadLayerBlock(u32 code, u32 key, u32 sub, u32 mode, u32 count, int la
                 u32 addr = (layer == 1 ? 0x6400000 : 0x6600000) +
                            ((textureLayer->mNodes[entry].mUnk_6 * (1 << textureLayer->mUnitShift)) << 5);
 
-                MIi_CpuCopy32(gTextureBlocks.mUnk_004, (void *) addr, GetSizeCodeBytes(code, mode));
-                textureLayer->mSlots[pos].mUnk_0[0] = 0x76543210;
-                textureLayer->mSlots[pos].mUnk_0[1] = 0xfedcba98;
+                MIi_CpuCopy32(gTextureBlocks.mPreloadData, (void *) addr, GetSizeCodeBytes(code, mode));
+                textureLayer->mSlots[pos].mPalettePositions[0] = 0x76543210;
+                textureLayer->mSlots[pos].mPalettePositions[1] = 0xfedcba98;
             }
             if (mode > 1) {
                 OS_Terminate();
@@ -338,7 +338,7 @@ u16 FindOrLoadLayerBlock(u32 code, u32 key, u32 sub, u32 mode, u32 count, int la
                 u32 *words;
 
                 cur = &textureLayer->mUnk_115[textureLayer->mUnk_516 - count];
-                words = textureLayer->mSlots[pos].mUnk_0;
+                words = textureLayer->mSlots[pos].mPalettePositions;
                 for (i = 0; i < count; i++) {
                     nibble = (words[(i * 4) >> 5] >> ((i * 4) & 0x1f)) & 0xf;
                     if (nibble != *cur++) {
@@ -381,14 +381,14 @@ u16 FindOrLoadLayerBlock(u32 code, u32 key, u32 sub, u32 mode, u32 count, int la
                 textureLayer->mSlots[n].mPathCount++;
             }
             if (steps > 20) {
-                textureLayer->mUnk_57c = 1;
+                textureLayer->mUnk_57c = TRUE;
             }
             if (mode > 1) {
                 OS_Terminate();
             }
             if (mode == 0) {
                 positions = &textureLayer->mUnk_115[textureLayer->mUnk_516 - count];
-                packed = textureLayer->mSlots[pos].mUnk_0;
+                packed = textureLayer->mSlots[pos].mPalettePositions;
                 for (k = 0; k < count; k++) {
                     u32 mapIndex = (k * 4) >> 5;
                     u32 mapShift = (k * 4) & 0x1f;
@@ -464,7 +464,7 @@ u16 FindOrLoadLayerBlock(u32 code, u32 key, u32 sub, u32 mode, u32 count, int la
 // Resets a layer's tables. Hides its sprites, then resets the cache list (entries 0 and 1 are the ends, the rest are
 // chained as free), the hash table (all keys unused), the block heap (reallocated: one free run of mUnitCount units
 // between two sentinels), the palette slot and position lists, and the chain table's links if the layer has one
-// (mUnk_57b == 1). Also clears the long-search flag and gSystemState.mUnk_250.mUnk_28[0].
+// (mUnk_57b == 1). Also clears the long-search flag and gSystemState.mCommFileWork.mUnk_28[0].
 void ResetTextureLayer(int layer) {
     TextureLayer *textureLayer = &gTextureBlocks.mLayers[layer == 2];
     int i;
@@ -510,12 +510,12 @@ void ResetTextureLayer(int layer) {
     }
     textureLayer->mUnk_114 = 1;
     textureLayer->mUnk_516 = 1;
-    gSystemState.mUnk_250.mUnk_28[0] = 0;
-    textureLayer->mUnk_57c = 0;
+    gSystemState.mCommFileWork.mIndicatorTimer[0] = 0;
+    textureLayer->mUnk_57c = FALSE;
     if (textureLayer->mUnk_57b == 1) {
         for (i = 0; i < 0x100; i++) {
             textureLayer->mUnk_518[i].mKey = 0xfffe;
-            textureLayer->mUnk_518[i].mUnk_6 = i;
+            textureLayer->mUnk_518[i].mPalettePosition = i;
             textureLayer->mUnk_518[i].mChainPrev = 0xff;
             textureLayer->mUnk_518[i].mChainNext = 0xff;
             textureLayer->mUnk_518[i].mPrev = i - 1;
@@ -596,12 +596,12 @@ void SetupTextureLayer(int tableFile, int blockFile, int paletteFile, u32 mode, 
           gTextureBlocks.mBlockTable != 0)) {
         if (!(gTextureBlocks.mBlockFile == blockFile && gTextureBlocks.mPaletteFile == paletteFile)) {
             gTextureBlocks.mPaletteCount = GetStoredFileSize(paletteFile) >> 5;
-            if (gTextureBlocks.mUnk_000 != 0) {
-                Free(&gTextureBlocks.mUnk_004);
-                gTextureBlocks.mUnk_000 = 0;
+            if (gTextureBlocks.mPreloadValid != 0) {
+                Free(&gTextureBlocks.mPreloadData);
+                gTextureBlocks.mPreloadValid = 0;
             }
             gTextureBlocks.mUnk_016 = 0;
-            gTextureBlocks.mUnk_012 = gTextureBlocks.mPaletteCount;
+            gTextureBlocks.mPreloadPaletteKey = gTextureBlocks.mPaletteCount;
         }
         ReadFileBytes(blockFile, hdr, 8, 0);
         if (hdr[0] == 0x4b434150) {
@@ -715,7 +715,8 @@ void ExpandRowsToColors(Transfer *entry, const void *src, u32 tilesWide) {
     int k;
 
     if (entry->mUnk_13 == 0) {
-        const u16 *pal = (const u16 *) ((layer == 1 ? 0x5000200 : 0x5000600) + (entry->mUnk_12 >> 4) * 32);
+        const u16 *pal =
+            (const u16 *) ((layer == 1 ? 0x5000200 : 0x5000600) + (entry->mWidthShiftAndPalette >> 4) * 32);
         if (size != 0) {
             do {
                 u32 row = dst;
@@ -753,7 +754,7 @@ void ExpandRowsToColors(Transfer *entry, const void *src, u32 tilesWide) {
             } while (size != 0);
         }
     }
-    entry->mUnk_12 = 0xff;
+    entry->mWidthShiftAndPalette = 0xff;
 }
 
 // Moves entry `index` of a layer's chain table to the end of the list threaded through mPrev and mNext; entry 255 is
@@ -776,7 +777,7 @@ u32 FindChainEntry(u32 key, u32 slot, TextureLayer *textureLayer) {
         return 0xff;
     }
     do {
-        if (slot == textureLayer->mUnk_518[entry].mUnk_6 >> 4) {
+        if (slot == textureLayer->mUnk_518[entry].mPalettePosition >> 4) {
             return entry;
         }
         entry = textureLayer->mUnk_518[entry].mChainNext;
@@ -794,18 +795,18 @@ u32 LoadChainEntry(u32 index, u32 key, u32 slot, TextureLayer *textureLayer) {
     u32 prev;
     u32 next;
 
-    while (slot != textureLayer->mUnk_518[entry].mUnk_6 >> 4) {
+    while (slot != textureLayer->mUnk_518[entry].mPalettePosition >> 4) {
         entry = textureLayer->mUnk_518[entry].mNext;
     }
     textureLayer->mUnk_51c[slot]--;
     MoveChainEntryToListEnd(entry, textureLayer);
     sel = (&gTextureBlocks.mLayers[1] == textureLayer) ? 9 : 5;
     if (key < gTextureBlocks.mPaletteCount) {
-        QueueTransfer(gTextureBlocks.mPaletteFile, key << 5, (textureLayer->mUnk_518[entry].mUnk_6 << 5) + (sel << 28),
-                      0x20);
+        QueueTransfer(gTextureBlocks.mPaletteFile, key << 5,
+                      (textureLayer->mUnk_518[entry].mPalettePosition << 5) + (sel << 28), 0x20);
     } else {
-        QueueTransfer(0, (u32) (gTextureBlocks.mUnk_008 + (index << 5)),
-                      (textureLayer->mUnk_518[entry].mUnk_6 << 5) + (sel << 28), 0x20);
+        QueueTransfer(0, (u32) (gTextureBlocks.mPreloadPaletteData + (index << 5)),
+                      (textureLayer->mUnk_518[entry].mPalettePosition << 5) + (sel << 28), 0x20);
     }
     prev = textureLayer->mUnk_52c[key];
     if (prev == 0xff) {
@@ -824,7 +825,7 @@ u32 LoadChainEntry(u32 index, u32 key, u32 slot, TextureLayer *textureLayer) {
         textureLayer->mUnk_518[entry].mChainPrev = prev;
         textureLayer->mUnk_518[entry].mKey = 0xffff;
     }
-    return textureLayer->mUnk_518[entry].mUnk_6;
+    return textureLayer->mUnk_518[entry].mPalettePosition;
 }
 
 // Makes the `keyCount` consecutive blocks starting at keys[0] (or the `keyCount` keys listed there, when keys[0] is
@@ -859,7 +860,7 @@ s32 FindOrLoadChainPalettes(u16 *keys, int unused, u32 keyCount, int layer) {
         node = textureLayer->mUnk_52c[key];
         avail = 0;
         while (node != 0xff) {
-            avail |= 1 << (textureLayer->mUnk_518[node].mUnk_6 >> 4);
+            avail |= 1 << (textureLayer->mUnk_518[node].mPalettePosition >> 4);
             node = textureLayer->mUnk_518[node].mChainNext;
         }
         mask &= avail;
@@ -871,7 +872,7 @@ s32 FindOrLoadChainPalettes(u16 *keys, int unused, u32 keyCount, int layer) {
         for (i = 0; i < keyCount; i++) {
             node = textureLayer->mUnk_52c[list[i]];
             while (node != 0xff) {
-                count[textureLayer->mUnk_518[node].mUnk_6 >> 4]++;
+                count[textureLayer->mUnk_518[node].mPalettePosition >> 4]++;
                 node = textureLayer->mUnk_518[node].mChainNext;
             }
         }
@@ -900,7 +901,7 @@ s32 FindOrLoadChainPalettes(u16 *keys, int unused, u32 keyCount, int layer) {
             textureLayer->mUnk_518[node].mChainPrev = 0xff;
             textureLayer->mUnk_518[node].mChainNext = 0xff;
             textureLayer->mUnk_518[node].mKey = 0xfffe;
-            textureLayer->mUnk_51c[textureLayer->mUnk_518[node].mUnk_6 >> 4]++;
+            textureLayer->mUnk_51c[textureLayer->mUnk_518[node].mPalettePosition >> 4]++;
         }
     }
     for (i = 0; i < keyCount; i++) {
@@ -913,7 +914,7 @@ s32 FindOrLoadChainPalettes(u16 *keys, int unused, u32 keyCount, int layer) {
         }
         idx = textureLayer->mUnk_516;
         textureLayer->mUnk_516++;
-        textureLayer->mUnk_115[idx] = textureLayer->mUnk_518[entry].mUnk_6 & 0xf;
+        textureLayer->mUnk_115[idx] = textureLayer->mUnk_518[entry].mPalettePosition & 0xf;
     }
     return slot;
 }
@@ -992,7 +993,7 @@ s32 FindOrLoadLayerPalettes(u16 *ids, int flag, u32 count, int layer) {
                                   VRAM_PLTT_BG + layerOffset + textureLayer->mUnk_534[slotIndex].mPaletteIndex * 32,
                                   0x20);
                 } else {
-                    QueueTransfer(0, (u32) gTextureBlocks.mUnk_008 + i * 32,
+                    QueueTransfer(0, (u32) gTextureBlocks.mPreloadPaletteData + i * 32,
                                   VRAM_PLTT_BG + layerOffset + textureLayer->mUnk_534[slotIndex].mPaletteIndex * 32,
                                   0x20);
                 }
@@ -1148,8 +1149,8 @@ void DrawSpriteEx(u32 id, int x, int y, int drawOrder, int angle, int sx, int sy
     (void) (rectCount != 0 || (OS_Terminate(), 0));
     cursor += pointCount + 1 + rectCount * 2 + paletteListCount / 2;
     ids = (u16 *) (cursor - paletteListCount / 2);
-    if (gTextureBlocks.mUnk_000 == 1 && gTextureBlocks.mUnk_010 == key) {
-        ids = &gTextureBlocks.mUnk_012;
+    if (gTextureBlocks.mPreloadValid == 1 && gTextureBlocks.mPreloadKey == key) {
+        ids = &gTextureBlocks.mPreloadPaletteKey;
     }
     if (sx != 0x100 || sy != 0x100 || angle != 0) {
         int sxv;

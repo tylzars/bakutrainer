@@ -123,7 +123,7 @@ void InitSystemEx(u32 transferLimit, int unused, int nopArgument) {
 
     (void) REG_IME;
     REG_IME = 1;
-    gSystemState.mUnk_2c8 = 0;
+    gSystemState.mTraceFlags = 0;
     gSystemState.mUnk_470 = 0;
     gMapState.mCamera.mMapFile = 0;
     gSystemState.mTransferLimit = transferLimit;
@@ -131,7 +131,7 @@ void InitSystemEx(u32 transferLimit, int unused, int nopArgument) {
     gSystemState.mTextLineBreakChar = 10;
     gSystemState.mUnk_311[0] = 9;
     gSystemState.mUnk_311[1] = 12;
-    gSystemState.mUnk_308 = 0x80;
+    gSystemState.mTextDrawOrder = 0x80;
     gSystemState.mUnk_30a[0] = 0;
     gSystemState.mUnk_30a[1] = 0x1f;
     gSystemState.mFrameIrqCallback = 0;
@@ -167,7 +167,7 @@ void InitSystemEx(u32 transferLimit, int unused, int nopArgument) {
     gSystemState.mTransferCount = 0;
     gSystemState.mTransferSize = 0;
     gSystemState.mTransferSizeLimitKb = 200;
-    gSystemState.mUnk_464 = 0;
+    gSystemState.mPlttTransferFunc = 0;
     MIi_CpuClearFast(0xc0, (void *) 0x07000000, 0x400);
     MIi_CpuClearFast(0, (void *) 0x05000000, 0x400);
     MIi_CpuClearFast(0xc0, (void *) 0x07000400, 0x400);
@@ -195,7 +195,7 @@ void InitSystemEx(u32 transferLimit, int unused, int nopArgument) {
     gSystemState.mTouchEnabled = gSystemState.mTouchDown = gSystemState.mTouchReleased = gSystemState.mTouchPressed = 0;
     gSystemState.mTouchReleaseTimer = 0;
     gSystemState.mUseTouchReleaseTimer = TRUE;
-    gSystemState.mUnk_4a0 = 1;
+    gSystemState.mWaitForNoTouch = TRUE;
     gSystemState.mFlags |= 0x400000;
     ResetTouchButtons(0, 0);
     if (nopArgument != 0) {
@@ -222,18 +222,18 @@ void InitSystemEx(u32 transferLimit, int unused, int nopArgument) {
     gSystemState.mCommErrorFunc = ShowCommError;
     gSystemState.mUnk_280 = 0;
     gSystemState.mUnk_2a4[0] = 0;
-    gSystemState.mUnk_240 = 0;
-    gSystemState.mUnk_230 = 0;
+    gSystemState.mIndicatorFunc = 0;
+    gSystemState.mChildDisconnectedFunc = 0;
     gSystemState.mUnk_234 = 0;
     gSystemState.mUnk_238 = 0;
     gSystemState.mUnk_23c = 0;
     gSystemState.mUnk_244 = 0;
     gSystemState.mUnk_248 = 0;
-    gSystemState.mUnk_2a3 = 0;
-    gSystemState.mUnk_450 = 0;
+    gSystemState.mLinkWaitTimer = 0;
+    gSystemState.mOamSpinFlags = 0;
     gSystemState.mClearedSaveBlocks[0] = 0;
     gSystemState.mUnk_454 = 0xffff;
-    gSystemState.mUnk_498 = 0x7f;
+    gSystemState.mVolumeRampLimit = 0x7f;
 }
 
 // One frame of the system step, including the wait for the next frame; in the link error state (-2) it never returns.
@@ -250,19 +250,19 @@ void UpdateSystem(int flags) {
     int engine;
     int i;
     int single;
-    if (gSystemState.mUnk_2c8 & 0x400000) {
+    if (gSystemState.mTraceFlags & 0x400000) {
         if (IsCommReading() == 0) {
             ScanCacheNodesForEmpty();
         }
     }
     gSystemState.mFrameStartLine = *(vu16 *) HW_VCOUNT;
-    gSystemState.mUnk_48c = gSystemState.mUnk_48d;
-    gSystemState.mUnk_48d = -1;
-    gSystemState.mUnk_48f += gSystemState.mUnk_48c;
-    if (gSystemState.mElapsedFrames >= gSystemState.mUnk_460 + 0x3c) {
-        gSystemState.mUnk_48e = 0x3c - gSystemState.mUnk_48f;
-        gSystemState.mUnk_48f = 0;
-        gSystemState.mUnk_460 = gSystemState.mElapsedFrames;
+    gSystemState.mExtraSteps = gSystemState.mNextExtraSteps;
+    gSystemState.mNextExtraSteps = -1;
+    gSystemState.mExtraStepsInWindow += gSystemState.mExtraSteps;
+    if (gSystemState.mElapsedFrames >= gSystemState.mStepWindowStartFrame + 0x3c) {
+        gSystemState.mUnk_48e = 0x3c - gSystemState.mExtraStepsInWindow;
+        gSystemState.mExtraStepsInWindow = 0;
+        gSystemState.mStepWindowStartFrame = gSystemState.mElapsedFrames;
     }
     if (gSystemState.mFlags & 0x20000000) {
         u16 line;
@@ -310,15 +310,15 @@ void UpdateSystem(int flags) {
     }
     for (engine = 0; engine < 2; engine++) {
         if (gTextureBlocks.mLayers[engine].mUnk_57c != 0) {
-            gTextureBlocks.mLayers[engine].mUnk_57c = 0;
+            gTextureBlocks.mLayers[engine].mUnk_57c = FALSE;
             ResetTextureLayer(engine == 0 ? 1 : 2);
         }
     }
-    if (gSystemState.mUnk_4a0 == 1) {
+    if (gSystemState.mWaitForNoTouch == 1) {
         TP_RequestSamplingAsync();
         TP_WaitCalibratedResult(&tp2);
         if (tp2.touch == 0) {
-            gSystemState.mUnk_4a0 = 0;
+            gSystemState.mWaitForNoTouch = FALSE;
         }
         ClearTouchButtons();
     } else if ((flags & 3) == 0 && (gSystemState.mFlags & 0x400000)) {
@@ -386,7 +386,7 @@ void UpdateSystem(int flags) {
         }
         ClearTouchButtons();
     }
-    if (gSystemState.mUnk_2a3 == 0) {
+    if (gSystemState.mLinkWaitTimer == 0) {
         if (gSystemState.mFlags & 0x100) {
             gSystemState.mFlags &= ~0x100;
             if ((gSystemState.mFlags & 0x600) || gSystemState.mUnk_2a4[1] > 1) {
@@ -414,10 +414,10 @@ void UpdateSystem(int flags) {
                    gSystemState.mBackupTimer == 0) {
             if (gSystemState.mFlags & 0x200) {
                 gSystemState.mFlags |= 0x100;
-            } else if (gSystemState.mUnk_2a6_1) {
+            } else if (gSystemState.mCommActive) {
                 WaitForLinkStatus();
                 ShutDownComm();
-            } else if (gSystemState.mUnk_2a6_0) {
+            } else if (gSystemState.mLinkActive) {
                 WaitForLinkStatus();
                 ShutDownLink();
             }
@@ -455,7 +455,7 @@ void UpdateSystem(int flags) {
         } else if (gSystemState.mUnk_2a4[1] > 1) {
             int offset;
             EndLinkMessage();
-            gSystemState.mUnk_2a8 = WM_StepDataSharing(&gLinkDataSharing, gLinkSendBuffer, gLinkRecvBuffer);
+            gSystemState.mDataSharingResult = WM_StepDataSharing(&gLinkDataSharing, gLinkSendBuffer, gLinkRecvBuffer);
             gLinkBufferFlags &= ~0x800;
             gSystemState.mLinkSlotMask = 0;
             i = 0;
@@ -471,7 +471,7 @@ void UpdateSystem(int flags) {
             CountUnchangedSlotMask();
         }
     } else {
-        gSystemState.mUnk_2a3--;
+        gSystemState.mLinkWaitTimer--;
     }
     single = flags & 1;
     if (single == 0) {
@@ -492,13 +492,13 @@ void UpdateSystem(int flags) {
             TrackerPlayerNop();
         }
         UpdateSystemAfterTrackerNop();
-        if (gSystemState.mUnk_492 != 0) {
-            gSystemState.mUnk_492--;
-            if (gSystemState.mUnk_495 == 0) {
-                u32 length = (0xb4 - gSystemState.mUnk_492) * 2;
+        if (gSystemState.mVolumeRampTimer != 0) {
+            gSystemState.mVolumeRampTimer--;
+            if (gSystemState.mSkipVolumeRamp == 0) {
+                u32 length = (0xb4 - gSystemState.mVolumeRampTimer) * 2;
                 u32 tries;
-                if (length >= gSystemState.mUnk_498) {
-                    length = gSystemState.mUnk_498;
+                if (length >= gSystemState.mVolumeRampLimit) {
+                    length = gSystemState.mVolumeRampLimit;
                 }
                 SND_SetMasterVolume(length);
                 tries = 0;
@@ -507,8 +507,8 @@ void UpdateSystem(int flags) {
                 SND_FlushCommand(2);
                 return;
             }
-            if (gSystemState.mUnk_492 == 0) {
-                gSystemState.mUnk_495 = 0;
+            if (gSystemState.mVolumeRampTimer == 0) {
+                gSystemState.mSkipVolumeRamp = FALSE;
             }
         }
     }
@@ -516,18 +516,18 @@ void UpdateSystem(int flags) {
 
 // After sleep, restarts the 180-frame countdown that UpdateSystem uses to raise the master volume.
 void StartPostSleepVolumeRamp(void *arg) {
-    gSystemState.mUnk_492 = 0xb4;
-    gSystemState.mUnk_495 = 0;
+    gSystemState.mVolumeRampTimer = 0xb4;
+    gSystemState.mSkipVolumeRamp = FALSE;
 }
 
 void HandleFrameIrq(void) {
     if (gSystemState.mFrameIrqCallback != 0) {
         gSystemState.mFrameIrqCallback();
     }
-    if ((gSystemState.mUnk_450 & 2) && gSystemState.mUnk_454 != 0xffff) {
+    if ((gSystemState.mOamSpinFlags & 2) && gSystemState.mUnk_454 != 0xffff) {
         int angle = (gSystemState.mElapsedFrames & 0xff) << 8;
-        if (gSystemState.mUnk_450 & 4) {
-            gSystemState.mUnk_450 &= ~6;
+        if (gSystemState.mOamSpinFlags & 4) {
+            gSystemState.mOamSpinFlags &= ~6;
         } else {
             int index = (angle >> 4) * 2;
             vu16 *oam = (vu16 *) HW_SUB_OAM;
@@ -561,7 +561,7 @@ void HandleFrameIrq(void) {
             (*(vu16 *) (HW_DISPCNT + HW_SUB) & ~DISPCNT_WINDOWS) | (gSystemState.mSubWindowBits << 13);
     }
     gSystemState.mElapsedFrames++;
-    gSystemState.mUnk_48d++;
+    gSystemState.mNextExtraSteps++;
     {
         vu32 *shared = (vu32 *) HW_MAIN_RAM_END;
         shared[0xffe] |= 1;
@@ -714,7 +714,7 @@ void QueueTransferEx(u32 file, u32 src, u32 dst, u32 size, u32 unpackedSize, u8 
             OS_Terminate();
         }
     }
-    entry.mUnk_12 = mode;
+    entry.mWidthShiftAndPalette = mode;
     entry.mUnk_13 = flag;
     entry.mFile = file;
     entry.mSrc = src;
@@ -841,7 +841,7 @@ void ProcessTransfers(int flags) {
                     gSystemState.mPlttVramGroup.mCtrl[gSystemState.mPlttVramGroup.mBankCount] =
                         (vu8 *) (gVramCtrlAddrs[head->mBank] + (gVramCtrlBitOffsets[head->mBank] / 8));
                     gSystemState.mPlttVramGroup.mCtrlValue[gSystemState.mPlttVramGroup.mBankCount] =
-                        (rec->mUnk_9 << 3) + 0x80 + rec->mUnk_8;
+                        (rec->mOfs << 3) + 0x80 + rec->mMst;
                     gSystemState.mPlttVramGroup.mAddr[gSystemState.mPlttVramGroup.mBankCount] = head->mAddr;
                     gSystemState.mPlttVramGroup.mBankCount++;
                     break;
@@ -849,22 +849,22 @@ void ProcessTransfers(int flags) {
                     gSystemState.mTexVramGroup.mCtrl[gSystemState.mTexVramGroup.mBankCount] =
                         (vu8 *) (gVramCtrlAddrs[head->mBank] + (gVramCtrlBitOffsets[head->mBank] / 8));
                     gSystemState.mTexVramGroup.mCtrlValue[gSystemState.mTexVramGroup.mBankCount] =
-                        (rec->mUnk_9 << 3) + 0x80 + rec->mUnk_8;
+                        (rec->mOfs << 3) + 0x80 + rec->mMst;
                     gSystemState.mTexVramGroup.mSizeKb[gSystemState.mTexVramGroup.mBankCount] = head->mSizeKb;
                     gSystemState.mTexVramGroup.mAddr[gSystemState.mTexVramGroup.mBankCount] = head->mAddr;
                     gSystemState.mTexVramGroup.mBankCount++;
                     break;
                 case 5:
-                    gSystemState.mUnk_0a0.mCtrl =
+                    gSystemState.mLayer1PlttBank.mCtrl =
                         (vu8 *) (gVramCtrlAddrs[head->mBank] + (gVramCtrlBitOffsets[head->mBank] / 8));
-                    gSystemState.mUnk_0a0.mCtrlValue = (rec->mUnk_9 << 3) + 0x80 + rec->mUnk_8;
-                    gSystemState.mUnk_0a0.mAddr = head->mAddr;
+                    gSystemState.mLayer1PlttBank.mCtrlValue = (rec->mOfs << 3) + 0x80 + rec->mMst;
+                    gSystemState.mLayer1PlttBank.mAddr = head->mAddr;
                     break;
                 case 9:
-                    gSystemState.mUnk_0ac.mCtrl =
+                    gSystemState.mLayer2PlttBank.mCtrl =
                         (vu8 *) (gVramCtrlAddrs[head->mBank] + (gVramCtrlBitOffsets[head->mBank] / 8));
-                    gSystemState.mUnk_0ac.mCtrlValue = (rec->mUnk_9 << 3) + 0x80 + rec->mUnk_8;
-                    gSystemState.mUnk_0ac.mAddr = head->mAddr;
+                    gSystemState.mLayer2PlttBank.mCtrlValue = (rec->mOfs << 3) + 0x80 + rec->mMst;
+                    gSystemState.mLayer2PlttBank.mAddr = head->mAddr;
                     break;
             }
         }
@@ -932,9 +932,9 @@ void ProcessTransfers(int flags) {
     for (i = 0; i < count; i++) {
         entry = list[i];
         if (gTextureBlocks.mBlockFile == entry->mFile && gTextureBlocks.mBlockFileKind == 1) {
-            if (gTextureBlocks.mUnk_000 != 0 && entry->mSrc == gTextureBlocks.mUnk_00c << 3) {
-                MIi_CpuCopy32(gTextureBlocks.mUnk_004, dst, entry->mUnpackedSize);
-                gTextureBlocks.mUnk_017 = 0;
+            if (gTextureBlocks.mPreloadValid != 0 && entry->mSrc == gTextureBlocks.mPreloadOffset << 3) {
+                MIi_CpuCopy32(gTextureBlocks.mPreloadData, dst, entry->mUnpackedSize);
+                gTextureBlocks.mPreloadUnused = 0;
             } else {
                 int size;
                 unsigned long first;
@@ -972,9 +972,9 @@ void ProcessTransfers(int flags) {
             entry->mSrc = (entry->mSrc >> 7) << 2;
             entry = list[i];
             off = entry->mSrc;
-            if (gTextureBlocks.mUnk_000 != 0 && gTextureBlocks.mUnk_00c == off + (sub << 20)) {
-                MIi_CpuCopy32(gTextureBlocks.mUnk_004, dst, entry->mUnpackedSize);
-                gTextureBlocks.mUnk_017 = 0;
+            if (gTextureBlocks.mPreloadValid != 0 && gTextureBlocks.mPreloadOffset == off + (sub << 20)) {
+                MIi_CpuCopy32(gTextureBlocks.mPreloadData, dst, entry->mUnpackedSize);
+                gTextureBlocks.mPreloadUnused = 0;
             } else if (cachedOff != off || cachedFile != entry->mFile) {
                 ReadFileBytes(entry->mFile, hdr, 0x10, off);
                 if (hdr[0] == EZ10_MAGIC) {
@@ -1004,18 +1004,18 @@ void ProcessTransfers(int flags) {
         } else if (gSystemState.mUnk_42c == entry->mFile) {
             u32 sub = (entry->mSrc << 26) >> 20;
             u32 off = (entry->mSrc >> 6) << 2;
-            if (gSystemState.mUnk_350 != off || gSystemState.mUnk_354 != entry->mFile) {
+            if (gSystemState.mUnpackBufferOffset != off || gSystemState.mUnpackBufferFile != entry->mFile) {
                 u32 *packed;
-                if (gSystemState.mUnk_34c == 0) {
-                    gSystemState.mUnk_34c = Alloc(0x1200);
+                if (gSystemState.mUnpackBuffer == 0) {
+                    gSystemState.mUnpackBuffer = Alloc(0x1200);
                 }
-                packed = (u32 *) (((u32) gSystemState.mUnk_34c + 0x1000 - list[i]->mSize) & ~3);
+                packed = (u32 *) (((u32) gSystemState.mUnpackBuffer + 0x1000 - list[i]->mSize) & ~3);
                 ReadFileBytes(list[i]->mFile, packed, list[i]->mSize, off);
                 if (packed[0] != EZ10_MAGIC) {
-                    gSystemState.mUnk_350 = off;
-                    gSystemState.mUnk_354 = list[i]->mFile;
-                    MIi_CpuCopyFast(packed, gSystemState.mUnk_34c, list[i]->mSize);
-                    MIi_CpuCopyFast(gSystemState.mUnk_34c + sub, dst, list[i]->mUnpackedSize);
+                    gSystemState.mUnpackBufferOffset = off;
+                    gSystemState.mUnpackBufferFile = list[i]->mFile;
+                    MIi_CpuCopyFast(packed, gSystemState.mUnpackBuffer, list[i]->mSize);
+                    MIi_CpuCopyFast(gSystemState.mUnpackBuffer + sub, dst, list[i]->mUnpackedSize);
                     list[i]->mSize = list[i]->mUnpackedSize;
                 } else {
                     if (packed[0] != EZ10_MAGIC) {
@@ -1027,14 +1027,14 @@ void ProcessTransfers(int flags) {
                     if (packed[3] != list[i]->mSize) {
                         OS_Terminate();
                     }
-                    UnpackEz10(packed, gSystemState.mUnk_34c);
-                    MIi_CpuCopyFast(gSystemState.mUnk_34c + sub, dst, list[i]->mUnpackedSize);
-                    gSystemState.mUnk_350 = off;
-                    gSystemState.mUnk_354 = list[i]->mFile;
+                    UnpackEz10(packed, gSystemState.mUnpackBuffer);
+                    MIi_CpuCopyFast(gSystemState.mUnpackBuffer + sub, dst, list[i]->mUnpackedSize);
+                    gSystemState.mUnpackBufferOffset = off;
+                    gSystemState.mUnpackBufferFile = list[i]->mFile;
                     list[i]->mSize = list[i]->mUnpackedSize;
                 }
             } else {
-                MIi_CpuCopyFast(gSystemState.mUnk_34c + sub, dst, entry->mUnpackedSize);
+                MIi_CpuCopyFast(gSystemState.mUnpackBuffer + sub, dst, entry->mUnpackedSize);
                 list[i]->mSize = list[i]->mUnpackedSize;
             }
         } else if (gGxState.mTexFile == entry->mFile && entry->mSize < entry->mUnpackedSize) {
@@ -1064,9 +1064,9 @@ void ProcessTransfers(int flags) {
                 lastDst = (*(Transfer ***) &list)[j - 1]->mDst;
                 cachedSize = size;
                 ReadFileBytes(cachedFile, dst, size, cachedOff);
-                if (gSystemState.mUnk_464 != 0 && (list[i]->mDst >> 28) == 11) {
+                if (gSystemState.mPlttTransferFunc != 0 && (list[i]->mDst >> 28) == 11) {
                     DC_FlushRange(dst, size);
-                    gSystemState.mUnk_464(dst, size);
+                    gSystemState.mPlttTransferFunc(dst, size);
                 }
             }
         } else {
@@ -1090,7 +1090,7 @@ void ProcessTransfers(int flags) {
             }
             entry = list[i];
             if ((entry->mDst >> 28) == 10 || bg == 1) {
-                u32 tilesWide = (1 << (entry->mUnk_12 & 0xf)) / 8;
+                u32 tilesWide = (1 << (entry->mWidthShiftAndPalette & 0xf)) / 8;
                 u32 tilesHigh = entry->mSize / (entry->mUnk_13 == 0 ? 0x20 : 0x40) / tilesWide;
                 if (tex == 0) {
                     tex = AllocWithFlags(0x4000, 1);
@@ -1115,7 +1115,7 @@ void ProcessTransfers(int flags) {
         rest = 0;
         part = 0;
         entry = list[i];
-        if (entry->mUnk_12 == 0xff) {
+        if (entry->mWidthShiftAndPalette == 0xff) {
             src += entry->mSize;
             i++;
             continue;
@@ -1133,14 +1133,14 @@ void ProcessTransfers(int flags) {
             type = addr >> 28;
             if (type == 5) {
                 bits |= 0x20;
-                entry->mDst = gSystemState.mUnk_0a0.mAddr + (addr & 0x1fff);
+                entry->mDst = gSystemState.mLayer1PlttBank.mAddr + (addr & 0x1fff);
                 WaitForLineIfFadeClear();
-                *gSystemState.mUnk_0a0.mCtrl = 0x80;
+                *gSystemState.mLayer1PlttBank.mCtrl = 0x80;
             } else if (type == 9) {
                 bits |= 0x200;
-                entry->mDst = gSystemState.mUnk_0ac.mAddr + (addr & 0x1fff);
+                entry->mDst = gSystemState.mLayer2PlttBank.mAddr + (addr & 0x1fff);
                 WaitForLineIfFadeClear();
-                *gSystemState.mUnk_0ac.mCtrl = 0x80;
+                *gSystemState.mLayer2PlttBank.mCtrl = 0x80;
             } else if (type == 11) {
                 if (gSystemState.mPlttVramGroup.mBankCount != 0) {
                     saved = addr;
@@ -1195,10 +1195,10 @@ void ProcessTransfers(int flags) {
                 *gSystemState.mPlttVramGroup.mCtrl[0] = gSystemState.mPlttVramGroup.mCtrlValue[0];
                 bits &= ~0x800;
             } else if (bits & 0x20) {
-                *gSystemState.mUnk_0a0.mCtrl = gSystemState.mUnk_0a0.mCtrlValue;
+                *gSystemState.mLayer1PlttBank.mCtrl = gSystemState.mLayer1PlttBank.mCtrlValue;
                 bits &= ~0x20;
             } else if (bits & 0x200) {
-                *gSystemState.mUnk_0ac.mCtrl = gSystemState.mUnk_0ac.mCtrlValue;
+                *gSystemState.mLayer2PlttBank.mCtrl = gSystemState.mLayer2PlttBank.mCtrlValue;
                 bits &= ~0x200;
             }
         next:
@@ -1225,7 +1225,8 @@ void ProcessTransfers(int flags) {
                 return;
             }
             entry = &gSystemState.mTransfers[i];
-            if (entry->mSize == 0 || entry->mUnk_12 == 0xff || gTextureBlocks.mBlockFile == entry->mFile) {
+            if (entry->mSize == 0 || entry->mWidthShiftAndPalette == 0xff ||
+                gTextureBlocks.mBlockFile == entry->mFile) {
                 if (i != gSystemState.mTransferCount - 1) {
                     memcpy(entry, &gSystemState.mTransfers[gSystemState.mTransferCount - 1], sizeof(Transfer));
                 }
@@ -1242,7 +1243,7 @@ void SeekBank(int offset) {
     if ((gSystemState.mFlags & 0x200) == 0) {
         FS_SeekFile(&gBankFile, offset, 0);
     } else {
-        gSystemState.mUnk_250.mUnk_00 = offset;
+        gSystemState.mCommFileWork.mFileOffset = offset;
     }
 }
 
@@ -1266,48 +1267,49 @@ restart:
     // An expression, not an `if`: it keeps a register copy that an `if` drops.
     (void) (size <= 0xfb800 || (OS_Terminate(), 0));
     for (; remaining > 0; remaining -= 0x1f7) {
-        gSystemState.mUnk_250.mUnk_24[i >> 3] &= ~(1 << (i & 7));
+        gSystemState.mCommFileWork.mChunkBits[i >> 3] &= ~(1 << (i & 7));
         i++;
     }
-    gSystemState.mUnk_250.mUnk_24[i >> 3] |= 1 << (i & 7);
-    gSystemState.mUnk_250.mUnk_08 = size;
-    gSystemState.mUnk_250.mUnk_04 = size;
-    gSystemState.mUnk_250.mUnk_0c = dst;
+    gSystemState.mCommFileWork.mChunkBits[i >> 3] |= 1 << (i & 7);
+    gSystemState.mCommFileWork.mRemainingSize = size;
+    gSystemState.mCommFileWork.mTotalSize = size;
+    gSystemState.mCommFileWork.mDestination = dst;
     gSystemState.mFlags |= 3 << 18;
     remaining = size;
-    while (gSystemState.mUnk_250.mUnk_08 != 0 && gSystemState.mUnk_2a4[1] >= 0) {
-        if (gSystemState.mUnk_250.mUnk_08 == remaining) {
+    while (gSystemState.mCommFileWork.mRemainingSize != 0 && gSystemState.mUnk_2a4[1] >= 0) {
+        if (gSystemState.mCommFileWork.mRemainingSize == remaining) {
             if (state-- == 0) {
                 i = 0;
-                while (gSystemState.mUnk_250.mUnk_24[i >> 3] & (1 << (i & 7))) {
+                while (gSystemState.mCommFileWork.mChunkBits[i >> 3] & (1 << (i & 7))) {
                     i++;
                 }
                 j = i;
                 sum = 0;
-                while (!(gSystemState.mUnk_250.mUnk_24[j >> 3] & (1 << (j & 7)))) {
+                while (!(gSystemState.mCommFileWork.mChunkBits[j >> 3] & (1 << (j & 7)))) {
                     j++;
                     sum += 0x1f7;
                 }
                 len = (j - i) * 0x1f7;
-                if (len >= gSystemState.mUnk_250.mUnk_04) {
-                    len = gSystemState.mUnk_250.mUnk_04;
+                if (len >= gSystemState.mCommFileWork.mTotalSize) {
+                    len = gSystemState.mCommFileWork.mTotalSize;
                 }
                 cmd[0] = 0x51;
-                WriteU32AsHalfwords(gSystemState.mUnk_250.mUnk_00 + 0x1f7 * i, cmd + 6);
+                WriteU32AsHalfwords(gSystemState.mCommFileWork.mFileOffset + 0x1f7 * i, cmd + 6);
                 WriteU32AsHalfwords(len, cmd + 2);
                 state = 5;
-                if (ReadU32FromHalfwords(cmd + 6) <= gSystemState.mUnk_250.mUnk_00 + gSystemState.mUnk_250.mUnk_04) {
+                if (ReadU32FromHalfwords(cmd + 6) <=
+                    gSystemState.mCommFileWork.mFileOffset + gSystemState.mCommFileWork.mTotalSize) {
                 } else {
                     goto restart;
                 }
             }
         } else {
-            remaining = gSystemState.mUnk_250.mUnk_08;
+            remaining = gSystemState.mCommFileWork.mRemainingSize;
             state = 5;
         }
         UpdateSystemAndWait();
     }
-    gSystemState.mUnk_250.mUnk_00 += size;
+    gSystemState.mCommFileWork.mFileOffset += size;
     gSystemState.mFlags &= 0xfff3ffff;
 }
 
@@ -2140,7 +2142,7 @@ void AllocVramBanks(int type, u32 size, u32 addr) {
         kb = gVramBankRecords[headIndex].mSizeKb;
         MI_DmaFill32(3, (void *) gVramBankRecords[headIndex].mAddr, 0, kb << 10);
         *(vu8 *) (gVramCtrlAddrs[bank] + gVramCtrlBitOffsets[bank] / 8) =
-            (gVramBankRecords[recordIndex].mUnk_9 << 3) + 0x80 + gVramBankRecords[recordIndex].mUnk_8;
+            (gVramBankRecords[recordIndex].mOfs << 3) + 0x80 + gVramBankRecords[recordIndex].mMst;
         gSystemState.mVramBankRecordIndex[bank] = recordIndex;
         if (type == 10) {
             gSystemState.mTexVramGroup.mSize16Kb += kb >> 4;
@@ -2563,7 +2565,7 @@ void SetFadeClear(int layers) {
 // minFrames frames have passed, or once *frames reaches maxFrames. *touched latches, so a press released early ends
 // the wait as soon as minFrames has passed. *frames counts only while the screens in `layers` are FADE_STATE_CLEAR.
 // RunImage and RunImageWithSprite start it at 0; WaitForSaveCallbackScreen at the frames elapsed since
-// gSystemState.mUnk_324.
+// gSystemState.mSaveStatusStartFrame.
 BOOL UpdateWaitForReleaseOrTimeout(u32 *frames, int *touched, u32 minFrames, u32 maxFrames, int layers) {
     if ((gSystemState.mKeysDown & 9) || ReadTouchAndAppendTrail(0, 0) == 1) {
         *touched = TRUE;
@@ -2913,27 +2915,27 @@ void WaitForSaveCallbackScreen(int flags) {
     u32 elapsed;
     u32 flag;
     u32 limit;
-    if (gSystemState.mUnk_32e == 0) {
+    if (gSystemState.mSaveStatus == 0) {
         return;
     }
-    if (gSystemState.mUnk_32e == 4 && (flags & 1) == 0) {
+    if (gSystemState.mSaveStatus == 4 && (flags & 1) == 0) {
         return;
     }
-    elapsed = gSystemState.mElapsedFrames - gSystemState.mUnk_324;
+    elapsed = gSystemState.mElapsedFrames - gSystemState.mSaveStatusStartFrame;
     flag = 0;
-    limit = gSystemState.mUnk_457;
+    limit = gSystemState.mSaveWaitFrameCount;
     if (limit == 0) {
         limit = 180;
     }
     while (UpdateWaitForReleaseOrTimeout(&elapsed, &flag, 60, limit, 3) == 0) {
         UpdateSystemAndWait();
     }
-    gSystemState.mUnk_450 |= 4;
-    while (gSystemState.mUnk_32e == 3 || gSystemState.mUnk_32e == 10 || gSystemState.mUnk_32e == 4) {
+    gSystemState.mOamSpinFlags |= 4;
+    while (gSystemState.mSaveStatus == 3 || gSystemState.mSaveStatus == 10 || gSystemState.mSaveStatus == 4) {
         UpdateSystemAndWait();
     }
-    gSystemState.mUnk_32f = gSystemState.mUnk_32e;
-    gSystemState.mUnk_32e = 0;
+    gSystemState.mLastSaveStatus = gSystemState.mSaveStatus;
+    gSystemState.mSaveStatus = 0;
     gSystemState.mFlags &= 0xfff7ffff;
 }
 
@@ -2979,11 +2981,11 @@ void InitSaveStore(u32 fileId, int kind, u16 firstField, int lastField, void (*f
         OS_Terminate();
     }
     gSystemState.mSaveCallback = fn;
-    gSystemState.mUnk_32e = 0;
-    gSystemState.mUnk_32f = gSystemState.mUnk_32e;
+    gSystemState.mSaveStatus = 0;
+    gSystemState.mLastSaveStatus = gSystemState.mSaveStatus;
     gSystemState.mSaveFirstField = firstField;
     gSystemState.mSaveLastField = lastField;
-    gSystemState.mUnk_324 = 0;
+    gSystemState.mSaveStatusStartFrame = 0;
     if (newValue != -1) {
         gSystemState.mUnk_454 = newValue;
         fn(4);
@@ -3009,14 +3011,14 @@ void InitSaveStore(u32 fileId, int kind, u16 firstField, int lastField, void (*f
         }
     }
     WaitForSaveCallbackScreen(1);
-    if (gSystemState.mUnk_32f == 1) {
+    if (gSystemState.mLastSaveStatus == 1) {
         gSystemState.mSaveCallback(2);
         while (ConsumeKeyOrTouchPress() == 0) {
             UpdateSystemAndWait();
         }
         gSystemState.mFlags &= ~0xc0000;
     }
-    gSystemState.mUnk_450 |= 4;
+    gSystemState.mOamSpinFlags |= 4;
 }
 
 // Reads block index of file `fileId`. Result bit 0: the checksum matches (the record is then unpacked into buf, if
@@ -3032,8 +3034,8 @@ u32 ReadSaveBlock(u32 index, void *buf, int fileId) {
         OS_Terminate();
     }
     if (ReadBackup(data, index * size, size) == 0) {
-        if (gSystemState.mUnk_320 != 0) {
-            memcpy(data, gSystemState.mUnk_320 + index * size, size);
+        if (gSystemState.mSaveBuffer != 0) {
+            memcpy(data, gSystemState.mSaveBuffer + index * size, size);
         } else {
             gSystemState.mSaveCallback(10);
         }
@@ -3049,7 +3051,7 @@ u32 ReadSaveBlock(u32 index, void *buf, int fileId) {
     if (data[2] == (check & 0xff) && data[3] == (check >> 8)) {
         result |= BLOCK_ID_OK;
     }
-    if (gSystemState.mUnk_32e != 1) {
+    if (gSystemState.mSaveStatus != 1) {
         WaitForSaveCallbackScreen(0);
     }
     Free(&data);
@@ -3093,13 +3095,13 @@ void WriteSaveBlock(u32 index, void *buf, int fileId) {
     offset = index * size;
     headWritten = WriteBackup(data, offset, 4);
     if (payloadWritten == 0 || headWritten == 0) {
-        if (gSystemState.mUnk_320 != 0) {
-            memcpy(gSystemState.mUnk_320 + offset, data, size);
+        if (gSystemState.mSaveBuffer != 0) {
+            memcpy(gSystemState.mSaveBuffer + offset, data, size);
         } else {
             gSystemState.mSaveCallback(4);
         }
     }
-    if (gSystemState.mUnk_32e != 1) {
+    if (gSystemState.mSaveStatus != 1) {
         WaitForSaveCallbackScreen(1);
     }
     Free(&data);
@@ -3630,8 +3632,8 @@ void StartMicSampling(int rate, int type) {
     gSystemState.mMicParam.rate = rate;
     gSystemState.mMicParam.loop = 1;
     gSystemState.mMicParam.full = 0;
-    gSystemState.mUnk_492 = 0xb4;
-    gSystemState.mUnk_495 = 1;
+    gSystemState.mVolumeRampTimer = 0xb4;
+    gSystemState.mSkipVolumeRamp = TRUE;
     if (MIC_StartAutoSampling(&gSystemState.mMicParam) != 0) {
         OS_Terminate();
     }
@@ -3645,7 +3647,8 @@ void StopMicSampling(void) {
 u32 GetMicSampleAddr(void) {
     u32 pos = MIC_GetLastSamplingAddress();
     if (pos >= AlignUp32((u32) gSystemState.mMicBuffer) &&
-        pos < AlignUp32((u32) gSystemState.mMicBuffer) + gSystemState.mMicBufferSize && gSystemState.mUnk_492 == 0) {
+        pos < AlignUp32((u32) gSystemState.mMicBuffer) + gSystemState.mMicBufferSize &&
+        gSystemState.mVolumeRampTimer == 0) {
         DC_InvalidateRange((void *) (pos & ~0x1f), 0x20);
         return pos;
     }

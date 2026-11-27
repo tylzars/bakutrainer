@@ -551,7 +551,7 @@ void StartGauge(u8 type) {
     gGameWork.mUnk_a11c = 0;
     gGameWork.mUnk_a14d = 0;
     if (gGameWork.mUnk_a13d == 0) {
-        gSystemState.mUnk_498 = 0x3f;
+        gSystemState.mVolumeRampLimit = 0x3f;
         SND_SetMasterVolume(0x3f);
         SetupMic(0x400, gLanguageMicAndSaveSlot.mUnk_04);
         StartMicSampling(0x82e, 0);
@@ -586,7 +586,7 @@ void StopGauge(int gained) {
     rec->mDistancePerFrame = 0;
     rec->mPosYPerFrame = 0;
     if (gGameWork.mUnk_a13d == 0) {
-        gSystemState.mUnk_498 = 0x7f;
+        gSystemState.mVolumeRampLimit = 0x7f;
         SND_SetMasterVolume(0x7f);
         ReleaseMic();
     }
@@ -812,7 +812,7 @@ void UpdatePanel(int stage) {
             DrawText(x, 0x12, gFont02f6, GetText(0x15), 0, 0xf0, 0x10, 1);
             DrawGauge(gGameWork.mUnk_a8e8, 0, 3000, gGameWork.mUnk_a13f, gGameWork.mUnk_a141, 0x2c - alpha, 0x96, 1,
                       &kind, &value);
-            if (gSystemState.mUnk_492) {
+            if (gSystemState.mVolumeRampTimer) {
                 DrawText(0x80, 0x60, gFont02f6, GetText(0xd3), 2, 0xc0, 0x10, 1);
             }
             if (!(gSystemState.mFlags & 0x800)) {

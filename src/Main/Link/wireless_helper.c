@@ -213,8 +213,8 @@ void WhStartParentCallback(WirelessMsg *msg) {
             if (gWirelessWork.mPrintFunc != NULL) {
                 gWirelessWork.mPrintFunc("StartParent - child (aid 0x%x) disconnected\n", msg->mChildAid);
             }
-            if (gSystemState.mUnk_230 != NULL) {
-                gSystemState.mUnk_230(msg->mChildAid);
+            if (gSystemState.mChildDisconnectedFunc != NULL) {
+                gSystemState.mChildDisconnectedFunc(msg->mChildAid);
             }
             gWirelessWork.mAidBits &= ~bit;
             return;

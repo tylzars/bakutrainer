@@ -48,7 +48,7 @@ u16 ReadTextChar(const u8 **text) {
             return acc2 + ((first & (0x3f >> count)) << (6 * count));
         }
     }
-    gSystemState.mUnk_316 = acc = 0;
+    gSystemState.mTextEscapeByteIndex = acc = 0;
     lead = **text;
     if ((lead & 0x80) == 0) {
         return *(*text)++;
@@ -363,7 +363,7 @@ int DrawTextEx(int x, int y, const FontRange *const *fonts, u8 fontIndex, const 
                             px = lineX;
                             py = y;
                         }
-                        pal = gSystemState.mUnk_308;
+                        pal = gSystemState.mTextDrawOrder;
                         odd = i & 1;
                         if (!((flags & TEXT_LIMIT) && i >= gSystemState.mTextCharLimit + spaces)) {
                             if (flags & TEXT_ROTATE) {

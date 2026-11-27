@@ -343,8 +343,8 @@ void ComputePoseMatrices(int from, int node) {
     nodeMtx._[10] = pos[1];
     nodeMtx._[11] = pos[2];
     MTX_Concat43(&nodeMtx, &gCurrentMtx, &gCurrentMtx);
-    if (poseNode->mUnk_f & 3) {
-        step = (poseNode->mUnk_f & 2) ? 2 : 1;
+    if (poseNode->mFlags & 3) {
+        step = (poseNode->mFlags & 2) ? 2 : 1;
         row = (Vec3 *) &gCurrentMtx;
         for (i = 0; i < 3; i += step) {
             s32 x = row->x, y = row->y, z = row->z;
@@ -1333,10 +1333,10 @@ int FillAnimTrack(Model *model, u32 track) {
     return 0;
 }
 
-// FillAnimTrack, run once more when it did not end while gSystemState.mUnk_48c is above 0 and flag 0x40 is set.
+// FillAnimTrack, run once more when it did not end while gSystemState.mExtraSteps is above 0 and flag 0x40 is set.
 int FillAnimTrackWithExtraStep(Model *model, u32 track) {
     int ended = FillAnimTrack(model, track);
-    if (ended == 0 && gSystemState.mUnk_48c > 0 && (gSystemState.mFlags & 0x40)) {
+    if (ended == 0 && gSystemState.mExtraSteps > 0 && (gSystemState.mFlags & 0x40)) {
         ended |= FillAnimTrack(model, track);
     }
     return ended;
@@ -1455,7 +1455,7 @@ int GetModelScriptReg(Model *model, u16 id) {
                    (((model->mFlags & 3) << 2) + (model->mUnk_172_5 + (model->mUnk_172_7 << 1)));
         }
         if (id == 0x16) {
-            return gSystemState.mUnk_496;
+            return gSystemState.mModelScriptReg;
         }
         if (id > 0xf) {
             OS_Terminate();
@@ -1511,7 +1511,7 @@ void SetModelScriptReg(Model *model, u16 id, u32 value) {
             return;
         }
         if (id == 0x16) {
-            gSystemState.mUnk_496 = value;
+            gSystemState.mModelScriptReg = value;
             return;
         }
         if (id > 0xf) {

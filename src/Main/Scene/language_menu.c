@@ -167,7 +167,7 @@ u8 GetEmptyTextEscapeByte(void) {
     u8 buf[0x20];
     u8 byteIndex;
     buf[0] = 0;
-    byteIndex = gSystemState.mUnk_316++;
+    byteIndex = gSystemState.mTextEscapeByteIndex++;
     return buf[byteIndex];
 }
 

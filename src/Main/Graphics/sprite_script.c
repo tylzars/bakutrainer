@@ -69,7 +69,7 @@ int UpdateSprite(void *obj) {
         } else {
             int step = 167;
             if (gSystemState.mFlags & 0x40) {
-                s8 extraSteps = gSystemState.mUnk_48c;
+                s8 extraSteps = gSystemState.mExtraSteps;
                 if (extraSteps > 0) {
                     step += extraSteps * step;
                 }
