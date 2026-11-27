@@ -71,10 +71,10 @@ void WriteIndicatorOam(int id, u32 shift, u32 index, u32 attr1, u32 attr0, int r
         u32 group = GetMatCount(layer);
         int tableIndex = (angle >> 4) * 2;
 
-        *(vu16 *) ((u8 *) oam + 6 + group * 32) = FX_SinCosTable_[tableIndex + 1] >> 4;
-        ((vu16 *) ((u8 *) oam + group * 32))[15] = *(vu16 *) ((u8 *) oam + 6 + group * 32);
-        *(vu16 *) ((u8 *) oam + 14 + group * 32) = FX_SinCosTable_[tableIndex] >> 4;
-        ((vu16 *) ((u8 *) oam + group * 32))[11] = -*(vu16 *) ((u8 *) oam + 14 + group * 32);
+        (oam + group * 4)[0].mUnk_6 = FX_SinCosTable_[tableIndex + 1] >> 4;
+        (oam + group * 4)[3].mUnk_6 = (oam + group * 4)[0].mUnk_6;
+        (oam + group * 4)[1].mUnk_6 = FX_SinCosTable_[tableIndex] >> 4;
+        (oam + group * 4)[2].mUnk_6 = -(oam + group * 4)[1].mUnk_6;
         oam[index].mAttr0 = 0x300 | attr0;
         oam[index].mAttr1 = attr1 + 0x8000 + group * 512;
     }
@@ -196,7 +196,7 @@ void UpdateIndicator(void) {
             for (col = 0; col < 8; col++) {
                 *dst++ = *src++;
             }
-            dst = (u16 *) ((u8 *) dst + 0xf0);
+            dst += 0x78;
         }
     }
 }
