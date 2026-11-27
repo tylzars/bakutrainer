@@ -2268,7 +2268,7 @@ data_020ccec0 kind:bss addr:0x020ccec0
 data_020cd0e0 kind:bss addr:0x020cd0e0
 data_020cd0e8 kind:bss addr:0x020cd0e8
 data_020cd100 kind:bss addr:0x020cd100
-data_020cd108 kind:bss addr:0x020cd108
+bufMsgQ kind:bss addr:0x020cd108
 data_020cd128 kind:bss addr:0x020cd128
 data_020cdba0 kind:bss addr:0x020cdba0
 data_020cdbe0 kind:bss addr:0x020cdbe0

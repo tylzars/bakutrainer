@@ -50,11 +50,11 @@ typedef struct {
     /* 10c */ u32 indArg[16];
     /* 14c */ u32 bitmap;
     /* 150 */ u16 mUnk_150;
-} WMWork;
+} WMArm9Buf;
 
 typedef struct {
     /* 00 */ u16 init;
-    /* 04 */ WMWork *work;
+    /* 04 */ WMArm9Buf *work;
 } WMState;
 
 // Buffer of 0x820 bytes handed to the data-sharing calls: four 0x200-byte sets, then the session state.
@@ -136,53 +136,53 @@ typedef struct {
 
 // Command state: initialisation flag and work area, the queue of free message slots.
 extern WMState data_020cd100;
-extern OSMessageQueue data_020cd108;
+extern OSMessageQueue bufMsgQ;
 
 // Command transport (wm_command.c); the first stores the callback of command idx in the work area.
-void WMi_SetCallbackTable(u32 idx, WMCallback callback);
+void WMi_SetCallbackTable(u32 id, WMCallback callback);
 void *WmGetCommandBuffer4Arm7(void);
-int WMi_SendCommand(u32 cmd, u16 argc, ...);
+int WMi_SendCommand(u32 id, u16 paramNum, ...);
 int WMi_SendCommandDirect(void *src, u32 len);
-WMWork *WMi_GetSystemWork(void);
+WMArm9Buf *WMi_GetSystemWork(void);
 int WMi_CheckInitialized(void);
 int WMi_CheckIdle(void);
-int WMi_CheckStateEx(int n, ...);
+int WMi_CheckStateEx(int paramNum, ...);
 
 // Calls (wm_api.c)
 u16 WM_GetAID(void);
 u16 WM_GetConnectedAIDs(void);
-int WM_SetPortCallback(u32 idx, WMCallback cb, u32 arg);
-int WM_ReadStatus(void *dest);
+int WM_SetPortCallback(u32 port, WMCallback callback, u32 arg);
+int WM_ReadStatus(void *statusBuf);
 int WM_GetMPSendBufferSize(void);
 int WM_GetMPReceiveBufferSize(void);
 u32 WM_GetLinkLevel(void);
 u16 WM_GetDispersionBeaconPeriod(void);
-int WM_Reset(WMCallback cb);
-int WM_End(WMCallback cb);
-int WM_SetParentParameter(WMCallback cb, WMParentParam *p);
-int WmCheckParentParameter(WMParentParam *p);
-int WMi_StartParentEx(WMCallback cb, int x);
-int WM_StartParent(WMCallback cb);
-int WM_EndParent(WMCallback cb);
-int WM_StartConnectEx(WMCallback cb, u16 *p, void *q, u32 arg, u16 extra);
-int WM_Disconnect(WMCallback cb, u32 idx);
+int WM_Reset(WMCallback callback);
+int WM_End(WMCallback callback);
+int WM_SetParentParameter(WMCallback callback, WMParentParam *pparaBuf);
+int WmCheckParentParameter(WMParentParam *param);
+int WMi_StartParentEx(WMCallback callback, int powerSave);
+int WM_StartParent(WMCallback callback);
+int WM_EndParent(WMCallback callback);
+int WM_StartConnectEx(WMCallback callback, u16 *pInfo, void *ssid, u32 powerSave, u16 authMode);
+int WM_Disconnect(WMCallback callback, u32 aid);
 int WMi_StartMP(WMCallback cb, u32 a, int b, u32 c, u16 e, void *f);
 int WM_StartMP(WMCallback cb, u32 a, u32 b, u32 c, u16 e, u16 f);
-int WM_SetMPDataToPortEx(WMCallback cb, void *a, void *buf, u16 size, u16 x, u16 y, u16 z);
-int WM_EndMP(WMCallback cb);
-int WM_StartDataSharing(WMDataSharing *buf, u16 n, u16 mask, u16 m, int flag);
+int WM_SetMPDataToPortEx(WMCallback callback, void *arg, void *sendData, u16 size, u16 x, u16 port, u16 prio);
+int WM_EndMP(WMCallback callback);
+int WM_StartDataSharing(WMDataSharing *dsInfo, u16 port, u16 aidBitmap, u16 dataLength, int doubleMode);
 void WmDataSharingSetDataCallback(u16 *msg);
 void WmDataSharingReceiveCallback_Parent(WMInd *ind);
 void WmDataSharingReceiveCallback_Child(WMInd *ind);
-int WM_EndDataSharing(WMDataSharing *buf);
-int WM_StepDataSharing(WMDataSharing *buf, void *pa, void *pb);
-void WmDataSharingReceiveData(WMDataSharing *buf, u32 idx, void *src);
-void WmDataSharingSendDataSet(WMDataSharing *buf, int flag);
-u8 *WM_GetSharedDataAddress(WMDataSharing *buf, u16 *p, u32 n);
-u8 *WmGetSharedDataAddress(WMDataSharing *buf, u32 mask, u8 *base, u32 n);
-int WM_StartKeySharing(WMDataSharing *buf, u16 n);
+int WM_EndDataSharing(WMDataSharing *dsInfo);
+int WM_StepDataSharing(WMDataSharing *dsInfo, void *sendData, void *receiveData);
+void WmDataSharingReceiveData(WMDataSharing *dsInfo, u32 aid, void *data);
+void WmDataSharingSendDataSet(WMDataSharing *dsInfo, int delayed);
+u8 *WM_GetSharedDataAddress(WMDataSharing *dsInfo, u16 *receiveData, u32 aid);
+u8 *WmGetSharedDataAddress(WMDataSharing *dsInfo, u32 aidBitmap, u8 *receiveBuf, u32 aid);
+int WM_StartKeySharing(WMDataSharing *buf, u16 port);
 int WM_EndKeySharing(WMDataSharing *buf);
-int WM_SetWEPKey(WMCallback cb, u32 n, void *p);
+int WM_SetWEPKey(WMCallback callback, u32 wepmode, void *wepkey);
 
 // Worker thread (wm_worker.c)
 void func_02047be4(void *arg);
