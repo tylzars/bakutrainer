@@ -399,7 +399,7 @@ static void InitStageInfo(int index, int id);
 // stage id 0x19 to the StageRec list.
 void ResetStages(int readingSave) {
     memset(gStages, 0, (STAGE_MAX * sizeof(StageRec)));
-    memset(gStageInfos, 0, 0x72);
+    memset(gStageInfos, 0, sizeof(gStageInfos));
     gGameWork.mStageCount = 0;
     gGameWork.mStageInfoCount = gGameWork.mStageCount;
     AddStage(STAGE_LIST_INFOS, 3);

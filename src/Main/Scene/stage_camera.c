@@ -338,7 +338,7 @@ void SetupMapObjects(void) {
 
     memset(gGameWork.mFollowerEntries, 0, 0x384);
     memset(&gGameWork.mFixedTargetRing, 0, 0x10);
-    memset(&gFollowerGroup, 0, 0x3f8);
+    memset(&gFollowerGroup, 0, sizeof(gFollowerGroup));
     gGameWork.mScoreObjectRemaining = 0;
     entry = GetMapChunk(0x5514);
     entryCount = *entry;
@@ -1087,7 +1087,7 @@ void SetupMapObjectMode(void) {
     gMapState.mCamera.mView.mDrawLimit = 0x640;
     gMapState.mCamera.mView.mViewDistance = 0x186a000;
     RequestTrack(3, 0x4c);
-    MI_CpuFill8(&rec->mDraw, 0, 0x44);
+    MI_CpuFill8(&rec->mDraw, 0, sizeof(rec->mDraw));
     GetMapEntryPosById(0, &rec->mPos);
     rec->mDraw.mDrawMode = 2;
     rec->mDraw.mScale = 2 << 19;
@@ -1272,7 +1272,7 @@ void SetupStageMap(void) {
     int dz;
 
     ResetVramBanks();
-    MI_CpuFill8(&params, 0, 0x44);
+    MI_CpuFill8(&params, 0, sizeof(params));
     ReleaseTextureLayers();
     SetupTextureLayer(0x10cb, 0x10ca, 0x10cc, 0, 1);
     SetupTextureLayer(0x10cb, 0x10ca, 0x10cc, 2, 2);

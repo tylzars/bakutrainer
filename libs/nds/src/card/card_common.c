@@ -81,7 +81,7 @@ void CARDi_InitCommon(void) {
     common->lockCount = 0;
     common->lockTarget = 0;
     common->arg = &data_020cc820;
-    MI_CpuClearFast(&data_020cc820, 0x60);
+    MI_CpuClearFast(&data_020cc820, sizeof(data_020cc820));
     DC_FlushRange(&data_020cc820, 0x60);
     common->flush_threshold_ic = -1;
     common->flush_threshold_dc = -1;

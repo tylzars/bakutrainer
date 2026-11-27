@@ -28,7 +28,7 @@ void CTRDGi_TaskThread(u32 *w) {
     u32 e;
     void (*cb)(CTRDGTask *);
     for (;;) {
-        MI_CpuFill8(&t, 0, 0x24);
+        MI_CpuFill8(&t, 0, sizeof(t));
         e = OS_DisableInterrupts();
         while (((vu32 *) w)[0x30] == 0) {
             OS_SleepThread(0);

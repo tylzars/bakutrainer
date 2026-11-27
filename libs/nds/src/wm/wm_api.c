@@ -38,7 +38,7 @@ int WM_SetPortCallback(u32 port, WMCallback callback, void *arg) {
     int r;
     WMArm9Buf *w;
     if (callback != 0) {
-        MI_CpuFill8(&enabled, 0, 0x44);
+        MI_CpuFill8(&enabled, 0, sizeof(enabled));
         enabled.id = 0x82;
         enabled.mUnk_02 = 0;
         enabled.mUnk_04 = 0x19;
@@ -296,9 +296,9 @@ int WM_StartConnectEx(WMCallback callback, u16 *pInfo, void *ssid, BOOL powerSav
     m.mUnk_00 = 12;
     m.mUnk_04 = pInfo;
     if (ssid != 0) {
-        MI_CpuCopy8(ssid, m.mUnk_08, 0x18);
+        MI_CpuCopy8(ssid, m.mUnk_08, sizeof(m.mUnk_08));
     } else {
-        MI_CpuFill8(m.mUnk_08, 0, 0x18);
+        MI_CpuFill8(m.mUnk_08, 0, sizeof(m.mUnk_08));
     }
     m.mUnk_20 = powerSave;
     m.mUnk_26 = authMode;
