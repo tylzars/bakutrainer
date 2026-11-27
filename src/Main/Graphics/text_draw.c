@@ -88,14 +88,18 @@ u32 NormalizeSpace(u32 code) {
     return code;
 }
 
+#define TEXT_DIR_VERTICAL 1
+#define TEXT_DIR_VERTICAL_FLIP 2
+// The direction DrawTextEx lays its lines out in (dirMode): along x, or turned by TEXT_VERTICAL or TEXT_VERTICAL_FLIP.
+#define TEXT_DIR_HORIZONTAL 0
 void DrawText(int x, int y, const void *font, const char *text, int align, int width, int height, int layer) {
     const void *singleFont = font;
     DrawTextEx(x, y, (const FontRange *const *) &singleFont, 0, (const u8 *) text, 0, align, width, height, layer);
 }
 
 // Matching:
-//   - The `const u16 *` read into c keeps the glyph's own *q load; without the cast the compiler merges it with the
-//     load into c.
+//   - The `const u16 *` read into code keeps the glyph's own *charPtr load; without the cast the compiler merges it
+//     with the load into code.
 //   - maxW doubles as the line loop's character count (zeroed first, so lineW and breakW copy it); spaces and lineW
 //     are reused for the skipped count and the drawn width; spaceW is reloaded inside the width loop. These keep the
 //     stack slots in the original order.
@@ -142,16 +146,16 @@ int DrawTextEx(int x, int y, const FontRange *const *fonts, u8 fontIndex, const 
     spaces = 0;
     startY = y;
     lineNo = 0;
-    dirMode = 0;
+    dirMode = TEXT_DIR_HORIZONTAL;
     glyphHigh = 0;
 
-    ok = 1;
+    ok = TRUE;
     if (flags & TEXT_ROTATE) {
         if ((gSystemState.mFlags & 0x80) == 0) {
-            ok = 0;
+            ok = FALSE;
         }
     }
-    if (ok == 0) {
+    if (ok == FALSE) {
         OS_Terminate();
     }
     if (layer != 1 && layer != 2) {
@@ -170,13 +174,13 @@ int DrawTextEx(int x, int y, const FontRange *const *fonts, u8 fontIndex, const 
         OS_Terminate();
     }
     if (flags & TEXT_VERTICAL) {
-        dirMode = 1;
+        dirMode = TEXT_DIR_VERTICAL;
     } else if (flags & TEXT_VERTICAL_FLIP) {
-        dirMode = 2;
+        dirMode = TEXT_DIR_VERTICAL_FLIP;
         glyphHigh = 3 << 16;
     }
-    if (dirMode != 0) {
-        if (dirMode == 1) {
+    if (dirMode != TEXT_DIR_HORIZONTAL) {
+        if (dirMode == TEXT_DIR_VERTICAL) {
             int t = x;
             x = y;
             y = 0x100 - t;
@@ -192,7 +196,7 @@ int DrawTextEx(int x, int y, const FontRange *const *fonts, u8 fontIndex, const 
     do {
         chars[k++] = ReadTextChar(&text);
     } while (chars[k - 1] != 0);
-    gSystemState.mTextIncomplete = 0;
+    gSystemState.mTextIncomplete = FALSE;
 
     font = fonts[fontIndex];
     GetSpriteRect(font->mGlyph, 0, rect);
@@ -293,12 +297,12 @@ int DrawTextEx(int x, int y, const FontRange *const *fonts, u8 fontIndex, const 
         hilite = flags & TEXT_HILITE;
         alt = flags & TEXT_ALT_DRAW;
         do {
-            u8 nl;
+            u8 lineBreakChar;
             int brk;
             maxW = 0;
             lineW = maxW;
             breakW = maxW;
-            nl = gSystemState.mTextLineBreakChar;
+            lineBreakChar = gSystemState.mTextLineBreakChar;
             while ((code = chars[i + maxW]) > 1 && lineW < width) {
                 brk = 0;
                 if (code == 0x20) {
@@ -311,7 +315,7 @@ int DrawTextEx(int x, int y, const FontRange *const *fonts, u8 fontIndex, const 
                         brk = 1;
                     }
                 }
-                if (nl == code) {
+                if (lineBreakChar == code) {
                     break;
                 }
                 if (brk == 1 || (maxW != 0 && chars[i + maxW - 1] == '-')) {
@@ -326,10 +330,10 @@ int DrawTextEx(int x, int y, const FontRange *const *fonts, u8 fontIndex, const 
                 breakW = lineW;
             }
             switch (align) {
-                case 1:
+                case TEXT_ALIGN_RIGHT:
                     lineX = x - breakW;
                     break;
-                case 2:
+                case TEXT_ALIGN_CENTER:
                     lineX = x - (breakW >> 1);
                     break;
                 default:
@@ -351,8 +355,8 @@ int DrawTextEx(int x, int y, const FontRange *const *fonts, u8 fontIndex, const 
                     if (!(window &&
                           (lineNo < gSystemState.mTextWindowLineIndex ||
                            lineNo >= gSystemState.mTextWindowLineIndex + gSystemState.mTextWindowLineCount))) {
-                        if (dirMode != 0) {
-                            if (dirMode == 1) {
+                        if (dirMode != TEXT_DIR_HORIZONTAL) {
+                            if (dirMode == TEXT_DIR_VERTICAL) {
                                 px = y;
                                 py = lineX;
                             } else {
@@ -380,7 +384,7 @@ int DrawTextEx(int x, int y, const FontRange *const *fonts, u8 fontIndex, const 
                                 DrawSpritePolygons(glyphHigh + glyphs[i], px, py, -gSystemState.mUnk_30a[0] << 6, angle,
                                                    0x1000, 0x1000, attr);
                             } else if (alt) {
-                                if (dirMode != 0) {
+                                if (dirMode != TEXT_DIR_HORIZONTAL) {
                                     OS_Terminate();
                                 }
                                 DrawSprite((glyphHigh + 0x100000) | glyphs[i], px, py, 0, layer);
@@ -403,7 +407,7 @@ int DrawTextEx(int x, int y, const FontRange *const *fonts, u8 fontIndex, const 
                                 }
                             }
                         } else {
-                            gSystemState.mTextIncomplete = 1;
+                            gSystemState.mTextIncomplete = TRUE;
                         }
                     }
                 } else {
@@ -419,8 +423,8 @@ int DrawTextEx(int x, int y, const FontRange *const *fonts, u8 fontIndex, const 
             }
             if (!window || (lineNo >= gSystemState.mTextWindowLineIndex &&
                             lineNo < gSystemState.mTextWindowLineIndex + gSystemState.mTextWindowLineCount)) {
-                if (dirMode != 0) {
-                    if (dirMode == 1) {
+                if (dirMode != TEXT_DIR_HORIZONTAL) {
+                    if (dirMode == TEXT_DIR_VERTICAL) {
                         y -= height;
                     } else {
                         y += height;
@@ -467,11 +471,11 @@ int GetFileValueType(u16 id, int index) {
 
 const u8 *GetFileString(u16 id, int index) {
     const u8 *entry = GetFileValueEntry(id, index);
-    BOOL ok = 1;
+    BOOL ok = TRUE;
     if (entry[0] != 4 && entry[0] != 1) {
-        ok = 0;
+        ok = FALSE;
     }
-    if (ok == 0) {
+    if (ok == FALSE) {
         OS_Terminate();
     }
     return GetFileValueData(id, entry);
@@ -480,11 +484,11 @@ const u8 *GetFileString(u16 id, int index) {
 int GetFileValue(u16 id, int index) {
     const u8 *entry = GetFileValueEntry(id, index);
     const u8 *data;
-    BOOL ok = 1;
+    BOOL ok = TRUE;
     if (entry[0] != 2 && entry[0] != 3) {
-        ok = 0;
+        ok = FALSE;
     }
-    if (ok == 0) {
+    if (ok == FALSE) {
         OS_Terminate();
     }
     data = GetFileValueData(id, entry);
@@ -513,34 +517,34 @@ void CopyFileString(int id, int index, u8 *dst, int flags, ...) {
 
 int CountFileStringChars(u16 id, int index, int flags) {
     u8 buf[0x80];
-    const u8 *p;
+    const u8 *cursor;
     int count = 0;
     int type = GetFileValueType(id, index);
     if (type == 4 || type == 1) {
         if (flags & 2) {
-            p = buf;
+            cursor = buf;
             CopyFileString(id, index, buf, 1);
         } else {
-            p = GetFileString(id, index);
+            cursor = GetFileString(id, index);
         }
         if (type == 4) {
-            u32 ch = *p++;
+            u32 ch = *cursor++;
             if (ch != 0) {
                 do {
                     if ((flags & 1) == 0 || NormalizeSpace(ch) != 0x20) {
                         count++;
                     }
-                    ch = *p++;
+                    ch = *cursor++;
                 } while (ch != 0);
             }
         } else {
-            u16 ch = ReadTextChar(&p);
+            u16 ch = ReadTextChar(&cursor);
             if (ch != 0) {
                 do {
                     if ((flags & 1) == 0 || NormalizeSpace(ch) != 0x20) {
                         count++;
                     }
-                    ch = ReadTextChar(&p);
+                    ch = ReadTextChar(&cursor);
                 } while (ch != 0);
             }
         }

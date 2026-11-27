@@ -213,8 +213,8 @@ void SetupBattleScreen(void) {
     GetMapEntryPosById(0, &gGameWork.mModelPos);
     gGameWork.mUnk_fdf &= ~7;
     SetupStageModels(gBattleSlotStages[0].mInfo.mStageId);
-    gGameWork.mSideSprites[0].mUnk_de = 1;
-    gGameWork.mSideSprites[1].mUnk_de = 1;
+    gGameWork.mSideSprites[0].mEnded = 1;
+    gGameWork.mSideSprites[1].mEnded = 1;
 }
 
 void UpdateBattleScreen(void) {
@@ -747,7 +747,7 @@ void UpdateBattleCompare(void) {
                 y = MapRangeFromZero(gGameWork.mUnk_ff0, 0x4000, startY[i], info->mBattleY);
                 DrawSprite(info->mStageId + ((i == 1 ? 0x10000 : 0) + 0x1089), x, y, 250, 2);
                 DrawSprite(0x41088, x, y, 252, 2);
-                if (gGameWork.mSideSprites[i].mUnk_de == 0) {
+                if (gGameWork.mSideSprites[i].mEnded == 0) {
                     DrawSprite(UpdateSprite(&gGameWork.mSideSprites[i]), x, y, 240, 2);
                 }
                 cur[i] = GetBattleTotal(info);
@@ -1047,7 +1047,7 @@ void UpdateBattleEntryPick(int side) {
                     int frame = (gSystemState.mElapsedFrames >> 2) & 7;
                     DrawSprite(frame + 0x11be + (i == 1) * 8, x, y, 251, 2);
                 }
-                if (gGameWork.mSideSprites[i].mUnk_de == 0) {
+                if (gGameWork.mSideSprites[i].mEnded == 0) {
                     DrawSprite(UpdateSprite(&gGameWork.mSideSprites[i]), x, y, 240, 2);
                 }
                 *FormatDecimal(GetBattleTotal(info), numText) = 0;

@@ -267,7 +267,7 @@ void StartThreeInRowBoard(void) {
     gThreeInRow.mEmptyCount = 0;
     gThreeInRow.mClearCount = 0;
     gThreeInRow.mTurn++;
-    gThreeInRow.mMarkSprite.mUnk_de = 1;
+    gThreeInRow.mMarkSprite.mEnded = 1;
     gThreeInRow.mShapeCount = PlaceRandomShapes(gThreeInRow.mBoards, gThreeInRow.mShapes);
     memcpy(gThreeInRow.mBoards, gThreeInRow.mBoards + gThreeInRow.mShapeCount * GRID_BYTES, GRID_BYTES);
 }
@@ -345,12 +345,12 @@ void UpdateThreeInRowBoard(void) {
         threeInRow->mMoveCell |= 0x80;
         threeInRow->mBoards[cell] = (threeInRow->mBoards[cell] & 0xf0) | player;
     }
-    if (threeInRow->mMarkSprite.mUnk_de == 1) {
+    if (threeInRow->mMarkSprite.mEnded == 1) {
         return;
     }
     cell = threeInRow->mMoveCell & 0xf;
     DrawSprite(UpdateSprite(&threeInRow->mMarkSprite), (cell & 3) * 32 + 0x54, (cell >> 2) * 32 + 0x20, 0, 2);
-    if (threeInRow->mMarkSprite.mUnk_de == 1) {
+    if (threeInRow->mMarkSprite.mEnded == 1) {
         player = (threeInRow->mTurn & 1) ? CELL_COMPUTER : CELL_HUMAN;
         threeInRow->mShapes[threeInRow->mBoards[cell] >> 4].mFreeCellCount--;
         result =

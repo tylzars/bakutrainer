@@ -83,7 +83,7 @@ BOOL UpdateMoveObj(MoveObj *moveObj, const Vec2i *pos) {
         int keep = TRUE;
         if (moveObj->mFlags & 1) {
             UpdateSprite(moveObj);
-            if (moveObj->mSprite.mUnk_de == 0) {
+            if (moveObj->mSprite.mEnded == 0) {
                 keep = FALSE;
             }
         }
@@ -198,14 +198,14 @@ void DrawMoveObj(MoveObj *moveObj) {
             if (moveObj->mSpeed == 0 || moveObj->mStayAtTarget != 0 || moveObj->mX != moveObj->mTargetX ||
                 moveObj->mY != moveObj->mTargetY) {
                 GetMoveObjDrawPos(moveObj, &screenX, &screenY, &layer);
-                DrawSpriteReturnOne(moveObj->mSprite.mUnk_04, moveObj->mX >> 8, screenY, moveObj->mDrawOrder, -1,
+                DrawSpriteReturnOne(moveObj->mSprite.mSpriteId, moveObj->mX >> 8, screenY, moveObj->mDrawOrder, -1,
                                     layer);
             }
             if (moveObj->mTrailEnd - moveObj->mTrailStart > 0) {
                 for (i = 0; i < moveObj->mTrailEnd - moveObj->mTrailStart; i++) {
                     trailCopy = *moveObj;
                     trailCopy.mTrailStart = trailCopy.mTrailEnd = 0;
-                    trailCopy.mSprite.mUnk_04 = moveObj->mSprite.mUnk_04 + moveObj->mTrailStart + i;
+                    trailCopy.mSprite.mSpriteId = moveObj->mSprite.mSpriteId + moveObj->mTrailStart + i;
                     trailCopy.mX = moveObj->mTrail[i].x;
                     trailCopy.mY = moveObj->mTrail[i].y;
                     trailCopy.mDrawOrder = moveObj->mDrawOrder + 1 >= 255 ? 255 : moveObj->mDrawOrder + 1;

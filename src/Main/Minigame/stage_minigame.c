@@ -521,7 +521,7 @@ void DrawParticles(void) {
         Particle *particle = &gParticleGame.mParts[i];
         if (particle->mPresent) {
             UpdateSprite(&particle->mSprite);
-            DrawSprite(particle->mSprite.mUnk_04 + (1 << 23), particle->mPos.x >> 8, particle->mPos.y >> 8, 100, 1);
+            DrawSprite(particle->mSprite.mSpriteId + (1 << 23), particle->mPos.x >> 8, particle->mPos.y >> 8, 100, 1);
         }
     }
 }

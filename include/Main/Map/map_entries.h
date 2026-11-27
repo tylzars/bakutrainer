@@ -154,7 +154,7 @@ typedef struct CameraMotion {
 // Set by ReleaseGxPool: none of the three is current, so the next set-up of any of them runs.
 #define VIEW_KIND_NONE 0xff
 
-// Camera view settings at 0x2dc of the camera: 0x14/0x16/0x18 are angles, 0x30 and 0x38/0x3c are flags.
+// Camera view settings at 0x2dc of the camera: blend counters, field of view, follow targets, modes and fog.
 typedef struct CameraView {
     Vec3 mLookAtBlendEnd;
     u8 mLookAtFrames;
@@ -238,12 +238,12 @@ typedef struct CameraState {
     u16 *mMapData;
     u16 *mSeenMapData;
     u16 mMapFile;
-    // A model DrawMap draws at the camera position when not 0 (SetupMap's b). Every SetupMap call in this build
-    // passes 0.
+    // A model DrawMap draws at the camera position when not 0 (SetupMap's cameraModelFile). Every SetupMap call in this
+    // build passes 0.
     u16 mCameraModelFile;
     u16 mCellCountX;
     u16 mCellCountZ;
-    // The model file of marker key 1 (SetupMap's c): a marker's file is mMarkerFileBase - 1 + key.
+    // The model file of marker key 1 (SetupMap's markerFileBase): a marker's file is mMarkerFileBase - 1 + key.
     u16 mMarkerFileBase;
     u8 mStartCellKind;
     u8 mMarkersBright : 1;
@@ -327,7 +327,7 @@ u16 *GetMapChunk(u32 id);
 u32 FindNearestRingSegment(Vec3 *pos, int radius, int top, int bottom, u16 any, u16 none);
 void *GetFirstLinkedRing(void *ringNode);
 int SetLinkedRingKeys(u16 *entry, u16 mask, u16 bits);
-int IsBoxInView(Vec3 *pos, int scaleX, int scaleY, int scaleZ);
+BOOL IsBoxInView(Vec3 *pos, int scaleX, int scaleY, int scaleZ);
 BOOL IsMapCellMarkedInViewDistance(s32 x, s32 z);
 s32 GetMapEntryX(MapEntry *entry);
 s32 GetMapEntryY(MapEntry *entry);
@@ -336,21 +336,21 @@ u16 GetMapEntryAngle(MapEntry *entry);
 void GetMapEntryPosById(u32 id, Vec3 *out);
 void GetMapEntryPosByIndex(u32 index, Vec3 *pos, u8 *flags);
 MapEntry *GetMapEntry(u32 entryId, u8 *count);
-int IsPosInMapPoly(int group, int key, Vec3 *pos);
+BOOL IsPosInMapPoly(int group, int key, Vec3 *pos);
 
 // Defined further on in this file.
 // The cell table of chunk 0x5510: per map cell, the number of its cell block record (low 15 bits, 0 = none) and a
 // flag in bit 15. Stops the program when the chunk is missing.
 u16 *GetMapCellChunk(void);
 // The vertex index list of one polygon of chunk 0x5516; *count receives its vertex count, or 0 when the walk passes
-// group a. NULL with *count unwritten when no polygon matches.
+// group. NULL with *count unwritten when no polygon matches.
 u16 *FindMapPolyVerts(int group, int key, u32 *count);
-// Stores up to `max` polygon keys matching (a, b) in out; returns how many.
+// Stores up to `max` polygon keys matching (group, key) in out; returns how many.
 u32 FindMapPolys(int group, int key, u16 *out, u32 max);
 // Allocates the table of count pairs and clears its fill count.
 void AllocMapPairs(u16 count);
-// The squared distance, in units of 512, from the camera's map position to the rectangle at (x, z) of w by h cells;
-// 0 when the position lies inside.
+// The squared distance, in units of 512, from the camera's map position to the rectangle at (x, z) of
+// cellCountX by cellCountZ cells; 0 when the position lies inside.
 u32 GetCameraRectDistSq(int x, int z, int cellCountX, int cellCountZ);
 // Classifies how far the rectangle is from the camera: the low bits of flags plus a limit class.
 u32 ClassifyMapRectLodCode(u32 flags, int x, int z, int cellCountX, int cellCountZ);
@@ -361,13 +361,13 @@ void SetupMap(u16 mapFile, u16 cameraModelFile, u16 markerFileBase, u16 pairAllo
 void ResetMap(u16 mapFile, u16 cameraModelFile, u16 markerFileBase, u16 count);
 // Frees the map buffers and clears the records.
 void ReleaseMap(void);
-// Clears the 20 records of gMapState (and CameraState.mModelFileBase/mAnimIdBase when a == 1).
+// Clears the 20 records of gMapState (and CameraState.mModelFileBase/mAnimIdBase when resetBases is 1).
 void ClearMapRecords(int resetBases);
 // Runs the actions of one placed object's definition and starts the animation they pick.
 void RunMapRecordActions(MapRecord *rec);
 // Places (or finds) the object of each definition of a list and draws it.
 void PlaceAndDrawMapObjList(u8 *objs);
-// Marks the grid cell next to (x0, z0) on the way to (x1, z1); 0 when no cell on the way is marked.
+// Marks the grid cell next to (fromX, fromZ) on the way to (targetX, targetZ); FALSE when no cell on the way is marked.
 BOOL TrySetMapCellReach(int fromX, int fromZ, int stride, int targetX, int targetZ);
 // Collects the visible cells around the grid cell of (px, pz).
 void WalkMapArea(u32 posX, u32 posZ);
@@ -377,7 +377,7 @@ void CollectMapCellBlocks(int x, int z);
 void EaseCameraToGoals(void);
 // The camera's field of view angle.
 u16 GetCameraFieldOfViewAngle(void);
-// Sets up the projection with the far distance scaled by 8 when a is 1.
+// Sets up the projection with the far distance scaled by 8 when scaleViewDistance is 1.
 void SetupCameraViewEx(int scaleViewDistance);
 // Sets up the projection and view matrices from the camera, after resetting the geometry engine and raising
 // mPos.y by 0xc800 when the position equals the look-at point.
@@ -392,7 +392,7 @@ void UpdateCameraFieldOfView(void);
 void UpdateCameraLookAt(Vec3 *pos);
 // Moves the camera position towards pos.
 void UpdateCameraPosAndFieldOfView(Vec3 *pos);
-// Starts the view angle blend over a degrees.
+// Starts the view angle blend towards degrees.
 void StartFieldOfViewBlend(int degrees);
 // Sets the point the position or look-at blend moves towards.
 void SetupCameraBlend(int mode, int entryId, int frameCount);
@@ -401,7 +401,7 @@ void AdvanceCameraTrack(CameraTrack *track, s32 *whole, s32 *next, s32 *rest);
 void UpdateCamera(void);
 // Sets the fog with the default density table.
 void SetFog(int fogDepth, int fogSpan, int fogColor);
-// Sets the fog (off when a and b are 0), its colour and the clear colour, and loads a density table.
+// Sets the fog (off when fogDepth and fogSpan are 0), its colour and the clear colour, and loads a density table.
 void SetFogEx(int fogDepth, int fogSpan, int fogColor, const u16 *table);
 // Sets light 0's colour and a -z direction and marks it on.
 void SetLight0(int r, int g, int b, int z);

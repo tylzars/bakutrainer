@@ -145,7 +145,7 @@ void StartPieceRemoval(Piece *piece) {
     if (piece->mRemovalState < 0 && piece->mType != 0) {
         gBoard.mRemovingCount++;
         piece->mRemovalState = 1;
-        piece->mSprite.mUnk_14 |= 1;
+        piece->mSprite.mRequestedStates |= 1;
         if (piece->mType < 7) {
             s32 left = gBoard.mTypeRemovalsRemaining[piece->mType - 1] - 1;
 
@@ -402,7 +402,7 @@ void DrawPair(Pair *pair, int pairKind, int showMarker) {
             DrawPiece(&pair->mPiece[1], pos.x >> 8, pos.y >> 8, 1, 1);
             if (showMarker != 0) {
                 UpdateSprite(&gBoard.mPairMarker);
-                DrawSpriteReturnOne(gBoard.mPairMarker.mUnk_04, pair->mPos.x >> 8, pair->mPos.y >> 8, 0xfa, -1, 1);
+                DrawSpriteReturnOne(gBoard.mPairMarker.mSpriteId, pair->mPos.x >> 8, pair->mPos.y >> 8, 0xfa, -1, 1);
             }
         }
     }
@@ -608,7 +608,7 @@ BOOL PiecesMatch(u8 col, u8 row, u8 col2, u8 row2) {
     if (piece->mType == 0 || neighbor->mType == 0) {
         return FALSE;
     }
-    if (piece->mRemovalState > 0 && piece->mSprite.mUnk_04 == gBoard.mMatchSpriteId &&
+    if (piece->mRemovalState > 0 && piece->mSprite.mSpriteId == gBoard.mMatchSpriteId &&
         neighbor->mType == piece->mType && neighbor->mRemovalState < 0) {
         return TRUE;
     }
@@ -738,10 +738,10 @@ void UpdateBoard(void) {
                 if (gBoard.mGrid[i][k].mType != 0) {
                     Piece *piece = &gBoard.mGrid[i][k];
                     if (piece->mRemovalState > 0) {
-                        if (piece->mSprite.mUnk_de != 0) {
+                        if (piece->mSprite.mEnded != 0) {
                             piece->mRemovalState = 0;
                         }
-                        if (piece->mSprite.mUnk_04 == gBoard.mMatchSpriteId) {
+                        if (piece->mSprite.mSpriteId == gBoard.mMatchSpriteId) {
                             RemoveMatchesAt(i, k);
                         } else if (piece->mRemovalState == 0) {
                             ClearCell(i, k);

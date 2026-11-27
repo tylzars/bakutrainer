@@ -9,22 +9,22 @@ extern "C" {
 
 // Sprite object embedded in each piece.
 typedef struct Sprite {
-    const u16 *mUnk_00;
-    s32 mUnk_04;
-    const u16 *mUnk_08;
-    u32 mUnk_0c;
-    u32 mUnk_10;
-    u32 mUnk_14;
-    const u16 *mUnk_18[32];
-    u16 mUnk_98[32];
-    u16 mUnk_d8;
-    u16 mUnk_da;
-    s16 mUnk_dc;
-    u8 mUnk_de;
-    u8 mUnk_df;
-    u8 mUnk_e0;
+    const u16 *mCommand;
+    s32 mSpriteId;
+    const u16 *mReturnCommand;
+    u32 mReturnStates;
+    u32 mStates;
+    u32 mRequestedStates;
+    const u16 *mStateCommands[32];
+    u16 mStateKeys[32];
+    u16 mStateKey;
+    u16 mDuration;
+    s16 mElapsed;
+    u8 mEnded;
+    u8 mSpriteIdHigh;
+    u8 mCompareFlags;
     u8 mUnk_e1;
-    u16 mUnk_e2[17];
+    u16 mRegs[17];
 } Sprite;
 
 typedef struct Vec2i {

@@ -337,7 +337,7 @@ typedef struct Unk_PoolRange {
     u16 mUnk_6;
 } Unk_PoolRange;
 
-// An entry of a layer's palette slot list (mUnk_534): a palette key (0xffff = unused) and the palette index it is
+// An entry of a layer's palette slot list (mPaletteSlots): a palette key (0xffff = unused) and the palette index it is
 // loaded into.
 typedef struct PaletteListEntry {
     u16 mKey;
@@ -382,20 +382,20 @@ typedef struct TextureLayer {
     // The block heap: one entry per VRAM unit of 32 << mUnitShift bytes, plus two sentinels.
     Unk_PoolRange *mBlocks;
     void *mMats;
-    // Per queued mode-0 transfer, the start of its run in mUnk_115; mUnk_114 is the next index.
-    u16 mUnk_014[0x80];
-    u8 mUnk_114;
-    // The list of palette positions; mUnk_516 is the next index.
-    u8 mUnk_115[0x516 - 0x115];
-    u16 mUnk_516;
+    // Per queued mode-0 transfer, the start of its run in mPalettePositions; mTransferRunCount is the next index.
+    u16 mTransferRunStarts[0x80];
+    u8 mTransferRunCount;
+    // The list of palette positions; mPalettePositionCount is the next index.
+    u8 mPalettePositions[0x516 - 0x115];
+    u16 mPalettePositionCount;
     // The chain table, its free entry count per slot and each key's first entry.
-    PaletteChainEntry *mUnk_518;
-    u8 mUnk_51c[0x10];
-    u8 *mUnk_52c;
+    PaletteChainEntry *mChainTable;
+    u8 mChainFreeCounts[0x10];
+    u8 *mChainHeads;
     // Sort keys of the queued entries.
     u8 *mSortKeys;
     // The palette slot list.
-    PaletteListEntry mUnk_534[0x10];
+    PaletteListEntry mPaletteSlots[0x10];
     // Used entries of mNodes.
     u16 mEntryCount;
     u8 mMatCount;
@@ -405,12 +405,16 @@ typedef struct TextureLayer {
     u16 mUnitCount;
     u8 mOamCount;
     // The chain-table flag.
-    u8 mUnk_57b;
+    u8 mHasChainTable;
     // Set when a hash search takes more than 20 steps; UpdateSystem then resets the layer.
-    u8 mUnk_57c;
+    u8 mLongSearch;
     u8 mUnk_57d[3];
 } TextureLayer;
 
+#define BLOCK_FILE_EZ10 2
+#define BLOCK_FILE_PACK 1
+// Values of TextureBlocks.mBlockFileKind: the block file starts with the PACK tag, the EZ10 tag, or neither.
+#define BLOCK_FILE_OTHER 0
 // Texture blocks. The first members hold a preloaded block: a valid flag, its address and its offset.
 typedef struct TextureBlocks {
     u32 mPreloadValid;
@@ -431,10 +435,10 @@ typedef struct TextureBlocks {
     u32 *mBlockTable;
     u16 mPaletteFile;
     u16 mBlockFile;
-    s16 mUnk_b28;
+    s16 mSpriteTile;
     // The first block is taken to follow the table's offset list.
     u16 mBlockCount;
-    s8 mUnk_b2c;
+    s8 mSpritePalette;
     u8 mUnk_b2d;
     // 1 PACK, 2 EZ10, 0 other.
     u8 mBlockFileKind;

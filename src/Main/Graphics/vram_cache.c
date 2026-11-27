@@ -188,7 +188,7 @@ u32 FindOrLoadTex(u32 kind, u32 key, u32 size, u32 srcSize) {
                 off = key - GetTexFileKeyCount();
                 GetTexInfo(off >> 6, &info, off & 0x3f);
                 flag = (info.mFormat != 1 && info.mFormat != 4) ? 0xff : 0;
-                if (gTextureBlocks.mBlockFileKind == 2) {
+                if (gTextureBlocks.mBlockFileKind == BLOCK_FILE_EZ10) {
                     kind = (info.mDataOffset << 7) + info.mDataOffsetBytes;
                 } else {
                     kind = info.mDataOffset << 5;
@@ -384,26 +384,26 @@ u32 FindOrLoadPltt(u32 kind, u32 key, u32 size) {
     }
 }
 
-// Reads node `nodeIndex` of track `track` into out/pos/vec and sets *done. Nothing is written when the track has no
+// Reads node `nodeIndex` of track `track` into out/pos/scale and sets *done. Nothing is written when the track has no
 // data. With *done already set it would instead combine the angles with out by the track's flags, and drop the read
-// position and vector. Flag 1 adds the difference from the node's own angles; flag 2 takes the read angles when one
+// position and scale. Flag 1 adds the difference from the node's own angles; flag 2 takes the read angles when one
 // is more than 0x100 from the node's; any other value stops the program. Both callers clear *done first, so that
 // path does not run in this build.
-void ApplyAnimTrack(u32 track, u16 *out, s32 *pos, s32 *vec, u32 nodeIndex, int *done, const PoseNode *node) {
+void ApplyAnimTrack(u32 track, u16 *out, s32 *pos, s32 *scale, u32 nodeIndex, int *done, const PoseNode *node) {
     u16 readRot[3];
     s32 readPos[3];
-    s32 readVec[3];
+    s32 readScale[3];
     u32 kind;
 
     if (gGxState.mAnimTracks[track].mData == NULL) {
         return;
     }
     if (*done == 0) {
-        ReadAnimTrackNode(out, pos, vec, nodeIndex, track);
+        ReadAnimTrackNode(out, pos, scale, nodeIndex, track);
         *done = 1;
         return;
     }
-    ReadAnimTrackNode(readRot, readPos, readVec, nodeIndex, track);
+    ReadAnimTrackNode(readRot, readPos, readScale, nodeIndex, track);
     kind = gGxState.mAnimTracks[track].mFlags & 3;
     if (kind == 1) {
         out[0] += AngleDelta((u16) (node->mAngleX << 8), readRot[0]);
@@ -423,13 +423,13 @@ void ApplyAnimTrack(u32 track, u16 *out, s32 *pos, s32 *vec, u32 nodeIndex, int 
 }
 
 // Loads file `file` into track 0 (it stays there), sets the track's frames and weight, reads node `node` into
-// rot/pos/vec and shifts pos right by 3.
-void ReadAnimFileNode(u16 file, u16 *rot, Vec3 *pos, Vec3 *vec, int frame, int nextFrame, int weight, int node) {
+// rot/pos/scale and shifts pos right by 3.
+void ReadAnimFileNode(u16 file, u16 *rot, Vec3 *pos, Vec3 *scale, int frame, int nextFrame, int weight, int node) {
     gGxState.mAnimTracks[0].mNextWeight = weight;
     gGxState.mAnimTracks[0].mNextFrameIndex = nextFrame;
     gGxState.mAnimTracks[0].mFrameIndex = frame;
     gGxState.mAnimTracks[0].mData = FindOrLoadCachedFile(file);
-    ReadAnimTrackNode(rot, (s32 *) pos, (s32 *) vec, node, 0);
+    ReadAnimTrackNode(rot, (s32 *) pos, (s32 *) scale, node, 0);
     if (pos != NULL) {
         pos->x >>= 3;
         pos->y >>= 3;

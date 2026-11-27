@@ -82,7 +82,7 @@ typedef struct ModelTracks {
 typedef struct ModelPart {
     u32 mUnk_00;
     u32 mTexAnimMask;
-    u32 mUnk_08;
+    u32 mSrtAnimMask;
     u32 mMatAnimMask;
     // FindOrLoadTex's `kind`: the data's offset in mTexFile. (1 and 2 would select the block file and the file
     // gSystemState.mUnk_42c.)
@@ -102,11 +102,11 @@ typedef struct ModelPart {
     u8 mTexLog2Sizes;
     // 0 = untextured; otherwise the low 3 bits are the texture format.
     u8 mTexFormat;
-    u8 mUnk_2c;
-    u8 mUnk_2d;
+    u8 mTexScaleX;
+    u8 mTexScaleY;
     u8 mUnk_2e[2];
-    s16 mUnk_30;
-    s16 mUnk_32;
+    s16 mTexTransX;
+    s16 mTexTransY;
     u16 mCommandSize;
     u8 mUnk_36[2];
 } ModelPart;
@@ -146,16 +146,16 @@ int GetTrackFrameCount(Model *model, int track);
 void SetModelFrameIndex(Model *model, int frameIndex);
 int GetModelFrameIndex(Model *model);
 void SplitAnimFrameAndAdvance(u16 id, u16 *frame, u32 count, int step, s32 *whole, s32 *next, s32 *rest, int loop);
-int WrapOrHoldModelTexAnim(Model *model);
-int FillAnimTrack(Model *model, u32 track);
-int FillAnimTrackWithExtraStep(Model *model, u32 track);
+BOOL WrapOrHoldModelTexAnim(Model *model);
+BOOL FillAnimTrack(Model *model, u32 track);
+BOOL FillAnimTrackWithExtraStep(Model *model, u32 track);
 void UpdateModelScript(Model *model);
 void CopyAnimToTrack1AndClearAnimIndex(Model *model, s32 *slot);
 void StartModelAnim(Model *model, s32 *slot, int id, int framesPerAnimFrame, int flags, int mode);
 int GetModelScriptReg(Model *model, u16 id);
 void SetModelScriptReg(Model *model, u16 id, u32 value);
 void StepModelAnims(Model *model, s32 *slot);
-int ExecModelScript(Model *scriptModel);
+BOOL ExecModelScript(Model *scriptModel);
 void ClearAnimTracks(void);
 void ClearFirstAnimId(Model *model);
 void InitModel(void *obj, int id, int anim, int framesPerAnimFrame, u32 script);

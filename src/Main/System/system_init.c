@@ -309,8 +309,8 @@ void UpdateSystem(int flags) {
         }
     }
     for (engine = 0; engine < 2; engine++) {
-        if (gTextureBlocks.mLayers[engine].mUnk_57c != 0) {
-            gTextureBlocks.mLayers[engine].mUnk_57c = FALSE;
+        if (gTextureBlocks.mLayers[engine].mLongSearch != 0) {
+            gTextureBlocks.mLayers[engine].mLongSearch = FALSE;
             ResetTextureLayer(engine == 0 ? 1 : 2);
         }
     }
@@ -931,7 +931,7 @@ void ProcessTransfers(int flags) {
     cachedSize = 0;
     for (i = 0; i < count; i++) {
         entry = list[i];
-        if (gTextureBlocks.mBlockFile == entry->mFile && gTextureBlocks.mBlockFileKind == 1) {
+        if (gTextureBlocks.mBlockFile == entry->mFile && gTextureBlocks.mBlockFileKind == BLOCK_FILE_PACK) {
             if (gTextureBlocks.mPreloadValid != 0 && entry->mSrc == gTextureBlocks.mPreloadOffset << 3) {
                 MIi_CpuCopy32(gTextureBlocks.mPreloadData, dst, entry->mUnpackedSize);
                 gTextureBlocks.mPreloadUnused = 0;
@@ -966,7 +966,7 @@ void ProcessTransfers(int flags) {
                 UnpackRlePart(tmp + (gTextureBlocks.mPackOffsets[first] - cachedOff), dst, list[i]->mSrc & 0x7ff,
                               list[i]->mSize);
             }
-        } else if (gTextureBlocks.mBlockFile == entry->mFile && gTextureBlocks.mBlockFileKind == 2) {
+        } else if (gTextureBlocks.mBlockFile == entry->mFile && gTextureBlocks.mBlockFileKind == BLOCK_FILE_EZ10) {
             u32 sub = (entry->mSrc << 25) >> 20;
             u32 off;
             entry->mSrc = (entry->mSrc >> 7) << 2;
@@ -1085,8 +1085,10 @@ void ProcessTransfers(int flags) {
             }
             if (entry->mUnk_13 != 0 && entry->mUnk_13 != 0xff) {
                 TextureLayer *textureLayer = &gTextureBlocks.mLayers[entry->mUnk_13 & 1];
-                RemapPaletteRows((u16 *) dst, &textureLayer->mUnk_115[textureLayer->mUnk_014[entry->mUnk_13 >> 1]],
-                                 entry->mSize >> 1);
+                RemapPaletteRows(
+                    (u16 *) dst,
+                    &textureLayer->mPalettePositions[textureLayer->mTransferRunStarts[entry->mUnk_13 >> 1]],
+                    entry->mSize >> 1);
             }
             entry = list[i];
             if ((entry->mDst >> 28) == 10 || bg == 1) {
@@ -2332,7 +2334,7 @@ void SetupImageLayer(int layers, int colorMode, u32 width, u32 height) {
     rows = (size * height) >> 10;
     if (layers & 1) {
         *(vu32 *) 0x04000000 =
-            (gTextureBlocks.mLayers[0].mUnk_57b << 31) + (gTextureBlocks.mLayers[0].mUnitShift << 20) + 0x11833;
+            (gTextureBlocks.mLayers[0].mHasChainTable << 31) + (gTextureBlocks.mLayers[0].mUnitShift << 20) + 0x11833;
         gSystemState.mUnk_474[0] &= ~4;
         gSystemState.mBg3X = 0;
         gSystemState.mBg3Y = 0;
@@ -2361,7 +2363,7 @@ void SetupImageLayer(int layers, int colorMode, u32 width, u32 height) {
     }
     if (layers & 2) {
         *(vu32 *) 0x04001000 =
-            (gTextureBlocks.mLayers[1].mUnk_57b << 31) + (gTextureBlocks.mLayers[1].mUnitShift << 20) + 0x11813;
+            (gTextureBlocks.mLayers[1].mHasChainTable << 31) + (gTextureBlocks.mLayers[1].mUnitShift << 20) + 0x11813;
         gSystemState.mUnk_474[0] &= ~8;
         gSystemState.mSubBg3X = 0;
         gSystemState.mSubBg3Y = 0;

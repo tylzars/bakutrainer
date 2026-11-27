@@ -56,7 +56,7 @@ typedef struct MapFloorRegion {
 } MapFloorRegion;
 
 // The floor height under (x, z) for a position at height y: the highest floor of the map cell that y lies above (or
-// within a below it). 0 when (x, z) is outside the map. Outlines whose attribute bit is set in mask are skipped.
+// within allowedBelow below it). 0 outside the map. Outlines whose attribute bit is set in mask are skipped.
 // *out receives the floor's attribute (0xff when none was found) and *vec its normal; either may be NULL.
 int GetFloorHeightEx(fx32 x, fx32 z, fx32 y, int allowedBelow, u32 mask, u8 *out, Vec3 *vec);
 // GetFloorHeightEx without the normal.

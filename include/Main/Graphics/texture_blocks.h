@@ -34,10 +34,10 @@ extern const u8 gSizeCodeDimensions[16][2];
 // One texture record of a block: a packed word (two signed 9-bit values, a 3-bit and a 4-bit code, a 7-bit
 // value) and a second word whose low 24 bits are an offset and whose high byte holds two 4-bit values.
 typedef struct TexRec {
-    s32 mUnk_00_0 : 9;
-    s32 mUnk_00_9 : 9;
+    s32 mX : 9;
+    s32 mY : 9;
     u32 mFormat : 3;
-    u32 mUnk_00_21 : 4;
+    u32 mSizeCode : 4;
     u32 mDataOffsetBytes : 7;
     u32 mSecondWord;
 } TexRec;

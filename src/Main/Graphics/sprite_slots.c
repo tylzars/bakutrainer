@@ -36,7 +36,7 @@ ObjSlot *AddObjSlot(int kind, int idOffset, int x, int y, int vx, int vy, int dr
                 OS_Terminate();
             }
             slot->mKind = kind;
-            slot->mUnk_0c = idOffset;
+            slot->mSpriteIdOffset = idOffset;
             gSlotCounters.mLastId++;
             slot->mId = gSlotCounters.mLastId;
             slot->mX = x << 8;
@@ -45,11 +45,11 @@ ObjSlot *AddObjSlot(int kind, int idOffset, int x, int y, int vx, int vy, int dr
             slot->mVy = vy;
             slot->mDrawOrder = drawOrder;
             slot->mLayer = layer;
-            slot->mUsePos = 0;
+            slot->mUsePos = FALSE;
             return slot;
         }
     }
-    return 0;
+    return NULL;
 }
 
 int AddAnimObjSlot(int script, int x, int y, int drawOrder, int layer) {
@@ -58,7 +58,7 @@ int AddAnimObjSlot(int script, int x, int y, int drawOrder, int layer) {
 
 int AddAnimObjSlotEx(int script, int idOffset, int x, int y, int vx, int vy, int drawOrder, int layer) {
     ObjSlot *slot = AddObjSlot(OBJ_KIND_ANIM, idOffset, x, y, vx, vy, drawOrder, layer);
-    if (slot != 0) {
+    if (slot != NULL) {
         slot->mUnk_08 = script;
         StartSprite(&slot->mUnk_30, gSpriteScripts[script]);
         return slot->mId;
@@ -76,7 +76,7 @@ int AddSpriteObjSlot(int spriteId, int idOffset, int duration, int x, int y, int
         OS_Terminate();
     }
     slot = AddObjSlot(OBJ_KIND_SPRITE, idOffset, x, y, vx, vy, drawOrder, layer);
-    if (slot != 0) {
+    if (slot != NULL) {
         slot->mUnk_44 = spriteId;
         slot->mUnk_08 = spriteId;
         if (duration > 0) {
@@ -97,7 +97,7 @@ int AddTextObjSlot(const char *text, int align, const void *font, int duration, 
         OS_Terminate();
     }
     slot = AddObjSlot(OBJ_KIND_TEXT, 0, x, y, vx, vy, drawOrder, layer);
-    if (slot != 0) {
+    if (slot != NULL) {
         strcpy(slot->mText, text);
         slot->mUnk_44 = align;
         slot->mUnk_30 = font;
@@ -115,7 +115,7 @@ ObjSlot *FindObjSlot(int id) {
             return slot;
         }
     }
-    return 0;
+    return NULL;
 }
 
 void UpdateObjSlots(void) {
@@ -136,18 +136,18 @@ void UpdateObjSlots(void) {
         pixelX = objSlot->mX >> 8;
         pixelY = objSlot->mY >> 8;
         if (objSlot->mKind != OBJ_KIND_TEXT_PLUS && objSlot->mKind != OBJ_KIND_TEXT) {
-            done = 0;
+            done = FALSE;
             if (objSlot->mKind == OBJ_KIND_ANIM) {
                 spriteId = UpdateSprite(&objSlot->mUnk_30);
                 if (objSlot->mSpriteEnded == 1) {
-                    done = 1;
+                    done = TRUE;
                 }
             } else if (objSlot->mTimer == 0) {
                 spriteId = objSlot->mUnk_44;
                 GetSpriteRect(spriteId, 0, rect);
                 if (pixelX + rect[0] > 0x100 || pixelX + rect[2] < 0 || pixelY + rect[1] > 0xc0 ||
                     pixelY + rect[3] < 0) {
-                    done = 1;
+                    done = TRUE;
                 } else {
                     objSlot->mVy += objSlot->mVyPerFrame;
                 }
@@ -156,16 +156,17 @@ void UpdateObjSlots(void) {
                 if (objSlot->mTimer != 0) {
                     spriteId = objSlot->mUnk_44;
                 } else {
-                    done = 1;
+                    done = TRUE;
                 }
             }
-            if (done == 0) {
-                if (objSlot->mUsePos != 0) {
+            if (done == FALSE) {
+                if (objSlot->mUsePos != FALSE) {
                     ProjectToScreen(&objSlot->mPos, projected);
-                    DrawSprite(spriteId + objSlot->mUnk_0c, projected[0] + pixelX, projected[1] + pixelY,
+                    DrawSprite(spriteId + objSlot->mSpriteIdOffset, projected[0] + pixelX, projected[1] + pixelY,
                                objSlot->mDrawOrder, objSlot->mLayer);
                 } else {
-                    DrawSprite(spriteId + objSlot->mUnk_0c, pixelX, pixelY, objSlot->mDrawOrder, objSlot->mLayer);
+                    DrawSprite(spriteId + objSlot->mSpriteIdOffset, pixelX, pixelY, objSlot->mDrawOrder,
+                               objSlot->mLayer);
                 }
             } else {
                 objSlot->mKind = OBJ_KIND_FREE;
@@ -187,7 +188,7 @@ void UpdateObjSlots(void) {
                 }
                 saved = gSystemState.mTextDrawOrder;
                 gSystemState.mTextDrawOrder = objSlot->mDrawOrder;
-                if (objSlot->mUsePos != 0) {
+                if (objSlot->mUsePos != FALSE) {
                     ProjectToScreen(&objSlot->mPos, projected);
                     DrawText(projected[0] + pixelX, projected[1] + pixelY, objSlot->mUnk_30, buf, align, 0x100, 0x18,
                              objSlot->mLayer);
@@ -251,80 +252,81 @@ void RunImageSequence(void) {
     RunImage(0x249, 0x3c, 0x3c, 0, 3);
 }
 
-// The SetupMap arguments for map file `id`: *outId = id, *outVal = id + 1, and 0 in *outZ1, *outZ2 and (when given)
-// *outOpt1 and *outOpt2. An unknown id opens a text screen ("Map inconnue") and leaves *outVal, *outZ1 and *outZ2
-// unwritten.
-void GetSetupMapArgs(int id, u16 *outId, u16 *outVal, u16 *outOpt1, u16 *outZ1, u16 *outZ2, u16 *outOpt2) {
+// The SetupMap arguments for map file `id`: *outMapFile = id, *outMarkerFileBase = id + 1, and 0 in *outModelFileBase,
+// *outAnimIdBase and (when given) *outCameraModelFile and *outOpt2. An unknown id opens a text screen ("Map inconnue")
+// and leaves *outMarkerFileBase, *outModelFileBase and *outAnimIdBase unwritten.
+void GetSetupMapArgs(int id, u16 *outMapFile, u16 *outMarkerFileBase, u16 *outCameraModelFile, u16 *outModelFileBase,
+                     u16 *outAnimIdBase, u16 *outOpt2) {
     u16 zero = 0;
     switch (id) {
         case 0xd10:
-            *outVal = 0xd11;
-            *outZ1 = zero;
-            *outZ2 = zero;
+            *outMarkerFileBase = 0xd11;
+            *outModelFileBase = zero;
+            *outAnimIdBase = zero;
             break;
         case 0xd14:
-            *outVal = 0xd15;
-            *outZ1 = zero;
-            *outZ2 = zero;
+            *outMarkerFileBase = 0xd15;
+            *outModelFileBase = zero;
+            *outAnimIdBase = zero;
             break;
         case 0xd18:
-            *outVal = 0xd19;
-            *outZ1 = zero;
-            *outZ2 = zero;
+            *outMarkerFileBase = 0xd19;
+            *outModelFileBase = zero;
+            *outAnimIdBase = zero;
             break;
         case 0xd1c:
-            *outVal = 0xd1d;
-            *outZ1 = zero;
-            *outZ2 = zero;
+            *outMarkerFileBase = 0xd1d;
+            *outModelFileBase = zero;
+            *outAnimIdBase = zero;
             break;
         case 0xd20:
-            *outVal = 0xd21;
-            *outZ1 = zero;
-            *outZ2 = zero;
+            *outMarkerFileBase = 0xd21;
+            *outModelFileBase = zero;
+            *outAnimIdBase = zero;
             break;
         case 0xd24:
-            *outVal = 0xd25;
-            *outZ1 = zero;
-            *outZ2 = zero;
+            *outMarkerFileBase = 0xd25;
+            *outModelFileBase = zero;
+            *outAnimIdBase = zero;
             break;
         case 0xd67:
-            *outVal = 0xd68;
-            *outZ1 = zero;
-            *outZ2 = zero;
+            *outMarkerFileBase = 0xd68;
+            *outModelFileBase = zero;
+            *outAnimIdBase = zero;
             break;
         case 0xd6f:
-            *outVal = 0xd70;
-            *outZ1 = zero;
-            *outZ2 = zero;
+            *outMarkerFileBase = 0xd70;
+            *outModelFileBase = zero;
+            *outAnimIdBase = zero;
             break;
         case 0xd77:
-            *outVal = 0xd78;
-            *outZ1 = zero;
-            *outZ2 = zero;
+            *outMarkerFileBase = 0xd78;
+            *outModelFileBase = zero;
+            *outAnimIdBase = zero;
             break;
         case 0xd7f:
-            *outVal = 0xd80;
-            *outZ1 = zero;
-            *outZ2 = zero;
+            *outMarkerFileBase = 0xd80;
+            *outModelFileBase = zero;
+            *outAnimIdBase = zero;
             break;
         case 0xd87:
-            *outVal = 0xd88;
-            *outZ1 = zero;
-            *outZ2 = zero;
+            *outMarkerFileBase = 0xd88;
+            *outModelFileBase = zero;
+            *outAnimIdBase = zero;
             break;
         case 0xd8f:
-            *outVal = 0xd90;
+            *outMarkerFileBase = 0xd90;
             zero = 0;
-            *outZ1 = zero;
-            *outZ2 = zero;
+            *outModelFileBase = zero;
+            *outAnimIdBase = zero;
             break;
         default:
             OpenTextScreen("Map inconnue\002");
             break;
     }
-    *outId = id;
-    if (outOpt1) {
-        *outOpt1 = zero;
+    *outMapFile = id;
+    if (outCameraModelFile) {
+        *outCameraModelFile = zero;
     }
     if (outOpt2) {
         *outOpt2 = zero;

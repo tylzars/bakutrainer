@@ -23,7 +23,7 @@ typedef struct ObjSlot {
     s32 mId;
     // The script index (OBJ_KIND_ANIM) or the sprite id (OBJ_KIND_SPRITE); nothing reads it in this build.
     s32 mUnk_08;
-    s32 mUnk_0c;
+    s32 mSpriteIdOffset;
     char mText[0x20];
     const void *mUnk_30;
     u8 mUnk_34[0xc];
@@ -96,7 +96,8 @@ void ClearAnimSlots(void);
 void ClearAnimSlotCounter(void);
 void UpdateAnimSlots(void);
 void RunImageSequence(void);
-void GetSetupMapArgs(int id, u16 *outId, u16 *outVal, u16 *outOpt1, u16 *outZ1, u16 *outZ2, u16 *outOpt2);
+void GetSetupMapArgs(int id, u16 *outMapFile, u16 *outMarkerFileBase, u16 *outCameraModelFile, u16 *outModelFileBase,
+                     u16 *outAnimIdBase, u16 *outOpt2);
 void RunVideo(const char *path, int layer);
 void StartTitleSlideIn(void);
 

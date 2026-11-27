@@ -200,7 +200,7 @@ void DrawResultScreenAndHandleButtons(void) {
         DrawText(70 + (gResultState.mSlideOffsets[0] >> 8), 37, gFont0751, GetText(52), 0, 256, 16, 2);
         if (gResultState.mSlideOffsets[0] == 0 && gResultState.mSlideOffsets[1] == 0) {
             UpdateSprite(&gResultState.mPickedEntrySprite);
-            DrawSprite(gResultState.mPickedEntrySprite.mUnk_04, 57, 103, 150, 2);
+            DrawSprite(gResultState.mPickedEntrySprite.mSpriteId, 57, 103, 150, 2);
         }
         DrawTableEntryButton(&rec->mInfo, tableEntryId, gResultState.mEntryCursor == 5, 0x505, 57,
                              (gResultState.mSlideOffsets[2] >> 8) + 103, 2, 0);
@@ -210,10 +210,10 @@ void DrawResultScreenAndHandleButtons(void) {
         if (TestButton(0x80000000, 0x505) && ready) {
             gResultState.mEntryCursor = 5;
         }
-        if (gResultState.mPickedEntrySprite.mUnk_de != 0) {
+        if (gResultState.mPickedEntrySprite.mEnded != 0) {
             UpdateSprite(&gResultState.mSecondEntrySprite);
-            DrawSprite(gResultState.mSecondEntrySprite.mUnk_04, 0, 137, 130, 2);
-            if (gResultState.mSecondEntrySprite.mUnk_de != 0) {
+            DrawSprite(gResultState.mSecondEntrySprite.mSpriteId, 0, 137, 130, 2);
+            if (gResultState.mSecondEntrySprite.mEnded != 0) {
                 DrawSprite(0xfb4, gResultState.mReplaceEntryIndex * 26 + 116, 103, 141, 2);
             }
         }

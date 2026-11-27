@@ -8,6 +8,9 @@ extern "C" {
 
 // Flags of DrawTextEx and DrawText.
 #define TEXT_ALIGN_MASK 0x3
+#define TEXT_ALIGN_CENTER 2
+// Alignment values (flags & TEXT_ALIGN_MASK): the line ends at x (RIGHT) or is centred on x (CENTER); 0 starts it at x.
+#define TEXT_ALIGN_RIGHT 1
 #define TEXT_HILITE 0x8
 #define TEXT_NO_DRAW 0x10
 #define TEXT_RETURN_HEIGHT 0x20

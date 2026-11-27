@@ -87,7 +87,7 @@ void UpdateMapMenu(void) {
             int nodeValue0xe = GetNodeValue(gGameWork.mSelectedNodeIndex, 0xe);
             int nodeValue7 = GetNodeValue(gGameWork.mSelectedNodeIndex, 7);
 
-            if (mapMenu->mUnk_1c8.mUnk_de == 0) {
+            if (mapMenu->mUnk_1c8.mEnded == 0) {
                 DrawSprite(UpdateSprite(&mapMenu->mUnk_1c8), 0, 7, 0xfa, 2);
             } else {
                 DrawSprite(nodeValue0xe + 0xed6, 0, 7, 0xfa, 2);

@@ -990,7 +990,7 @@ void DrawModelFileEx(u32 id, void *params, void *obj, u32 flags) {
             width = 8 << sizeS;
             height = 8 << sizeT;
             texMask = drawParams->mTexAnimMask & mesh->mTexAnimMask;
-            srtMask = drawParams->mSrtAnimMask & mesh->mUnk_08;
+            srtMask = drawParams->mSrtAnimMask & mesh->mSrtAnimMask;
             if (texMask != 0 && (model == NULL || model->mStopAnim == 0)) {
                 sc = 31 - LeadingZeroCount(texMask);
                 anim = (const ModelFrameAnim *) ((u32) texAnim + 2 + texAnim->mEntries[sc].mOffset * 2);
@@ -1069,16 +1069,16 @@ void DrawModelFileEx(u32 id, void *params, void *obj, u32 flags) {
                 texTransY = GetAnimKeyValue((const AnimKey16 *) keys[4], (const u8 *) track, frame);
                 PutTrans((-texTransX * width) << 4, (texTransY * height) << 4, 0);
             } else {
-                if ((mesh->mUnk_30 | mesh->mUnk_32) != 0) {
-                    x = !(mesh->mUnk_00 & 0x20) ? width * mesh->mUnk_30 / 128
-                                                : mesh->mUnk_2c * width / 16 * mesh->mUnk_30 / 128;
-                    y = !(mesh->mUnk_00 & 0x40) ? height * mesh->mUnk_32 / 128
-                                                : -mesh->mUnk_2d * height / 16 * mesh->mUnk_32 / 128;
+                if ((mesh->mTexTransX | mesh->mTexTransY) != 0) {
+                    x = !(mesh->mUnk_00 & 0x20) ? width * mesh->mTexTransX / 128
+                                                : mesh->mTexScaleX * width / 16 * mesh->mTexTransX / 128;
+                    y = !(mesh->mUnk_00 & 0x40) ? height * mesh->mTexTransY / 128
+                                                : -mesh->mTexScaleY * height / 16 * mesh->mTexTransY / 128;
                     PutTrans(x << 16, y << 16, 0x10000);
                 }
-                if (mesh->mUnk_2c != 16 || mesh->mUnk_2d != 16) {
-                    PutTrans((width * (mesh->mUnk_2c - 16)) << 16, (height * (mesh->mUnk_2d - 16) / 16) << 16, 0);
-                    PutScale((mesh->mUnk_2c << 12) / 16, (mesh->mUnk_2d << 12) / 16, 0x1000);
+                if (mesh->mTexScaleX != 16 || mesh->mTexScaleY != 16) {
+                    PutTrans((width * (mesh->mTexScaleX - 16)) << 16, (height * (mesh->mTexScaleY - 16) / 16) << 16, 0);
+                    PutScale((mesh->mTexScaleX << 12) / 16, (mesh->mTexScaleY << 12) / 16, 0x1000);
                 }
             }
             reg_G3X_MTX_MODE = 2;
@@ -1251,7 +1251,7 @@ void SplitAnimFrameAndAdvance(u16 id, u16 *frame, u32 count, int step, s32 *whol
 }
 
 // Wraps or holds the play frames at the end of the model file's first texture animation; returns 1 when it ended.
-int WrapOrHoldModelTexAnim(Model *model) {
+BOOL WrapOrHoldModelTexAnim(Model *model) {
     u16 *data = FindOrLoadCachedFile(model->mId);
     u16 *r;
     int scale, limit, count;
@@ -1267,13 +1267,13 @@ int WrapOrHoldModelTexAnim(Model *model) {
         } else {
             model->mFirstAnim.mPlayFrames = length - 1;
         }
-        return 1;
+        return TRUE;
     }
-    return 0;
+    return FALSE;
 }
 
 // Fills track `track` from the model's animation and steps it; returns 1 when the animation ended.
-int FillAnimTrack(Model *model, u32 track) {
+BOOL FillAnimTrack(Model *model, u32 track) {
     ModelAnim *anim = &model->mAnim[track];
     AnimTrack *animTrack = &gGxState.mAnimTracks[track];
     u32 pos;
@@ -1294,10 +1294,10 @@ int FillAnimTrack(Model *model, u32 track) {
             animTrack->mNextWeight = 0;
             if (anim->mFlags & 0x10) {
                 anim->mId = 0;
-                return 1;
+                return TRUE;
             }
             if (anim->mFlags & 8) {
-                return 1;
+                return TRUE;
             }
         } else {
             animTrack->mNextFrameIndex = pos + 1;
@@ -1315,7 +1315,7 @@ int FillAnimTrack(Model *model, u32 track) {
                     anim->mFlags |= 0x20;
                     anim->mPlayFrames--;
                 }
-                return 1;
+                return TRUE;
             }
             if (anim->mPlayFrames == GetTrackFrameCount(model, track) * anim->mFramesPerAnimFrame) {
                 anim->mPlayFrames = 0;
@@ -1330,11 +1330,11 @@ int FillAnimTrack(Model *model, u32 track) {
             return WrapOrHoldModelTexAnim(model);
         }
     }
-    return 0;
+    return FALSE;
 }
 
 // FillAnimTrack, run once more when it did not end while gSystemState.mExtraSteps is above 0 and flag 0x40 is set.
-int FillAnimTrackWithExtraStep(Model *model, u32 track) {
+BOOL FillAnimTrackWithExtraStep(Model *model, u32 track) {
     int ended = FillAnimTrack(model, track);
     if (ended == 0 && gSystemState.mExtraSteps > 0 && (gSystemState.mFlags & 0x40)) {
         ended |= FillAnimTrack(model, track);
@@ -1413,7 +1413,7 @@ void StartModelAnim(Model *model, s32 *slot, int id, int framesPerAnimFrame, int
     model->mAnim[*slot].mFramesPerAnimFrame = framesPerAnimFrame;
     model->mAnim[*slot].mFlags = flags & ~0x20;
     model->mAnim[*slot].mPlayFrames = 0;
-    model->mAnimEnded = 0;
+    model->mAnimEnded = FALSE;
     if (*slot == 0) {
         if (mode < 0) {
             SetModelFrameIndex(model, frameIndex);
@@ -1549,7 +1549,7 @@ void StepModelAnims(Model *model, s32 *slot) {
 // from bits 5-7 of the argument and has no operand word. mFlags bit 0 is the equal flag, bit 1 the less flag.
 // The model scripts of this build (script_data.s) use only MC_ADD, MC_ANIM, MC_EVENT, MC_FLAG, MC_JUMP, MC_SET,
 // MC_STEP, MC_WAIT and MC_WAIT_OR_IDLE.
-int ExecModelScript(Model *scriptModel) {
+BOOL ExecModelScript(Model *scriptModel) {
     s32 slot;
     BOOL cont;
     if (scriptModel->mCommand == NULL) {
@@ -1819,7 +1819,7 @@ int ExecModelScript(Model *scriptModel) {
                     }
                     scriptModel->mPlacePending = 1;
                     break;
-                // Set gMapState.mCamera.mMotion.mUnk_1ec from entry `id` (GetMapEntry), or clear it for id -1.
+                // Set mPosLookAtTrack.mOrigin from entry `id` (GetMapEntry), or clear it for id -1.
                 // UpdateCamera's modes 10 and 11 add this point to both the position and the look-at point.
                 case MC_LOOK_AT: {
                     u16 id;
@@ -1929,7 +1929,7 @@ int ExecModelScript(Model *scriptModel) {
                 case MC_SIGNAL:
                     scriptModel->mEventKey = 0;
                     scriptModel->mSignals |= 1 << arg;
-                    return 0;
+                    return FALSE;
                 // Advance the animation and return 1: with mSkipWait set, clear it and step past, else set
                 // mReachedStep and mUnk_172_7.
                 case MC_STEP:
@@ -1941,7 +1941,7 @@ int ExecModelScript(Model *scriptModel) {
                         scriptModel->mUnk_172_7 = 1;
                     }
                     StepModelAnims(scriptModel, &slot);
-                    return 1;
+                    return TRUE;
                 // Set mHoldAtEnd; with mAnimEnded set, step past and copy the animation state, else go on as MC_WAIT.
                 case MC_WAIT_OR_IDLE:
                     scriptModel->mHoldAtEnd = TRUE;
@@ -1979,7 +1979,7 @@ int ExecModelScript(Model *scriptModel) {
             }
         } while (cont);
     }
-    return 1;
+    return TRUE;
 }
 
 // Track 1's data pointer is left as it is.
