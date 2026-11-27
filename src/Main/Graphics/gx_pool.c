@@ -8,6 +8,7 @@
 #include <nitro/gx.h>
 #include <nitro/mi.h>
 #include <nitro/os.h>
+#include <registers.h>
 
 #define TEX_MAGIC 0x32584554
 
@@ -22,7 +23,7 @@ void InitGxPool(int texFile, int plttFile, int texVramSizeKb, int plttVramSizeKb
     if (gSystemState.mFlags & POOL_FLAG) {
         return;
     }
-    *(vu16 *) 0x04000304 |= 0xc;
+    reg_GX_POWCNT |= 0xc;
     G3X_Init();
     G3X_InitMtxStack();
     ReallocVramBanks(VRAM_USE_TEX_GROUP, texVramSizeKb, -1);
@@ -169,6 +170,6 @@ void ReleaseGxPool(void) {
         FreeVramBanks(VRAM_USE_TEX_GROUP);
         FreeVramBanks(VRAM_USE_PLTT_GROUP);
         gMapState.mCamera.mView.mViewKind = VIEW_KIND_NONE;
-        *(vu16 *) 0x04000304 &= ~0xc;
+        reg_GX_POWCNT &= ~0xc;
     }
 }

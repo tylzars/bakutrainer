@@ -38,6 +38,7 @@
 #include <Main/Minigame/three_in_row.h>
 #include <Main/Scene/stage_camera.h>
 #include <Main/Scene/stage_map_menu.h>
+#include <registers.h>
 
 // The prompts (this file's copy).
 static const Prompt sPrompts[PROMPT_COUNT] = {
@@ -451,8 +452,8 @@ BOOL OpenPromptScreen(int *outOtherLayer, int *outButtonLayer) {
         gSystemState.mSubBg3X = 0;
         gSystemState.mBg3Y = 0;
         gSystemState.mBg3X = 0;
-        st->mSavedSubReg1050 = *(vu16 *) 0x04001050;
-        st->mSavedSubReg1052 = *(vu16 *) 0x04001052;
+        st->mSavedSubReg1050 = reg_G2S_DB_BLDCNT;
+        st->mSavedSubReg1052 = reg_G2S_DB_BLDALPHA;
         for (i = 0; i < 2; i++) {
             st->mSavedImageIds[i] = gSystemState.mImageIds[i];
         }
@@ -493,8 +494,8 @@ BOOL OpenPromptScreen(int *outOtherLayer, int *outButtonLayer) {
         st->mFirstButtonX = 0x18000;
         st->mSecondButtonX = 0x20000;
         st->mTextY = -0x8000;
-        *(vu16 *) 0x04001050 = 0;
-        *(vu16 *) 0x04001052 = 0;
+        reg_G2S_DB_BLDCNT = 0;
+        reg_G2S_DB_BLDALPHA = 0;
         gGameWork.mButtonsEnabled = TRUE;
         return TRUE;
     }
@@ -526,8 +527,8 @@ void ClosePromptScreen(void) {
     gSystemState.mSubWindowBits = st->mSavedSubWindowBits;
     *(vu16 *) 0x05000400 = st->mSavedSubColor0;
     *(vu16 *) 0x05000402 = st->mSavedSubColor1;
-    *(vu16 *) 0x04001050 = st->mSavedSubReg1050;
-    *(vu16 *) 0x04001052 = st->mSavedSubReg1052;
+    reg_G2S_DB_BLDCNT = st->mSavedSubReg1050;
+    reg_G2S_DB_BLDALPHA = st->mSavedSubReg1052;
     if (st->mTouchSamplingWasOn == FALSE) {
         gSystemState.mTouchEnabled = st->mSavedTouchEnabled;
         gSystemState.mTouchDown = st->mSavedTouchDown;
@@ -710,8 +711,8 @@ void ResetAndSetupLayers(int texVramSizeKb, int layer1Mode, int lcdSwap) {
 void ResetScreenObjAndAnimSlots(void) {
     SetFaded(3);
     UpdateSystemAndWait();
-    *(vu16 *) 0x04001050 = 0;
-    *(vu16 *) 0x04000050 = 0;
+    reg_G2S_DB_BLDCNT = 0;
+    reg_G2_BLDCNT = 0;
     ClearObjSlots();
     ClearAnimSlots();
     if (gSystemState.mFlags & POOL_FLAG) {

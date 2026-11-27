@@ -10,6 +10,7 @@
 #include <Main/System/screen_fade.h>
 #include <mobiclip.h>
 #include "Main/Sound/wave_player.h"
+#include <registers.h>
 
 VideoState gVideoState;
 
@@ -204,7 +205,7 @@ void UpdateScreensForLid(void) {
         }
         OS_WaitVBlankIntr();
         GX_DispOff();
-        *(vu32 *) 0x4001000 &= ~0x10000;
+        reg_GXS_DB_DISPCNT &= ~0x10000;
         OS_WaitVBlankIntr();
         if (PM_SetLCDPower(0) != TRUE) {
             return;
@@ -230,7 +231,7 @@ void TurnScreensOn(void) {
     }
     OS_WaitVBlankIntr();
     GX_DispOn();
-    *(vu32 *) 0x4001000 |= 0x10000;
+    reg_GXS_DB_DISPCNT |= 0x10000;
     OS_WaitVBlankIntr();
     gVideoState.mScreensOff = FALSE;
 }

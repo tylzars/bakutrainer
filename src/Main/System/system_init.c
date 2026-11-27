@@ -36,6 +36,7 @@
 #include <Main/Link/comm_link.h>
 #include <Main/Link/wireless_helper.h>
 #include <Main/Link/link_indicator.h>
+#include <registers.h>
 
 // JPEG reader state and the start-up code's arena start (defined below, with the JPEG tables).
 extern u8 gJpegBitCount;
@@ -173,7 +174,7 @@ void InitSystemEx(u32 transferLimit, int unused, int nopArgument) {
     gTextureBlocks.mLayers[1].mUnitShift = 0;
     gSystemState.mElapsedFrames = 0;
     gSystemState.mFadeState[0] = gSystemState.mFadeState[1] = FADE_STATE_CLEAR;
-    *(vu16 *) 0x0400106c = *(vu16 *) 0x0400006c = 0;
+    reg_GXS_DB_MASTER_BRIGHT = reg_GX_MASTER_BRIGHT = 0;
     ResetKeys();
     (void) REG_IME;
     REG_IME = 0;
@@ -215,7 +216,7 @@ void InitSystemEx(u32 transferLimit, int unused, int nopArgument) {
     gPmCallbackInfo.arg = 0;
     PM_AppendPostSleepCallback(&gPmCallbackInfo);
     SND_Init();
-    *(vu16 *) 0x04000304 &= ~0xc;
+    reg_GX_POWCNT &= ~0xc;
     gSystemState.mCommErrorFunc = ShowCommError;
     gSystemState.mUnk_280 = 0;
     gSystemState.mUnk_2a4[0] = 0;
@@ -1320,7 +1321,7 @@ u32 GetLayerColorCount(int layer) {
     if (layer & 1) {
         control = reg_G2_BG3CNT;
     } else {
-        control = *(vu16 *) 0x0400100e;
+        control = reg_G2S_DB_BG3CNT;
     }
     if ((control & 0x84) == 0x84) {
         return LAYER_COLORS_15BIT;
@@ -1339,7 +1340,7 @@ int GetLayerWidth(int layer) {
     if (layer & 1) {
         return gLayerWidths[reg_G2_BG3CNT >> 14];
     }
-    return gLayerWidths[*(vu16 *) 0x0400100e >> 14];
+    return gLayerWidths[reg_G2S_DB_BG3CNT >> 14];
 }
 
 int GetLayerRowSize(int layer) {
@@ -2335,12 +2336,12 @@ void SetupImageLayer(int layers, int colorMode, u32 width, u32 height) {
         gSystemState.mBg3Y = 0;
         gSystemState.mBg3Pa = 0x100;
         gSystemState.mBg3Pd = 0x100;
-        *(vu16 *) 0x04000030 = 0x100;
-        *(vu16 *) 0x04000036 = 0x100;
-        *(vu16 *) 0x04000032 = 0;
-        *(vu16 *) 0x04000034 = 0;
-        *(vu32 *) 0x04000038 = 0;
-        *(vu32 *) 0x0400003c = 0;
+        reg_G2_BG3PA = 0x100;
+        reg_G2_BG3PD = 0x100;
+        reg_G2_BG3PB = 0;
+        reg_G2_BG3PC = 0;
+        reg_G2_BG3X = 0;
+        reg_G2_BG3Y = 0;
         switch (colorMode) {
             case 0:
                 ReallocVramBanks(VRAM_USE_IMAGE_LAYER1, rows, -1);
@@ -2357,25 +2358,25 @@ void SetupImageLayer(int layers, int colorMode, u32 width, u32 height) {
         MIi_CpuClear16(0, (void *) 0x05000000, 0x200);
     }
     if (layers & 2) {
-        *(vu32 *) 0x04001000 =
+        reg_GXS_DB_DISPCNT =
             (gTextureBlocks.mLayers[1].mHasChainTable << 31) + (gTextureBlocks.mLayers[1].mUnitShift << 20) + 0x11813;
         gSystemState.mUnk_474[0] &= ~8;
         gSystemState.mSubBg3X = 0;
         gSystemState.mSubBg3Y = 0;
-        *(vu16 *) 0x04001030 = 0x100;
-        *(vu16 *) 0x04001036 = 0x100;
-        *(vu16 *) 0x04001032 = 0;
-        *(vu16 *) 0x04001034 = 0;
-        *(vu32 *) 0x04001038 = 0;
-        *(vu32 *) 0x0400103c = 0;
+        reg_G2S_DB_BG3PA = 0x100;
+        reg_G2S_DB_BG3PD = 0x100;
+        reg_G2S_DB_BG3PB = 0;
+        reg_G2S_DB_BG3PC = 0;
+        reg_G2S_DB_BG3X = 0;
+        reg_G2S_DB_BG3Y = 0;
         switch (colorMode) {
             case 0:
                 ReallocVramBanks(VRAM_USE_IMAGE_LAYER2, rows, -1);
-                *(vu16 *) 0x0400100e = (cls << 14) + 0x80;
+                reg_G2S_DB_BG3CNT = (cls << 14) + 0x80;
                 break;
             case 1:
                 ReallocVramBanks(VRAM_USE_IMAGE_LAYER2, rows * 2, -1);
-                *(vu16 *) 0x0400100e = (cls << 14) + 0x84;
+                reg_G2S_DB_BG3CNT = (cls << 14) + 0x84;
                 break;
         }
         MIi_CpuClear16(0, (void *) 0x05000400, 0x200);
@@ -2419,7 +2420,7 @@ u8 *UploadPalette(u8 *palette, u32 count, int firstIndex, int layers) {
 // The unused array's initializer is what sits in .rodata just before the register table (01 01 00 00).
 void UpdateFade(void) {
     u8 unused[2] = {1, 1};
-    vu16 *regs[2] = {(vu16 *) 0x0400006c, (vu16 *) 0x0400106c};
+    vu16 *regs[2] = {&reg_GX_MASTER_BRIGHT, &reg_GXS_DB_MASTER_BRIGHT};
     int i;
 
     for (i = 0; i < 2; i++) {
@@ -2534,12 +2535,12 @@ void FadeAndWait(int layers) {
 void SetFaded(int layers) {
     if (TestBits(layers, 1) == TRUE) {
         gSystemState.mFadeState[0] = FADE_STATE_FADED;
-        *(vu16 *) 0x0400006c = 0x8011;
+        reg_GX_MASTER_BRIGHT = 0x8011;
         ResetOam(1);
     }
     if (TestBits(layers, 2) == TRUE) {
         gSystemState.mFadeState[1] = FADE_STATE_FADED;
-        *(vu16 *) 0x0400106c = 0x8011;
+        reg_GXS_DB_MASTER_BRIGHT = 0x8011;
         ResetOam(2);
     }
 }
@@ -2547,11 +2548,11 @@ void SetFaded(int layers) {
 void SetFadeClear(int layers) {
     if (TestBits(layers, 1) == TRUE) {
         gSystemState.mFadeState[0] = FADE_STATE_CLEAR;
-        *(vu16 *) 0x0400006c = 0;
+        reg_GX_MASTER_BRIGHT = 0;
     }
     if (TestBits(layers, 2) == TRUE) {
         gSystemState.mFadeState[1] = FADE_STATE_CLEAR;
-        *(vu16 *) 0x0400106c = 0;
+        reg_GXS_DB_MASTER_BRIGHT = 0;
     }
 }
 
@@ -2802,7 +2803,7 @@ u32 RandomRange(u32 lo, u32 hi) {
 
 // Mixes the current scanline into the generator state.
 void MixRandomSeed(void) {
-    gSystemState.mRandomSeed += *(vu16 *) 0x04000006;
+    gSystemState.mRandomSeed += reg_GX_VCOUNT;
 }
 
 // Reads the bits lo..hi (inclusive, bit 0 = lowest bit of the first byte) of a byte array.
@@ -3242,14 +3243,14 @@ void UnpackSaveFields(u32 *out, u32 *packed, u32 id) {
 // Sets (swap == 1) or clears the LCD swap bit of the power control register.
 void SetLcdSwap(int swap) {
     if (swap == 1) {
-        *(vu16 *) 0x04000304 |= POWCNT1_SWAP_LCDS;
+        reg_GX_POWCNT |= POWCNT1_SWAP_LCDS;
     } else {
-        *(vu16 *) 0x04000304 &= ~POWCNT1_SWAP_LCDS;
+        reg_GX_POWCNT &= ~POWCNT1_SWAP_LCDS;
     }
 }
 
 BOOL IsLcdSwapped(void) {
-    if (*(vu16 *) 0x04000304 & POWCNT1_SWAP_LCDS) {
+    if (reg_GX_POWCNT & POWCNT1_SWAP_LCDS) {
         return TRUE;
     }
     return FALSE;

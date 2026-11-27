@@ -27,6 +27,7 @@
 #include <Main/clib.h>
 #include <nitro/fx.h>
 #include <nitro/os.h>
+#include <registers.h>
 
 // Cursor step that confirms the stage choice in UpdateBattleStagePick (the other steps are -1, 0 and 1).
 #define SELECT_CONFIRM 0x55
@@ -792,8 +793,8 @@ void UpdateBattleCompare(void) {
         } else {
             gBattleView.mState.mChangeFrames[1] = 0;
             gBattleView.mState.mChangeFrames[0] = gBattleView.mState.mChangeFrames[1];
-            *(vu16 *) 0x04001050 = 0x2848;
-            *(vu16 *) 0x04001052 = 0;
+            reg_G2S_DB_BLDCNT = 0x2848;
+            reg_G2S_DB_BLDALPHA = 0;
         }
     }
     if (gGameWork.mUnk_ff0 < 0x4000) {
@@ -907,13 +908,13 @@ void UpdateBattleEntryPick(int side) {
         if (gGameWork.mUnk_ff6 == 0x4000) {
             AddLevel(&gGameWork.mUnk_ff0, 400);
             if (gGameWork.mUnk_ff0 < 0x4000) {
-                *(vu16 *) 0x04001052 = MapRangeFromZero(gGameWork.mUnk_ff0, 0x4000, 0, 16);
+                reg_G2S_DB_BLDALPHA = MapRangeFromZero(gGameWork.mUnk_ff0, 0x4000, 0, 16);
             } else if (gGameWork.mUnk_ff8 == 0x4000) {
                 int blendLevel;
                 EaseLevel(&gGameWork.mBlendLevel, 4);
                 blendLevel = MapRangeFromZero(gGameWork.mBlendLevel, 0x4000, 0, 8);
-                *(vu16 *) 0x04001050 = 0x2840;
-                *(vu16 *) 0x04001052 = (blendLevel << 8) + 16 - blendLevel;
+                reg_G2S_DB_BLDCNT = 0x2840;
+                reg_G2S_DB_BLDALPHA = (blendLevel << 8) + 16 - blendLevel;
             } else if (gGameWork.mUnk_ff8 == 0) {
                 j = FindSubtractingKind();
                 if (j != -1) {
@@ -1010,8 +1011,8 @@ void UpdateBattleEntryPick(int side) {
             }
         }
     } else {
-        *(vu16 *) 0x04001050 = 0x2848;
-        *(vu16 *) 0x04001052 = active;
+        reg_G2S_DB_BLDCNT = 0x2848;
+        reg_G2S_DB_BLDALPHA = active;
     }
 
     otherIndex = 0;
@@ -1266,13 +1267,13 @@ void UpdateBattleStagePick(void) {
     if (gGameWork.mUnk_fee == 0x4000) {
         AddLevel(&gGameWork.mUnk_ff0, 400);
         if (gGameWork.mUnk_ff0 < 0x4000) {
-            *(vu16 *) 0x04001052 = MapRangeFromZero(gGameWork.mUnk_ff0, 0x4000, 0, 16);
+            reg_G2S_DB_BLDALPHA = MapRangeFromZero(gGameWork.mUnk_ff0, 0x4000, 0, 16);
         } else {
             int level;
             EaseLevel(&gGameWork.mBlendLevel, 4);
             level = MapRangeFromZero(gGameWork.mBlendLevel, 0x4000, 0, 8);
-            *(vu16 *) 0x04001050 = 0x2840;
-            *(vu16 *) 0x04001052 = (level << 8) + 16 - level;
+            reg_G2S_DB_BLDCNT = 0x2840;
+            reg_G2S_DB_BLDALPHA = (level << 8) + 16 - level;
             AddLevel(&gGameWork.mPairRightLevel, 800);
         }
     }
@@ -1580,8 +1581,8 @@ void UpdateBattleKindValues(void) {
         gBattleView.mState.mModelsSetUpFor = -1;
         id = GetNodeValue(gGameWork.mSelectedNodeIndex, 14);
         memset(&gGameWork.mUnk_fee, 0, 18);
-        *(vu16 *) 0x04001050 = 0x2848;
-        *(vu16 *) 0x04001052 = 0;
+        reg_G2S_DB_BLDCNT = 0x2848;
+        reg_G2S_DB_BLDALPHA = 0;
         *(vu16 *) 0x05000400 = 0;
         LoadImage(id + 0xf59, 2);
         LoadKindValues();

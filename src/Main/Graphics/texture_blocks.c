@@ -13,6 +13,7 @@
 #include <Main/System/file_loader.h>
 #include <Main/Link/wireless_helper.h>
 #include <Main/Link/link_indicator.h>
+#include <registers.h>
 
 // Block counts by texture size code, used by GetSizeCodeBytes.
 const u16 gSizeCodeBlockCounts[16] = {
@@ -539,7 +540,7 @@ void SetupTextureLayer(int tableFile, int blockFile, int paletteFile, u32 mode, 
     u32 sub = mode >> 7;
     TextureLayer *textureLayer = &gTextureBlocks.mLayers[layer == 2];
     u32 mask = layer == 1 ? 1 : 2;
-    vu32 *reg = layer == 1 ? &reg_GX_DISPCNT : (vu32 *) 0x4001000;
+    vu32 *reg = layer == 1 ? &reg_GX_DISPCNT : &reg_GXS_DB_DISPCNT;
     int size;
     u32 regValue;
     u32 hdr[2];
@@ -563,9 +564,9 @@ void SetupTextureLayer(int tableFile, int blockFile, int paletteFile, u32 mode, 
         textureLayer->mHasChainTable = sub;
     }
     if (layer & 2) {
-        regValue = *(vu32 *) 0x4001000;
+        regValue = reg_GXS_DB_DISPCNT;
         regValue = (regValue & 0x7f3fefef) | (0x1010 | (sub << 31));
-        *(vu32 *) 0x4001000 = regValue;
+        reg_GXS_DB_DISPCNT = regValue;
         textureLayer->mHasChainTable = sub;
     }
     if (!(gSystemState.mFlags & mask)) {

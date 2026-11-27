@@ -16,6 +16,7 @@
 #include <nitro/os.h>
 #include <stdarg.h>
 #include <stdio.h>
+#include <registers.h>
 
 // DrawFormattedTextOnLayer2 and DrawFormattedTextOnLayer1 draw with font gFont0b70, width 240.
 void DrawFormattedTextOnLayer2(int textX, int textY, const char *format, ...) {
@@ -231,12 +232,12 @@ void SetScreenWeightRegisters(int screenMask, u32 weight) {
         weight = 16;
     }
     if (screenMask & 1) {
-        *(vu16 *) 0x04000050 = 0x2840;
-        *(vu16 *) 0x04000052 = (weight << 8) + (16 - weight);
+        reg_G2_BLDCNT = 0x2840;
+        reg_G2_BLDALPHA = (weight << 8) + (16 - weight);
     }
     if (screenMask & 2) {
-        *(vu16 *) 0x04001050 = 0x2840;
-        *(vu16 *) 0x04001052 = (weight << 8) + (16 - weight);
+        reg_G2S_DB_BLDCNT = 0x2840;
+        reg_G2S_DB_BLDALPHA = (weight << 8) + (16 - weight);
     }
 }
 
@@ -251,7 +252,7 @@ void SetLightFromAngles(u32 num, int verticalAngle, int horizontalAngle, u16 col
 }
 
 static inline void G3_LightVector(u32 num, fx16 dirX, fx16 dirY, fx16 dirZ) {
-    *(vu32 *) 0x040004c8 =
+    reg_G3_LIGHT_VECTOR =
         ((dirX >> 3) & 0x3ff) | (((dirY >> 3) & 0x3ff) << 10) | (((dirZ >> 3) & 0x3ff) << 20) | (num << 30);
 }
 

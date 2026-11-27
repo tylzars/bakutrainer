@@ -12,6 +12,7 @@
 #include <Main/System/align_util.h>
 #include <Main/System/file_loader.h>
 #include <Main/clib.h>
+#include <registers.h>
 
 #define MAP_AREA_CELL_LINKS 0xf000
 #define MAP_CELL_AREA 0x8000
@@ -938,9 +939,9 @@ void ResetMap(u16 mapFile, u16 cameraModelFile, u16 markerFileBase, u16 count) {
     gMapState.mCamera.mMarkerFileBase = markerFileBase;
     *(vu32 *) 0x04000060 &= ~0x20;
     reg_GX_DISP3DCNT &= ~0x3002;
-    *(vu16 *) 0x04000050 = 0;
+    reg_G2_BLDCNT = 0;
     reg_GX_DISP3DCNT = (reg_GX_DISP3DCNT & ~0x3000) | 0x10;
-    *(vu32 *) 0x04000540 = 0;
+    reg_G3_SWAP_BUFFERS = 0;
     G3X_SetClearColor(0, 0x1f, 0x7fff, 0, 0);
     reg_G3X_VIEWPORT = MAP_VIEWPORT_FULL;
     GX_SetGraphicsMode(1, 4, 1);
@@ -1387,7 +1388,7 @@ void WalkMapArea(u32 posX, u32 posZ) {
 
                     if (!(bit & word)) {
                         gMapState.mAreaMarks[idx >> 5] = word | bit;
-                        *(vu32 *) 0x04000450 = 0x1e;
+                        reg_G3_MTX_RESTORE = 0x1e;
                         PutTrans(gMapState.mCamera.mCellSize * (neighborCol + areaCellX), 0,
                                  gMapState.mCamera.mCellSize * (neighborRow + areaCellZ));
                         PutScale(gMapState.mCamera.mCellSize, gMapState.mCamera.mCellSize << 4,
@@ -1534,7 +1535,7 @@ void CollectMapCellBlocks(int x, int z) {
             if (GetCameraRectDistSq(px, pz, rec->mCellCountX, rec->mCellCountZ) > radius * radius) {
                 continue;
             }
-            *(vu32 *) 0x04000450 = 0x1e;
+            reg_G3_MTX_RESTORE = 0x1e;
             PutTrans(px, py, pz);
             PutScale(gMapState.mCamera.mCellSize * rec->mCellCountX, gMapState.mCamera.mCellSize * rec->mCellCountY,
                      gMapState.mCamera.mCellSize * rec->mCellCountZ);
@@ -1646,7 +1647,7 @@ void SetupCameraView(void) {
         i = (fieldOfView >> 4) * 2;
         G3i_PerspectiveW_(FX_SinCosTable_[i], FX_SinCosTable_[i + 1], 0x1555, 0x400,
                           gMapState.mCamera.mView.mViewDistance, 0x1000, 1, &gMapState.mProjectionMtx);
-        *(vu32 *) 0x040004c8 = 0x20000000;
+        reg_G3_LIGHT_VECTOR = 0x20000000;
         G3i_LookAt_(&gMapState.mCamera.mPos, &gMapState.mCamera.mUp, &gMapState.mCamera.mLookAt, 1,
                     &gMapState.mViewMtx);
         MTX_Transpose33_((MtxFx33 *) &gMapState.mViewMtx, (MtxFx33 *) &gMapState.mViewDerivedMtx);
@@ -2206,7 +2207,7 @@ void SetLight0(int r, int g, int b, int z) {
     reg_G3X_MTX_IDENTITY = 0;
     reg_G3X_MTX_MODE = 2;
     reg_G3X_LIGHT_COLOR = color;
-    *(vu32 *) 0x040004c8 = (u32) ((neg >> 3) << 22) >> 2;
+    reg_G3_LIGHT_VECTOR = (u32) ((neg >> 3) << 22) >> 2;
     gMapState.mCamera.mView.mLightMask = 1;
 }
 
