@@ -4,7 +4,6 @@
 #include <nitro/mi.h>
 
 #define DMA_BASE 0x040000b0
-#define DMA0_SRC (*(vu32 *) DMA_BASE)
 #define GXFIFO_ADDR 0x04000400
 
 // Programs the source, destination and control words of DMA channel n with interrupts disabled.
@@ -25,8 +24,8 @@ void MIi_DmaSetParams_wait(u32 n, u32 src, u32 dst, u32 cnt) {
     d[0] = src;
     d[1] = dst;
     d[2] = cnt;
-    (void) DMA0_SRC;
-    (void) DMA0_SRC;
+    (void) reg_MI_DMA0SAD;
+    (void) reg_MI_DMA0SAD;
     if (n == 0) {
         d[0] = 0;
         d[1] = 0;
@@ -50,15 +49,15 @@ void MIi_DmaSetParams_wait_noInt(u32 n, u32 src, u32 dst, u32 cnt) {
     d[0] = src;
     d[1] = dst;
     d[2] = cnt;
-    (void) DMA0_SRC;
-    (void) DMA0_SRC;
+    (void) reg_MI_DMA0SAD;
+    (void) reg_MI_DMA0SAD;
     if (n == 0) {
         d[0] = 0;
         d[1] = 0;
         d[2] = 0x81400001;
     }
-    (void) DMA0_SRC;
-    (void) DMA0_SRC;
+    (void) reg_MI_DMA0SAD;
+    (void) reg_MI_DMA0SAD;
 }
 
 // Sends commandLength bytes at src to the geometry FIFO through DMA channel dmaNo, at most 0x1d8 bytes per

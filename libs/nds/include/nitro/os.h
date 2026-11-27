@@ -19,6 +19,8 @@ extern char SDK_AUTOLOAD_DTCM_START[];
 extern char SDK_IRQ_STACKSIZE[];
 extern char SDK_SYS_STACKSIZE[];
 #define HW_DTCM ((u32) SDK_AUTOLOAD_DTCM_START)
+// The interrupt check flags: a word near the top of DTCM that OS_WaitIrq waits on and the handlers set.
+#define IRQ_CHECK_FLAGS (*(vu32 *) (HW_DTCM + 0x3ff8))
 
 // Hardware registers (ARM9).
 #define REG_EXMEMCNT (*(vu16 *) 0x4000204)

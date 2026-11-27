@@ -15,8 +15,6 @@ IrqSlot data_020ca6a8[8];
 // Interrupt bit number of each slot.
 u16 data_020644a8[8] = {8, 9, 10, 11, 3, 4, 5, 6};
 
-#define IRQ_CHECK_FLAGS (*(vu32 *) (HW_DTCM + 0x3ff8))
-
 // Optionally clears the bits irqFlags of the IRQ check flag, then sleeps the thread until one of them is set.
 void OS_WaitIrq(BOOL clear, OSIrqMask irqFlags) {
     OSIntrMode enabled = OS_DisableInterrupts();
