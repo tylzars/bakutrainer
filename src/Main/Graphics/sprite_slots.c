@@ -139,7 +139,7 @@ void UpdateObjSlots(void) {
             done = 0;
             if (objSlot->mKind == OBJ_KIND_ANIM) {
                 spriteId = UpdateSprite(&objSlot->mUnk_30);
-                if (objSlot->mUnk_10e == 1) {
+                if (objSlot->mSpriteEnded == 1) {
                     done = 1;
                 }
             } else if (objSlot->mTimer == 0) {
@@ -229,13 +229,13 @@ void UpdateAnimSlots(void) {
                 UpdateAndDrawModelAlways(&slot->mUnk_0c, slot->mUnk_18c, 1);
             }
             if (gSlotCounters.mUnk_04 == 0 && !(slot->mUnk_15d & 0x20)) {
-                if (slot->mUnk_188 == 0) {
+                if (slot->mTimer == 0) {
                     if (slot->mUnk_158 == 0) {
                         slot->mKind = 0;
                     }
                 } else {
-                    slot->mUnk_188--;
-                    if (slot->mUnk_188 == 0) {
+                    slot->mTimer--;
+                    if (slot->mTimer == 0) {
                         slot->mKind = 0;
                     }
                 }

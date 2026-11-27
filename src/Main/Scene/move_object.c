@@ -215,8 +215,8 @@ void DrawMoveObj(MoveObj *moveObj) {
         }
         if (moveObj->mFlags & 2) {
             SetOrthoDrawParams(&params, moveObj->mX >> 8, moveObj->mY >> 8, -0x3000, moveObj->mScale, 0x8000, -1, 0);
-            params.mUnk_2c = -1;
-            params.mUnk_34 = -1;
+            params.mTexAnimMask = -1;
+            params.mMatAnimMask = -1;
             DrawModelFileEx(moveObj->mModel.mId, &params, &moveObj->mModel, 0);
             SetupCameraViewEx(0);
         }

@@ -37,7 +37,7 @@ typedef struct ObjSlot {
     // sprite script state at mUnk_30 and is not a timer.
     u16 mTimer;
     u8 mUnk_10c[2];
-    u8 mUnk_10e;
+    u8 mSpriteEnded;
     u8 mUnk_10f[0x134 - 0x10f];
     // While mUsePos is set, the slot is drawn at mPos projected to the screen (ProjectToScreen) plus (mX, mY) >> 8.
     Vec3 mPos;
@@ -68,7 +68,7 @@ typedef struct AnimSlot {
     u8 mUnk_15e[0x17e - 0x15e];
     u16 mUnk_17e;
     u8 mUnk_180[0x188 - 0x180];
-    s32 mUnk_188;
+    s32 mTimer;
     u8 mUnk_18c[0x1d0 - 0x18c];
 } AnimSlot;
 

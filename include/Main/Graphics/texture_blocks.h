@@ -9,7 +9,7 @@ extern "C" {
 
 // Header of one texture block (GetTexInfo fills it).
 typedef struct TexInfo {
-    // The offset of the block's data in the block file: in 128-byte units (plus mUnk_13) when mBlockFileKind is 2,
+    // The offset of the block's data in the block file: 128-byte units plus mDataOffsetBytes when mBlockFileKind is 2,
     // else in 32-byte units.
     u32 mDataOffset;
     u32 mUnk_04;
@@ -20,8 +20,8 @@ typedef struct TexInfo {
     // The block's record count; nothing reads it in this build.
     u8 mRecordCount;
     u8 mSizeCode;
-    s8 mUnk_12;
-    u8 mUnk_13;
+    s8 mFormat;
+    u8 mDataOffsetBytes;
     u8 mPaletteListIndex;
     u8 mPaletteCount;
     u8 mUnk_16[2];
@@ -36,10 +36,10 @@ extern const u8 gSizeCodeDimensions[16][2];
 typedef struct TexRec {
     s32 mUnk_00_0 : 9;
     s32 mUnk_00_9 : 9;
-    u32 mUnk_00_18 : 3;
+    u32 mFormat : 3;
     u32 mUnk_00_21 : 4;
-    u32 mUnk_00_25 : 7;
-    u32 mUnk_04;
+    u32 mDataOffsetBytes : 7;
+    u32 mSecondWord;
 } TexRec;
 
 void UpdateSystemBeforeGoSleepModeNop(void);

@@ -98,14 +98,14 @@ void DrawModelFileAtPos(u32 modelFileId, const Vec3 *pos, u32 framePlusOne, u32 
     drawParams.mPos.z = pos->z;
     drawParams.mUnk_38 = angle;
     if (scale != 0) {
-        drawParams.mUnk_43 = 2;
-        drawParams.mUnk_28 = scale;
+        drawParams.mDrawMode = 2;
+        drawParams.mScale = scale;
     }
     if (framePlusOne != 0) {
-        drawParams.mUnk_34 = -1;
-        drawParams.mUnk_30 = -1;
-        drawParams.mUnk_2c = -1;
-        drawParams.mUnk_3e = framePlusOne - 1;
+        drawParams.mMatAnimMask = -1;
+        drawParams.mSrtAnimMask = -1;
+        drawParams.mTexAnimMask = -1;
+        drawParams.mDrawFrame = framePlusOne - 1;
     }
     DrawModelFile(modelFileId, &drawParams, flags);
 }

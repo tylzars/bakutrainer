@@ -517,7 +517,7 @@ void UpdateTitleScreen(void) {
         }
     }
     SetOrthoDrawParams(&params, 0xff, 0, 0, 0x1000, 0x8000, -1, 0x100);
-    params.mUnk_43_3 = 1;
+    params.mNegateScaleX = TRUE;
     UpdateModelScript(&titleScreen->mModel);
     DrawModelFileEx(titleScreen->mModel.mId, &params, &titleScreen->mModel, 0);
     if (titleScreen->mSpritePairDone == 0) {

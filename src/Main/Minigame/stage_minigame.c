@@ -264,30 +264,30 @@ int GetParticleGameValue(int tableRow, int column) {
     return GetFileValue(0xd60, column + tableRow * 20);
 }
 
-// SetDrawParams with the angle stored as the second angle (mUnk_3a) and the first angle (mUnk_38) cleared.
+// SetDrawParams with the angle stored as mSecondAngle and the first angle (mUnk_38) cleared.
 void SetDrawParamsSecondAngle(DrawParams *drawParams, u32 posX, u32 posY, u32 posZ, s32 scale, u16 secondAngle,
                               u8 drawMode, u8 frame, s32 flags) {
-    drawParams->mUnk_41 = 0;
-    drawParams->mUnk_28 = scale;
-    drawParams->mUnk_43_4 = 0;
-    drawParams->mUnk_43_3 = drawParams->mUnk_43_4;
+    drawParams->mPolyIdOffset = 0;
+    drawParams->mScale = scale;
+    drawParams->mNegateScaleZ = FALSE;
+    drawParams->mNegateScaleX = drawParams->mNegateScaleZ;
     drawParams->mUnk_38 = 0;
-    drawParams->mUnk_3a = secondAngle;
-    drawParams->mUnk_3c = 0;
-    drawParams->mUnk_43 = drawMode;
+    drawParams->mSecondAngle = secondAngle;
+    drawParams->mThirdAngle = 0;
+    drawParams->mDrawMode = drawMode;
     drawParams->mPos.x = posX;
     drawParams->mPos.z = posZ;
     drawParams->mPos.y = posY;
     if (flags & 0x100) {
-        drawParams->mUnk_2c = -1;
-        drawParams->mUnk_34 = -1;
-        drawParams->mUnk_30 = -1;
+        drawParams->mTexAnimMask = -1;
+        drawParams->mMatAnimMask = -1;
+        drawParams->mSrtAnimMask = -1;
     } else {
-        drawParams->mUnk_2c = 0;
-        drawParams->mUnk_34 = 0;
-        drawParams->mUnk_30 = 0;
+        drawParams->mTexAnimMask = 0;
+        drawParams->mMatAnimMask = 0;
+        drawParams->mSrtAnimMask = 0;
     }
-    drawParams->mUnk_3e = frame;
+    drawParams->mDrawFrame = frame;
 }
 
 void UpdateAndDrawModelOrthoSecondAngle(Model *obj, u32 posX, u32 posY, s32 scale, u16 secondAngle, s32 flags) {

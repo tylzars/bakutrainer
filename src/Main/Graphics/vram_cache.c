@@ -187,9 +187,9 @@ u32 FindOrLoadTex(u32 kind, u32 key, u32 size, u32 srcSize) {
 
                 off = key - GetTexFileKeyCount();
                 GetTexInfo(off >> 6, &info, off & 0x3f);
-                flag = (info.mUnk_12 != 1 && info.mUnk_12 != 4) ? 0xff : 0;
+                flag = (info.mFormat != 1 && info.mFormat != 4) ? 0xff : 0;
                 if (gTextureBlocks.mBlockFileKind == 2) {
-                    kind = (info.mDataOffset << 7) + info.mUnk_13;
+                    kind = (info.mDataOffset << 7) + info.mDataOffsetBytes;
                 } else {
                     kind = info.mDataOffset << 5;
                 }

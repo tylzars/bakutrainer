@@ -1134,16 +1134,16 @@ void PlaceAndDrawMapObjList(u8 *objs) {
             DrawParams dp;
             int flags = 0;
 
-            dp.mUnk_43_4 = 0;
-            dp.mUnk_43_3 = dp.mUnk_43_4;
+            dp.mNegateScaleZ = FALSE;
+            dp.mNegateScaleX = dp.mNegateScaleZ;
             dp.mUnk_38 = rec->mAngle;
-            dp.mUnk_3c = 0;
-            dp.mUnk_3a = dp.mUnk_3c;
-            dp.mUnk_43 = 0;
+            dp.mThirdAngle = 0;
+            dp.mSecondAngle = dp.mThirdAngle;
+            dp.mDrawMode = 0;
             dp.mPos = rec->mPos;
-            dp.mUnk_30 = -1;
-            dp.mUnk_34 = -1;
-            dp.mUnk_2c = -1;
+            dp.mSrtAnimMask = -1;
+            dp.mMatAnimMask = -1;
+            dp.mTexAnimMask = -1;
             if (rec->mAlpha != 0) {
                 flags = (rec->mAlpha << 27) | 2;
             }
@@ -1691,19 +1691,19 @@ void DrawMap(s32 x, s32 z) {
         }
     }
     Free(&gMapState.mCamera.mObjLists);
-    marker.mUnk_43_4 = 0;
-    marker.mUnk_43_3 = marker.mUnk_43_4;
-    marker.mUnk_43 = 0;
+    marker.mNegateScaleZ = FALSE;
+    marker.mNegateScaleX = marker.mNegateScaleZ;
+    marker.mDrawMode = 0;
     marker.mPos.y = 0;
     marker.mUnk_38 = 0;
-    marker.mUnk_3a = 0;
-    marker.mUnk_3c = 0;
-    marker.mUnk_3e = 0xff;
+    marker.mSecondAngle = 0;
+    marker.mThirdAngle = 0;
+    marker.mDrawFrame = 0xff;
     {
         s32 animOnMask = -(gMapState.mCamera.mView.mMarkerAnimOff == 0);
-        marker.mUnk_2c = animOnMask;
-        marker.mUnk_30 = animOnMask;
-        marker.mUnk_34 = animOnMask;
+        marker.mTexAnimMask = animOnMask;
+        marker.mSrtAnimMask = animOnMask;
+        marker.mMatAnimMask = animOnMask;
     }
     for (i = 0; i < gMapState.mMarkerCount; i++) {
         if ((gMapState.mMarkerFilter & 0x8000) == 0 ||
@@ -1726,13 +1726,13 @@ void DrawMap(s32 x, s32 z) {
     camera.mPos.x = gMapState.mCamera.mPos.x;
     camera.mPos.y = gMapState.mCamera.mPos.y;
     camera.mPos.z = gMapState.mCamera.mPos.z;
-    camera.mUnk_43_3 = 0;
-    camera.mUnk_43_4 = 0;
+    camera.mNegateScaleX = FALSE;
+    camera.mNegateScaleZ = FALSE;
     camera.mUnk_38 = 0;
-    camera.mUnk_3c = 0;
-    camera.mUnk_3a = 0;
-    camera.mUnk_28 = 0x1000;
-    camera.mUnk_43 = 0;
+    camera.mThirdAngle = 0;
+    camera.mSecondAngle = 0;
+    camera.mScale = 0x1000;
+    camera.mDrawMode = 0;
     DrawModelFile(gMapState.mCamera.mCameraModelFile, &camera, gMapState.mCamera.mUnk_5b_1 == 0);
     SetupCameraViewEx(0);
 }

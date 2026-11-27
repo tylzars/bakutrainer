@@ -608,8 +608,8 @@ BOOL PiecesMatch(u8 col, u8 row, u8 col2, u8 row2) {
     if (piece->mType == 0 || neighbor->mType == 0) {
         return FALSE;
     }
-    if (piece->mRemovalState > 0 && piece->mSprite.mUnk_04 == gBoard.mUnk_8974 && neighbor->mType == piece->mType &&
-        neighbor->mRemovalState < 0) {
+    if (piece->mRemovalState > 0 && piece->mSprite.mUnk_04 == gBoard.mMatchSpriteId &&
+        neighbor->mType == piece->mType && neighbor->mRemovalState < 0) {
         return TRUE;
     }
     if (piece->mType < 7 && neighbor->mType == piece->mType + 7) {
@@ -741,7 +741,7 @@ void UpdateBoard(void) {
                         if (piece->mSprite.mUnk_de != 0) {
                             piece->mRemovalState = 0;
                         }
-                        if (piece->mSprite.mUnk_04 == gBoard.mUnk_8974) {
+                        if (piece->mSprite.mUnk_04 == gBoard.mMatchSpriteId) {
                             RemoveMatchesAt(i, k);
                         } else if (piece->mRemovalState == 0) {
                             ClearCell(i, k);
@@ -795,7 +795,7 @@ void SetupFallingBlocks(void) {
         SetPieceType(&gBoard.mList[i], 0);
     }
     gBoard.mCount = 0;
-    gBoard.mUnk_8974 = 3738;
+    gBoard.mMatchSpriteId = 3738;
     StartSprite(&gBoard.mPairMarker, gSpriteScripts[26]);
     gBoard.mTypeCount = GetFallingBlocksValue(gBoard.mTableRow, 2);
     stagger = GetFallingBlocksValue(gBoard.mTableRow, 3);

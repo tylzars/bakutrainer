@@ -390,32 +390,32 @@ void GetPoseNodePos(Vec3 *out, int node) {
     out->z = combinedMtx._[11];
 }
 
-// Stores the position, scale in mUnk_28, angle in mUnk_38, draw mode in mUnk_43 and frame in mUnk_3e, and clears
-// mUnk_41, mUnk_3a, mUnk_3c and the two flip bits. The three animation masks get all bits with flags bit 8, else none.
-// mUnk_0c, mUnk_1c, mUnk_24, mUnk_3f, mUnk_40, mUnk_42 and mUnk_43_5 keep their values.
+// Stores the position, mScale, the angle in mUnk_38, mDrawMode and mDrawFrame, and clears mPolyIdOffset, mSecondAngle,
+// mThirdAngle and the two negate bits. The three animation masks get all bits with flags bit 8, else none.
+// The replace members, mTexAnimFrame, mMatAnimFrame, mInverseScaleNodeIndex and mUnk_43_5 keep their values.
 void SetDrawParams(DrawParams *drawParams, int x, int y, int z, int scale, u16 angle, u8 drawMode, u8 frame,
                    int flags) {
-    drawParams->mUnk_41 = 0;
-    drawParams->mUnk_28 = scale;
-    drawParams->mUnk_43_4 = 0;
-    drawParams->mUnk_43_3 = drawParams->mUnk_43_4;
+    drawParams->mPolyIdOffset = 0;
+    drawParams->mScale = scale;
+    drawParams->mNegateScaleZ = FALSE;
+    drawParams->mNegateScaleX = drawParams->mNegateScaleZ;
     drawParams->mUnk_38 = angle;
-    drawParams->mUnk_3a = 0;
-    drawParams->mUnk_3c = 0;
-    drawParams->mUnk_43 = drawMode;
+    drawParams->mSecondAngle = 0;
+    drawParams->mThirdAngle = 0;
+    drawParams->mDrawMode = drawMode;
     drawParams->mPos.x = x;
     drawParams->mPos.y = y;
     drawParams->mPos.z = z;
     if (flags & 0x100) {
-        drawParams->mUnk_2c = -1;
-        drawParams->mUnk_34 = -1;
-        drawParams->mUnk_30 = -1;
+        drawParams->mTexAnimMask = -1;
+        drawParams->mMatAnimMask = -1;
+        drawParams->mSrtAnimMask = -1;
     } else {
-        drawParams->mUnk_2c = 0;
-        drawParams->mUnk_34 = 0;
-        drawParams->mUnk_30 = 0;
+        drawParams->mTexAnimMask = 0;
+        drawParams->mMatAnimMask = 0;
+        drawParams->mSrtAnimMask = 0;
     }
-    drawParams->mUnk_3e = frame;
+    drawParams->mDrawFrame = frame;
 }
 
 // Unless mViewKind is already VIEW_KIND_ORTHO_MODEL: loads a view matrix looking from (0, 0, 0x1000) at the origin
@@ -585,7 +585,7 @@ void DrawSpritePolygons(int id, fx32 x, fx32 y, fx32 z, u16 angle, fx32 sx, fx32
         key = GetPlttFileKeyCount() + (paletteListCount ^ (col << 2));
         opaque = pal[info.mPaletteListIndex] >> 15;
         size = info.mWidth * info.mHeight;
-        switch (info.mUnk_12) {
+        switch (info.mFormat) {
             case 1:
             case 4:
                 size >>= 1;
@@ -719,18 +719,18 @@ int GetAnimKeyValue(const AnimKey16 *key, const u8 *table, int frame) {
 }
 
 u32 GetDrawFrame(const DrawParams *drawParams) {
-    if (drawParams->mUnk_3e == 0xff) {
+    if (drawParams->mDrawFrame == 0xff) {
         return gSystemState.mElapsedFrames;
     }
-    return drawParams->mUnk_3e;
+    return drawParams->mDrawFrame;
 }
 
 s32 GetRelativeScale(const u32 *data, const DrawParams *drawParams) {
     int shiftDifference = ((*data & 0xff0000) >> 16) - gGxState.mModelShift;
     if (shiftDifference >= 0) {
-        return drawParams->mUnk_28 << shiftDifference;
+        return drawParams->mScale << shiftDifference;
     }
-    return drawParams->mUnk_28 >> -shiftDifference;
+    return drawParams->mScale >> -shiftDifference;
 }
 
 // Draws model file `id` with the draw parameters `params`. In modes other than 3 and 5, with a model `obj`:
@@ -816,7 +816,7 @@ void DrawModelFileEx(u32 id, void *params, void *obj, u32 flags) {
     gGxState.mPoseNodes = (PoseNode *) (file + 1);
     gGxState.mInverseScaleNodeIndex = 0xff;
     gGxState.mHighestNodeIndex = 0;
-    if (drawParams->mUnk_43 >= 4) {
+    if (drawParams->mDrawMode >= 4) {
         if (gMapState.mCamera.mView.mViewKind != VIEW_KIND_ORTHO_MODEL) {
             SetupOrthoModelView();
         }
@@ -824,13 +824,13 @@ void DrawModelFileEx(u32 id, void *params, void *obj, u32 flags) {
     } else if (gMapState.mCamera.mView.mViewKind != VIEW_KIND_CAMERA) {
         SetupCameraViewEx(0);
     }
-    mode = drawParams->mUnk_43;
+    mode = drawParams->mDrawMode;
     if (mode != 3 && mode != 5) {
         ang = ((*file & 0xff000000) >> 16) - drawParams->mUnk_38;
         if (mode != 1) {
             angleIndex0 = ang >> 4;
-            angleIndex1 = (u16) (angOfs + drawParams->mUnk_3a) >> 4;
-            angleIndex2 = drawParams->mUnk_3c >> 4;
+            angleIndex1 = (u16) (angOfs + drawParams->mSecondAngle) >> 4;
+            angleIndex2 = drawParams->mThirdAngle >> 4;
             cos2 = FX_SinCosTable_[angleIndex2 * 2 + 1];
             sin2 = FX_SinCosTable_[angleIndex2 * 2];
             cos0 = FX_SinCosTable_[angleIndex0 * 2 + 1];
@@ -851,10 +851,10 @@ void DrawModelFileEx(u32 id, void *params, void *obj, u32 flags) {
                 sh0 = 0;
                 outerShift = 19;
             }
-            if (drawParams->mUnk_43_3) {
+            if (drawParams->mNegateScaleX) {
                 scaleX = -scaleX;
             }
-            if (drawParams->mUnk_43_4) {
+            if (drawParams->mNegateScaleZ) {
                 scaleZ = -scaleY;
             }
             localMtx._[2] = (scaleZ * -sin0) >> 7;
@@ -866,7 +866,7 @@ void DrawModelFileEx(u32 id, void *params, void *obj, u32 flags) {
             localMtx._[5] = (scaleZ * ((-sin2 * cos0) >> sh0)) >> outerShift;
             localMtx._[6] = (scaleX * ((cos2Sin0 * cos1 + sin2 * sin1) >> sh0)) >> outerShift;
             localMtx._[7] = (scaleY * ((-cos2Sin0 * sin1 + sin2 * cos1) >> sh0)) >> outerShift;
-            switch (drawParams->mUnk_43) {
+            switch (drawParams->mDrawMode) {
                 case 0:
                     localMtx._[9] = drawParams->mPos.x;
                     localMtx._[10] = drawParams->mPos.y;
@@ -878,21 +878,21 @@ void DrawModelFileEx(u32 id, void *params, void *obj, u32 flags) {
                     localMtx._[10] = drawParams->mPos.y;
                     localMtx._[11] = drawParams->mPos.z;
                     MTX_Concat43(&localMtx, &gMapState.mViewMtx, &gCurrentMtx);
-                    MTX_ScaleApply43(&gCurrentMtx, &gCurrentMtx, drawParams->mUnk_28, drawParams->mUnk_28,
-                                     drawParams->mUnk_28);
-                    if (drawParams->mUnk_42 != -1 && drawParams->mUnk_28 != 0x1000) {
-                        gGxState.mInverseScaleNodeIndex = drawParams->mUnk_42;
-                        gGxState.mInverseScale = 0x100000 / drawParams->mUnk_28;
+                    MTX_ScaleApply43(&gCurrentMtx, &gCurrentMtx, drawParams->mScale, drawParams->mScale,
+                                     drawParams->mScale);
+                    if (drawParams->mInverseScaleNodeIndex != -1 && drawParams->mScale != 0x1000) {
+                        gGxState.mInverseScaleNodeIndex = drawParams->mInverseScaleNodeIndex;
+                        gGxState.mInverseScale = 0x100000 / drawParams->mScale;
                     }
-                    lightOfs = drawParams->mUnk_41;
+                    lightOfs = drawParams->mPolyIdOffset;
                     break;
                 case 4:
                     localMtx._[9] = drawParams->mPos.x << 6;
                     localMtx._[10] = drawParams->mPos.y << 6;
                     localMtx._[11] = drawParams->mPos.z;
-                    sc = (drawParams->mUnk_28 << 2) / 32;
+                    sc = (drawParams->mScale << 2) / 32;
                     MTX_ScaleApply43(&localMtx, &gCurrentMtx, sc, sc, sc);
-                    lightOfs = drawParams->mUnk_41;
+                    lightOfs = drawParams->mPolyIdOffset;
                     break;
             }
         } else {
@@ -960,12 +960,12 @@ void DrawModelFileEx(u32 id, void *params, void *obj, u32 flags) {
     part = 0;
     while (count-- != 0) {
         mesh = (ModelPart *) cur;
-        if ((drawParams->mUnk_24 & (1 << part)) && (gSystemState.mFlags & 0x8000)) {
-            src = GetFirstModelPart(drawParams->mUnk_0c[drawParams->mUnk_1c[part]], 0);
+        if ((drawParams->mReplaceMask & (1 << part)) && (gSystemState.mFlags & 0x8000)) {
+            src = GetFirstModelPart(drawParams->mReplaceModelIds[drawParams->mReplaceIndices[part]], 0);
         } else {
             src = mesh;
         }
-        visMask = drawParams->mUnk_34 & mesh->mMatAnimMask;
+        visMask = drawParams->mMatAnimMask & mesh->mMatAnimMask;
         polyFlags = 0;
         partWord = mesh->mUnk_00;
         pltt0 = (partWord & 0x10) ? 1 : 0;
@@ -985,20 +985,20 @@ void DrawModelFileEx(u32 id, void *params, void *obj, u32 flags) {
         }
         if (mesh->mTexFormat != 0) {
             fmt = mesh->mTexFormat & 7;
-            sizeS = mesh->mUnk_2a & 0xf;
-            sizeT = mesh->mUnk_2a >> 4;
+            sizeS = mesh->mTexLog2Sizes & 0xf;
+            sizeT = mesh->mTexLog2Sizes >> 4;
             width = 8 << sizeS;
             height = 8 << sizeT;
-            texMask = drawParams->mUnk_2c & mesh->mTexAnimMask;
-            srtMask = drawParams->mUnk_30 & mesh->mUnk_08;
+            texMask = drawParams->mTexAnimMask & mesh->mTexAnimMask;
+            srtMask = drawParams->mSrtAnimMask & mesh->mUnk_08;
             if (texMask != 0 && (model == NULL || model->mStopAnim == 0)) {
                 sc = 31 - LeadingZeroCount(texMask);
                 anim = (const ModelFrameAnim *) ((u32) texAnim + 2 + texAnim->mEntries[sc].mOffset * 2);
                 if (flags & 0x20) {
                     frame = flags >> 26;
                 } else {
-                    if ((flags & 0x200) && drawParams->mUnk_3f != 0xff) {
-                        frame = drawParams->mUnk_3f;
+                    if ((flags & 0x200) && drawParams->mTexAnimFrame != 0xff) {
+                        frame = drawParams->mTexAnimFrame;
                     } else if (model != NULL && (model->mFirstAnim.mId != 0 || model->mStepTexAnim == 1)) {
                         frame = model->mFirstAnim.mPlayFrames / model->mFirstAnim.mFramesPerAnimFrame;
                     } else {
@@ -1034,7 +1034,7 @@ void DrawModelFileEx(u32 id, void *params, void *obj, u32 flags) {
                 if (srtAnim->mCount <= k) {
                     OS_Terminate();
                 }
-                if ((flags & 0x200) && (frame = drawParams->mUnk_3e) != 0xff) {
+                if ((flags & 0x200) && (frame = drawParams->mDrawFrame) != 0xff) {
                 } else if (model != NULL) {
                     frame = model->mFirstAnim.mPlayFrames - 1;
                     if (frame < 0) {
@@ -1092,8 +1092,8 @@ void DrawModelFileEx(u32 id, void *params, void *obj, u32 flags) {
             if (matAnim->mCount <= k) {
                 OS_Terminate();
             }
-            if ((flags & 0x200) && drawParams->mUnk_40 != 0xff) {
-                frame = drawParams->mUnk_40;
+            if ((flags & 0x200) && drawParams->mMatAnimFrame != 0xff) {
+                frame = drawParams->mMatAnimFrame;
             } else if (model != NULL) {
                 frame = model->mFirstAnim.mPlayFrames / model->mFirstAnim.mFramesPerAnimFrame;
             } else {
@@ -1133,7 +1133,7 @@ void DrawModelFileEx(u32 id, void *params, void *obj, u32 flags) {
             PutMaterial(y | (x << 16) | 0x8000, spe | (emi << 16));
             MI_SendGXCommand(3, cur, mesh->mCommandSize);
         } else {
-            if (!(drawParams->mUnk_43_3 ^ drawParams->mUnk_43_4)) {
+            if (!(drawParams->mNegateScaleX ^ drawParams->mNegateScaleZ)) {
                 cull = (mesh->mUnk_00 >> 7) & 3;
             } else {
                 cull = ((mesh->mUnk_00 & 0x80) >> 6) + ((mesh->mUnk_00 & 0x100) >> 8);

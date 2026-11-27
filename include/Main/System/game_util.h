@@ -10,25 +10,25 @@ extern "C" {
 // Parameter block for creating a sprite or a model effect.
 typedef struct DrawParams {
     Vec3 mPos;
-    u16 mUnk_0c[8];
-    s8 mUnk_1c[8];
-    u8 mUnk_24;
+    u16 mReplaceModelIds[8];
+    s8 mReplaceIndices[8];
+    u8 mReplaceMask;
     u8 mUnk_25[3];
-    s32 mUnk_28;
-    s32 mUnk_2c;
-    s32 mUnk_30;
-    s32 mUnk_34;
+    s32 mScale;
+    s32 mTexAnimMask;
+    s32 mSrtAnimMask;
+    s32 mMatAnimMask;
     u16 mUnk_38;
-    u16 mUnk_3a;
-    u16 mUnk_3c;
-    u8 mUnk_3e;
-    u8 mUnk_3f;
-    u8 mUnk_40;
-    u8 mUnk_41;
-    u8 mUnk_42;
-    u8 mUnk_43 : 3;
-    u8 mUnk_43_3 : 1;
-    u8 mUnk_43_4 : 1;
+    u16 mSecondAngle;
+    u16 mThirdAngle;
+    u8 mDrawFrame;
+    u8 mTexAnimFrame;
+    u8 mMatAnimFrame;
+    u8 mPolyIdOffset;
+    u8 mInverseScaleNodeIndex;
+    u8 mDrawMode : 3;
+    u8 mNegateScaleX : 1;
+    u8 mNegateScaleZ : 1;
     u8 mUnk_43_5 : 3;
 } DrawParams;
 

@@ -1091,19 +1091,19 @@ void SetupMapObjectMode(void) {
     RequestTrack(3, 0x4c);
     MI_CpuFill8(&rec->mDraw, 0, 0x44);
     GetMapEntryPosById(0, &rec->mPos);
-    rec->mDraw.mUnk_43 = 2;
-    rec->mDraw.mUnk_28 = 2 << 19;
+    rec->mDraw.mDrawMode = 2;
+    rec->mDraw.mScale = 2 << 19;
     rec->mDistancePerFrame = 0;
     rec->mCameraAngle = 0;
     InitModel(rec, 0, 0, 0, gStageSphereModelScripts[rec->mInfo.mStageId]);
     rec->mLookAtPos = rec->mPos;
     InitModel(&gGameWork.mSelectedStageModel, 0, 0, 0, gStageCameraModelScripts[5]);
     gGameWork.mSelectedStageModel.mDraw = rec->mDraw;
-    gGameWork.mSelectedStageModel.mDraw.mUnk_2c = -1;
-    gGameWork.mSelectedStageModel.mDraw.mUnk_30 = -1;
-    gGameWork.mSelectedStageModel.mDraw.mUnk_34 = -1;
-    gGameWork.mSelectedStageModel.mDraw.mUnk_3c = 0;
-    gGameWork.mSelectedStageModel.mDraw.mUnk_3a = gGameWork.mSelectedStageModel.mDraw.mUnk_3c;
+    gGameWork.mSelectedStageModel.mDraw.mTexAnimMask = -1;
+    gGameWork.mSelectedStageModel.mDraw.mSrtAnimMask = -1;
+    gGameWork.mSelectedStageModel.mDraw.mMatAnimMask = -1;
+    gGameWork.mSelectedStageModel.mDraw.mThirdAngle = 0;
+    gGameWork.mSelectedStageModel.mDraw.mSecondAngle = gGameWork.mSelectedStageModel.mDraw.mThirdAngle;
     gMapState.mCamera.mEaseShift = 4;
     GetMapEntryPosById(0, &gMapState.mCamera.mLookAt);
     gMapState.mCamera.mPos = gMapState.mCamera.mLookAt;
@@ -1298,8 +1298,8 @@ void SetupStageMap(void) {
     } else {
         gGameWork.mKeepCameraOnSetup = FALSE;
     }
-    params.mUnk_43 = 2;
-    params.mUnk_28 = 2 << 19;
+    params.mDrawMode = 2;
+    params.mScale = 2 << 19;
     for (i = 0; i < gGameWork.mStageCount; i++) {
         rec = &gStages[i];
         InitModel(rec, 0, 0, 0, gStageSphereModelScripts[rec->mInfo.mStageId]);
@@ -1440,9 +1440,9 @@ void UpdateStageMap(void) {
                     ReadAnimFileNode(gGameWork.mAmountAnimId, gGameWork.mAmountAnimRot, &gGameWork.mAmountAnimPos,
                                      &gGameWork.mAmountAnimVec, gGameWork.mAmountAnimWhole, gGameWork.mAmountAnimWhole,
                                      gGameWork.mAmountAnimRest, 0);
-                    params.mUnk_3a += gGameWork.mAmountAnimRot[0];
+                    params.mSecondAngle += gGameWork.mAmountAnimRot[0];
                     params.mUnk_38 += gGameWork.mAmountAnimRot[1];
-                    params.mUnk_3c += gGameWork.mAmountAnimRot[2];
+                    params.mThirdAngle += gGameWork.mAmountAnimRot[2];
                     params.mPos.x += gGameWork.mAmountAnimPos.x * gGameWork.mAmountAnimVec.x;
                     params.mPos.y += gGameWork.mAmountAnimPos.y * gGameWork.mAmountAnimVec.y;
                     params.mPos.z += gGameWork.mAmountAnimPos.z * gGameWork.mAmountAnimVec.z;
@@ -2015,8 +2015,8 @@ void SetupMapMenu(void) {
     gGameWork.mStageMapView.mCameraEaseDivisor = 0x80;
     SetCameraFieldOfViewDegrees(8);
     memset(mapMenu, 0, 0x44);
-    mapMenu->mCursor.mUnk_43 = 2;
-    mapMenu->mCursor.mUnk_28 = 0x8000;
+    mapMenu->mCursor.mDrawMode = 2;
+    mapMenu->mCursor.mScale = 0x8000;
     GetMapEntryPosById(gGameWork.mReachedNodeIndex + MAP_NODE_POS_ID, &mapMenu->mCursor.mPos);
     mapMenu->mCursor.mPos.y += 0x1900;
     mapMenu->mCursorSnapped = 0;

@@ -99,7 +99,7 @@ typedef struct ModelPart {
     u16 mDifAmbHigh;
     u16 mSpeEmiLow;
     u16 mSpeEmiHigh;
-    u8 mUnk_2a;
+    u8 mTexLog2Sizes;
     // 0 = untextured; otherwise the low 3 bits are the texture format.
     u8 mTexFormat;
     u8 mUnk_2c;

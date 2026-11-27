@@ -38,7 +38,7 @@ typedef struct Piece {
     Sprite mSprite;
     Vec2i mPos;
     // -1: not being removed (SetPieceType). 1: removal started (StartPieceRemoval). UpdateBoard sets 0 once the
-    // sprite's mUnk_de is non-zero. On a pass where the sprite's mUnk_04 equals gBoard.mUnk_8974, UpdateBoard runs
+    // sprite's mEnded is non-zero. On a pass where its mSpriteId equals gBoard.mMatchSpriteId, UpdateBoard runs
     // RemoveMatchesAt instead of clearing the cell, so 0 does not always mean the cell was cleared.
     s16 mRemovalState;
     u8 mUnk_112[2];
@@ -120,7 +120,7 @@ typedef struct Board {
     s16 mRemoverGapRemaining;
     u16 mRemoverGapMin;
     u16 mRemoverGapLimit;
-    s32 mUnk_8974;
+    s32 mMatchSpriteId;
     // Per piece type (index type - 1), set by SetupFallingBlocks. The types before type mTypeCount get a random share
     // of a random total, that type gets the rest, and the types after it get -1. StartPieceRemoval lowers it by 1
     // (not below 0) for types below 7. Nothing else reads it in this build.

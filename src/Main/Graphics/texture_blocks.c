@@ -102,7 +102,7 @@ void ResetOam(int layer) {
     gTextureBlocks.mLayers[sub == 0].mOamCount = 0;
 }
 
-// Fills `out` from texture `sub` of block `index`; an empty block gives a zeroed record with mUnk_12 = -1.
+// Fills `out` from texture `sub` of block `index`; an empty block gives a zeroed record with mFormat = -1.
 // The block header word holds four offsets/counts; the records follow the header's tables.
 void GetTexInfo(u32 index, TexInfo *out, u32 sub) {
     u32 *hdr = GetBlockHeader(index);
@@ -115,7 +115,7 @@ void GetTexInfo(u32 index, TexInfo *out, u32 sub) {
 
     if (count == 0) {
         memset(out, 0, 0x18);
-        out->mUnk_12 = -1;
+        out->mFormat = -1;
         return;
     }
     if (!(sub < count)) {
@@ -126,12 +126,12 @@ void GetTexInfo(u32 index, TexInfo *out, u32 sub) {
     out->mRecordCount = count;
     out->mX = records[sub].mUnk_00_0;
     out->mY = records[sub].mUnk_00_9;
-    out->mUnk_12 = records[sub].mUnk_00_18;
+    out->mFormat = records[sub].mFormat;
     out->mSizeCode = records[sub].mUnk_00_21;
-    out->mUnk_13 = records[sub].mUnk_00_25;
-    out->mDataOffset = records[sub].mUnk_04 & 0xffffff;
-    out->mPaletteListIndex = (records[sub].mUnk_04 << 4) >> 28;
-    out->mPaletteCount = (records[sub].mUnk_04 >> 28) + 1;
+    out->mDataOffsetBytes = records[sub].mDataOffsetBytes;
+    out->mDataOffset = records[sub].mSecondWord & 0xffffff;
+    out->mPaletteListIndex = (records[sub].mSecondWord << 4) >> 28;
+    out->mPaletteCount = (records[sub].mSecondWord >> 28) + 1;
     out->mWidth = gSizeCodeDimensions[out->mSizeCode][0];
     out->mHeight = gSizeCodeDimensions[out->mSizeCode][1];
 }
@@ -923,9 +923,9 @@ s32 FindOrLoadChainPalettes(u16 *keys, int unused, u32 keyCount, int layer) {
 
 // Hardware OAM entry (8 bytes), and a rotation/scale matrix as stored in a layer's matrix list.
 typedef struct Oam {
-    u16 mUnk_0;
-    u16 mUnk_2;
-    u16 mUnk_4;
+    u16 mAttr0;
+    u16 mAttr1;
+    u16 mAttr2;
     u16 mUnk_6;
 } Oam;
 
@@ -1196,10 +1196,10 @@ void DrawSpriteEx(u32 id, int x, int y, int drawOrder, int angle, int sx, int sy
     while (recordCount-- != 0 && oamCount < 0x80) {
         int px = ((TexRec *) cursor)->mUnk_00_0;
         int py = ((TexRec *) cursor)->mUnk_00_9;
-        u32 shape = ((TexRec *) cursor)->mUnk_00_18;
+        u32 shape = ((TexRec *) cursor)->mFormat;
         u32 size = ((TexRec *) cursor)->mUnk_00_21;
-        u32 sub = ((TexRec *) cursor)->mUnk_00_25;
-        u32 secondWord = ((TexRec *) cursor)->mUnk_04;
+        u32 sub = ((TexRec *) cursor)->mDataOffsetBytes;
+        u32 secondWord = ((TexRec *) cursor)->mSecondWord;
         u32 off = (secondWord << 8) >> 8;
         u32 paletteListIndex = (secondWord << 4) >> 28;
         int paletteCount = shape == 1 ? 1 : (secondWord >> 28) + 1;
@@ -1275,9 +1275,9 @@ void DrawSpriteEx(u32 id, int x, int y, int drawOrder, int angle, int sx, int sy
                  ((flags & 0x40000) >> 8);
             a1 = ((px + dx) & 0x1ff) | ((size & 3) << 14) | (matIndex << 9);
         }
-        ((Oam *) textureLayer->mOam)[oamCount].mUnk_0 = a0;
-        ((Oam *) textureLayer->mOam)[oamCount].mUnk_2 = a1;
-        ((Oam *) textureLayer->mOam)[oamCount].mUnk_4 = tile | (pal << 12) | (prio << 10) | ((flags & 0x400000) >> 11);
+        ((Oam *) textureLayer->mOam)[oamCount].mAttr0 = a0;
+        ((Oam *) textureLayer->mOam)[oamCount].mAttr1 = a1;
+        ((Oam *) textureLayer->mOam)[oamCount].mAttr2 = tile | (pal << 12) | (prio << 10) | ((flags & 0x400000) >> 11);
         textureLayer->mSortKeys[oamCount] = drawOrder;
         oamCount++;
     }
@@ -1387,7 +1387,7 @@ void WriteOam(int layer) {
     }
     i = GetOamFillCount(layer);
     for (; n < i; n++) {
-        oam[n].mUnk_0 = 0x200;
+        oam[n].mAttr0 = 0x200;
     }
     affine = (layer == 1) ? (u16 *) 0x7000006 : (u16 *) 0x7000406;
     for (i = 0; i < textureLayer->mMatCount; i++) {

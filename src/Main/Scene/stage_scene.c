@@ -158,7 +158,7 @@ void SetupScene(void) {
     G3X_SetClearColor(0, 8, 0x7fff, 0, 0);
     memset(&gScene->mDraw, 0, sizeof(DrawParams));
     GetMapEntryPosById(3, &gScene->mDraw.mPos);
-    gScene->mDraw.mUnk_43 = 0;
+    gScene->mDraw.mDrawMode = 0;
     InitModel(&gScene->mModel, 0, 0, 0, gSceneModelScripts[gScene->mStage.mKind + 1]);
     gScene->mBasePos = gScene->mDraw.mPos;
     InitModel(&gScene->mOrthoModel, 0, 0, 0, gSceneModelScripts[0]);

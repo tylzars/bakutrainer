@@ -126,7 +126,7 @@ typedef struct ScriptSprite {
             // Mirrors the drawn sprite in x whenever mMovePerFrame is negative (from the start, if it starts negative).
             // A shape itself is drawn without the flip, but the eye and Ls overlays on it still get it.
             u8 mFlipOnReturn : 1;
-            u8 mUnk_21_4 : 1;
+            u8 mTransferTimer : 1;
             u8 mUnk_21_5 : 3;
         };
     };
@@ -167,7 +167,7 @@ typedef struct Unk_020c642c {
     // Counts down only while the selected Ls is drawn on its sprite; non-zero shows the animated id.
     u16 mLsTimer;
     u8 mUnk_3e[2];
-    s32 mUnk_40;
+    s32 mHasSharedModel;
 } Unk_020c642c;
 
 typedef struct ScriptWork {
@@ -235,7 +235,7 @@ typedef struct ScriptWork {
     // build.
     ScriptText *mTexts;
     ScriptText *mSecondTexts;
-    void *mUnk_6c;
+    void *mUnusedBuffer;
     // The event queue's indexes wrap at 16, so its last entry ends at 0x290 and covers the first 0x10 bytes of
     // mUnk_280, which nothing else uses.
     union {

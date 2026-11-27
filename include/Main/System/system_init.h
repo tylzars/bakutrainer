@@ -548,8 +548,8 @@ typedef struct GxState {
     s16 mInverseScale;
     // ComputePoseMatrices multiplies this node's translation by mInverseScale / 256. That cancels the mode-2 draw
     // scale for the offset only; the node's rotation and scale, and its children, still get it. DrawModelFileEx sets
-    // it to 0xff (none), or, in mode 2 with a scale other than 0x1000 and a DrawParams mUnk_42 other than -1, to that
-    // node.
+    // it to 0xff (none), or, in mode 2 with a scale other than 0x1000 and a DrawParams mInverseScaleNodeIndex
+    // other than -1, to that node.
     u8 mInverseScaleNodeIndex;
     u8 mUnk_43;
     // The shift byte of the last model drawn in a mode other than 1, 3 and 5: positions read from the tracks are

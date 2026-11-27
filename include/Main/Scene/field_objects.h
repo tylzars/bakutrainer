@@ -53,7 +53,7 @@ typedef struct FieldObjects {
     s32 mNoScoreTimer;
     // Bytes 0x010-0x240 have StageRec's layout: the stage's Model (this, mUnk_144 and mUnk_148), mStage as its mInfo,
     // and from mStagePos the 0x44 bytes of draw parameters passed to UpdateAndDrawModel (mUnk_1d8, mUnk_1e8 and
-    // mUnk_1f3 are their mUnk_28, mUnk_38 and mUnk_43).
+    // mUnk_1f3 are their mScale, mUnk_38 and mDrawMode).
     u8 mStageModel[0x134];
     u32 mUnk_144;
     u8 mUnk_148[0x40];

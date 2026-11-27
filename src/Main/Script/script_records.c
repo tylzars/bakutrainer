@@ -143,7 +143,7 @@ void SetupScript(int scriptFileId, int textFileId, int textNameFileId, int lineN
         gScriptWork.mSprites = Alloc(0x480);
         gScriptWork.mTexts = Alloc(0x120);
         gScriptWork.mSecondTexts = Alloc(0x48);
-        gScriptWork.mUnk_6c = Alloc(0x48);
+        gScriptWork.mUnusedBuffer = Alloc(0x48);
         gScriptWork.mCharSoundId = charSoundId;
     }
     gScriptWork.mUnk_280.mLayer1ImageId = gScriptWork.mUnk_280.mLayer2ImageId = gScriptWork.mUnk_280.mLastScrDrawId = 0;
@@ -164,7 +164,7 @@ void ReleaseScript(void) {
     Free(&gScriptWork.mSprites);
     Free(&gScriptWork.mTexts);
     Free(&gScriptWork.mSecondTexts);
-    Free(&gScriptWork.mUnk_6c);
+    Free(&gScriptWork.mUnusedBuffer);
 }
 
 u8 ToUpper(u8 character) {
@@ -515,8 +515,8 @@ void AddScriptSprite(u8 *text, int mode) {
         GetTexInfo(sprite->mDrawId, &info, 0);
         // Both arms clear bit 4 of mUnk_21, one through the bit-field and one as a byte operation. With one form in
         // both arms the compiler merges the arms and drops the test; the original keeps the test and two stores.
-        if (info.mUnk_12 > 1) {
-            sprite->mUnk_21_4 = 0;
+        if (info.mFormat > 1) {
+            sprite->mTransferTimer = 0;
         } else {
             sprite->mUnk_21 &= ~0x10;
         }
@@ -528,7 +528,7 @@ void AddScriptSprite(u8 *text, int mode) {
         if (sprite->mDrawOrder >= 0x100) {
             OS_Terminate();
         }
-        sprite->mUnk_21_4 = 0;
+        sprite->mTransferTimer = 0;
         sprite->mLayer = 1;
     }
     sprite->mX = buf[1];
@@ -756,7 +756,8 @@ void ScriptCmdGoto(u8 *text) {
 
 // The SPRSCR (flag 1) and SHPSCR (flag 0) commands: reads an index and up to two more values. mScrDrawId becomes the
 // sprite or shape table entry, with the marker bits described at mScrDrawId, and the two values become mScrX and
-// mScrY. While mUnk_280.mUnk_40 is set (SetupPrompt sets it for a prompt with a shared model) nothing is stored.
+// mScrY. While mUnk_280.mHasSharedModel is set (SetupPrompt sets it for a prompt with a shared model) nothing is
+// stored.
 void SetScriptScrSprite(u8 *text, int flag) {
     s16 values[3];
     int valueCount;
@@ -770,7 +771,7 @@ void SetScriptScrSprite(u8 *text, int flag) {
     }
     {
         Unk_020c642c *o = &gScriptWork.mUnk_280;
-        if (o->mUnk_40 == 0) {
+        if (o->mHasSharedModel == 0) {
             if (flag == 0) {
                 drawId = gScriptShapes[values[0]] & 0x7fff;
                 sel = 2;
@@ -1237,7 +1238,7 @@ void UpdateScript(int (*callback)(void)) {
             } else {
                 u32 tex = gScriptWork.mUnk_280.mScrDrawId & 0x3fffffff;
                 GetTexInfo(tex, &info, 0);
-                if (info.mUnk_12 <= 1) {
+                if (info.mFormat <= 1) {
                     OS_Terminate();
                 }
                 SetupSpriteViewNextPolygonId();
@@ -1329,12 +1330,12 @@ void UpdateScript(int (*callback)(void)) {
                 drawX = sprite->mX / 100;
                 drawY = sprite->mY / 100;
             } else if (sprite->mSlideProgress < 0x80) {
-                if (sprite->mUnk_21_4 == 0) {
+                if (sprite->mTransferTimer == 0) {
                     sprite->mSlideProgress += 20;
-                } else if (sprite->mUnk_21_4 > 1) {
-                    sprite->mUnk_21_4--;
+                } else if (sprite->mTransferTimer > 1) {
+                    sprite->mTransferTimer--;
                 } else if (gSystemState.mTransferCount == 0) {
-                    sprite->mUnk_21_4 = 0;
+                    sprite->mTransferTimer = 0;
                 }
                 gScriptWork.mSpritesBusy = TRUE;
                 drawX = MapRangeFromZero(sprite->mSlideProgress < 0x80 ? sprite->mSlideProgress : 0x80, 0x80,
@@ -1356,7 +1357,7 @@ void UpdateScript(int (*callback)(void)) {
                                                     sprite->mLayer);
                     } else {
                         GetTexInfo(sprite->mDrawId, &info, 0);
-                        if (info.mUnk_12 > 1) {
+                        if (info.mFormat > 1) {
                             SetupSpriteViewNextPolygonId();
                             DrawSprite(sprite->mDrawId ^ (flip + 0x800000), drawX, drawY, sprite->mDrawOrder,
                                        sprite->mLayer);
@@ -1374,7 +1375,7 @@ void UpdateScript(int (*callback)(void)) {
             if (id != -1) {
                 id = gScriptSpriteIds[id];
                 GetTexInfo(id, &info, 0);
-                if (info.mUnk_12 > 1) {
+                if (info.mFormat > 1) {
                     SetupSpriteViewNextPolygonId();
                     DrawSprite(id + flip + 0x800000, drawX + dx, drawY + dy, sprite->mDrawOrder - 2, sprite->mLayer);
                 } else {
@@ -1397,7 +1398,7 @@ void UpdateScript(int (*callback)(void)) {
                 }
                 if (id != -1) {
                     GetTexInfo(id, &info, 0);
-                    if (info.mUnk_12 > 1) {
+                    if (info.mFormat > 1) {
                         SetupSpriteViewNextPolygonId();
                         DrawSprite(id + flip + 0x800000, drawX + rec->mOffsetX, drawY + rec->mOffsetY,
                                    sprite->mDrawOrder - 2, sprite->mLayer);
@@ -1454,7 +1455,7 @@ void UpdateScript(int (*callback)(void)) {
                     value = callback();
                 }
                 GetTexInfo(gScriptFonts[entry->mFontIndex]->mGlyph, &info, 0);
-                if (info.mUnk_12 > 1) {
+                if (info.mFormat > 1) {
                     extra = TEXT_ROTATE;
                     saved = gSystemState.mUnk_30a[0];
                     gSystemState.mUnk_30a[0] = value;
