@@ -741,7 +741,7 @@ src/Main/System/align_util.c:
     complete
     .text       start:0x02034918 end:0x02034954
 
-// the link buffers data_020c66d4..gCommRecords (ascending sizes; arm_system.c is the one file using all five);
+// the link buffers gCommWork..gCommRecords (ascending sizes; arm_system.c is the one file using all five);
 // the unit's code sits apart from it, in arm_system_slot.c's place (lcf_edits.txt)
 src/Main/Link/arm_system.c:
     complete

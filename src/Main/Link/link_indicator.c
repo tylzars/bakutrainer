@@ -15,7 +15,7 @@
 // 0x400, mUnk_2a6_0, mUnk_2a6_1, mUnk_2a4[1] above 1) never hold, so UpdateIndicator returns at once and the other
 // functions are never called.
 
-void func_0203982c(u16 code) {}
+void LinkCallbackErrorNop(u16 code) {}
 
 // Link indicator and shutdown. The work area of the code below: the bit set of finished steps and the buffers of the
 // link status exchange.
@@ -37,9 +37,9 @@ LinkBuffers gLinkBuffers __attribute__((aligned(32))) = {0};
 
 // One entry of object attribute memory (attributes 0-2, then one of the four affine parameters of the entry's group).
 typedef struct {
-    vu16 mUnk_0;
-    vu16 mUnk_2;
-    vu16 mUnk_4;
+    vu16 mAttr0;
+    vu16 mAttr1;
+    vu16 mAttr2;
     vu16 mUnk_6;
 } OamEntry;
 
@@ -56,22 +56,22 @@ void WriteIndicatorOam(int id, u32 shift, u32 index, u32 attr1, u32 attr0, int r
         return;
     }
     tile += (shift * 4 >> GetUnitShift(layer));
-    if (rotate == 0) {
-        oam[index].mUnk_0 = attr0;
-        oam[index].mUnk_2 = attr1 + 0x4000;
+    if (rotate == FALSE) {
+        oam[index].mAttr0 = attr0;
+        oam[index].mAttr1 = attr1 + 0x4000;
     } else {
         int angle = (gSystemState.mElapsedFrames & 0xff) << 8;
         u32 group = GetMatCount(layer);
-        int k = (angle >> 4) * 2;
+        int tableIndex = (angle >> 4) * 2;
 
-        *(vu16 *) ((u8 *) oam + 6 + group * 32) = FX_SinCosTable_[k + 1] >> 4;
+        *(vu16 *) ((u8 *) oam + 6 + group * 32) = FX_SinCosTable_[tableIndex + 1] >> 4;
         ((vu16 *) ((u8 *) oam + group * 32))[15] = *(vu16 *) ((u8 *) oam + 6 + group * 32);
-        *(vu16 *) ((u8 *) oam + 14 + group * 32) = FX_SinCosTable_[k] >> 4;
+        *(vu16 *) ((u8 *) oam + 14 + group * 32) = FX_SinCosTable_[tableIndex] >> 4;
         ((vu16 *) ((u8 *) oam + group * 32))[11] = -*(vu16 *) ((u8 *) oam + 14 + group * 32);
-        oam[index].mUnk_0 = 0x300 | attr0;
-        oam[index].mUnk_2 = attr1 + 0x8000 + group * 512;
+        oam[index].mAttr0 = 0x300 | attr0;
+        oam[index].mAttr1 = attr1 + 0x8000 + group * 512;
     }
-    oam[index].mUnk_4 = tile + (GetSpritePalette() << 12);
+    oam[index].mAttr2 = tile + (GetSpritePalette() << 12);
 }
 
 // Holds a countdown at 20 while IsCommReading reports 1, and counts it down otherwise. When the screens are flagged,
@@ -83,7 +83,7 @@ void UpdateCommIndicator(u32 attr1, u32 attr0, int screen) {
     int i;
     u32 mask;
 
-    if (IsCommReading() == 1) {
+    if (IsCommReading() == TRUE) {
         gSystemState.mUnk_250.mUnk_28[0]++;
         if (gSystemState.mUnk_250.mUnk_28[0] != 0) {
             gSystemState.mUnk_250.mUnk_28[0] = 20;
@@ -127,9 +127,9 @@ void UpdateCommIndicator(u32 attr1, u32 attr0, int screen) {
             }
         }
         if ((gSystemState.mFlags & 0xc0000) && gSystemState.mUnk_250.mUnk_28[0] != 0) {
-            WriteIndicatorOam(gSystemState.mUnk_290 + 9, 0, 0x7e, 0x61, 0x41, 1, layer);
+            WriteIndicatorOam(gSystemState.mUnk_290 + 9, 0, 0x7e, 0x61, 0x41, TRUE, layer);
         }
-        WriteIndicatorOam(gSystemState.mUnk_290 + 10, 3 - WM_GetLinkLevel(), 0x7f, attr1, attr0, 0, layer);
+        WriteIndicatorOam(gSystemState.mUnk_290 + 10, 3 - WM_GetLinkLevel(), 0x7f, attr1, attr0, FALSE, layer);
     }
 }
 
@@ -144,8 +144,8 @@ u32 GetIndicatorLayer(void) {
 // While the link is flagged, draws an object (through UpdateCommIndicator when the 0x200 flag is set) and calls the
 // hook. Otherwise copies a 16 by 8 halfword picture, chosen by the link level, into the background memory.
 void UpdateIndicator(void) {
-    u32 x;
-    u32 y;
+    u32 indicatorX;
+    u32 indicatorY;
     u32 layer;
     u32 level;
     u16 *src;
@@ -162,24 +162,24 @@ void UpdateIndicator(void) {
     {
         u8 positions[8] = {0, 0, 0xf0, 0, 0xf0, 0xb0, 0, 0xb0};
 
-        x = positions[(gSystemState.mUnk_2a4[0] & 3) * 2];
-        y = positions[(gSystemState.mUnk_2a4[0] & 3) * 2 + 1];
+        indicatorX = positions[(gSystemState.mUnk_2a4[0] & 3) * 2];
+        indicatorY = positions[(gSystemState.mUnk_2a4[0] & 3) * 2 + 1];
     }
     layer = GetIndicatorLayer();
     level = 3 - WM_GetLinkLevel();
     if (gSystemState.mFlags & 3) {
         if (gSystemState.mFlags & 0x200) {
-            UpdateCommIndicator(x, y, layer);
+            UpdateCommIndicator(indicatorX, indicatorY, layer);
         } else {
-            DrawSprite(gSystemState.mUnk_290 + level, x, y, 0, layer);
+            DrawSprite(gSystemState.mUnk_290 + level, indicatorX, indicatorY, 0, layer);
         }
-        if (gSystemState.mUnk_240 != 0) {
+        if (gSystemState.mUnk_240 != NULL) {
             gSystemState.mUnk_240();
         }
         Free(&gSystemState.mUnk_284);
     } else {
         src = gSystemState.mUnk_284;
-        if (src == 0) {
+        if (src == NULL) {
             return;
         }
         dst = (u16 *) 0x06000000;
@@ -197,7 +197,7 @@ void UpdateIndicator(void) {
 // set, so the wait runs to its 0x78-frame timeout.
 // Matching: the spinner characters are unused. They only reproduce the 4-byte rodata object that sits before the
 // other rodata of the file.
-void func_02039b70(void) {
+void WaitForLinkStatus(void) {
     char spin[4] = {'-', '\\', '|', '/'};
     u16 buf[1000];
 
@@ -258,38 +258,38 @@ BOOL WaitForLinkStep(u32 mask, u32 timeout) {
     return TRUE;
 }
 
-// Reserves `size` bytes of the outgoing message buffer and returns its start (byte 1 holds the size), or 0 when the
+// Reserves `size` bytes of the outgoing message buffer and returns its start (byte 1 holds the size), or NULL when the
 // link is not up or the buffer (0x54 bytes) is full.
 u8 *ReserveLinkMessage(u32 size) {
     u32 pos;
-    u8 *p;
+    u8 *message;
 
     if (gSystemState.mUnk_2a4[1] > 1) {
         pos = gSystemState.mUnk_296;
         if (pos + size <= 0x54) {
             if (gSystemState.mFlags & 0x600) {
-                p = gCommSendData;
+                message = gCommSendData;
             } else {
-                p = gLinkBuffers.mOutMessage;
+                message = gLinkBuffers.mOutMessage;
             }
-            p += pos;
-            p[1] = size;
+            message += pos;
+            message[1] = size;
             gSystemState.mUnk_296 += size;
-            return p;
+            return message;
         }
     }
-    return 0;
+    return NULL;
 }
 
 // Ends the outgoing message with a terminator record and, unless the 0x600 flags are set, copies the buffer on.
 void EndLinkMessage(void) {
-    u8 *p;
+    u8 *terminator;
 
     if (gSystemState.mUnk_2a4[1] > 1) {
-        p = ReserveLinkMessage(2);
-        if (p != 0) {
-            p[0] = 0xff;
-            p[1] = 0;
+        terminator = ReserveLinkMessage(2);
+        if (terminator != NULL) {
+            terminator[0] = 0xff;
+            terminator[1] = 0;
         }
         gSystemState.mUnk_296 = 0;
         if (!(gSystemState.mFlags & 0x600)) {
@@ -301,7 +301,7 @@ void EndLinkMessage(void) {
 // Callback of a packet send (WM_SetMPDataToPortEx): on success clears the packet-out bit, otherwise passes the code on.
 void PacketSentCallback(WirelessMsg *msg) {
     if (msg->mError != 0) {
-        func_0203982c(msg->mUnk_00);
+        LinkCallbackErrorNop(msg->mUnk_00);
     } else {
         gLinkBuffers.mFlags &= ~LINK_PACKET_OUT;
     }
@@ -309,7 +309,7 @@ void PacketSentCallback(WirelessMsg *msg) {
 
 void FirstShutDownStepCallback(WirelessMsg *msg) {
     if (msg->mError != 0) {
-        func_0203982c(msg->mUnk_00);
+        LinkCallbackErrorNop(msg->mUnk_00);
     } else {
         gLinkBuffers.mFlags |= LINK_STEP_FIRST_SHUT_DOWN;
     }
@@ -317,7 +317,7 @@ void FirstShutDownStepCallback(WirelessMsg *msg) {
 
 void SecondShutDownStepCallback(WirelessMsg *msg) {
     if (msg->mError != 0) {
-        func_0203982c(msg->mUnk_00);
+        LinkCallbackErrorNop(msg->mUnk_00);
     } else {
         gLinkBuffers.mFlags |= LINK_STEP_SECOND_SHUT_DOWN;
     }

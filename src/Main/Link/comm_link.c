@@ -18,7 +18,7 @@
 #include <Main/Link/link_indicator.h>
 #include <Main/Graphics/gx_pool.h>
 
-Unk_020c6adc data_020c6adc;
+CommLinkState gCommLinkState;
 
 // The file link over the wireless helper. It does not run in this build. Its per-frame steps (UpdateCommChild here,
 // UpdateCommParent in arm_system.c) are called only while gSystemState.mFlags has 0x200 or 0x400 set, and nothing
@@ -34,6 +34,8 @@ Unk_020c6adc data_020c6adc;
 // First byte of a message: the reply tag, and the state byte of a queued transfer that is waiting to be sent.
 #define COMM_REPLY 0x52
 #define COMM_PENDING 0x53
+// Connect attempts UpdateCommChild makes from the idle state before it falls through to the error case.
+#define COMM_CONNECT_ATTEMPTS 5
 // Bytes of file data in one packet.
 #define COMM_CHUNK 0x1f7
 // Bit 9 of gLinkBufferFlags: a packet is out.
@@ -44,12 +46,12 @@ Unk_020c6adc data_020c6adc;
 
 // A received record: the kind of message, then the message. A request carries a file number at 4; a range message
 // carries its start at 6 and its length at 2, both unaligned.
-typedef struct Unk_CommRecord {
-    u16 mUnk_0;
+typedef struct CommRecord {
+    u16 mKind;
     u16 mUnk_2;
     u16 mUnk_4;
     u8 mUnk_6[COMM_RECORD_SIZE - 6];
-} Unk_CommRecord;
+} CommRecord;
 
 #pragma thumb off
 
@@ -62,19 +64,19 @@ void ExchangeCommRecords(void) {
     if (WhGetSysState() != WH_SYSSTATE_DATASHARING) {
         return;
     }
-    if (WhUpdateDataSharing(gCommSendData) == 0) {
+    if (WhUpdateDataSharing(gCommSendData) == FALSE) {
         return;
     }
-    *data_020c66d4->mUnk_4 = 0;
+    *gCommWork->mUnk_4 = 0;
     gSystemState.mLinkSlotMask = 0;
     for (i = 0; i < COMM_SLOTS; i++) {
         void *src = WhGetSharedData(i);
         if (src != NULL) {
             MI_CpuCopy8(src, gCommRecords + i * COMM_RECORD_SIZE, COMM_RECORD_SIZE);
-            gCommRecordReceived[i] = 1;
+            gCommRecordReceived[i] = TRUE;
             gSystemState.mLinkSlotMask |= 1 << i;
         } else {
-            gCommRecordReceived[i] = 0;
+            gCommRecordReceived[i] = FALSE;
         }
     }
     CountUnchangedSlotMask();
@@ -97,10 +99,10 @@ void ClearCommSendData(void) {
 // Link error handler: the callback in gSystemState.mCommErrorFunc, run only by HaltOnCommError. With 0 it tears down
 // the display, the track and the waves. Otherwise it opens the text screen and prints a message that the wireless
 // communication failed, in the owner's language (2 French, 3 German, 4 Italian, 5 Spanish, English otherwise).
-void ShowCommError(int a) {
+void ShowCommError(int showMessage) {
     OSOwnerInfo info;
 
-    if (a == 0) {
+    if (showMessage == 0) {
         SetFaded(3);
         ReleaseTextureLayers();
         ReleaseGxPool();
@@ -164,13 +166,13 @@ void UpdateCommChild(void) {
             WhShutDownOrFail();
             break;
         case WH_SYSSTATE_IDLE:
-            if (gSystemState.mConnectAttemptCount < 5) {
+            if (gSystemState.mConnectAttemptCount < COMM_CONNECT_ATTEMPTS) {
                 ConnectCommAsChild();
                 gSystemState.mConnectAttemptCount++;
                 break;
             }
         case WH_SYSSTATE_ERROR:
-            func_02034cdc();
+            UpdateCommChildErrorNop();
             break;
         case WH_SYSSTATE_CONNECTED:
         case WH_SYSSTATE_DATASHARING:
@@ -185,7 +187,7 @@ void ConnectCommAsChild(void) {
     WhConnectAsChild(WH_CONNECT_MODE_CHILD_DATASHARING, gCommConnectData);
 }
 
-void func_02034cdc(void) {}
+void UpdateCommChildErrorNop(void) {}
 
 void WriteU32AsHalfwords(u32 value, void *dst) {
     ((u16 *) dst)[0] = value;
@@ -213,96 +215,98 @@ void WriteU32Bytes(u32 value, u8 *dst) {
 void ServeCommFiles(void) {
     u8 order[4];
     u32 i;
-    u32 n;
-    u32 idxA;
-    u32 idxB;
-    u8 *buf;
-    CommFileWork *c;
-    Unk_CommRecord *rec;
-    u32 a;
-    u32 b;
-    u32 j;
+    u32 slot;
+    u32 sendSlot;
+    u32 receiveSlot;
+    u8 *packet;
+    CommFileWork *fileWork;
+    CommRecord *rec;
+    u32 rangeStart;
+    u32 rangeLength;
+    u32 otherSlot;
     u32 state;
     u32 len;
-    u8 *buf2;
+    u8 *reply;
 
     (void) gSystemState.mElapsedFrames;
-    n = 0;
+    slot = 0;
     for (i = 0; i < 1; i++) {
-        n++;
-        order[i] = n;
-        if (n >= 1) {
-            n = 0;
+        slot++;
+        order[i] = slot;
+        if (slot >= 1) {
+            slot = 0;
         }
     }
-    c = &gSystemState.mUnk_250;
+    fileWork = &gSystemState.mUnk_250;
     for (i = 0; i < 1; i++) {
-        idxA = order[i];
-        if (gSystemState.mUnk_250.mUnk_10[idxA] == COMM_PENDING && (gLinkBufferFlags & COMM_BUSY) == 0) {
-            buf = data_020c66d4->mPacket;
-            len = c->mUnk_1c[idxA];
+        sendSlot = order[i];
+        if (gSystemState.mUnk_250.mUnk_10[sendSlot] == COMM_PENDING && (gLinkBufferFlags & COMM_BUSY) == 0) {
+            packet = gCommWork->mPacket;
+            len = fileWork->mUnk_1c[sendSlot];
 
             if (len >= COMM_CHUNK) {
                 len = COMM_CHUNK;
             }
-            buf[0] = COMM_PENDING;
-            WriteU32Bytes(c->mUnk_14[idxA], buf + 1);
-            FS_SeekFile(&gBankFile, c->mUnk_14[idxA], 0);
-            FS_ReadFile(&gBankFile, buf + 5, len);
+            packet[0] = COMM_PENDING;
+            WriteU32Bytes(fileWork->mUnk_14[sendSlot], packet + 1);
+            FS_SeekFile(&gBankFile, fileWork->mUnk_14[sendSlot], 0);
+            FS_ReadFile(&gBankFile, packet + 5, len);
             gLinkBufferFlags |= COMM_BUSY;
-            buf = data_020c66d4->mPacket;
-            if (WM_SetMPDataToPortEx(PacketSentCallback, 0, buf, len + 5, 3, 10, 0) == 2) {
-                c->mUnk_14[idxA] += len;
-                c->mUnk_1c[idxA] -= len;
-                if (c->mUnk_1c[idxA] == 0) {
-                    gSystemState.mUnk_250.mUnk_10[idxA] = 0;
+            packet = gCommWork->mPacket;
+            if (WM_SetMPDataToPortEx(PacketSentCallback, 0, packet, len + 5, 3, 10, 0) == 2) {
+                fileWork->mUnk_14[sendSlot] += len;
+                fileWork->mUnk_1c[sendSlot] -= len;
+                if (fileWork->mUnk_1c[sendSlot] == 0) {
+                    gSystemState.mUnk_250.mUnk_10[sendSlot] = 0;
                     (void) ((gSystemState.mUnk_2c8 & COMM_TRACE) ? 0 : 0);
                 }
             }
         }
     }
     for (i = 0; i < 1; i++) {
-        idxB = order[i];
-        rec = (Unk_CommRecord *) (gCommRecords + idxB * COMM_RECORD_SIZE);
-        if (gCommRecordReceived[idxB] == 0) {
+        receiveSlot = order[i];
+        rec = (CommRecord *) (gCommRecords + receiveSlot * COMM_RECORD_SIZE);
+        if (gCommRecordReceived[receiveSlot] == FALSE) {
             continue;
         }
-        switch (rec->mUnk_0) {
+        switch (rec->mKind) {
             case COMM_REQUEST: {
                 gSystemState.mUnk_296 = 0;
-                buf2 = ReserveLinkMessage(0x12);
-                rec->mUnk_0 = 0;
-                buf2[0] = COMM_REPLY;
-                buf2[2] = idxB;
-                *(u16 *) (buf2 + 4) = rec->mUnk_4;
-                WriteU32AsHalfwords(((FileEntry *) gSystemState.mFileTable)[rec->mUnk_4].mOffset, buf2 + 6);
-                WriteU32AsHalfwords(((FileEntry *) gSystemState.mFileTable)[rec->mUnk_4].mStoredSize, buf2 + 10);
-                WriteU32AsHalfwords(gSystemState.mFileTableSize, buf2 + 14);
+                reply = ReserveLinkMessage(0x12);
+                rec->mKind = 0;
+                reply[0] = COMM_REPLY;
+                reply[2] = receiveSlot;
+                *(u16 *) (reply + 4) = rec->mUnk_4;
+                WriteU32AsHalfwords(((FileEntry *) gSystemState.mFileTable)[rec->mUnk_4].mOffset, reply + 6);
+                WriteU32AsHalfwords(((FileEntry *) gSystemState.mFileTable)[rec->mUnk_4].mStoredSize, reply + 10);
+                WriteU32AsHalfwords(gSystemState.mFileTableSize, reply + 14);
                 (void) ((gSystemState.mUnk_2c8 & COMM_TRACE) ? 0 : 0);
                 break;
             }
             case COMM_RANGE:
-                a = ReadU32FromHalfwords((u8 *) rec + 6);
-                b = ReadU32FromHalfwords((u8 *) rec + 2);
-                rec->mUnk_0 = 0;
+                rangeStart = ReadU32FromHalfwords((u8 *) rec + 6);
+                rangeLength = ReadU32FromHalfwords((u8 *) rec + 2);
+                rec->mKind = 0;
                 state = COMM_PENDING;
-                for (j = 1; j < 2; j++) {
-                    if (idxB == j) {
+                for (otherSlot = 1; otherSlot < 2; otherSlot++) {
+                    if (receiveSlot == otherSlot) {
                         continue;
                     }
-                    if (gSystemState.mUnk_250.mUnk_10[j] != COMM_PENDING) {
+                    if (gSystemState.mUnk_250.mUnk_10[otherSlot] != COMM_PENDING) {
                         continue;
                     }
-                    if ((a <= gSystemState.mUnk_250.mUnk_14[j] && a + b > gSystemState.mUnk_250.mUnk_14[j]) ||
-                        (gSystemState.mUnk_250.mUnk_14[j] <= a &&
-                         gSystemState.mUnk_250.mUnk_14[j] + gSystemState.mUnk_250.mUnk_1c[j] > a)) {
+                    if ((rangeStart <= gSystemState.mUnk_250.mUnk_14[otherSlot] &&
+                         rangeStart + rangeLength > gSystemState.mUnk_250.mUnk_14[otherSlot]) ||
+                        (gSystemState.mUnk_250.mUnk_14[otherSlot] <= rangeStart &&
+                         gSystemState.mUnk_250.mUnk_14[otherSlot] + gSystemState.mUnk_250.mUnk_1c[otherSlot] >
+                             rangeStart)) {
                         state = 0;
                     }
                 }
                 if (state != 0) {
-                    gSystemState.mUnk_250.mUnk_10[idxB] = state;
-                    gSystemState.mUnk_250.mUnk_14[idxB] = a;
-                    gSystemState.mUnk_250.mUnk_1c[idxB] = b;
+                    gSystemState.mUnk_250.mUnk_10[receiveSlot] = state;
+                    gSystemState.mUnk_250.mUnk_14[receiveSlot] = rangeStart;
+                    gSystemState.mUnk_250.mUnk_1c[receiveSlot] = rangeLength;
                 } else {
                     (void) ((gSystemState.mUnk_2c8 & COMM_TRACE) ? 0 : 0);
                 }
@@ -313,19 +317,20 @@ void ServeCommFiles(void) {
 
 // 1 when the file access goes through the link: bit 9 of the system flags is set, and either data is still to be
 // received or the send buffer's high nibble is 5. In this build the flag is never set, so it returns 0.
-int IsCommReading(void) {
+BOOL IsCommReading(void) {
     if (gSystemState.mFlags & 0x200) {
         if (gSystemState.mUnk_250.mUnk_08 != 0 || (gCommSendData[0] >> 4) == 5) {
-            return 1;
+            return TRUE;
         }
     }
-    return 0;
+    return FALSE;
 }
 
-void func_020350a0(void) {
+// Sets the comm link state to 6, then reacts to the wireless status when its first halfword is 7, 9 or 26.
+void StartCommShutDownStep(void) {
     u8 buf[2000];
 
-    func_020350e8(6);
+    SetCommLinkState(6);
     if (WM_ReadStatus(buf) != 0) {
         return;
     }
@@ -334,12 +339,12 @@ void func_020350a0(void) {
     }
 }
 
-void func_020350e8(u16 value) {
-    data_020c6adc.mUnk_0c = value;
+void SetCommLinkState(u16 value) {
+    gCommLinkState.mUnk_0c = value;
 }
 
-int func_020350f8(void) {
-    return data_020c6adc.mUnk_0c;
+int GetCommLinkState(void) {
+    return gCommLinkState.mUnk_0c;
 }
 
 #pragma thumb on

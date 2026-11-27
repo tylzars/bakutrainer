@@ -415,10 +415,10 @@ void UpdateSystem(int flags) {
             if (gSystemState.mFlags & 0x200) {
                 gSystemState.mFlags |= 0x100;
             } else if (gSystemState.mUnk_2a6_1) {
-                func_02039b70();
+                WaitForLinkStatus();
                 ShutDownComm();
             } else if (gSystemState.mUnk_2a6_0) {
-                func_02039b70();
+                WaitForLinkStatus();
                 ShutDownLink();
             }
             SND_SetMasterVolume(0);

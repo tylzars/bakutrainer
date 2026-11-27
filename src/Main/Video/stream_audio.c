@@ -19,23 +19,23 @@ void *MobiclipAlloc(u32 size) {
     return Alloc(size);
 }
 
-// Frees through a local copy of p, so the caller's pointer is not cleared.
-void MobiclipFree(void *p) {
-    void *q = p;
-    Free(&q);
+// Frees through a local copy of the pointer, so the caller's pointer is not cleared.
+void MobiclipFree(void *block) {
+    void *blockCopy = block;
+    Free(&blockCopy);
 }
 
 void VideoAudioCallback(void *arg) {
     gVideoState.mAudioCallbackCount++;
 }
 
-void StartVideoAudio(u32 a, u32 b) {
-    u32 step = 0xffb0ff / a;
-    u32 total = (b >> 6) * (step * 2);
-    DC_StoreRange(gVideoState.mAudioBuffer, (gVideoState.mAudioEntryCount * b) << 1);
+void StartVideoAudio(u32 audioRate, u32 entryLength) {
+    u32 step = 0xffb0ff / audioRate;
+    u32 total = (entryLength >> 6) * (step * 2);
+    DC_StoreRange(gVideoState.mAudioBuffer, (gVideoState.mAudioEntryCount * entryLength) << 1);
     SND_LockChannel(1, 0);
-    SND_SetupChannelPcm(0, 1, (u32) gVideoState.mAudioBuffer, 1, 0, (gVideoState.mAudioEntryCount * b) >> 1, 0x7f, 0,
-                        step, 0x40);
+    SND_SetupChannelPcm(0, 1, (u32) gVideoState.mAudioBuffer, 1, 0, (gVideoState.mAudioEntryCount * entryLength) >> 1,
+                        0x7f, 0, step, 0x40);
     SND_SetupAlarm(0, total, total, VideoAudioCallback, 0);
     SND_StartTimer(1, 0, 1, 0);
     SND_FlushCommand(1);
@@ -53,51 +53,51 @@ void *GetImageLayerAddr(u32 layer) {
 // Starts playing the movie file `path` on layer `layer`: reads the player's header, allocates the decoded audio ring
 // and starts the alarm that paces the audio.
 void StartVideo(const char *path, int layer) {
-    u32 a;
-    u32 c;
+    u32 itcmSize;
+    u32 dtcmSize;
     u32 lo;
-    u32 x;
-    u32 y;
-    u32 z;
+    u32 audioRate;
+    u32 playerRate;
+    u32 entryLength;
     if (gSystemState.mFlags & 0x20) {
         StopVideo();
     }
     gVideoState.mLayer = layer;
     gVideoState.mUnk_ac = 0;
-    gVideoState.mAudioStarted = 0;
-    gVideoState.mScreensOff = 0;
+    gVideoState.mAudioStarted = FALSE;
+    gVideoState.mScreensOff = FALSE;
     gSystemState.mFlags |= 0x20;
     if (GetLayerColorCount(layer) != 0x8000 || GetLayerRowSize(layer) != 0x200) {
         SetupImageLayer(layer, 1, 0x100, 0xc0);
     }
-    lo = (u32) OS_GetArenaLo(3);
-    a = (u32) OS_GetArenaHi(3) - lo;
-    lo = (u32) OS_GetArenaLo(4);
-    c = (u32) OS_GetArenaHi(4) - lo;
-    if (a >= func_0203b528()) {
-        a = func_0203b528();
+    lo = (u32) OS_GetArenaLo(OS_ARENA_ITCM);
+    itcmSize = (u32) OS_GetArenaHi(OS_ARENA_ITCM) - lo;
+    lo = (u32) OS_GetArenaLo(OS_ARENA_DTCM);
+    dtcmSize = (u32) OS_GetArenaHi(OS_ARENA_DTCM) - lo;
+    if (itcmSize >= func_0203b528()) {
+        itcmSize = func_0203b528();
     }
-    func_0203b53c(OS_GetArenaLo(3), a);
-    if (c >= func_0203b534()) {
-        c = func_0203b534();
+    func_0203b53c(OS_GetArenaLo(OS_ARENA_ITCM), itcmSize);
+    if (dtcmSize >= func_0203b534()) {
+        dtcmSize = func_0203b534();
     }
-    func_0203b55c(OS_GetArenaLo(4), c);
+    func_0203b55c(OS_GetArenaLo(OS_ARENA_DTCM), dtcmSize);
     FS_InitFile(&gVideoState.mFile);
-    if (FS_OpenFile(&gVideoState.mFile, path) == 0) {
+    if (FS_OpenFile(&gVideoState.mFile, path) == FALSE) {
         OS_Terminate();
     }
     gVideoState.mUnk_98 = 6;
     gVideoState.mPlayer = func_02039e08(&gVideoState.mFile, 6);
-    if (gVideoState.mPlayer == 0) {
+    if (gVideoState.mPlayer == NULL) {
         OS_Terminate();
     }
     gVideoState.mUnk_a4 = func_02039f40(gVideoState.mPlayer);
     gVideoState.mAudioEntryLength = func_02039f58(gVideoState.mPlayer);
     if (gVideoState.mAudioEntryLength != 0) {
-        x = func_02039f10(gVideoState.mPlayer);
-        y = func_02039f28(gVideoState.mPlayer);
-        z = gVideoState.mAudioEntryLength;
-        gVideoState.mUnk_a0 = (u32) (((u64) x << 24) / ((u64) z * y)) + 1;
+        audioRate = func_02039f10(gVideoState.mPlayer);
+        playerRate = func_02039f28(gVideoState.mPlayer);
+        entryLength = gVideoState.mAudioEntryLength;
+        gVideoState.mUnk_a0 = (u32) (((u64) audioRate << 24) / ((u64) entryLength * playerRate)) + 1;
         gVideoState.mAudioEntryCount = gVideoState.mUnk_a0 * (gVideoState.mUnk_98 + 1);
         gVideoState.mAudioBuffer = Alloc(gVideoState.mAudioEntryCount * gVideoState.mAudioEntryLength * 2);
         gVideoState.mAudioCallbackCount = 0;
@@ -106,8 +106,8 @@ void StartVideo(const char *path, int layer) {
         OS_CreateAlarm(&gVideoState.mAlarm);
         {
             OSTick tick = OS_GetTick();
-            u32 d = func_02039f28(gVideoState.mPlayer);
-            u64 step = 0xf4240000000ULL / d;
+            u32 alarmDivisor = func_02039f28(gVideoState.mPlayer);
+            u64 step = 0xf4240000000ULL / alarmDivisor;
             u32 period = (step * 0x82ea >> 6) / 1000;
             OS_SetPeriodicAlarm(&gVideoState.mAlarm, tick + 5, period, VideoAlarmCallback, 0);
         }
@@ -118,18 +118,18 @@ void StartVideo(const char *path, int layer) {
 
 // Decodes the next movie frame and its audio into the ring, starts the audio once enough frames are queued, and
 // pauses or resumes the player to keep the audio and video in step. Returns 0 when the movie is over.
-int UpdateVideo(void) {
+BOOL UpdateVideo(void) {
     u32 i;
-    if (gVideoState.mScreensOff == 0 || gVideoState.mAudioStarted == 0) {
+    if (gVideoState.mScreensOff == FALSE || gVideoState.mAudioStarted == FALSE) {
         if (func_02039f70(gVideoState.mPlayer) == 0) {
-            return 0;
+            return FALSE;
         }
         func_02039f94(gVideoState.mPlayer);
         gVideoState.mUnk_ac++;
     }
     gVideoState.mUnk_b0 = func_0203a000(gVideoState.mPlayer);
     for (i = 0; i < gVideoState.mUnk_b0; i++) {
-        if (gVideoState.mAudioStarted != 0 && gVideoState.mAudioCallbackCount < gVideoState.mAudioWriteCount) {
+        if (gVideoState.mAudioStarted != FALSE && gVideoState.mAudioCallbackCount < gVideoState.mAudioWriteCount) {
             while (gVideoState.mAudioEntryCount - (gVideoState.mAudioWriteCount - gVideoState.mAudioCallbackCount) ==
                    0) {
             }
@@ -141,15 +141,15 @@ int UpdateVideo(void) {
             gVideoState.mAudioWritePos = 0;
         }
         gVideoState.mAudioWriteCount++;
-        if (gVideoState.mAudioStarted == 0 && gVideoState.mUnk_ac >= gVideoState.mUnk_98) {
+        if (gVideoState.mAudioStarted == FALSE && gVideoState.mUnk_ac >= gVideoState.mUnk_98) {
             StartVideoAudio(func_02039f10(gVideoState.mPlayer), gVideoState.mAudioEntryLength);
-            gVideoState.mAudioStarted = 1;
+            gVideoState.mAudioStarted = TRUE;
         }
     }
-    if (gVideoState.mAudioStarted == 1 || func_02039f10(gVideoState.mPlayer) == 0) {
+    if (gVideoState.mAudioStarted == TRUE || func_02039f10(gVideoState.mPlayer) == 0) {
         s32 queued = gVideoState.mAudioWriteCount - gVideoState.mAudioCallbackCount;
-        if (gVideoState.mScreensOff != 0 || (queued <= gVideoState.mUnk_a0 * 3 && gVideoState.mUnk_a8 == 0 &&
-                                             func_02039f10(gVideoState.mPlayer) != 0)) {
+        if (gVideoState.mScreensOff != FALSE || (queued <= gVideoState.mUnk_a0 * 3 && gVideoState.mUnk_a8 == 0 &&
+                                                 func_02039f10(gVideoState.mPlayer) != 0)) {
             gVideoState.mUnk_ac--;
             func_02039fdc(gVideoState.mPlayer);
             gVideoState.mUnk_a8 = 1;
@@ -159,12 +159,12 @@ int UpdateVideo(void) {
             gVideoState.mUnk_a8 = 0;
         }
     }
-    return 1;
+    return TRUE;
 }
 
 // Does nothing unless the audio has started.
 void StopVideoAudio(void) {
-    if (gVideoState.mAudioStarted != 1) {
+    if (gVideoState.mAudioStarted != TRUE) {
         return;
     }
     SND_StopTimer(1, 0, 1, 0);
@@ -194,7 +194,7 @@ void StopVideo(void) {
 // Lid open and mScreensOff 1: calls TurnScreensOn, then SND_SetMasterVolume(0x7f).
 void UpdateScreensForLid(void) {
     if (((s32) (*(vu16 *) 0x27fffa8 & 0x8000)) >> 15 == 1) {
-        if (gVideoState.mScreensOff != 0) {
+        if (gVideoState.mScreensOff != FALSE) {
             return;
         }
         OS_WaitVBlankIntr();
@@ -204,9 +204,9 @@ void UpdateScreensForLid(void) {
         if (PM_SetLCDPower(0) != 1) {
             return;
         }
-        gVideoState.mScreensOff = 1;
+        gVideoState.mScreensOff = TRUE;
     } else {
-        if (gVideoState.mScreensOff != 1) {
+        if (gVideoState.mScreensOff != TRUE) {
             return;
         }
         TurnScreensOn();
@@ -217,7 +217,7 @@ void UpdateScreensForLid(void) {
 // Only when mScreensOff is 1 and PM_SetLCDPower(1) returns 1: switches the displays on, sets bit 16 of 0x04001000 again
 // and clears mScreensOff.
 void TurnScreensOn(void) {
-    if (gVideoState.mScreensOff != 1) {
+    if (gVideoState.mScreensOff != TRUE) {
         return;
     }
     if (PM_SetLCDPower(1) != 1) {
@@ -227,11 +227,11 @@ void TurnScreensOn(void) {
     GX_DispOn();
     *(vu32 *) 0x4001000 |= 0x10000;
     OS_WaitVBlankIntr();
-    gVideoState.mScreensOff = 0;
+    gVideoState.mScreensOff = FALSE;
 }
 
 // Whether the screens are currently off.
-u8 AreScreensOff(void) {
+BOOL AreScreensOff(void) {
     return gVideoState.mScreensOff;
 }
 

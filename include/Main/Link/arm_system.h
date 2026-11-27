@@ -16,14 +16,14 @@ typedef struct StateC {
 } StateC;
 // Declared without a size. ServeCommFiles loads mPacket ahead of a store to gLinkBufferFlags; the compiler only allows
 // that when the declared object is not a complete type of 16 bytes or less.
-extern StateC data_020c66d4[];
+extern StateC gCommWork[];
 extern u8 gCommSendData[] __attribute__((aligned(32)));
 extern u8 gCommRecords[] __attribute__((aligned(32)));
 extern u32 gCommRecordReceived[] __attribute__((aligned(32)));
 extern u8 gCommConnectData[] __attribute__((aligned(32)));
 
 void ReleaseComm(void);
-BOOL func_020010b4(u32 timeout);
+BOOL WaitForCommLinkStateZero(u32 timeout);
 void ShutDownComm(void);
 void UpdateCommParent(void);
 

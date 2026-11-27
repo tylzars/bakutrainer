@@ -88,11 +88,11 @@ const char *WhGetStateCodeName(u32 code) {
 
 // Moves the link to a new state, printing the old and the new name when the print function is set.
 void WhSetSysState(int state) {
-    if (gWirelessWork.mPrintFunc != 0) {
+    if (gWirelessWork.mPrintFunc != NULL) {
         gWirelessWork.mPrintFunc("%s -> ", gWhSysStateNames[gWirelessWork.mSysState]);
     }
     gWirelessWork.mSysState = state;
-    if (gWirelessWork.mPrintFunc != 0) {
+    if (gWirelessWork.mPrintFunc != NULL) {
         gWirelessWork.mPrintFunc("%s\n", gWhSysStateNames[state]);
     }
 }
@@ -108,14 +108,14 @@ void WhSetError(int error) {
 // WhSetParentParamCallback as its callback). On a result other than 2 it records the error and enters
 // WH_SYSSTATE_ERROR. Returns whether the command went out.
 BOOL WhSetParentParam(void) {
-    int r;
+    int result;
 
     WhSetSysState(WH_SYSSTATE_BUSY);
-    r = WM_SetParentParameter(WhSetParentParamCallback, &gWhParentParam);
-    if (r == 2) {
+    result = WM_SetParentParameter(WhSetParentParamCallback, &gWhParentParam);
+    if (result == 2) {
         return TRUE;
     }
-    WhSetError(r);
+    WhSetError(result);
     WhSetSysState(WH_SYSSTATE_ERROR);
     return FALSE;
 }
@@ -128,12 +128,12 @@ void WhSetParentParamCallback(WirelessMsg *msg) {
         WhSetSysState(WH_SYSSTATE_ERROR);
         return;
     }
-    if (gWirelessWork.mParentWepKeyFunc != 0) {
-        if (WhSetParentWepKey() == 0) {
+    if (gWirelessWork.mParentWepKeyFunc != NULL) {
+        if (WhSetParentWepKey() == FALSE) {
             WhSetSysState(WH_SYSSTATE_ERROR);
         }
     } else {
-        if (WhStartParent() == 0) {
+        if (WhStartParent() == FALSE) {
             WhSetSysState(WH_SYSSTATE_ERROR);
         }
     }
@@ -141,14 +141,15 @@ void WhSetParentParamCallback(WirelessMsg *msg) {
 
 // Generates the parent's key through mParentWepKeyFunc and sets it.
 BOOL WhSetParentWepKey(void) {
-    int r;
+    int result;
 
     WhSetSysState(WH_SYSSTATE_BUSY);
-    r = WM_SetWEPKey(WhSetParentWepKeyCallback, gWirelessWork.mParentWepKeyFunc(gWhWepKey, &gWhParentParam), gWhWepKey);
-    if (r == 2) {
+    result =
+        WM_SetWEPKey(WhSetParentWepKeyCallback, gWirelessWork.mParentWepKeyFunc(gWhWepKey, &gWhParentParam), gWhWepKey);
+    if (result == 2) {
         return TRUE;
     }
-    WhSetError(r);
+    WhSetError(result);
     WhSetSysState(WH_SYSSTATE_ERROR);
     return FALSE;
 }
@@ -159,21 +160,21 @@ void WhSetParentWepKeyCallback(WirelessMsg *msg) {
         WhSetSysState(WH_SYSSTATE_ERROR);
         return;
     }
-    if (WhStartParent() == 0) {
+    if (WhStartParent() == FALSE) {
         WhSetSysState(WH_SYSSTATE_ERROR);
     }
 }
 
 // Starts hosting unless the link is already connected.
 BOOL WhStartParent(void) {
-    int r;
+    int result;
 
     if ((u32) (gWirelessWork.mSysState - WH_SYSSTATE_CONNECTED) <= 2) {
         return TRUE;
     }
-    r = WM_StartParent(WhStartParentCallback);
-    if (r != 2) {
-        WhSetError(r);
+    result = WM_StartParent(WhStartParentCallback);
+    if (result != 2) {
+        WhSetError(result);
         return FALSE;
     }
     gWirelessWork.mAid = 0;
@@ -192,15 +193,15 @@ void WhStartParentCallback(WirelessMsg *msg) {
     }
     switch (msg->mStateCode) {
         case WM_STATECODE_CONNECTED: {
-            int r;
+            int result;
 
-            if (gWirelessWork.mPrintFunc != 0) {
+            if (gWirelessWork.mPrintFunc != NULL) {
                 gWirelessWork.mPrintFunc("StartParent - new child (aid 0x%x) connected\n", msg->mChildAid);
             }
-            if (gWirelessWork.mChildConnectedFunc != 0 && gWirelessWork.mChildConnectedFunc(msg) == 0) {
-                r = WM_Disconnect(0, msg->mChildAid);
-                if (r != 2) {
-                    WhSetError(r);
+            if (gWirelessWork.mChildConnectedFunc != NULL && gWirelessWork.mChildConnectedFunc(msg) == 0) {
+                result = WM_Disconnect(0, msg->mChildAid);
+                if (result != 2) {
+                    WhSetError(result);
                     WhSetSysState(WH_SYSSTATE_ERROR);
                 }
                 return;
@@ -209,28 +210,28 @@ void WhStartParentCallback(WirelessMsg *msg) {
             return;
         }
         case WM_STATECODE_DISCONNECTED:
-            if (gWirelessWork.mPrintFunc != 0) {
+            if (gWirelessWork.mPrintFunc != NULL) {
                 gWirelessWork.mPrintFunc("StartParent - child (aid 0x%x) disconnected\n", msg->mChildAid);
             }
-            if (gSystemState.mUnk_230 != 0) {
+            if (gSystemState.mUnk_230 != NULL) {
                 gSystemState.mUnk_230(msg->mChildAid);
             }
             gWirelessWork.mAidBits &= ~bit;
             return;
         case WM_STATECODE_DISCONNECTED_FROM_MYSELF:
-            if (gWirelessWork.mPrintFunc != 0) {
+            if (gWirelessWork.mPrintFunc != NULL) {
                 gWirelessWork.mPrintFunc("StartParent - child (aid 0x%x) disconnected from myself\n", msg->mChildAid);
             }
             return;
         case WM_STATECODE_PARENT_START:
-            if (WhStartParentMp() == 0) {
+            if (WhStartParentMp() == FALSE) {
                 WhSetSysState(WH_SYSSTATE_ERROR);
             }
             return;
         case WM_STATECODE_BEACON_SENT:
             return;
         default:
-            if (gWirelessWork.mPrintFunc != 0) {
+            if (gWirelessWork.mPrintFunc != NULL) {
                 gWirelessWork.mPrintFunc("unknown indicate, state = %d\n", msg->mStateCode);
             }
             return;
@@ -239,19 +240,19 @@ void WhStartParentCallback(WirelessMsg *msg) {
 
 // Starts the data exchange as the host unless it is already running.
 BOOL WhStartParentMp(void) {
-    int r;
+    int result;
 
     if (!(gWirelessWork.mSysState != WH_SYSSTATE_CONNECTED && gWirelessWork.mSysState != WH_SYSSTATE_KEYSHARING &&
           gWirelessWork.mSysState != WH_SYSSTATE_DATASHARING)) {
         return TRUE;
     }
     WhSetSysState(WH_SYSSTATE_CONNECTED);
-    r = WM_StartMP(WhStartParentMpCallback, (u32) gWhRecvBuffer, (u16) gWirelessWork.mRecvBufferSize,
-                   (u32) gWhSendBuffer, (u16) gWirelessWork.mSendBufferSize, 1);
-    if (r == 2) {
+    result = WM_StartMP(WhStartParentMpCallback, (u32) gWhRecvBuffer, (u16) gWirelessWork.mRecvBufferSize,
+                        (u32) gWhSendBuffer, gWirelessWork.mSendBufferSize, 1);
+    if (result == 2) {
         return TRUE;
     }
-    WhSetError(r);
+    WhSetError(result);
     return FALSE;
 }
 
@@ -268,8 +269,8 @@ void WhStartParentMpCallback(WirelessMsg *msg) {
         case WM_STATECODE_MP_START:
             if (gWirelessWork.mConnectMode == WH_CONNECT_MODE_PARENT_KEYSHARING) {
                 if (gWirelessWork.mSysState == WH_SYSSTATE_CONNECTED) {
-                    if (WhStartParentKeyShare() == 0) {
-                        if (gWirelessWork.mPrintFunc != 0) {
+                    if (WhStartParentKeyShare() == FALSE) {
+                        if (gWirelessWork.mPrintFunc != NULL) {
                             gWirelessWork.mPrintFunc("WH_StateInStartParentKeyShare failed\n");
                         }
                         WhSetSysState(WH_SYSSTATE_ERROR);
@@ -282,10 +283,10 @@ void WhStartParentMpCallback(WirelessMsg *msg) {
             } else if (gWirelessWork.mConnectMode == WH_CONNECT_MODE_PARENT_DATASHARING) {
                 // Shares data between aid 0 (the parent) and aid 1.
                 u16 mask = 3;
-                int r = WM_StartDataSharing(&gWhDataSharing, 13, mask, 84, 1);
+                int result = WM_StartDataSharing(&gWhDataSharing, 13, mask, 84, 1);
 
-                if (r != 0) {
-                    WhSetError(r);
+                if (result != 0) {
+                    WhSetError(result);
                     WhSetSysState(WH_SYSSTATE_ERROR);
                     return;
                 }
@@ -300,7 +301,7 @@ void WhStartParentMpCallback(WirelessMsg *msg) {
         case WM_STATECODE_MP_IND:
         case WM_STATECODE_MPACK_IND:
         default:
-            if (gWirelessWork.mPrintFunc != 0) {
+            if (gWirelessWork.mPrintFunc != NULL) {
                 gWirelessWork.mPrintFunc("unknown indicate, state = %d\n", msg->mMpStateCode);
             }
             return;
@@ -308,27 +309,27 @@ void WhStartParentMpCallback(WirelessMsg *msg) {
 }
 
 BOOL WhStartParentKeyShare(void) {
-    int r;
+    int result;
 
     WhSetSysState(WH_SYSSTATE_KEYSHARING);
-    r = WM_StartKeySharing(&gWhKeySharing, 13);
-    if (r == 0) {
+    result = WM_StartKeySharing(&gWhKeySharing, 13);
+    if (result == 0) {
         return TRUE;
     }
-    WhSetError(r);
+    WhSetError(result);
     return FALSE;
 }
 
 // Ends the key sharing of the host, then the host's data exchange.
 BOOL WhEndParentKeyShareAndMp(void) {
-    int r = WM_EndKeySharing(&gWhKeySharing);
+    int result = WM_EndKeySharing(&gWhKeySharing);
 
-    if (r != 0) {
-        WhSetError(r);
+    if (result != 0) {
+        WhSetError(result);
         return FALSE;
     }
-    if (WhEndParentMp() == 0) {
-        if (gWirelessWork.mPrintFunc != 0) {
+    if (WhEndParentMp() == FALSE) {
+        if (gWirelessWork.mPrintFunc != NULL) {
             gWirelessWork.mPrintFunc("WH_StateInEndParentMP failed\n");
         }
         WhShutDownOrFail();
@@ -339,14 +340,14 @@ BOOL WhEndParentKeyShareAndMp(void) {
 
 // Ends the host's data exchange.
 BOOL WhEndParentMp(void) {
-    int r;
+    int result;
 
     WhSetSysState(WH_SYSSTATE_BUSY);
-    r = WM_EndMP(WhEndParentMpCallback);
-    if (r == 2) {
+    result = WM_EndMP(WhEndParentMpCallback);
+    if (result == 2) {
         return TRUE;
     }
-    WhSetError(r);
+    WhSetError(result);
     return FALSE;
 }
 
@@ -356,8 +357,8 @@ void WhEndParentMpCallback(WirelessMsg *msg) {
         WhShutDownOrFail();
         return;
     }
-    if (WhEndParent() == 0) {
-        if (gWirelessWork.mPrintFunc != 0) {
+    if (WhEndParent() == FALSE) {
+        if (gWirelessWork.mPrintFunc != NULL) {
             gWirelessWork.mPrintFunc("WH_StateInEndParent failed\n");
         }
         WhShutDownOrFail();
@@ -366,12 +367,12 @@ void WhEndParentMpCallback(WirelessMsg *msg) {
 
 // The step after WhEndParentMp; its callback leaves the link idle.
 BOOL WhEndParent(void) {
-    int r = WM_EndParent(WhEndParentCallback);
+    int result = WM_EndParent(WhEndParentCallback);
 
-    if (r == 2) {
+    if (result == 2) {
         return TRUE;
     }
-    WhSetError(r);
+    WhSetError(result);
     return FALSE;
 }
 
@@ -394,15 +395,15 @@ void func_unused_sizes(void) {
 
 // Generates the child's key through mChildWepKeyFunc and sets it.
 BOOL WhSetChildWepKey(void) {
-    int r;
+    int result;
 
     WhSetSysState(WH_SYSSTATE_BUSY);
-    r = WM_SetWEPKey(WhSetChildWepKeyCallback, gWirelessWork.mChildWepKeyFunc(gWhWepKey, gWhChildConnectData),
-                     gWhWepKey);
-    if (r == 2) {
+    result = WM_SetWEPKey(WhSetChildWepKeyCallback, gWirelessWork.mChildWepKeyFunc(gWhWepKey, gWhChildConnectData),
+                          gWhWepKey);
+    if (result == 2) {
         return TRUE;
     }
-    WhSetError(r);
+    WhSetError(result);
     WhSetSysState(WH_SYSSTATE_ERROR);
     return FALSE;
 }
@@ -413,8 +414,8 @@ void WhSetChildWepKeyCallback(WirelessMsg *msg) {
         WhSetSysState(WH_SYSSTATE_ERROR);
         return;
     }
-    if (WhStartChild() == 0) {
-        if (gWirelessWork.mPrintFunc != 0) {
+    if (WhStartChild() == FALSE) {
+        if (gWirelessWork.mPrintFunc != NULL) {
             gWirelessWork.mPrintFunc("WH_StateOutSetChildWEPKey : startchild failed\n");
         }
         WhSetSysState(WH_SYSSTATE_ERROR);
@@ -424,21 +425,22 @@ void WhSetChildWepKeyCallback(WirelessMsg *msg) {
 // Connects as a child (command 12) with the connect data in gWhChildConnectData, unless the link is already
 // connected.
 BOOL WhStartChild(void) {
-    int r;
+    int result;
 
     if (!(gWirelessWork.mSysState != WH_SYSSTATE_CONNECTED && gWirelessWork.mSysState != WH_SYSSTATE_KEYSHARING &&
           gWirelessWork.mSysState != WH_SYSSTATE_DATASHARING)) {
-        if (gWirelessWork.mPrintFunc != 0) {
+        if (gWirelessWork.mPrintFunc != NULL) {
             gWirelessWork.mPrintFunc("WH_StateInStartChild : already connected?\n");
         }
         return TRUE;
     }
     WhSetSysState(WH_SYSSTATE_BUSY);
-    r = WM_StartConnectEx(WhStartChildCallback, gWhChildConnectData, 0, 1, gWirelessWork.mChildWepKeyFunc != 0 ? 1 : 0);
-    if (r == 2) {
+    result = WM_StartConnectEx(WhStartChildCallback, gWhChildConnectData, 0, 1,
+                               gWirelessWork.mChildWepKeyFunc != NULL ? 1 : 0);
+    if (result == 2) {
         return TRUE;
     }
-    WhSetError(r);
+    WhSetError(result);
     return FALSE;
 }
 
@@ -468,12 +470,12 @@ void WhStartChildCallback(WirelessMsg *msg) {
         return;
     }
     if (msg->mStateCode == WM_STATECODE_CONNECTED) {
-        if (gWirelessWork.mPrintFunc != 0) {
+        if (gWirelessWork.mPrintFunc != NULL) {
             gWirelessWork.mPrintFunc("Connect to Parent\n");
         }
         WhSetSysState(WH_SYSSTATE_CONNECTED);
-        if (WhStartChildMp() == 0) {
-            if (gWirelessWork.mPrintFunc != 0) {
+        if (WhStartChildMp() == FALSE) {
+            if (gWirelessWork.mPrintFunc != NULL) {
                 gWirelessWork.mPrintFunc("WH_StateInStartChildMP failed\n");
             }
             WhSetSysState(WH_SYSSTATE_BUSY);
@@ -486,7 +488,7 @@ void WhStartChildCallback(WirelessMsg *msg) {
         return;
     }
     if (msg->mStateCode == WM_STATECODE_DISCONNECTED) {
-        if (gWirelessWork.mPrintFunc != 0) {
+        if (gWirelessWork.mPrintFunc != NULL) {
             gWirelessWork.mPrintFunc("Disconnected from Parent\n");
         }
         WhSetError(20);
@@ -498,7 +500,7 @@ void WhStartChildCallback(WirelessMsg *msg) {
         gSystemState.mFlags |= 0x100;
         return;
     }
-    if (gWirelessWork.mPrintFunc != 0) {
+    if (gWirelessWork.mPrintFunc != NULL) {
         gWirelessWork.mPrintFunc("unknown state %d, %s\n", msg->mStateCode, WhGetStateCodeName(msg->mStateCode));
     }
     WhSetSysState(WH_SYSSTATE_ERROR);
@@ -506,13 +508,13 @@ void WhStartChildCallback(WirelessMsg *msg) {
 
 // Starts the data exchange as the child.
 BOOL WhStartChildMp(void) {
-    int r = WM_StartMP(WhStartChildMpCallback, (u32) gWhRecvBuffer, (u16) gWirelessWork.mRecvBufferSize,
-                       (u32) gWhSendBuffer, (u16) gWirelessWork.mSendBufferSize, 1);
+    int result = WM_StartMP(WhStartChildMpCallback, (u32) gWhRecvBuffer, (u16) gWirelessWork.mRecvBufferSize,
+                            (u32) gWhSendBuffer, gWirelessWork.mSendBufferSize, 1);
 
-    if (r == 2) {
+    if (result == 2) {
         return TRUE;
     }
-    WhSetError(r);
+    WhSetError(result);
     return FALSE;
 }
 
@@ -533,8 +535,8 @@ void WhStartChildMpCallback(WirelessMsg *msg) {
                     return;
                 }
                 if (gWirelessWork.mSysState == WH_SYSSTATE_CONNECTED) {
-                    if (WhStartChildKeyShare() == 0) {
-                        if (gWirelessWork.mPrintFunc != 0) {
+                    if (WhStartChildKeyShare() == FALSE) {
+                        if (gWirelessWork.mPrintFunc != NULL) {
                             gWirelessWork.mPrintFunc("WH_StateInStartChildKeyShare failed\n");
                         }
                         WhFinalize();
@@ -544,14 +546,14 @@ void WhStartChildMpCallback(WirelessMsg *msg) {
             } else if (gWirelessWork.mConnectMode == WH_CONNECT_MODE_CHILD_DATASHARING) {
                 // Shares data between aid 0 (the parent) and aid 1.
                 u16 mask = 3;
-                int r = WM_StartDataSharing(&gWhDataSharing, 13, mask, 84, 1);
+                int result = WM_StartDataSharing(&gWhDataSharing, 13, mask, 84, 1);
 
-                if (r != 0) {
-                    WhSetError(r);
+                if (result != 0) {
+                    WhSetError(result);
                     WhFinalize();
                     return;
                 }
-                if (gWirelessWork.mPrintFunc != 0) {
+                if (gWirelessWork.mPrintFunc != NULL) {
                     gWirelessWork.mPrintFunc("WH_StateOutStartChildMP : WM_StartDataSharing OK\n");
                 }
                 WhSetSysState(WH_SYSSTATE_DATASHARING);
@@ -566,7 +568,7 @@ void WhStartChildMpCallback(WirelessMsg *msg) {
             break;
         case WM_STATECODE_MPEND_IND:
         default:
-            if (gWirelessWork.mPrintFunc != 0) {
+            if (gWirelessWork.mPrintFunc != NULL) {
                 gWirelessWork.mPrintFunc("unknown indicate, state = %d\n", msg->mMpStateCode);
             }
             return;
@@ -574,7 +576,7 @@ void WhStartChildMpCallback(WirelessMsg *msg) {
 }
 
 BOOL WhStartChildKeyShare(void) {
-    int r;
+    int result;
 
     if (gWirelessWork.mSysState == WH_SYSSTATE_KEYSHARING) {
         return TRUE;
@@ -583,28 +585,28 @@ BOOL WhStartChildKeyShare(void) {
         return FALSE;
     }
     WhSetSysState(WH_SYSSTATE_KEYSHARING);
-    r = WM_StartKeySharing(&gWhKeySharing, 13);
-    if (r == 0) {
+    result = WM_StartKeySharing(&gWhKeySharing, 13);
+    if (result == 0) {
         return TRUE;
     }
-    WhSetError(r);
+    WhSetError(result);
     return FALSE;
 }
 
 // Ends the key sharing of the child, then the child's data exchange.
 BOOL WhEndChildKeyShareAndMp(void) {
-    int r;
+    int result;
     BOOL ok;
 
     if (gWirelessWork.mSysState != WH_SYSSTATE_KEYSHARING) {
         return FALSE;
     }
     WhSetSysState(WH_SYSSTATE_BUSY);
-    r = WM_EndKeySharing(&gWhKeySharing);
-    if (r != 0) {
-        WhSetError(r);
+    result = WM_EndKeySharing(&gWhKeySharing);
+    if (result != 0) {
+        WhSetError(result);
         ok = FALSE;
-    } else if (WhEndChildMp() == 0) {
+    } else if (WhEndChildMp() == FALSE) {
         ok = FALSE;
     } else {
         ok = TRUE;
@@ -614,14 +616,14 @@ BOOL WhEndChildKeyShareAndMp(void) {
 
 // Ends the child's data exchange.
 BOOL WhEndChildMp(void) {
-    int r;
+    int result;
 
     WhSetSysState(WH_SYSSTATE_BUSY);
-    r = WM_EndMP(WhEndChildMpCallback);
-    if (r == 2) {
+    result = WM_EndMP(WhEndChildMpCallback);
+    if (result == 2) {
         return TRUE;
     }
-    WhSetError(r);
+    WhSetError(result);
     return FALSE;
 }
 
@@ -631,21 +633,21 @@ void WhEndChildMpCallback(WirelessMsg *msg) {
         WhFinalize();
         return;
     }
-    if (WhEndChild() == 0) {
+    if (WhEndChild() == FALSE) {
         WhSetSysState(WH_SYSSTATE_ERROR);
     }
 }
 
 // Disconnects from aid 0 (the parent): the call the parent uses to drop a child; its callback leaves the link idle.
 BOOL WhEndChild(void) {
-    int r;
+    int result;
 
     WhSetSysState(WH_SYSSTATE_BUSY);
-    r = WM_Disconnect(WhEndChildCallback, 0);
-    if (r == 2) {
+    result = WM_Disconnect(WhEndChildCallback, 0);
+    if (result == 2) {
         return TRUE;
     }
-    WhSetError(r);
+    WhSetError(result);
     WhShutDownOrFail();
     return FALSE;
 }
@@ -661,14 +663,14 @@ void WhEndChildCallback(WirelessMsg *msg) {
 
 // Shuts the link down.
 BOOL WhStartShutDown(void) {
-    int r;
+    int result;
 
     WhSetSysState(WH_SYSSTATE_BUSY);
-    r = WM_Reset(WhShutDownCallback);
-    if (r == 2) {
+    result = WM_Reset(WhShutDownCallback);
+    if (result == 2) {
         return TRUE;
     }
-    WhSetError(r);
+    WhSetError(result);
     return FALSE;
 }
 
@@ -690,14 +692,14 @@ int WhGetSysState(void) {
 // Sets up the host (b and c go into the parent parameter block) and starts the link in the given parent mode (the
 // even modes). Returns whether it started; 0 for any other mode. Stops the system unless the link is idle.
 // Matching: that check is an expression, not an `if`; it loads the 0 that an `if` drops.
-int WhConnectAsParent(int mode, u16 b, u16 c) {
+BOOL WhConnectAsParent(int mode, u16 b, u16 c) {
     (void) (gWirelessWork.mSysState == WH_SYSSTATE_IDLE || (OS_Terminate(), 0));
     gWirelessWork.mRecvBufferSize = 0x240;
     gWirelessWork.mSendBufferSize = 0x220;
-    if (gWirelessWork.mPrintFunc != 0) {
+    if (gWirelessWork.mPrintFunc != NULL) {
         gWirelessWork.mPrintFunc("recv buffer size = %d\n", gWirelessWork.mRecvBufferSize);
     }
-    if (gWirelessWork.mPrintFunc != 0) {
+    if (gWirelessWork.mPrintFunc != NULL) {
         gWirelessWork.mPrintFunc("send buffer size = %d\n", gWirelessWork.mSendBufferSize);
     }
     gWirelessWork.mConnectMode = mode;
@@ -716,23 +718,23 @@ int WhConnectAsParent(int mode, u16 b, u16 c) {
         mode == WH_CONNECT_MODE_PARENT_DATASHARING) {
         return WhSetParentParam();
     }
-    if (gWirelessWork.mPrintFunc != 0) {
+    if (gWirelessWork.mPrintFunc != NULL) {
         gWirelessWork.mPrintFunc("unknown connect mode %d\n", mode);
     }
-    return 0;
+    return FALSE;
 }
 
 // Starts the link as a child in the given child mode (the odd modes), after copying the 0xc0 bytes at data into
 // gWhChildConnectData. Returns whether it started; 0 for any other mode. Stops the system unless the link is idle
 // (an expression, as in WhConnectAsParent).
-int WhConnectAsChild(int mode, const void *data) {
+BOOL WhConnectAsChild(int mode, const void *data) {
     (void) (gWirelessWork.mSysState == WH_SYSSTATE_IDLE || (OS_Terminate(), 0));
     gWirelessWork.mRecvBufferSize = 0x480;
     gWirelessWork.mSendBufferSize = 0x100;
-    if (gWirelessWork.mPrintFunc != 0) {
+    if (gWirelessWork.mPrintFunc != NULL) {
         gWirelessWork.mPrintFunc("recv buffer size = %d\n", gWirelessWork.mRecvBufferSize);
     }
-    if (gWirelessWork.mPrintFunc != 0) {
+    if (gWirelessWork.mPrintFunc != NULL) {
         gWirelessWork.mPrintFunc("send buffer size = %d\n", gWirelessWork.mSendBufferSize);
     }
     gWirelessWork.mConnectMode = mode;
@@ -742,44 +744,44 @@ int WhConnectAsChild(int mode, const void *data) {
         MI_CpuCopy8(data, gWhChildConnectData, 0xc0);
         DC_FlushRange(gWhChildConnectData, 0xc0);
         DC_WaitWriteBufferEmpty();
-        if (gWirelessWork.mChildWepKeyFunc != 0) {
+        if (gWirelessWork.mChildWepKeyFunc != NULL) {
             return WhSetChildWepKey();
         }
         return WhStartChild();
     }
-    if (gWirelessWork.mPrintFunc != 0) {
+    if (gWirelessWork.mPrintFunc != NULL) {
         gWirelessWork.mPrintFunc("unknown connect mode %d\n", mode);
     }
-    return 0;
+    return FALSE;
 }
 
 // The data received from child n, or NULL.
-u8 *WhGetSharedData(u32 n) {
-    return WM_GetSharedDataAddress(&gWhDataSharing, gWhDataSharingRecv, n);
+u8 *WhGetSharedData(u32 slot) {
+    return WM_GetSharedDataAddress(&gWhDataSharing, gWhDataSharingRecv, slot);
 }
 
 // Runs one step of the data exchange, passing the data to send. Returns whether this frame's exchange went through
 // (result 0 or 7), not whether the sharing is done. Other results are recorded with WhSetError.
 BOOL WhUpdateDataSharing(void *buf) {
-    int r = WM_StepDataSharing(&gWhDataSharing, buf, gWhDataSharingRecv);
+    int result = WM_StepDataSharing(&gWhDataSharing, buf, gWhDataSharingRecv);
 
-    if (r == 7) {
+    if (result == 7) {
         return TRUE;
     }
-    if (r == 5) {
-        WhSetError(r);
+    if (result == 5) {
+        WhSetError(result);
         return FALSE;
     }
-    if (r == 0) {
+    if (result == 0) {
         return TRUE;
     }
-    WhSetError(r);
+    WhSetError(result);
     return FALSE;
 }
 
 // Shuts the link down; if that cannot be started the link enters the failed state.
 void WhShutDownOrFail(void) {
-    if (WhStartShutDown() == 0) {
+    if (WhStartShutDown() == FALSE) {
         WhSetSysState(WH_SYSSTATE_FAILED);
     }
 }
@@ -787,12 +789,12 @@ void WhShutDownOrFail(void) {
 // Ends the current connection according to the mode, then shuts the link down on failure.
 void WhFinalize(void) {
     if (gWirelessWork.mSysState == WH_SYSSTATE_IDLE) {
-        if (gWirelessWork.mPrintFunc != 0) {
+        if (gWirelessWork.mPrintFunc != NULL) {
             gWirelessWork.mPrintFunc("already WH_SYSSTATE_IDLE\n");
         }
         return;
     }
-    if (gWirelessWork.mPrintFunc != 0) {
+    if (gWirelessWork.mPrintFunc != NULL) {
         gWirelessWork.mPrintFunc("WH_Finalize, state = %d\n", gWirelessWork.mSysState);
     }
     if (gWirelessWork.mSysState != WH_SYSSTATE_KEYSHARING && gWirelessWork.mSysState != WH_SYSSTATE_DATASHARING &&
@@ -804,24 +806,24 @@ void WhFinalize(void) {
     WhSetSysState(WH_SYSSTATE_BUSY);
     switch (gWirelessWork.mConnectMode) {
         case WH_CONNECT_MODE_CHILD_KEYSHARING:
-            if (WhEndChildKeyShareAndMp() == 0) {
+            if (WhEndChildKeyShareAndMp() == FALSE) {
                 WhShutDownOrFail();
             }
             return;
         case WH_CONNECT_MODE_CHILD:
         case WH_CONNECT_MODE_CHILD_DATASHARING:
-            if (WhEndChildMp() == 0) {
+            if (WhEndChildMp() == FALSE) {
                 WhShutDownOrFail();
             }
             return;
         case WH_CONNECT_MODE_PARENT_KEYSHARING:
-            if (WhEndParentKeyShareAndMp() == 0) {
+            if (WhEndParentKeyShareAndMp() == FALSE) {
                 WhShutDownOrFail();
             }
             return;
         case WH_CONNECT_MODE_PARENT:
         case WH_CONNECT_MODE_PARENT_DATASHARING:
-            if (WhEndParentMp() == 0) {
+            if (WhEndParentMp() == FALSE) {
                 WhShutDownOrFail();
             }
             return;

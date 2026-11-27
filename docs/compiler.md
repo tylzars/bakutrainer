@@ -132,7 +132,7 @@ with the build's flags (a function probed in several forms counts once; SDK and 
 | `-str reuse` | `.data` 0x02063a2c-0x02063a50 holds one `"+%d"` and one `"-%d"` used by three functions. A linked test file with the same literal uses reproduces those 0x24 bytes exactly with `-str reuse` (sp2p2 and sp2p3); `noreuse` adds copies, `pool` packs them unaligned, and named `char` arrays come before a file's function literals, so they give another order |
 | `-enum int` | `-enum min` gives the same code on every probe: not separated |
 | `-proc arm946e` | `-proc arm9tdmi` misses 18 of 26 |
-| `-interworking` | without it 3 ARM functions miss (`AreScreensOff`, `ConnectCommAsChild`, `func_02034cdc`: returns and tail calls); no Thumb probe misses without it |
+| `-interworking` | without it 3 ARM functions miss (`AreScreensOff`, `ConnectCommAsChild`, `UpdateCommChildErrorNop`: returns and tail calls); no Thumb probe misses without it |
 | `-thumb` | Thumb functions compile only with it. `#pragma thumb off` ... `#pragma thumb on` around a function gives the code of compiling it without `-thumb` |
 
 ### Mobiclip glue code

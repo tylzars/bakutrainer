@@ -42,18 +42,18 @@ typedef struct VideoState {
 extern VideoState gVideoState;
 
 void *MobiclipAlloc(u32 size);
-void MobiclipFree(void *p);
+void MobiclipFree(void *block);
 void VideoAudioCallback(void *arg);
-void StartVideoAudio(u32 a, u32 b);
+void StartVideoAudio(u32 audioRate, u32 entryLength);
 void VideoAlarmCallback(void *arg);
 void *GetImageLayerAddr(u32 layer);
 void StartVideo(const char *path, int layer);
-int UpdateVideo(void);
+BOOL UpdateVideo(void);
 void StopVideoAudio(void);
 void StopVideo(void);
 void UpdateScreensForLid(void);
 void TurnScreensOn(void);
-u8 AreScreensOff(void);
+BOOL AreScreensOff(void);
 
 #ifdef __cplusplus
 }
