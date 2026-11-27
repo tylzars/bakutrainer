@@ -199,10 +199,10 @@ void StepModelAnims(Model *model, s32 *slot);
 BOOL ExecModelScript(Model *scriptModel);
 void ClearAnimTracks(void);
 void ClearFirstAnimId(Model *model);
-void InitModel(void *obj, int id, int anim, int framesPerAnimFrame, u32 script);
-void InitModelEx(Model *model, int id, int anim, int framesPerAnimFrame, int mode, u32 script);
-void StartModel(void *obj, int id, int anim, int framesPerAnimFrame, u32 script);
-void StartModelEx(Model *model, int id, int anim, int framesPerAnimFrame, int mode, u32 script);
+void InitModel(void *obj, int id, int anim, int framesPerAnimFrame, s16 *script);
+void InitModelEx(Model *model, int id, int anim, int framesPerAnimFrame, int mode, s16 *script);
+void StartModel(void *obj, int id, int anim, int framesPerAnimFrame, s16 *script);
+void StartModelEx(Model *model, int id, int anim, int framesPerAnimFrame, int mode, s16 *script);
 void UpdateAndDrawModel(void *obj, void *params, int flags);
 
 #ifdef __cplusplus

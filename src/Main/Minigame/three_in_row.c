@@ -350,7 +350,7 @@ void UpdateThreeInRowBoard(void) {
     if (threeInRow->mMoveCell < 0xf) {
         cell = threeInRow->mMoveCell & 0xf;
         player = (threeInRow->mTurn & 1) ? CELL_COMPUTER : CELL_HUMAN;
-        StartSprite(&threeInRow->mMarkSprite, (void *) (gModelAndSpriteScripts + 37)[player]);
+        StartSprite(&threeInRow->mMarkSprite, (gModelAndSpriteScripts + 37)[player]);
         threeInRow->mMoveCell |= MOVE_MARK_STARTED;
         threeInRow->mBoards[cell] = (threeInRow->mBoards[cell] & 0xf0) | player;
     }

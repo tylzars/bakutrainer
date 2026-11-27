@@ -17,10 +17,10 @@ extern Font gFonts[22];
 // The script tables, followed by the sprite scripts and the two model scripts after them: the tables hold the
 // addresses of model scripts (run by ExecModelScript) and of sprite scripts (run by UpdateSprite).
 typedef struct ScriptTables {
-    /* 000 */ u32 mModelAndSpriteScripts[41];  // 39 model scripts, then 2 sprite scripts (indices 39 and 40)
-    /* 0a4 */ u32 mStageSphereModelScripts[39];
-    /* 140 */ u32 mStageCameraModelScripts[7];
-    /* 15c */ u32 mSceneModelScripts[12];
+    /* 000 */ void *mModelAndSpriteScripts[41];  // 39 model scripts, then 2 sprite scripts (indices 39 and 40)
+    /* 0a4 */ void *mStageSphereModelScripts[39];
+    /* 140 */ void *mStageCameraModelScripts[7];
+    /* 15c */ void *mSceneModelScripts[12];
     /* 18c */ void *mSpriteScripts[39];
     /* 228 */ u16 mSpriteScript_ac88[13];
     /* 242 */ u16 mSpriteScript_aca2[12];
@@ -200,10 +200,10 @@ extern const Font gFont0a91[];
 extern const Font gFont0b70[];
 
 // Model scripts (run by ExecModelScript) and sprite scripts (run by UpdateSprite), by table.
-extern const u32 gModelAndSpriteScripts[];
-extern const u32 gStageSphereModelScripts[];
-extern u32 gStageCameraModelScripts[7];
-extern u32 gSceneModelScripts[];
+extern void *const gModelAndSpriteScripts[];
+extern void *const gStageSphereModelScripts[];
+extern void *gStageCameraModelScripts[7];
+extern void *gSceneModelScripts[];
 extern void *gSpriteScripts[];
 
 #ifdef __cplusplus

@@ -476,8 +476,9 @@ void DrawModelFileOrtho(u16 id, int x, int y, int z, int scale, u16 angle, u8 fr
 
 // UpdateAndDrawModel without its id and flag test and without storing the node position.
 void UpdateAndDrawModelAlways(void *obj, void *params, int flags) {
-    UpdateModelScript(obj);
-    DrawModelFileEx(((Model *) obj)->mId, params, obj, flags);
+    Model *model = obj;
+    UpdateModelScript(model);
+    DrawModelFileEx(model->mId, params, model, flags);
 }
 
 // Runs obj's model script and draws it in mode 4 at (x, y) with frame 0xff (the elapsed frame count). Unlike
@@ -1973,22 +1974,22 @@ void ClearFirstAnimId(Model *model) {
     model->mFirstAnim.mId = 0;
 }
 
-void InitModel(void *obj, int id, int anim, int framesPerAnimFrame, u32 script) {
+void InitModel(void *obj, int id, int anim, int framesPerAnimFrame, s16 *script) {
     InitModelEx(obj, id, anim, framesPerAnimFrame, 0, script);
 }
 
-void InitModelEx(Model *model, int id, int anim, int framesPerAnimFrame, int mode, u32 script) {
+void InitModelEx(Model *model, int id, int anim, int framesPerAnimFrame, int mode, s16 *script) {
     MI_CpuFill8(model, 0, sizeof(Model));
     StartModelEx(model, id, anim, framesPerAnimFrame, mode, script);
 }
 
-void StartModel(void *obj, int id, int anim, int framesPerAnimFrame, u32 script) {
+void StartModel(void *obj, int id, int anim, int framesPerAnimFrame, s16 *script) {
     StartModelEx(obj, id, anim, framesPerAnimFrame, 0, script);
 }
 
 // Starts model `id` on `script` (or, without one, animation `anim`). A different or zero id first clears the whole
 // object, unless mode is -1.
-void StartModelEx(Model *model, int id, int anim, int framesPerAnimFrame, int mode, u32 script) {
+void StartModelEx(Model *model, int id, int anim, int framesPerAnimFrame, int mode, s16 *script) {
     if (model->mId != id || id == 0) {
         if (mode != -1) {
             memset(model, 0, sizeof(Model));
@@ -1999,7 +2000,7 @@ void StartModelEx(Model *model, int id, int anim, int framesPerAnimFrame, int mo
         model->mIdChanged = FALSE;
     }
     model->mStopAnim = FALSE;
-    model->mCommand = (s16 *) script;
+    model->mCommand = script;
     model->mSignals = 0;
     model->mBlockedSignals = 0;
     model->mUnk_148 = 0;
