@@ -1580,7 +1580,7 @@ PM_ForceToPowerOffAsync kind:function(arm,size=0x54) addr:0x02043cbc
 func_02043d10 kind:function(arm,size=0x4c) addr:0x02043d10
 func_02043d5c kind:function(arm,size=0x3c) addr:0x02043d5c
 PM_SetAmp kind:function(arm,size=0x18) addr:0x02043d98
-PMi_SetAmp kind:function(arm,size=0x30) addr:0x02043db0
+PMi_WriteRegister kind:function(arm,size=0x30) addr:0x02043db0
 PM_SetAmpGain kind:function(arm,size=0x1c) addr:0x02043de0
 PM_GetBackLight kind:function(arm,size=0x60) addr:0x02043dfc
 PMi_SendPxiData kind:function(arm,size=0x2c) addr:0x02043e5c
@@ -2257,7 +2257,7 @@ data_020cc6bc kind:bss addr:0x020cc6bc
 fsi_arc_rom kind:bss addr:0x020cc6d4
 gTouchPanelState kind:bss addr:0x020cc730
 gMicrophoneCommand kind:bss addr:0x020cc76c
-pmWork kind:bss addr:0x020cc78c
+gPowerCommand kind:bss addr:0x020cc78c
 gClockRequest kind:bss addr:0x020cc7b8
 data_020cc800 kind:bss addr:0x020cc800
 data_020cc820 kind:bss addr:0x020cc820

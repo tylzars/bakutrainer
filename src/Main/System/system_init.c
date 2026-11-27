@@ -42,7 +42,7 @@ extern u8 gJpegBitCount;
 extern void *gArenaLo;
 extern u8 *gJpegReadPointer;
 extern u32 gJpegBitBuffer;
-extern PMCallbackInfo gPmCallbackInfo;
+extern PMSleepCallbackInfo gPmCallbackInfo;
 
 #define EZ10_MAGIC 0x30315a45
 #define HW_DISPCNT 0x04000000
@@ -1620,7 +1620,7 @@ u8 gJpegBitCount;
 u32 gJpegBitBuffer;
 void *gArenaLo;
 u8 *gJpegReadPointer;
-PMCallbackInfo gPmCallbackInfo;
+PMSleepCallbackInfo gPmCallbackInfo;
 
 // The texture unpack counters, the bank.bin file, the game's shared state, the touch-button
 // state and the texture block pool.
