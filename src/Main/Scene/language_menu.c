@@ -105,7 +105,7 @@ void SetupPrompt(void) {
     gScriptWork.mCharFrameCount = 0;
     SetScriptRecord("LANGUAGE", gLanguageMicAndSaveSlot.mLanguage);
     v = LookupLanguageFileId(gLanguageMicAndSaveSlot.mLanguage);
-    SetupScript(0xfbc, v, 0x244, 0x246, GetFlowValue(0x17), 0, 0, GetEmptyTextEscapeByte, 0);
+    SetupScript(0xfbc, v, 0x244, 0x246, GetFlowValue(0x17), 0, NULL, GetEmptyTextEscapeByte, NULL);
     v = GetFlowValue(0x16);
     if (v != 0) {
         PushState(v);
@@ -298,9 +298,9 @@ void DrawSharedModel(void) {
     }
 }
 
-int IsSharedModelDone(void) {
+BOOL IsSharedModelDone(void) {
     if (gSharedModel.mLoop != 0) {
-        return 0;
+        return FALSE;
     }
     return gSharedModel.mModel.mAnimEnded;
 }

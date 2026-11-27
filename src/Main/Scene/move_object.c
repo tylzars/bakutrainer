@@ -163,9 +163,7 @@ BOOL UpdateMoveObj(MoveObj *moveObj, const Vec2i *pos) {
     return result;
 }
 
-// The screen position of the object. When y has passed the edge of *layer's screen toward the other screen
-// (y < -0x1e00 or y > 0xde00, depending on which screen is on top), switches *layer to the other layer and moves the
-// y position by 252.
+// The screen position of the object; switches *layer (y moved by 252) when y has passed the screen edge.
 void GetMoveObjDrawPos(MoveObj *moveObj, int *outX, int *outY, int *layer) {
     int lcdSwapped = IsLcdSwapped();
     *outX = moveObj->mX >> 8;

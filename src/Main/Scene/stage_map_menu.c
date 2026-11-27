@@ -67,15 +67,15 @@ void UpdateMapMenu(void) {
         if (gGameWork.mSelectedNodeIndex != prevSel) {
             PlayWaveKeepAlive(0x167, 0x64, 0, 0x40, 0xffff, 0);
         }
-        if (mapMenu->mCursorSnapped == 0) {
+        if (mapMenu->mCursorSnapped == FALSE) {
             GetMapEntryPosById(gGameWork.mSelectedNodeIndex + MAP_NODE_POS_ID, &pos);
             mapMenu->mCursor.mPos.x = pos.x;
             mapMenu->mCursor.mPos.z = pos.z;
             mapMenu->mCursor.mPos.y = GetFloorHeight(mapMenu->mCursor.mPos.x, mapMenu->mCursor.mPos.z,
                                                      mapMenu->mCursor.mPos.y + 0x32000, 0, 0, 0) +
                                       0x1900;
-            mapMenu->mCursorSnapped = 1;
-            mapMenu->mNodeInfoHidden = 0;
+            mapMenu->mCursorSnapped = TRUE;
+            mapMenu->mNodeInfoHidden = FALSE;
             mapMenu->mTargetBlend = 0x100;
             mapMenu->mCursorXPerFrame = 0;
             mapMenu->mCursorZPerFrame = 0;
@@ -83,7 +83,7 @@ void UpdateMapMenu(void) {
             StartSprite(&mapMenu->mUnk_1c8, gSpriteScripts[0]);
             StartSprite(&mapMenu->mUnk_2cc, gSpriteScripts[1]);
         }
-        if (mapMenu->mNodeInfoHidden == 0) {
+        if (mapMenu->mNodeInfoHidden == FALSE) {
             int nodeValue0xe = GetNodeValue(gGameWork.mSelectedNodeIndex, 0xe);
             int nodeValue7 = GetNodeValue(gGameWork.mSelectedNodeIndex, 7);
 
@@ -117,10 +117,10 @@ void UpdateMapMenu(void) {
             DrawText(0x5a, 0x5a, gFont0751, GetText(0x47), 2, 0xc8, 0x10, 2);
         }
     } else {
-        mapMenu->mCursorSnapped = 0;
+        mapMenu->mCursorSnapped = FALSE;
         DrawText(0x5a, 0x5a, gFont0751, GetText(0x47), 2, 0xc8, 0x10, 2);
     }
-    if (mapMenu->mNodeInfoHidden == 1) {
+    if (mapMenu->mNodeInfoHidden == TRUE) {
         EaseToward(&q->mMapButtonOffsetX, 0, 4);
         DrawButton(-q->mMapButtonOffsetX, 0xa1, 0x102, 0xe, 0, 0, 0x5a, 1);
     }
@@ -136,14 +136,14 @@ void UpdateMapMenuInput(void) {
     MapMenu *mapMenu = &gGameWork.mMapMenu;
     StageMapView *q = &gGameWork.mStageMapView;
     if (TestButton(0x20000000, 0x101)) {
-        mapMenu->mNodeInfoHidden = 1;
+        mapMenu->mNodeInfoHidden = TRUE;
         mapMenu->mTargetBlend = 0x200;
         gGameWork.mNodeState = 1;
         SetStateFlag(1);
     }
     if (TestButton(0x20000000, 0x102)) {
-        if (mapMenu->mNodeInfoHidden == 0) {
-            mapMenu->mNodeInfoHidden = 1;
+        if (mapMenu->mNodeInfoHidden == FALSE) {
+            mapMenu->mNodeInfoHidden = TRUE;
             mapMenu->mTargetBlend = 0x200;
             q->mMapButtonOffsetX = 0x28;
         } else {
@@ -154,12 +154,12 @@ void UpdateMapMenuInput(void) {
     if (gSystemState.mTouchPressed == 1) {
         if (TestButton(0x80000000, 0x101) == 0 && TestButton(0x80000000, 0x102) == 0) {
             gGameWork.mStageMapView.mCameraEaseDivisor = 0x10;
-            gGameWork.mButtonsEnabled = 0;
+            gGameWork.mButtonsEnabled = FALSE;
             mapMenu->mDelayTimer = 0;
         }
     }
     if (gSystemState.mTouchDown == 0 && gSystemState.mTouchReleased == 0) {
-        gGameWork.mButtonsEnabled = 1;
+        gGameWork.mButtonsEnabled = TRUE;
     }
 }
 

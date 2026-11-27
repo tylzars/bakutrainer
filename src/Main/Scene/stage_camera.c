@@ -595,7 +595,7 @@ void UpdateFollower(FollowerGroup *followers, int index, u16 angle) {
                     u16 sweepAngle = direction - (u16) span;
                     u32 sweepEnd = direction + span;
 
-                    while (IsAngleIncreasing(sweepEnd, sweepAngle) == 1) {
+                    while (IsAngleIncreasing(sweepEnd, sweepAngle) == TRUE) {
                         u16 sector = ((sweepAngle + 0x1000) / 0x2000) & 7;
                         if (follower->mSectorDistances[sector] > dist) {
                             follower->mSectorDistances[sector] = dist;
@@ -713,7 +713,7 @@ void MoveFollowers(FollowerGroup *followers) {
 BOOL SelectStageOnTap(int stage, int *outStage) {
     StageRec *rec = &gStages[stage];
 
-    if (gSystemState.mTouchReleased && rec->mVisible == 1) {
+    if (gSystemState.mTouchReleased && rec->mVisible == TRUE) {
         if ((int) Length2d(gSystemState.mTouchX - rec->mScreenX, gSystemState.mTouchY - rec->mScreenY) < 0x10) {
             if ((int) Length2d(gSystemState.mTouchX - gGameWork.mStageMapView.mTouchPressX,
                                gSystemState.mTouchY - gGameWork.mStageMapView.mTouchPressY) < 6) {
@@ -1112,7 +1112,7 @@ void SetupMapObjectMode(void) {
     SetupMapObjects();
     modeState->mEndTimer = GetMapObjectModeTableValue(rec->mInfo.mGrade - 1, 2) * 60000 / 1000;
     modeState->mScore = 0;
-    StartModeSlide(1, 0);
+    StartModeSlide(TRUE, FALSE);
 }
 
 // Per-frame step of the mode: draws the stage and the map objects, then moves the stage until the slide ends.
@@ -1185,7 +1185,7 @@ void UpdateMapObjectModeTimer(int stage) {
     modeState->mEndTimer--;
     ModeSelectScoreNop(modeState->mScore);
     if (modeState->mEndTimer <= 0 || gGameWork.mScoreObjectRemaining == 0) {
-        StartModeSlide(0, modeState->mScore >= GetMapObjectModeTableValue(rec->mInfo.mGrade - 1, 3));
+        StartModeSlide(FALSE, modeState->mScore >= GetMapObjectModeTableValue(rec->mInfo.mGrade - 1, 3));
     }
 }
 
@@ -1344,7 +1344,7 @@ void SetupStageMap(void) {
     AddRandomPercentObject();
     panel->mPanelButtonOffsetX = 0x28;
     gGameWork.mPrevSelectedStageIndex = -1;
-    gGameWork.mButtonsEnabled = 1;
+    gGameWork.mButtonsEnabled = TRUE;
     InitModel(&gGameWork.mMapEntry0Model, 0, 0, 2, gStageCameraModelScripts[3]);
     gGameWork.mGaugeModelFrameIndex = -1;
     LoadStageOrTextImage(gGameWork.mSelectedStageIndex, 2);
@@ -1358,9 +1358,9 @@ void SetupStageMap(void) {
             gGameWork.mSelectedStageModel.mModel.mSignals |= 4;
         }
     }
-    if (gGameWork.mSaveRequested == 1) {
+    if (gGameWork.mSaveRequested == TRUE) {
         RunSaveScreen(0);
-        gGameWork.mSaveRequested = 0;
+        gGameWork.mSaveRequested = FALSE;
     }
     StopMoveObj(&gGameWork.mMoveObj);
 }
@@ -1423,7 +1423,7 @@ void UpdateStageMap(void) {
         params = rec->mDraw;
         rec->mLookAtPos = params.mPos;
         rec->mVisible = IsBoxInView(&rec->mPos, 0x64000, 0x64000, 0x64000);
-        if (rec->mVisible == 1 || stageIndex == gGameWork.mSelectedStageIndex) {
+        if (rec->mVisible == TRUE || stageIndex == gGameWork.mSelectedStageIndex) {
             ProjectToScreen(&rec->mPos, &rec->mScreenX);
             frontCount = (gGameWork.mPanelState == 0 || gGameWork.mPanelState == 1) ? 2 : 1;
             if (order[j].mKey != 0 && j < frontCount) {
@@ -1489,7 +1489,7 @@ void UpdateStageMap(void) {
             }
         }
         flags = 4;
-        if (gGameWork.mButtonsEnabled == 1 || (u8) (gGameWork.mPanelState + 253) <= 2) {
+        if (gGameWork.mButtonsEnabled == TRUE || (u8) (gGameWork.mPanelState + 253) <= 2) {
             flags |= 1;
         }
         UpdateStageMotion(stageIndex, &gGameWork.mSelectedStageIndex, flags);
@@ -1517,7 +1517,7 @@ void UpdateStageMap(void) {
         LoadStageOrTextImage(gGameWork.mSelectedStageIndex, 2);
         gGameWork.mImageLoadRequested = FALSE;
     }
-    if (gGameWork.mPanelState == 0 && gGameWork.mButtonsEnabled == 0) {
+    if (gGameWork.mPanelState == 0 && gGameWork.mButtonsEnabled == FALSE) {
         if (gSystemState.mTouchPressed) {
             gGameWork.mStageMapView.mCameraEaseDivisor = 4;
             gGameWork.mStageMapView.mTouchPressX = gSystemState.mTouchX;
@@ -1580,14 +1580,14 @@ void UpdateStageInput(void) {
                 !TestButton(0x80000000, 0xc) && !TestButton(0x80000000, 0xd) && !TestButton(0x80000000, 0xe) &&
                 !TestButton(0x80000000, 0xf) && !TestButton(0x80000000, 0x10) && !TestButton(0x80000000, 0x11) &&
                 !TestButton(0x80000000, 0x21) && !TestButton(0x80000000, 0x111) && !TestButton(0x80000000, 0x112)) {
-                gGameWork.mButtonsEnabled = 0;
+                gGameWork.mButtonsEnabled = FALSE;
             }
         }
         if (!gSystemState.mTouchDown && !gSystemState.mTouchReleased) {
-            gGameWork.mButtonsEnabled = 1;
+            gGameWork.mButtonsEnabled = TRUE;
         }
     } else {
-        gGameWork.mButtonsEnabled = 1;
+        gGameWork.mButtonsEnabled = TRUE;
     }
 }
 
@@ -1789,7 +1789,7 @@ int FindPercentObjectNear(Vec3 *pos) {
             s32 dz = entries[i].mPos.z - pos->z;
             u8 inRange = (abs(dx) + abs(dz)) / 0xc800 < 8;
 
-            if (inRange == 1) {
+            if (inRange == TRUE) {
                 return i;
             }
         }
@@ -1945,7 +1945,7 @@ void UpdateMapCursorAndCamera(Vec3 *lookAt, Vec3 *cameraPos) {
         mapMenu->mDelayTimer--;
     }
     if (gSystemState.mTouchDown == 1 && TestButton(0x40000000, 0x101) == 0 && TestButton(0x40000000, 0x102) == 0 &&
-        gGameWork.mButtonsEnabled == 0 && mapMenu->mNodeInfoHidden == 1) {
+        gGameWork.mButtonsEnabled == FALSE && mapMenu->mNodeInfoHidden == TRUE) {
         s32 dx;
         s32 dy;
 
@@ -2019,9 +2019,9 @@ void SetupMapMenu(void) {
     mapMenu->mCursor.mScale = 0x8000;
     GetMapEntryPosById(gGameWork.mReachedNodeIndex + MAP_NODE_POS_ID, &mapMenu->mCursor.mPos);
     mapMenu->mCursor.mPos.y += 0x1900;
-    mapMenu->mCursorSnapped = 0;
-    mapMenu->mNodeInfoHidden = 1;
-    gGameWork.mButtonsEnabled = 1;
+    mapMenu->mCursorSnapped = FALSE;
+    mapMenu->mNodeInfoHidden = TRUE;
+    gGameWork.mButtonsEnabled = TRUE;
     mapMenu->mTargetBlend = 0x200;
     mapMenu->mBlend = mapMenu->mTargetBlend;
     gGameWork.mStageMapView.mMapButtonOffsetX = 0x28;

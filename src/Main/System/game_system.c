@@ -1007,7 +1007,7 @@ BOOL ReadSaveSlot(u32 slot) {
         gGameWork.mStageCount = 0;
         for (i = 0; i < STAGE_MAX; i++) {
             if (rec->mStageWritten[i] == 1) {
-                stage = &gStages[AddStage(0, i)];
+                stage = &gStages[AddStage(STAGE_LIST_RECS, i)];
                 stage->mStoredOffsetX = (rec->mStoredOffsetXStageUnits[i] - 0x100) * STAGE_UNIT;
                 stage->mNoStoredOffset = 0;
                 stage->mStoredOffsetZ = (rec->mStoredOffsetZStageUnits[i] - 0x100) * STAGE_UNIT;
@@ -1033,7 +1033,7 @@ BOOL ReadSaveSlot(u32 slot) {
                 if (stageId >= STAGE_MAX) {
                     OS_Terminate();
                 }
-                stageIndex = FindStage(0, stageId);
+                stageIndex = FindStage(STAGE_LIST_RECS, stageId);
                 if (stageIndex == -1) {
                     OS_Terminate();
                 }

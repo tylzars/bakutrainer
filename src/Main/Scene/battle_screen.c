@@ -268,8 +268,8 @@ void SetupBattleSides(int slotIndex, int stageInfoIndex) {
     memcpy(&gBattleView.mSide[1], &gStageInfos[stageInfoIndex], sizeof(StageInfo));
     gGameWork.mBattleSlotFlags[slotIndex] &= ~BATTLE_SLOT_NOT_PICKED;
     for (i = 0; i < 2; i++) {
-        gBattleView.mSide[i].mSkipEntry = 0;
-        gBattleView.mSide[i].mTriplePending = 0;
+        gBattleView.mSide[i].mSkipEntry = FALSE;
+        gBattleView.mSide[i].mTriplePending = FALSE;
         gBattleView.mSide[i].mAdded = 0;
         gBattleView.mSide[i].mOthersHalfSum = 0;
         gBattleView.mSide[i].mOthersHalfSumAdded = 0;
@@ -378,7 +378,7 @@ void UpdateBattleViewModel(void) {
         } else {
             UpdateAndDrawModel(&gBattleView.mModel[1], &gGameWork.mModelPos, 0);
         }
-        if (gBattleView.mModel[1].mAnimEnded == 1) {
+        if (gBattleView.mModel[1].mAnimEnded == TRUE) {
             gBattleView.mModel[1].mId = 0;
         }
     }
@@ -409,7 +409,7 @@ int GetTableEntryTotalDiff(int side, int row) {
             break;
         case 3:
         case 4:
-            if (other->mTriplePending == 1 && gBattleView.mState.mEntryPickCount < 2) {
+            if (other->mTriplePending == TRUE && gBattleView.mState.mEntryPickCount < 2) {
                 result = myPower + MapRangeFromZero(gGameWork.mSelectedNodeIndex, MAP_NODE_COUNT, 40, 150) * 3;
             }
             break;
@@ -439,13 +439,13 @@ int GetTableEntryTotalDiff(int side, int row) {
             }
             break;
         case 13:
-            if (mine->mTriplePending == 1) {
+            if (mine->mTriplePending == TRUE) {
                 amount *= 3;
             }
             result += amount;
             break;
         case 14:
-            if (mine->mTriplePending == 1) {
+            if (mine->mTriplePending == TRUE) {
                 amount *= 3;
             }
             result += amount;
@@ -474,7 +474,7 @@ void ApplyTableEntry(void) {
     int kind;
     int amount;
     int requiredKind;
-    int done = 0;
+    int done = FALSE;
     kind = GetFileValue(0x1d9, base + 3);
     amount = GetFileValue(0x1d9, base + 4);
     requiredKind = GetFileValue(0x1d9, base + 5);
@@ -482,90 +482,90 @@ void ApplyTableEntry(void) {
         case 0:
         case 1:
             mine->mOthersHalfSumAdded = 1;
-            done = 1;
+            done = TRUE;
             break;
         case 3:
             gBattleView.mState.mEntryPickCount = 4;
-            done = 1;
+            done = TRUE;
             break;
         case 4:
-            other->mSkipEntry = 1;
-            done = 1;
+            other->mSkipEntry = TRUE;
+            done = TRUE;
             break;
         case 5:
             if (mine->mSubtracted > 0) {
                 mine->mSubtracted = -mine->mSubtracted;
-                done = 1;
+                done = TRUE;
             }
             break;
         case 11:
             other->mAdded = -GetBattleTotal(other);
-            done = 1;
+            done = TRUE;
             break;
         case 6: {
             int myPower = GetBattleTotal(mine);
             int otherPower = GetBattleTotal(other);
             mine->mAdded += otherPower - myPower;
             other->mAdded += myPower - otherPower;
-            done = 1;
+            done = TRUE;
             break;
         }
         case 7:
             mine->mKindValue = 0;
             other->mKindValue = 0;
-            done = 1;
+            done = TRUE;
             break;
         case 8:
             mine->mKindValue <<= 1;
             other->mKindValue <<= 1;
-            done = 1;
+            done = TRUE;
             break;
         case 2:
             if (other->mPrevBattleTotal > 0) {
                 other->mAdded += other->mPrevBattleTotal - GetBattleTotal(other);
             }
-            done = 0;
+            done = FALSE;
             break;
         case 12:
-            mine->mTriplePending = 1;
-            done = 1;
+            mine->mTriplePending = TRUE;
+            done = TRUE;
             break;
         case 13:
-            if (mine->mTriplePending == 1) {
+            if (mine->mTriplePending == TRUE) {
                 amount *= 3;
-                mine->mTriplePending = 0;
+                mine->mTriplePending = FALSE;
             }
             mine->mValue += amount;
             PlayWaveKeepAlive(amount > 0 ? 0xe2 : 0xe1, 100, 0, 64, 0xffff, 0);
-            done = 1;
+            done = TRUE;
             break;
         case 14:
-            if (mine->mTriplePending == 1) {
+            if (mine->mTriplePending == TRUE) {
                 amount *= 3;
-                mine->mTriplePending = 0;
+                mine->mTriplePending = FALSE;
             }
             mine->mValue += amount;
             PlayWaveKeepAlive(amount > 0 ? 0xe2 : 0xe1, 100, 0, 64, 0xffff, 0);
             if (other->mKind == mine->mKind) {
                 other->mValue += amount;
             }
-            done = 1;
+            done = TRUE;
             break;
         case 15:
             if (other->mKind == requiredKind) {
-                if (mine->mTriplePending == 1) {
+                if (mine->mTriplePending == TRUE) {
                     amount *= 3;
-                    mine->mTriplePending = 0;
+                    mine->mTriplePending = FALSE;
                 }
                 mine->mValue += amount;
                 PlayWaveKeepAlive(amount > 0 ? 0xe1 : 0xe2, 100, 0, 64, 0xffff, 0);
-                done = 1;
+                done = TRUE;
             }
             break;
         case 16:
-            if (mine->mTriplePending == 1) {
+            if (mine->mTriplePending == TRUE) {
                 amount *= 3;
-                mine->mTriplePending = 0;
+                mine->mTriplePending = FALSE;
             }
             if (mine->mStageIndex != -1) {
                 PlayWaveKeepAlive(amount > 0 ? 0xe2 : 0xe1, 100, 0, 64, 0xffff, 0);
@@ -574,7 +574,7 @@ void ApplyTableEntry(void) {
             }
             other->mValue -= amount;
             mine->mValue += amount;
-            done = 1;
+            done = TRUE;
             break;
     }
     gBattleView.mState.mUnk_13 = done;
@@ -616,7 +616,7 @@ int FindBestSide1Entry(void) {
     int best = -5000;
     int bestIndex = -5000 >> 13;
     int i;
-    if (side->mSkipEntry != 1) {
+    if (side->mSkipEntry != TRUE) {
         for (i = 0; i < 5; i++) {
             if (side->mTableEntryIds[i] >= 0) {
                 int score = GetTableEntryTotalDiff(1, FindTableEntryIndexUnbounded(side->mTableEntryIds[i]));
@@ -803,11 +803,11 @@ void UpdateBattleCompare(void) {
                 SetupStageModels(cur[0] <= 0 ? gBattleView.mSide[1].mStageId : gBattleView.mSide[0].mStageId);
                 gGameWork.mModel[0].mSignals |= 0x10;
                 gGameWork.mUnk_fee = 1;
-            } else if (phase == 1 && (gGameWork.mModel[0].mAnimEnded == 1 ||
+            } else if (phase == 1 && (gGameWork.mModel[0].mAnimEnded == TRUE ||
                                       gTouchInput.mTrail.mTouchState.mButtonState == 0x20000190)) {
                 SetupStageModels(cur[0] <= 0 ? gBattleView.mSide[0].mStageId : gBattleView.mSide[1].mStageId);
                 gGameWork.mModel[0].mSignals |= 2;
-            } else if (phase == 2 && (gGameWork.mModel[0].mAnimEnded == 1 ||
+            } else if (phase == 2 && (gGameWork.mModel[0].mAnimEnded == TRUE ||
                                       gTouchInput.mTrail.mTouchState.mButtonState == 0x20000190)) {
                 int id = GetNodeValue(gGameWork.mSelectedNodeIndex, 7) + 23;
                 AddLevel(&gGameWork.mUnk_fee, 480);
@@ -820,7 +820,7 @@ void UpdateBattleCompare(void) {
                 SetupSharedModel(id, 0);
             }
         }
-        if (gGameWork.mModel[0].mCompareStep != 2 || gGameWork.mModel[0].mAnimEnded != 1) {
+        if (gGameWork.mModel[0].mCompareStep != 2 || gGameWork.mModel[0].mAnimEnded != TRUE) {
             SetCameraFromModel();
             DrawMap(gMapState.mCamera.mPosGoal.x, gMapState.mCamera.mPosGoal.z);
             DrawAnimEndButton();
@@ -853,7 +853,7 @@ void UpdateBattleCompare(void) {
 // mode is the side. Side 0 is done on key bit 1; side 1 once gGameWork.mEntryFrames, which this counts up, passes
 // 90. Either side is done when it skips (mSkipEntry) or on touch state 0x200000c8 (button 200).
 BOOL IsEntryPickDone(StageInfo *info, int mode) {
-    if (info->mSkipEntry == 1 || (mode == 0 && (gSystemState.mKeysPressed & 1)) ||
+    if (info->mSkipEntry == TRUE || (mode == 0 && (gSystemState.mKeysPressed & 1)) ||
         gTouchInput.mTrail.mTouchState.mButtonState == 0x200000c8 || (mode == 1 && gGameWork.mEntryFrames++ > 90)) {
         return TRUE;
     }
@@ -946,7 +946,7 @@ void UpdateBattleEntryPick(int side) {
                                 SetSidesSubtracted();
                                 gBattleView.mState.mSubtractedSide |= 0x80;
                             }
-                            if (IsSharedModelDone() == 1) {
+                            if (IsSharedModelDone() == TRUE) {
                                 SetFaded(1);
                                 gGameWork.mUnk_ff8 = 0x4000;
                             }
@@ -964,7 +964,7 @@ void UpdateBattleEntryPick(int side) {
                     break;
                 case 1:
                     DrawSharedModel();
-                    if (IsSharedModelDone() == 1) {
+                    if (IsSharedModelDone() == TRUE) {
                         gGameWork.mEntryStartStep++;
                         SetupStageModels(gBattleView.mSide[gBattleView.mState.mFirstSide].mStageId);
                         SetFaded(1);
@@ -975,7 +975,7 @@ void UpdateBattleEntryPick(int side) {
                     active = 1;
                     gGameWork.mModel[0].mSignals |= 1;
                     DrawBattleModels();
-                    if (gGameWork.mModel[0].mAnimEnded == 1 ||
+                    if (gGameWork.mModel[0].mAnimEnded == TRUE ||
                         gTouchInput.mTrail.mTouchState.mButtonState == 0x20000190) {
                         SetupSharedModel(GetEntryStartSharedModelIndex(1), 0);
                         gGameWork.mEntryStartStep++;
@@ -985,7 +985,7 @@ void UpdateBattleEntryPick(int side) {
                     break;
                 case 3:
                     DrawSharedModel();
-                    if (IsSharedModelDone() == 1) {
+                    if (IsSharedModelDone() == TRUE) {
                         gGameWork.mEntryStartStep++;
                         SetupStageModels(gBattleView.mSide[gBattleView.mState.mFirstSide ^ 1].mStageId);
                         SetFaded(1);
@@ -996,11 +996,11 @@ void UpdateBattleEntryPick(int side) {
                     active = 1;
                     gGameWork.mModel[0].mSignals |= 1;
                     DrawBattleModels();
-                    if (gGameWork.mModel[0].mAnimEnded == 1 ||
+                    if (gGameWork.mModel[0].mAnimEnded == TRUE ||
                         gTouchInput.mTrail.mTouchState.mButtonState == 0x20000190) {
                         gGameWork.mEntryStartStep = 6;
                         SetFaded(1);
-                        if (gGameWork.mModel[0].mAnimEnded == 1 ||
+                        if (gGameWork.mModel[0].mAnimEnded == TRUE ||
                             gTouchInput.mTrail.mTouchState.mButtonState == 0x20000190) {
                             gGameWork.mUnk_ff6 = 0x4000;
                         }
@@ -1081,7 +1081,7 @@ void UpdateBattleEntryPick(int side) {
                 } else {
                     DrawSprite(0x1194, baseX + slotX, 141, 148, 2);
                 }
-                if (gBattleView.mState.mEntryCursor == j && info->mSkipEntry == 0) {
+                if (gBattleView.mState.mEntryCursor == j && info->mSkipEntry == FALSE) {
                     int panelX = MapRangeFromZero(gGameWork.mEntryPanelXLevel, 0x4000, -50, 53);
                     int panelY = MapRangeFromZero(gGameWork.mEntryPanelYLevel, 0x4000, 80, 0);
                     int textId0, textId1;
@@ -1145,12 +1145,12 @@ void UpdateBattleEntryPick(int side) {
                     gGameWork.mEntryPanelXLevel = 0;
                 }
                 if (gSystemState.mKeysPressed & 2) {
-                    info->mSkipEntry = 1;
+                    info->mSkipEntry = TRUE;
                 }
             } else {
                 gBattleView.mState.mEntryCursor = FindBestSide1Entry();
                 if (gBattleView.mState.mEntryCursor < 0) {
-                    info->mSkipEntry = 1;
+                    info->mSkipEntry = TRUE;
                 }
             }
             if (info->mTableEntryIds[gBattleView.mState.mEntryCursor] == -1) {
@@ -1159,9 +1159,9 @@ void UpdateBattleEntryPick(int side) {
                     gBattleView.mState.mEntryCursor = 0;
                 }
             }
-            if (IsEntryPickDone(info, side) == 1) {
+            if (IsEntryPickDone(info, side) == TRUE) {
                 gBattleView.mState.mUnk_13 = 0;
-                if (info->mTableEntryIds[gBattleView.mState.mEntryCursor] >= 0 && info->mSkipEntry == 0) {
+                if (info->mTableEntryIds[gBattleView.mState.mEntryCursor] >= 0 && info->mSkipEntry == FALSE) {
                     int oldA = GetBattleTotal(info);
                     int oldB = GetBattleTotal(other);
                     int newA, newB;
@@ -1203,7 +1203,7 @@ void UpdateBattleEntryPick(int side) {
                 }
                 gGameWork.mEntryFrames = 0;
                 gBattleView.mState.mEntryTimer = 59;
-                info->mSkipEntry = 0;
+                info->mSkipEntry = FALSE;
             }
         } else if (gBattleView.mState.mEntryTimer == 0) {
             gBattleView.mState.mEntryPickCount++;
@@ -1225,7 +1225,7 @@ void UpdateBattleEntryPick(int side) {
             DrawSprite((gTouchInput.mTrail.mTouchState.mButtonState == 0x400000c9) + 0x10b2, 128, 179, 142, 2);
             DrawText(128, 179, gFont02f6, GetText(61), 2, 250, 0, 2);
             if (gTouchInput.mTrail.mTouchState.mButtonState == 0x200000c9) {
-                info->mSkipEntry = 1;
+                info->mSkipEntry = TRUE;
             }
         }
     }
@@ -1568,7 +1568,7 @@ void UpdateBattleKindValues(void) {
             PlayWaveKeepAlive(91, 100, 0, 64, 0xffff, 0);
             gGameWork.mUnk_fee = 1;
         }
-    } else if (IsSharedModelDone() == 1) {
+    } else if (IsSharedModelDone() == TRUE) {
         int id;
         SetFaded(1);
         gGameWork.mBattleState = BATTLE_STATE_STAGE_PICK;

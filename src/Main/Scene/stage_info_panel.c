@@ -940,7 +940,8 @@ void UpdatePanel(int stage) {
         DrawButtonEx(0, 0xa1, 0, 0, 0x8c, bottom, 0xe, 0, 0, 0, 0, 0x5a, 1, 0, 0, 0);
     }
     key = (u16) gTouchInput.mTrail.mTouchState.mButtonState;
-    if ((gTouchInput.mTrail.mTouchState.mButtonState & 0x20000000) && key != 0xffff && gGameWork.mButtonsEnabled == 1) {
+    if ((gTouchInput.mTrail.mTouchState.mButtonState & 0x20000000) && key != 0xffff &&
+        gGameWork.mButtonsEnabled == TRUE) {
         switch (key) {
             case 0xa:
                 gGameWork.mPanelState = 2;
@@ -1099,7 +1100,7 @@ void UpdatePanel(int stage) {
                 // No action; the original's jump table runs up to this key.
                 break;
             case 0x5a:
-                gGameWork.mUnslottedVisible = 0;
+                gGameWork.mUnslottedVisible = FALSE;
                 PushState(9);
                 PopState();
                 break;
@@ -1126,9 +1127,9 @@ void SetupSlotScreen(void) {
     gSlotAndViewerState.mEntryCursor = -1;
     gGameWork.mSelectedSlotIndex = 1;
     if (gGameWork.mStageCount <= 3) {
-        gGameWork.mUnslottedVisible = 0;
+        gGameWork.mUnslottedVisible = FALSE;
     } else {
-        gGameWork.mUnslottedVisible = 1;
+        gGameWork.mUnslottedVisible = TRUE;
         if (gGameWork.mSelectedStageIndex != -1) {
             int slot = FindStageSlot(gGameWork.mSelectedStageIndex);
             if (slot != -1) {
@@ -1146,7 +1147,7 @@ void SetupSlotScreen(void) {
         id = gStages[stage].mInfo.mStageId + 0xdb3;
     }
     LoadImage(id, 1);
-    LoadImage(gGameWork.mUnslottedVisible == 1 ? 0x10ce : 0x10cd, 2);
+    LoadImage(gGameWork.mUnslottedVisible == TRUE ? 0x10ce : 0x10cd, 2);
 }
 
 void UpdateSlotScreen(void) {
@@ -1176,7 +1177,7 @@ void UpdateSlotScreen(void) {
     if (gSlotAndViewerState.mEntryCursor == -1) {
         DrawStageInfo(gGameWork.mSelectedStageIndex, 1);
     }
-    if (gGameWork.mUnslottedVisible == 1) {
+    if (gGameWork.mUnslottedVisible == TRUE) {
         ox = 0;
         oy = 0;
     } else {
@@ -1202,7 +1203,7 @@ void UpdateSlotScreen(void) {
                 sub = 0;
             }
             if (stageIndex == gGameWork.mSelectedStageIndex ||
-                (gGameWork.mUnslottedVisible == 1 && i == gGameWork.mSelectedSlotIndex)) {
+                (gGameWork.mUnslottedVisible == TRUE && i == gGameWork.mSelectedSlotIndex)) {
                 DrawSprite(0x11c6 + sub, x, y, 0x65, 2);
             }
         } else {
@@ -1219,7 +1220,7 @@ void UpdateSlotScreen(void) {
         }
         x += 0x2d;
     }
-    if (gGameWork.mUnslottedVisible == 1) {
+    if (gGameWork.mUnslottedVisible == TRUE) {
         stageIndex = gSlotAndViewerState.mUnslottedStageIndex;
         DrawSprite(sel->mInfo.mStageId + 0x1089, 0x32, 0x4e, 0x64, 2);
         DrawSprite(0x1088, 0x32, 0x4e, 0x66, 2);
@@ -1242,12 +1243,12 @@ void UpdateSlotScreen(void) {
         oy += 0x4e;
         DrawSprite(0x11d1, ox + gGameWork.mSelectedSlotIndex * 0x2d, oy, 0xc9, 2);
     }
-    if (gGameWork.mUnslottedVisible == 1 && gGameWork.mStageCount >= 5) {
+    if (gGameWork.mUnslottedVisible == TRUE && gGameWork.mStageCount >= 5) {
         DrawButton(0x1b, 0x29, 0x110, 0x12, 0, 0x20, 0, 1);
         DrawButton(0x4e, 0x29, 0x109, 0x10, 0, 0x10, 0, 1);
     }
     DrawButton(0, 0xa1, 0x102, 0xe, 0, 0, 0x5a, 1);
-    if (gGameWork.mUnslottedVisible == 1 && gSlotAndViewerState.mSlotChanged == 1) {
+    if (gGameWork.mUnslottedVisible == TRUE && gSlotAndViewerState.mSlotChanged == 1) {
         DrawButton(0xff, 0xa1, 0x101, 0x15, 0, 0, 0x17d, 1);
     }
 }
@@ -1259,12 +1260,12 @@ void LeaveSlotScreen(void) {
 void UpdateSlotScreenInput(void) {
     int i;
 
-    if (TestButton(0x20000000, 0x109) && gGameWork.mUnslottedVisible == 1) {
+    if (TestButton(0x20000000, 0x109) && gGameWork.mUnslottedVisible == TRUE) {
         gSlotAndViewerState.mUnslottedStageIndex = gGameWork.mSelectedStageIndex =
             FindNextUnslottedStage(gSlotAndViewerState.mUnslottedStageIndex);
         PlayWaveKeepAlive(0x167, 0x64, 0, 0x40, 0xffff, 0);
     }
-    if (TestButton(0x20000000, 0x110) && gGameWork.mUnslottedVisible == 1) {
+    if (TestButton(0x20000000, 0x110) && gGameWork.mUnslottedVisible == TRUE) {
         gSlotAndViewerState.mUnslottedStageIndex = gGameWork.mSelectedStageIndex =
             FindPrevUnslottedStage(gSlotAndViewerState.mUnslottedStageIndex);
         PlayWaveKeepAlive(0x167, 0x64, 0, 0x40, 0xffff, 0);
@@ -1561,13 +1562,13 @@ void ResetProgress(int a) {
     int i;
 
     gGameWork.mReachedNodeIndex = 0;
-    gGameWork.mLastNodeDone = 0;
+    gGameWork.mLastNodeDone = FALSE;
     gGameWork.mNodeState = 0;
     gGameWork.mNodeStageCount = 0;
     gGameWork.mSelectedStageIndex = -1;
     gGameWork.mKeepCameraOnSetup = FALSE;
     gGameWork.mSelectionSignalPending = TRUE;
-    gGameWork.mSaveRequested = 0;
+    gGameWork.mSaveRequested = FALSE;
     gGameWork.mProgressState = 1;
     gGameWork.mUnk_a568 = 0;
     gGameWork.mButton0aDrawState = 0;
@@ -1575,7 +1576,7 @@ void ResetProgress(int a) {
     gGameWork.mButton0dDrawState = 0;
     gGameWork.mUnk_a56f = 0;
     gGameWork.mPercentObjectRemoved = FALSE;
-    gGameWork.mButtonsEnabled = 1;
+    gGameWork.mButtonsEnabled = TRUE;
     SetTextAndImage(-1, 0, 0);
     gModeInfo.mTableRow = 0;
     for (i = 0; i < 5; i++) {
@@ -1605,7 +1606,7 @@ void RunSaveScreen(int mode) {
     int fired;
     int running = 1;
 
-    if (OpenPromptScreen(&local, 0) == 1) {
+    if (OpenPromptScreen(&local, NULL) == TRUE) {
         timer = 0x78;
         fired = FALSE;
         StopAllWaves();
@@ -1697,7 +1698,7 @@ int GetSelectedNodeStageId(int index) {
         OS_Terminate();
     }
     result = GetNodeValue(gGameWork.mSelectedNodeIndex, index + 8);
-    if (IsReachedNodeSelected() == 0) {
+    if (IsReachedNodeSelected() == FALSE) {
         other = GetNodeValue(gGameWork.mSelectedNodeIndex, index + 11);
         if (other != -1) {
             result = other;

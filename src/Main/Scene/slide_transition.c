@@ -396,7 +396,7 @@ void OpenMicEdit(void) {
     StartMicSampling(0x82e, 0);
 }
 
-// With a = 1 (button 0x101) writes the copies back and saves when they changed; a = 0 (0x102) drops them. Then starts
+// With writeBack (button 0x101) writes the copies back and saves if they changed; else (0x102) drops them. Then starts
 // the title stream again.
 void CloseMicEdit(int writeBack) {
     ReleaseMic();
@@ -433,10 +433,10 @@ void SetupTitleScreen(void) {
     titleScreen->mSlideDirection = -1;
     StartTitleSlideIn();
     if (titleScreen->mReturnState < 0) {
-        titleScreen->mSpritePairDone = 0;
+        titleScreen->mSpritePairDone = FALSE;
         titleScreen->mSpritePairOffset = 0x10000;
     } else {
-        titleScreen->mSpritePairDone = 1;
+        titleScreen->mSpritePairDone = TRUE;
         titleScreen->mSpritePairOffset = 0;
     }
     titleScreen->mReturnState = -1;
@@ -520,7 +520,7 @@ void UpdateTitleScreen(void) {
     params.mNegateScaleX = TRUE;
     UpdateModelScript(&titleScreen->mModel);
     DrawModelFileEx(titleScreen->mModel.mId, &params, &titleScreen->mModel, 0);
-    if (titleScreen->mSpritePairDone == 0) {
+    if (titleScreen->mSpritePairDone == FALSE) {
         if (titleScreen->mSpritePairOffset >= 0) {
             s32 nextPairOffset = titleScreen->mSpritePairOffset - 0x1900;
             if (nextPairOffset < 0) {
@@ -549,7 +549,7 @@ void UpdateTitleScreen(void) {
             DrawSprite(0xdfa, sShakeX + 0x59, shakeOffset + 0x35, 0x96, 2);
             DrawSprite(0xdfb, sShakeX + 0x59, sShakeY + 0x35, 0x8c, 2);
             if (--sShakeTimer == 0) {
-                titleScreen->mSpritePairDone = 1;
+                titleScreen->mSpritePairDone = TRUE;
                 return;
             }
         }

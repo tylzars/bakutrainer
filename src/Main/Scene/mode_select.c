@@ -185,15 +185,15 @@ BOOL UpdateTimeRemaining(u32 value) {
 }
 
 void StartModeSlide(int isStartSlide, int thresholdMet) {
-    gModeSelectState.mSlideState = isStartSlide == 1 ? MODE_SLIDE_STATE_START : MODE_SLIDE_STATE_END;
+    gModeSelectState.mSlideState = isStartSlide == TRUE ? MODE_SLIDE_STATE_START : MODE_SLIDE_STATE_END;
     gModeSelectState.mSlideX = 6 << 14;
     gModeSelectState.mSlideHoldTimer = 120;
     gModeSelectState.mScoreThresholdMet = thresholdMet;
-    if (isStartSlide == 0) {
-        if (thresholdMet == 1) {
+    if (isStartSlide == FALSE) {
+        if (thresholdMet == TRUE) {
             PlayWaveKeepAlive(gLanguageMicAndSaveSlot.mLanguage + sThresholdMetWaveIds[NextRandom() % 3], 100, 0, 64,
                               0xffff, 0);
-        } else if (thresholdMet == 0) {
+        } else if (thresholdMet == FALSE) {
             PlayWaveKeepAlive(gLanguageMicAndSaveSlot.mLanguage + sThresholdNotMetWaveIds[NextRandom() & 1], 100, 0, 64,
                               0xffff, 0);
         }
@@ -227,7 +227,7 @@ BOOL UpdateModeSlide(int layer) {
             DrawSprite(gLanguageMicAndSaveSlot.mLanguage + 0xe77, (gModeSelectState.mSlideX >> 8) + 128, 96, 10, layer);
             return TRUE;
         case MODE_SLIDE_STATE_END: {
-            int id = gModeSelectState.mScoreThresholdMet == 1 ? 0xec5 : 0xe7d;
+            int id = gModeSelectState.mScoreThresholdMet == TRUE ? 0xec5 : 0xe7d;
             if (gModeSelectState.mSlideHoldTimer != 0) {
                 nextSlideX = gModeSelectState.mSlideX - (30 << 8);
                 if (nextSlideX < 0) {

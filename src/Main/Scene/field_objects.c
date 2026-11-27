@@ -484,7 +484,7 @@ void SetupField(void) {
     gFieldObjects.mScore = 0;
     gFieldObjects.mNoScoreTimer = 0;
     gFieldObjects.mScrollSpeed = gFieldObjects.mMinScrollSpeed;
-    StartModeSlide(1, 0);
+    StartModeSlide(TRUE, FALSE);
 }
 
 void DrawField(void) {
@@ -648,7 +648,7 @@ void UpdateField(void) {
         if (gFieldObjects.mScrollSpeed <= 0) {
             int scoreMet = (gFieldObjects.mScore >> 8) >= gFieldObjects.mScoreThreshold;
             gFieldObjects.mScrollSpeed = 0;
-            StartModeSlide(0, scoreMet);
+            StartModeSlide(FALSE, scoreMet);
         }
     }
     DrawField();

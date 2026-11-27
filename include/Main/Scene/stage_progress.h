@@ -6,6 +6,10 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
+// AddStage / FindStage list: the StageRec list (gStages).
+#define STAGE_LIST_RECS 0
+// AddStage / FindStage list: the StageInfo list (gStageInfos).
+#define STAGE_LIST_INFOS 1
 
 void UpdateProgress(void);
 BOOL IsReachedNodeSelected(void);

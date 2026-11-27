@@ -46,7 +46,7 @@ void SetupResultScreen(void) {
     int imageId;
     int stageIndex;
     s32 amount;
-    imageId = gModeInfo.mScoreThresholdMet == 1 ? 0x1d1 : 0x1ca;
+    imageId = gModeInfo.mScoreThresholdMet == TRUE ? 0x1d1 : 0x1ca;
     stageIndex = gGameWork.mSelectedStageIndex;
     if (stageIndex < 0) {
         stageIndex = 0;
@@ -56,7 +56,7 @@ void SetupResultScreen(void) {
     gResultState.mState = RESULT_STATE_MODEL;
     gResultState.mPendingState = -1;
     gResultState.mStateFrames = 0;
-    gResultState.mStateFramesEnabled = 1;
+    gResultState.mStateFramesEnabled = TRUE;
     gResultState.mStageIndex = stageIndex;
     amount = GetFileValue(488, 5) << 8;
     gResultState.mValueGain = amount;
@@ -66,9 +66,9 @@ void SetupResultScreen(void) {
     gResultState.mNewBestValueGainTotal = (amount << 8) >> 8;
     gResultState.mNewBestSet = 0;
     gResultState.mPercentChange = GetFileValue(488, 9) << 8;
-    gResultState.mNextButtonVisible = 0;
+    gResultState.mNextButtonVisible = FALSE;
     gResultState.mPickedTableEntryId =
-        gModeInfo.mScoreThresholdMet == 1 ? PickWeightedTableEntry(&gStages[gResultState.mStageIndex].mInfo) : -1;
+        gModeInfo.mScoreThresholdMet == TRUE ? PickWeightedTableEntry(&gStages[gResultState.mStageIndex].mInfo) : -1;
     gResultState.mEntryDecided = 0;
     gResultState.mPrevEntryDecided = 0;
     gResultState.mEntryCursor = 5;
@@ -79,7 +79,7 @@ void SetupResultScreen(void) {
     SetupSharedModel(sResultSharedModelIndices[gModeInfo.mScoreThresholdMet], 0);
     StartSprite(&gResultState.mPickedEntrySprite, gSpriteScripts[3]);
     StartSprite(&gResultState.mSecondEntrySprite, gSpriteScripts[4]);
-    RequestTrack(gModeInfo.mScoreThresholdMet == 1 ? 7 : 8, 102);
+    RequestTrack(gModeInfo.mScoreThresholdMet == TRUE ? 7 : 8, 102);
 }
 
 void DrawResultScreenAndHandleButtons(void) {
@@ -148,7 +148,7 @@ void DrawResultScreenAndHandleButtons(void) {
                 }
                 break;
         }
-        if (gResultState.mNextButtonVisible != 0) {
+        if (gResultState.mNextButtonVisible != FALSE) {
             DrawButton(255, 161, 161 + 96, 21, 0, 0, 0x17d, 1);
         }
         return;
@@ -288,15 +288,15 @@ void UpdateResultScreen(void) {
             }
         }
     } else if (gResultState.mState == RESULT_STATE_SCORE) {
-        if (gResultState.mStateFramesEnabled != 0) {
+        if (gResultState.mStateFramesEnabled != FALSE) {
             gResultState.mStateFrames++;
         }
-        gResultState.mStateFramesEnabled = 1;
+        gResultState.mStateFramesEnabled = TRUE;
         switch (gModeInfo.mScoreThresholdMet) {
             case 1:
                 if (gResultState.mStateFrames >= 54 && gResultState.mValueGain > 0) {
                     old = gResultState.mValueGain;
-                    gResultState.mStateFramesEnabled = 0;
+                    gResultState.mStateFramesEnabled = FALSE;
                     prev = gResultState.mValueGain - gResultState.mValueGainTotal / 60;
                     gResultState.mValueGain = prev;
                     if (prev < 0) {
@@ -319,13 +319,13 @@ void UpdateResultScreen(void) {
                             gModeInfo.mBestScores[gModeInfo.mMode] = gModeInfo.mScore;
                         }
                     } else if (gResultState.mNewBestSet == 0) {
-                        gResultState.mNextButtonVisible = 1;
+                        gResultState.mNextButtonVisible = TRUE;
                     }
                 }
                 if (gResultState.mStateFrames >= 108 && gResultState.mNewBestSet != 0) {
                     old = gResultState.mNewBestValueGain;
                     if (old > 0) {
-                        gResultState.mStateFramesEnabled = 0;
+                        gResultState.mStateFramesEnabled = FALSE;
                         prev = gResultState.mNewBestValueGain - gResultState.mNewBestValueGainTotal / 60;
                         gResultState.mNewBestValueGain = prev;
                         if (prev < 0) {
@@ -342,7 +342,7 @@ void UpdateResultScreen(void) {
                                 gResultRemainder.mNewBestValueGainRemainder & ~0xff;
                         }
                     } else {
-                        gResultState.mNextButtonVisible = 1;
+                        gResultState.mNextButtonVisible = TRUE;
                     }
                 }
 
@@ -350,7 +350,7 @@ void UpdateResultScreen(void) {
             case 0:
                 if (gResultState.mStateFrames >= 36 && gResultState.mPercentChange < 0) {
                     old = gResultState.mPercentChange;
-                    gResultState.mStateFramesEnabled = 0;
+                    gResultState.mStateFramesEnabled = FALSE;
                     gResultState.mPercentChange = old + 128;
                     if (gResultState.mPercentChange > 0) {
                         gResultState.mPercentChange = 0;
@@ -369,7 +369,7 @@ void UpdateResultScreen(void) {
                     }
                 }
                 if (gResultState.mPercentChange == 0) {
-                    gResultState.mNextButtonVisible = 1;
+                    gResultState.mNextButtonVisible = TRUE;
                 }
                 break;
         }

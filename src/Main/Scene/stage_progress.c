@@ -114,7 +114,7 @@ void UpdateProgress(void) {
             }
             break;
         case 13:
-            idx = FindStage(0, 0x12);
+            idx = FindStage(STAGE_LIST_RECS, 0x12);
             if (idx == -1) {
                 OS_Terminate();
             }
@@ -124,7 +124,7 @@ void UpdateProgress(void) {
             }
             break;
         case 14:
-            idx = FindStage(0, 0x12);
+            idx = FindStage(STAGE_LIST_RECS, 0x12);
             if (idx == -1) {
                 OS_Terminate();
             }
@@ -138,7 +138,7 @@ void UpdateProgress(void) {
             }
             break;
         case 15:
-            idx = FindStage(0, 0x12);
+            idx = FindStage(STAGE_LIST_RECS, 0x12);
             if (idx == -1) {
                 OS_Terminate();
             }
@@ -186,7 +186,7 @@ BOOL IsReachedNodeSelected(void) {
     if (gGameWork.mSelectedNodeIndex == -1) {
         OS_Terminate();
     }
-    if (gGameWork.mSelectedNodeIndex == gGameWork.mReachedNodeIndex && gGameWork.mLastNodeDone == 0) {
+    if (gGameWork.mSelectedNodeIndex == gGameWork.mReachedNodeIndex && gGameWork.mLastNodeDone == FALSE) {
         return TRUE;
     }
     return FALSE;
@@ -198,7 +198,7 @@ void UpdateNodeState(void) {
             break;
         case 1:
             if (GetStateFlag() == 1) {
-                if (IsReachedNodeSelected() == 1) {
+                if (IsReachedNodeSelected() == TRUE) {
                     int sel;
                     gGameWork.mNodeState = 2;
                     sel = GetNodeValue(gGameWork.mSelectedNodeIndex, 3);
@@ -215,9 +215,9 @@ void UpdateNodeState(void) {
             break;
         case 2:
             if (GetStateFlag() == 1) {
-                if (IsReachedNodeSelected() == 1) {
+                if (IsReachedNodeSelected() == TRUE) {
                     gGameWork.mNodeState = 0;
-                    if (IsStageInfosOutClear() == 0) {
+                    if (IsStageInfosOutClear() == FALSE) {
                         SetRandomStageSpritesAddPercent();
                         ApplyBattleSlotFlagsAndSetNodeStages(gGameWork.mSelectedNodeIndex, 3);
                         PushState(0x14);
@@ -251,7 +251,7 @@ void SetupNodeStageInfos(u32 node, int mode) {
     }
     gGameWork.mStageInfoCount = 0;
     for (i = 0; i < 3; i++) {
-        AddStage(1, GetSelectedNodeStageId(gSlotOrder[i]));
+        AddStage(STAGE_LIST_INFOS, GetSelectedNodeStageId(gSlotOrder[i]));
     }
 }
 
@@ -285,9 +285,9 @@ void ApplyBattleSlotFlagsAndSetNodeStages(int node, int flags) {
         for (i = 0; i < 3; i++) {
             int sel = GetNodeValue(node, i + 15);
             if (sel != -1) {
-                int found = FindStage(0, sel);
+                int found = FindStage(STAGE_LIST_RECS, sel);
                 if (found == -1) {
-                    int stageIndex = AddStage(0, sel);
+                    int stageIndex = AddStage(STAGE_LIST_RECS, sel);
                     gGameWork.mNodeStages[gGameWork.mNodeStageCount++] = stageIndex;
                     if (gGameWork.mSelectedStageIndex == -1) {
                         gGameWork.mSelectedStageIndex = stageIndex;
@@ -393,18 +393,18 @@ int PickWeightedTableEntry(StageInfo *info) {
 static void InitStage(int index, int id);
 static void InitStageInfo(int index, int id);
 
-// Clears both stage lists and adds stage ids 3, 4 and 5 to the StageInfo list. Only when a is 0, also adds stage id
-// 0x19 to the StageRec list.
+// Clears both stage lists and adds stage ids 3, 4 and 5 to the StageInfo list. Only when readingSave is 0, also adds
+// stage id 0x19 to the StageRec list.
 void ResetStages(int readingSave) {
     memset(gStages, 0, 0x5550);
     memset(gStageInfos, 0, 0x72);
     gGameWork.mStageCount = 0;
     gGameWork.mStageInfoCount = gGameWork.mStageCount;
-    AddStage(1, 3);
-    AddStage(1, 4);
-    AddStage(1, 5);
+    AddStage(STAGE_LIST_INFOS, 3);
+    AddStage(STAGE_LIST_INFOS, 4);
+    AddStage(STAGE_LIST_INFOS, 5);
     if (readingSave == 0) {
-        AddStage(0, 0x19);
+        AddStage(STAGE_LIST_RECS, 0x19);
     }
 }
 
@@ -417,14 +417,14 @@ int AddStage(int list, int id) {
         OS_Terminate();
     }
     switch (list) {
-        case 0:
+        case STAGE_LIST_RECS:
             if (gGameWork.mStageCount >= STAGE_MAX) {
                 OS_Terminate();
             }
             slot = gGameWork.mStageCount++;
             InitStage(slot, id);
             break;
-        case 1:
+        case STAGE_LIST_INFOS:
             if (gGameWork.mStageInfoCount >= 3) {
                 OS_Terminate();
             }
@@ -432,7 +432,7 @@ int AddStage(int list, int id) {
             InitStageInfo(slot, id);
             break;
         default:
-            if (list != 0 && list != 1) {
+            if (list != STAGE_LIST_RECS && list != STAGE_LIST_INFOS) {
                 OS_Terminate();
             }
             break;
@@ -488,7 +488,7 @@ int FindStage(int list, int id) {
         OS_Terminate();
     }
     switch (list) {
-        case 0:
+        case STAGE_LIST_RECS:
             count = gGameWork.mStageCount;
             for (i = 0; i < count; i++) {
                 stageId = gStages[i].mInfo.mStageId;
@@ -500,7 +500,7 @@ int FindStage(int list, int id) {
                 i = -1;
             }
             break;
-        case 1:
+        case STAGE_LIST_INFOS:
             count = gGameWork.mStageInfoCount;
             for (i = 0; i < count; i++) {
                 stageId = gStageInfos[i].mStageId;
@@ -513,7 +513,7 @@ int FindStage(int list, int id) {
             }
             break;
         default:
-            if (list != 0 && list != 1) {
+            if (list != STAGE_LIST_RECS && list != STAGE_LIST_INFOS) {
                 OS_Terminate();
             }
             break;
@@ -541,7 +541,7 @@ BOOL AddValue(StageRec *rec, int delta) {
 }
 
 // Adds amount to the stage's percent (mInfo.mPercent), clamped to 0..100; returns 1 when it was clamped. When amount
-// is positive: with a set, plays sound 0xe8 (PlayWaveKeepAlive); with b set and a stage selected, adds an ObjSlot
+// is positive: with playSound set, plays sound 0xe8; with addObjSlot set and a stage selected, adds an ObjSlot
 // (AddAnimObjSlotEx) at the gauge position of the old value (PercentToX). Reaching 100 clears mSpriteShown.
 BOOL AddPercent(StageRec *rec, int amount, int playSound, int addObjSlot) {
     StageInfo *info = &rec->mInfo;
@@ -591,7 +591,7 @@ void ResetSlots(int readingSave) {
     for (i = 0; i < 3; i++) {
         gGameWork.mSlotStages[i] = -1;
     }
-    gGameWork.mUnslottedVisible = 0;
+    gGameWork.mUnslottedVisible = FALSE;
     gGameWork.mSelectedSlotIndex = 0;
 }
 

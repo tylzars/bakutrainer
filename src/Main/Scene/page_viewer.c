@@ -27,9 +27,9 @@ void SetupPageViewer(void) {
     RequestTrack(1, 0x80);
     gPageViewState.mPageIndex = 0;
     StartPageViewerState(1);
-    if (gGameWork.mSaveRequested == 1) {
+    if (gGameWork.mSaveRequested == TRUE) {
         RunSaveScreen(0);
-        gGameWork.mSaveRequested = 0;
+        gGameWork.mSaveRequested = FALSE;
     }
 }
 

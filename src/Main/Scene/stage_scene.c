@@ -172,7 +172,7 @@ void SetupScene(void) {
     for (i = 0; i < POPUP_SLOT_COUNT; i++) {
         gScene->mSlots[i].mState = POPUP_STATE_FREE;
     }
-    StartModeSlide(1, 0);
+    StartModeSlide(TRUE, FALSE);
 }
 
 void UpdateScene(void) {
@@ -215,7 +215,7 @@ void UpdateScene(void) {
             break;
         case SCENE_STATE_END:
             if (gScene->mModel.mReachedStep) {
-                StartModeSlide(0, gScene->mScore >= gScene->mScoreThreshold);
+                StartModeSlide(FALSE, gScene->mScore >= gScene->mScoreThreshold);
             }
             break;
     }

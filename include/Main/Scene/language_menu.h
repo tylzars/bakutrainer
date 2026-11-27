@@ -70,7 +70,7 @@ void LeaveLangMenu(void);
 void UpdateLangMenu(void);
 void SetupSharedModel(u32 index, int loop);
 void DrawSharedModel(void);
-int IsSharedModelDone(void);
+BOOL IsSharedModelDone(void);
 u16 GetSharedModelPlayFrames(void);
 int CountSharedModels(void);
 int GetDefaultLanguage(void);
