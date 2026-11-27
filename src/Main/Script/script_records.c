@@ -230,8 +230,8 @@ BOOL StringsEqual(const char *first, const char *second) {
 }
 
 // Copies the next identifier of *src, upper-cased, to *dst and advances both.
-void CopyUpperName(u8 **src, u8 **dst) {
-    u8 *readCursor = *src;
+void CopyUpperName(const u8 **src, u8 **dst) {
+    const u8 *readCursor = *src;
     u8 *writeCursor = *dst;
     while (IsLetterOrUnderscore(*readCursor) == FALSE) {
         readCursor++;
@@ -253,8 +253,8 @@ void WriteS16(s16 value, u8 **out) {
 }
 
 // Reads the next signed decimal number of *text; SCRIPT_NO_NUMBER when there is none.
-s16 ReadNumber(u8 **text) {
-    u8 *cursor = *text;
+s16 ReadNumber(const u8 **text) {
+    const u8 *cursor = *text;
     s16 sign = 1;
     s16 value = 0;
     int found = FALSE;
@@ -282,8 +282,8 @@ s16 ReadNumber(u8 **text) {
     return SCRIPT_NO_NUMBER;
 }
 
-const u8 *FindScriptRecord(const u8 *name) {
-    const u8 *rec = gScriptWork.mRecords;
+u8 *FindScriptRecord(const u8 *name) {
+    u8 *rec = gScriptWork.mRecords;
     const u8 *recordCursor;
     const u8 *nameCursor;
     while (*rec != 0) {
@@ -344,10 +344,10 @@ void AddOrSubtractValues(const s16 *src, s16 *dst, int count, int op) {
 }
 
 // Finds the command whose name starts the text, advances the text past it and returns its index.
-int ReadScriptCommand(u8 **text) {
+int ReadScriptCommand(const u8 **text) {
     u32 charIndex;
-    u8 *start = *text;
-    const u8 *name = (const u8 *) sCommandNames;
+    const u8 *start = *text;
+    const u8 *name = sCommandNames[0];
     u32 commandIndex = 0;
     do {
         u8 firstChar;
@@ -356,7 +356,7 @@ int ReadScriptCommand(u8 **text) {
         if (firstChar == name[0]) {
             for (;;) {
                 u8 nextChar;
-                u8 *cursor;
+                const u8 *cursor;
                 charIndex++;
                 cursor = start + (int) charIndex;
                 nextChar = ToUpper(*cursor);
@@ -379,20 +379,20 @@ int ReadScriptCommand(u8 **text) {
 }
 
 // Stores the record for the text: its name, the count of values and the values themselves.
-void SetScriptRecordFromText(const char *text) {
+void SetScriptRecordFromText(const u8 *text) {
     u8 name[0x28];
-    u8 *first;
-    u8 *rest;
+    const u8 *first;
+    const u8 *rest;
     u8 *dst;
     u8 *values;
     u8 *rec;
     u32 oldLen;
     u32 count = 0;
-    rest = (u8 *) text;
-    first = (u8 *) text;
+    rest = text;
+    first = text;
     dst = name;
     CopyUpperName(&first, &dst);
-    rec = (u8 *) FindScriptRecord(name);
+    rec = FindScriptRecord(name);
     if (rec == NULL) {
         oldLen = 0;
         rec = gScriptWork.mRecords;
@@ -441,14 +441,14 @@ char *CopyUpperWord(char *dst, const char *src) {
 }
 
 // Clears the output and parses the text into it; returns the number of values.
-int ClearAndEvaluate(s16 *out, u8 *text, u32 size) {
+int ClearAndEvaluate(s16 *out, const u8 *text, u32 size) {
     MIi_CpuClear16(0, out, size);
     return Evaluate(out, text);
 }
 
 // Evaluates the text: names of records and numbers, joined by signs, added into out (subtracted after '-'). out is not
 // cleared first (ClearAndEvaluate does that). Returns the number of values.
-int Evaluate(s16 *out, u8 *text) {
+int Evaluate(s16 *out, const u8 *text) {
     s16 buf[0x10];
     u8 name[0x10];
     u32 count;
@@ -495,7 +495,7 @@ int Evaluate(s16 *out, u8 *text) {
 }
 
 // Reads a sprite (mode 0) or a shape (mode 1) from the text into the next entry of mSprites.
-void AddScriptSprite(u8 *text, int mode) {
+void AddScriptSprite(const u8 *text, int mode) {
     s16 buf[12];
     TexInfo info;
     s32 rect[4];
@@ -635,7 +635,7 @@ void AddScriptSprite(u8 *text, int mode) {
 }
 
 // Reads a text from the script line and appends it to mTexts, or to mSecondTexts when its seventh value is non-zero.
-void AddScriptText(u8 *text) {
+void AddScriptText(const u8 *text) {
     s16 buf[8];
     ScriptText *entry;
     u32 valueCount = ClearAndEvaluate(buf, text, 0x10);
@@ -671,7 +671,7 @@ void AddScriptText(u8 *text) {
 }
 
 // Sets mCharFrameCount to 3 plus the value read from the text (Evaluate adds into the 3), or to 3 without a value.
-void ScriptCmdTxtSpd(u8 *text) {
+void ScriptCmdTxtSpd(const u8 *text) {
     s16 value[1] = {3};
     if (Evaluate(value, text) > 1) {
         OS_Terminate();
@@ -707,7 +707,7 @@ void PlayScriptTrackAndSounds(void) {
 
 // Reads the EOF command's own flags (mEofFlags, read by the wait and finish states) and the values that go with them.
 // Flag 8 plays the queued track and sounds and sets the wait timer; flag 0x10 sets the number of lines shown at a time.
-void ScriptCmdEof(u8 *text) {
+void ScriptCmdEof(const u8 *text) {
     s16 buf[3];
     if (ClearAndEvaluate(buf, text, 6) > 3) {
         OS_Terminate();
@@ -727,7 +727,7 @@ void ScriptCmdEof(u8 *text) {
 
 // Reads up to 16 values from the text into the next entry of the event queue. There is no full check, so a write can
 // overwrite an entry that was not read yet.
-void QueueScriptEvent(u8 *text) {
+void QueueScriptEvent(const u8 *text) {
     int len = ClearAndEvaluate(&gScriptWork.mEvents[gScriptWork.mUnk_280.mEventWriteIndex].mKind, text, 0x20);
     if (len > 0x10) {
         OS_Terminate();
@@ -738,7 +738,7 @@ void QueueScriptEvent(u8 *text) {
 
 // Finds the entry of the text-name file (mTextNameFileId) whose first word, upper-cased, equals name's and stores its
 // index in mNextTextId.
-void ScriptCmdSync(const char *name) {
+void ScriptCmdSync(const u8 *name) {
     char first[0x20];
     char second[0x20];
     int i;
@@ -758,7 +758,7 @@ void ScriptCmdSync(const char *name) {
 }
 
 // Moves mLineId and mNextTextId by the two values read from the text (relative).
-void ScriptCmdGoto(u8 *text) {
+void ScriptCmdGoto(const u8 *text) {
     s16 offsets[0x10];
     if (ClearAndEvaluate(offsets, text, 0x20) > 2) {
         OS_Terminate();
@@ -771,7 +771,7 @@ void ScriptCmdGoto(u8 *text) {
 // sprite or shape table entry, with the marker bits described at mScrDrawId, and the two values become mScrX and
 // mScrY. While mUnk_280.mHasSharedModel is set (SetupPrompt sets it for a prompt with a shared model) nothing is
 // stored.
-void SetScriptScrSprite(u8 *text, int flag) {
+void SetScriptScrSprite(const u8 *text, int flag) {
     s16 values[3];
     int valueCount;
     s32 drawId;
@@ -801,7 +801,7 @@ void SetScriptScrSprite(u8 *text, int flag) {
 
 // Reads a value and a mode. Odd modes store the value in mPendingImageIndices[0] and the mode in
 // mPendingImageLayers[0]. Even modes store it in mPendingImageIndices[1] and set mPendingImageLayers[1] to 2.
-void ScriptCmdScreen(u8 *text) {
+void ScriptCmdScreen(const u8 *text) {
     s16 values[4];
     if (ClearAndEvaluate(values, text, 8) > 2) {
         OS_Terminate();
@@ -816,7 +816,7 @@ void ScriptCmdScreen(u8 *text) {
 }
 
 // Reads the two values compared by the conditional commands.
-void ScriptCmdIf(u8 *text) {
+void ScriptCmdIf(const u8 *text) {
     s16 values[2];
     if (ClearAndEvaluate(values, text, 4) != 2) {
         OS_Terminate();
@@ -826,7 +826,7 @@ void ScriptCmdIf(u8 *text) {
 }
 
 // Adds the value to mLineId when the two compared values are equal.
-void ScriptCmdEq(u8 *text) {
+void ScriptCmdEq(const u8 *text) {
     s16 lineOffsets[0x10];
     if (gScriptWork.mUnk_280.mIfValueA == gScriptWork.mUnk_280.mIfValueB) {
         if (ClearAndEvaluate(lineOffsets, text, 0x20) != 1) {
@@ -837,7 +837,7 @@ void ScriptCmdEq(u8 *text) {
 }
 
 // Adds the value to mLineId when the two compared values differ.
-void ScriptCmdNe(u8 *text) {
+void ScriptCmdNe(const u8 *text) {
     s16 lineOffsets[0x10];
     if (gScriptWork.mUnk_280.mIfValueA != gScriptWork.mUnk_280.mIfValueB) {
         if (ClearAndEvaluate(lineOffsets, text, 0x20) != 1) {
@@ -848,7 +848,7 @@ void ScriptCmdNe(u8 *text) {
 }
 
 // Adds the value to mLineId when the first compared value is greater.
-void ScriptCmdGt(u8 *text) {
+void ScriptCmdGt(const u8 *text) {
     s16 lineOffsets[8];
     if (gScriptWork.mUnk_280.mIfValueA > gScriptWork.mUnk_280.mIfValueB) {
         if (ClearAndEvaluate(lineOffsets, text, 0x10) != 1) {
@@ -859,7 +859,7 @@ void ScriptCmdGt(u8 *text) {
 }
 
 // Adds the value to mLineId when the first compared value is smaller.
-void ScriptCmdLt(u8 *text) {
+void ScriptCmdLt(const u8 *text) {
     s16 lineOffsets[8];
     if (gScriptWork.mUnk_280.mIfValueA < gScriptWork.mUnk_280.mIfValueB) {
         if (ClearAndEvaluate(lineOffsets, text, 0x10) != 1) {
@@ -871,7 +871,7 @@ void ScriptCmdLt(u8 *text) {
 
 // Reads a track index and an optional volume (default 100) into mTrackFileId and mTrackVolume. The index goes through
 // the remap table when that is enabled, which it is not in this build (its first entry is 0).
-void ScriptCmdMusic(u8 *text) {
+void ScriptCmdMusic(const u8 *text) {
     s16 values[4] = {0, 0, 0, 0};
     int valueCount = Evaluate(values, text);
     if (valueCount != 1 && valueCount != 2) {
@@ -889,7 +889,7 @@ void ScriptCmdMusic(u8 *text) {
 }
 
 // Appends one sound at mSoundCount: the id from the sound table, the volume (default 100) and the mode in 0..2.
-void ScriptCmdSound(u8 *text) {
+void ScriptCmdSound(const u8 *text) {
     s16 values[4] = {0, 0, 0, 0};
     u8 idx = gScriptWork.mSoundCount++;
     int valueCount = Evaluate(values, text);
@@ -913,13 +913,13 @@ void ScriptCmdSound(u8 *text) {
 }
 
 // Starts the script at the line named by the text, then steps mLineId back by one (the reader's increment follows).
-void ScriptCmdBra(const char *name) {
+void ScriptCmdBra(const u8 *name) {
     StartScriptAtName(name);
     gScriptWork.mLineId--;
 }
 
 // Reads flags; bit 0 and bit 1 each trigger SetFaded with that bit.
-void ScriptCmdFade(u8 *text) {
+void ScriptCmdFade(const u8 *text) {
     s16 flags[1] = {0};
     if (Evaluate(flags, text) != 1) {
         OS_Terminate();
@@ -934,7 +934,7 @@ void ScriptCmdFade(u8 *text) {
 
 // Parses a text command (slot number, two ids, a value and up to five timing values) and fills that slot,
 // or marks it unused when only the slot number is given.
-void ScriptCmdSetEye(u8 *text) {
+void ScriptCmdSetEye(const u8 *text) {
     s16 values[9] = {0};
     ScriptEye *slot;
     int valueCount = Evaluate(values, text);
@@ -1028,7 +1028,7 @@ void UpdateScriptEye(int spriteId, int *id, int *dx, int *dy) {
 
 // Parses a text command (slot number, a value and up to five more) and fills that Ls entry,
 // or marks it unused when only the slot number is given.
-void ScriptCmdSetLs(u8 *text) {
+void ScriptCmdSetLs(const u8 *text) {
     s16 values[8] = {0};
     ScriptLs *rec;
     int valueCount = Evaluate(values, text);
@@ -1077,7 +1077,7 @@ void ScriptCmdSetLs(u8 *text) {
 }
 
 // Parses a text command with no values or two (an Ls index and a sprite index) and selects them.
-void ScriptCmdSetLsc(u8 *text) {
+void ScriptCmdSetLsc(const u8 *text) {
     s16 values[2] = {0};
     int valueCount = Evaluate(values, text);
     if (valueCount != 0 && valueCount != 2) {
@@ -1193,13 +1193,13 @@ void SetupSpriteViewNextPolygonId(void) {
 // Runs one frame of the script engine: applies queued screen changes, moves and draws the script sprites, builds and
 // draws the message text, then reads script commands until one waits. Repeats while mSkipToEnd is set.
 void UpdateScript(int (*callback)(void)) {
-    char text[SCRIPT_TEXT_SIZE];
+    u8 text[SCRIPT_TEXT_SIZE];
     u8 name[0x80];
     TexInfo info;
     int dx;
     int dy;
     int id;
-    u8 *line;
+    const u8 *line;
     BOOL flag;
     BOOL done;
     int i;
@@ -1476,8 +1476,7 @@ void UpdateScript(int (*callback)(void)) {
                     gSystemState.mUnk_30a[0] = value;
                     SetupSpriteViewNextPolygonId();
                 }
-                DrawTextEx(entry->mX, entry->mY + gScriptWork.mTextOffsetY, gScriptFonts, entry->mFontIndex,
-                           (const u8 *) text, 0,
+                DrawTextEx(entry->mX, entry->mY + gScriptWork.mTextOffsetY, gScriptFonts, entry->mFontIndex, text, 0,
                            extra + (entry->mAlign + (TEXT_LINE_WINDOW | TEXT_LIMIT | TEXT_HILITE) +
                                     (gScriptWork.mUnk_280.mTextEscapeFunc != NULL ? TEXT_ESCAPES : 0)),
                            entry->mLineWidth, entry->mLineHeight, entry->mLayer);
@@ -1545,10 +1544,10 @@ void UpdateScript(int (*callback)(void)) {
                 int kind = GetFileValueType(gScriptWork.mScriptFileId, gScriptWork.mLineId);
                 // kind is compared with 0 before the test for 4 (both compares are in the code).
                 if (kind != 0 && kind == 4) {
-                    line = (u8 *) GetFileString(gScriptWork.mScriptFileId, gScriptWork.mLineId);
+                    line = GetFileString(gScriptWork.mScriptFileId, gScriptWork.mLineId);
                     switch (ReadScriptCommand(&line)) {
                         case SCRIPT_CMD_LET:
-                            SetScriptRecordFromText((const char *) line);
+                            SetScriptRecordFromText(line);
                             break;
                         case SCRIPT_CMD_SPR:
                             AddScriptSprite(line, 0);
@@ -1582,7 +1581,7 @@ void UpdateScript(int (*callback)(void)) {
                             QueueScriptEvent(line);
                             break;
                         case SCRIPT_CMD_SYNC:
-                            ScriptCmdSync((const char *) line);
+                            ScriptCmdSync(line);
                             break;
                         case SCRIPT_CMD_GOTO:
                             ScriptCmdGoto(line);
@@ -1612,7 +1611,7 @@ void UpdateScript(int (*callback)(void)) {
                             ScriptCmdSound(line);
                             break;
                         case SCRIPT_CMD_BRA:
-                            ScriptCmdBra((const char *) line);
+                            ScriptCmdBra(line);
                             break;
                         case SCRIPT_CMD_FADE:
                             ScriptCmdFade(line);
