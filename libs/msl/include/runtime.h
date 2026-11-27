@@ -64,6 +64,8 @@ void FreeIfNotNull(void *ptr);
 void func_0204ded0(void);
 void func_0204dee8(void);
 
+// Fills n bytes at dst with val (mem.c; memset hands the long fills to it).
+void FillBytes(void *dst, int val, size_t n);
 #ifdef __cplusplus
 }
 #endif

@@ -632,6 +632,13 @@ extern const VramBankRecord gVramBankRecords[];
 
 // Hash steps of the graphics pools and the file cache: 1 and the odd primes up to 719.
 extern const u16 gHashSteps[128];
+// JPEG reader state and the start-up code's arena start (system_init.c).
+extern u8 gJpegBitCount;
+extern void *gArenaLo;
+extern u8 *gJpegReadPointer;
+extern u32 gJpegBitBuffer;
+extern PMSleepCallbackInfo gPmCallbackInfo;
+
 #ifdef __cplusplus
 }
 #endif

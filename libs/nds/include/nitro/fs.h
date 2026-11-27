@@ -28,6 +28,8 @@ typedef struct {
     /* 08 */ u32 pos;
 } FSDirPos;
 
+extern FSDirPos current_dir_pos;
+
 // One entry of a directory listing: a file (arc, id) or a subdirectory (arc, own_id, index, pos) with its name.
 #define FS_NAME_MAX 0x7f
 

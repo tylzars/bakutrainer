@@ -1,7 +1,5 @@
 #include <nitro/fs.h>
 
-extern FSDirPos current_dir_pos;
-
 static int is_init;
 
 // Initializes the file system once.

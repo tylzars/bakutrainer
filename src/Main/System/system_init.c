@@ -38,13 +38,6 @@
 #include <Main/Link/link_indicator.h>
 #include <registers.h>
 
-// JPEG reader state and the start-up code's arena start (defined below, with the JPEG tables).
-extern u8 gJpegBitCount;
-extern void *gArenaLo;
-extern u8 *gJpegReadPointer;
-extern u32 gJpegBitBuffer;
-extern PMSleepCallbackInfo gPmCallbackInfo;
-
 #define EZ10_MAGIC 0x30315a45
 #define HW_DISPCNT 0x04000000
 #define HW_VCOUNT 0x04000006

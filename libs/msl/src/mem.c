@@ -1,7 +1,7 @@
 #include <string.h>
+#include <runtime.h>
 
 /* fills n bytes with the low byte of val, a word at a time when n is large */
-extern void FillBytes(void *dst, int val, size_t n);
 
 void *memcpy(void *dst, const void *s, size_t count) {
     char *dstBytes = dst;

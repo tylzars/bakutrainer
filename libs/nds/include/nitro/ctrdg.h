@@ -83,6 +83,8 @@ void CTRDGi_InitTaskThread(u32 *work);
 void CTRDGi_InitTaskInfo(void *p);
 void CTRDGi_TaskThread(u32 *work);
 
+// The pause register, linked as an object at its address (config lcf_edits alias): reached through a pool word.
+extern vu16 data_04000300;
 #ifdef __cplusplus
 }
 #endif
