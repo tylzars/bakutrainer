@@ -2180,7 +2180,7 @@ void SetFogEx(int fogDepth, int fogSpan, int fogColor, const u16 *table) {
         limit >>= 1;
     }
     G3X_SetFog(1, 0, i, (u32) (fogDepth - scaledSpan) >> 9);
-    *(vu32 *) 0x04000358 = (u16) fogColor | 0x1f0000;
+    reg_G3X_FOG_COLOR = (u16) fogColor | 0x1f0000;
     G3X_SetClearColor((u16) fogColor, 8, 0x7fff, 0, 0);
     if (table == NULL) {
         if (gMapState.mCamera.mView.mFogTable == NULL) {
@@ -2203,9 +2203,9 @@ void SetLight0(int r, int g, int b, int z) {
     u32 color = (u16) (r | g << 5 | b << 10);
     s16 neg = -z;
 
-    *(vu32 *) 0x04000454 = 0;
-    *(vu32 *) 0x04000440 = 2;
-    *(vu32 *) 0x040004cc = color;
+    reg_G3X_MTX_IDENTITY = 0;
+    reg_G3X_MTX_MODE = 2;
+    reg_G3X_LIGHT_COLOR = color;
     *(vu32 *) 0x040004c8 = (u32) ((neg >> 3) << 22) >> 2;
     gMapState.mCamera.mView.mLightMask = 1;
 }

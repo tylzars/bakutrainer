@@ -1318,7 +1318,7 @@ u32 GetLayerColorCount(int layer) {
         OS_Terminate();
     }
     if (layer & 1) {
-        control = *(vu16 *) 0x0400000e;
+        control = reg_G2_BG3CNT;
     } else {
         control = *(vu16 *) 0x0400100e;
     }
@@ -1337,7 +1337,7 @@ int GetLayerWidth(int layer) {
         OS_Terminate();
     }
     if (layer & 1) {
-        return gLayerWidths[*(vu16 *) 0x0400000e >> 14];
+        return gLayerWidths[reg_G2_BG3CNT >> 14];
     }
     return gLayerWidths[*(vu16 *) 0x0400100e >> 14];
 }
@@ -2328,7 +2328,7 @@ void SetupImageLayer(int layers, int colorMode, u32 width, u32 height) {
     }
     rows = (size * height) >> 10;
     if (layers & 1) {
-        *(vu32 *) 0x04000000 =
+        reg_GX_DISPCNT =
             (gTextureBlocks.mLayers[0].mHasChainTable << 31) + (gTextureBlocks.mLayers[0].mUnitShift << 20) + 0x11833;
         gSystemState.mUnk_474[0] &= ~4;
         gSystemState.mBg3X = 0;
@@ -2344,11 +2344,11 @@ void SetupImageLayer(int layers, int colorMode, u32 width, u32 height) {
         switch (colorMode) {
             case 0:
                 ReallocVramBanks(VRAM_USE_IMAGE_LAYER1, rows, -1);
-                *(vu16 *) 0x0400000e = (cls << 14) + 0x80;
+                reg_G2_BG3CNT = (cls << 14) + 0x80;
                 break;
             case 1:
                 ReallocVramBanks(VRAM_USE_IMAGE_LAYER1, rows * 2, -1);
-                *(vu16 *) 0x0400000e = (cls << 14) + 0x84;
+                reg_G2_BG3CNT = (cls << 14) + 0x84;
                 break;
             default:
                 OS_Terminate();

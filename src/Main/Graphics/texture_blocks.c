@@ -4,6 +4,7 @@
 #include <Main/Graphics/vram_cache.h>
 #include <Main/Graphics/model.h>
 #include <nitro/fx.h>
+#include <nitro/gx.h>
 #include <nitro/mi.h>
 #include <nitro/os.h>
 #include <Main/System/engine_asm.h>
@@ -538,7 +539,7 @@ void SetupTextureLayer(int tableFile, int blockFile, int paletteFile, u32 mode, 
     u32 sub = mode >> 7;
     TextureLayer *textureLayer = &gTextureBlocks.mLayers[layer == 2];
     u32 mask = layer == 1 ? 1 : 2;
-    vu32 *reg = layer == 1 ? (vu32 *) 0x4000000 : (vu32 *) 0x4001000;
+    vu32 *reg = layer == 1 ? &reg_GX_DISPCNT : (vu32 *) 0x4001000;
     int size;
     u32 regValue;
     u32 hdr[2];
@@ -556,9 +557,9 @@ void SetupTextureLayer(int tableFile, int blockFile, int paletteFile, u32 mode, 
     gSystemState.mFlags &= ~0xc0000;
     textureLayer->mUnitCount = (layer == 2 && mode == 0) ? 0x200 : 0x400;
     if (layer & 1) {
-        regValue = *(vu32 *) 0x4000000;
+        regValue = reg_GX_DISPCNT;
         regValue = (regValue & 0x7f1fefcf) | (0x1030 | (sub << 31));
-        *(vu32 *) 0x4000000 = regValue;
+        reg_GX_DISPCNT = regValue;
         textureLayer->mHasChainTable = sub;
     }
     if (layer & 2) {

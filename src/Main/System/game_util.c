@@ -256,7 +256,7 @@ static inline void G3_LightVector(u32 num, fx16 dirX, fx16 dirY, fx16 dirZ) {
 }
 
 static inline void G3_LightColor(u32 num, u16 color) {
-    *(vu32 *) 0x040004cc = (num << 30) | color;
+    reg_G3X_LIGHT_COLOR = (num << 30) | color;
 }
 
 // Sets the direction and color of light num; the light mask is replaced by num's bit, so only that light stays on.
