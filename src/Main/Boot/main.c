@@ -30,7 +30,7 @@ void main(void) {
     SetFaded(3);
     ResetLanguageAndMic();
     if (*(vu16 *) 0x027ffc40 != 2) {
-        InitSaveStore(SAVE_BLOCK_ID, SAVE_STORE_LARGE, 2, 0x1c6, func_02010648, -1);
+        InitSaveStore(SAVE_BLOCK_ID, SAVE_STORE_LARGE, 2, 0x1c6, ShowSaveStatusMessage, -1);
         ReadLanguageAndMicOrWriteDefaults();
         ClearBackupTimer();
     }
@@ -44,10 +44,10 @@ void main(void) {
     ClearAnimSlots();
     ResetAllProgress();
     ResetTitleReturnState();
-    StartSprite(&data_020b6ee0.mSelectionSprite, gSpriteScripts[2]);
-    data_020b6ee0.mUnk_a91b = 0;
+    StartSprite(&gGameWork.mSelectionSprite, gSpriteScripts[2]);
+    gGameWork.mUnk_a91b = 0;
     RunImageSequence();
-    data_020b6ee0.mUnk_a91a = 1;
+    gGameWork.mUnk_a91a = 1;
     PushState(1);
     PopState();
 

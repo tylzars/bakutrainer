@@ -252,7 +252,7 @@ void UpdateSystem(int flags) {
     int single;
     if (gSystemState.mUnk_2c8 & 0x400000) {
         if (IsCommReading() == 0) {
-            func_0202e8e4();
+            ScanCacheNodesForEmpty();
         }
     }
     gSystemState.mFrameStartLine = *(vu16 *) HW_VCOUNT;

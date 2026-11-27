@@ -34,7 +34,7 @@ typedef struct SeEntry {
     u16 mVolume;
     u8 mPan;
     // 1 sends PlayObjectSe to PlayWaveKeepAlive instead of PlaySe; 0 in every entry of gSeEntries.
-    u8 mUnk_05;
+    u8 mKeepAlive;
     u8 mUnk_06[2];
     u32 mGap;
     u32 mGapRandom;
@@ -57,7 +57,7 @@ void UpdateSoundCtl(void);
 void RequestTrack(u32 track, int volume);
 void RequestTrackDelayed(u32 track, int volume, int delay);
 void StartVolumeFade(u32 fade);
-void PlaySeEx(u32 index, u16 volume, int b, int c, u32 d);
+void PlaySeEx(u32 index, u16 volume, int scale, int gap, u32 gapRandom);
 void PlaySe(u32 index);
 void PlayObjectSe(void *obj);
 

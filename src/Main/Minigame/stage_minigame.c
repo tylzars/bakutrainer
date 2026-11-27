@@ -42,7 +42,7 @@ void func_0200a384(void) {
 }
 
 void func_0200a3f4(void) {
-    func_020102f8();
+    ResetScreenObjAndAnimSlots();
 }
 
 void func_0200a3fc(void) {
@@ -70,7 +70,7 @@ void func_0200a3fc(void) {
             DrawSprite(0xfb3, 127, 88, 255, 2);
             func_0200a5f0();
             if (TestButton(0x20000000, 0x101)) {
-                if (data_020b6ee0.mNodeStageCount) {
+                if (gGameWork.mNodeStageCount) {
                     func_0200a5cc(2);
                     sel->mUnk_14 = 0;
                 } else {
@@ -83,7 +83,7 @@ void func_0200a3fc(void) {
             func_0200a5f0();
             if (TestButton(0x20000000, 0x101)) {
                 sel->mUnk_14++;
-                if (sel->mUnk_14 < data_020b6ee0.mNodeStageCount) {
+                if (sel->mUnk_14 < gGameWork.mNodeStageCount) {
                     func_0200a5cc(2);
                 } else {
                     done = 1;
@@ -108,13 +108,13 @@ void func_0200a3fc(void) {
     } else {
         if (IsStageInfosOutClear() == 0) {
             if (IsReachedNodeSelected() == 1) {
-                int r = GetNodeValue(data_020b6ee0.mSelectedNodeIndex, 4);
-                if (data_020b6ee0.mReachedNodeIndex == 24) {
-                    data_020b6ee0.mLastNodeDone = 1;
-                    data_020b6ee0.mUnk_a91b = 1;
+                int r = GetNodeValue(gGameWork.mSelectedNodeIndex, 4);
+                if (gGameWork.mReachedNodeIndex == 24) {
+                    gGameWork.mLastNodeDone = 1;
+                    gGameWork.mUnk_a91b = 1;
                     StartPrompt(r, 24);
                 } else {
-                    data_020b6ee0.mReachedNodeIndex++;
+                    gGameWork.mReachedNodeIndex++;
                     StartPrompt(r, 10);
                 }
             } else {
@@ -125,7 +125,7 @@ void func_0200a3fc(void) {
             PushState(10);
             PopState();
         }
-        data_020b6ee0.mSaveRequested = 1;
+        gGameWork.mSaveRequested = 1;
     }
 }
 
@@ -159,7 +159,7 @@ void func_0200a5f0(void) {
                 int x, y, xx, yy;
                 StageRec *rec;
                 // x holds the stage id until its record is found, then the x position
-                x = data_020b6ee0.mSlotStages[i];
+                x = gGameWork.mSlotStages[i];
                 if (i < sel->mUnk_14) {
                     for (k = 0; k < 3; k++) {
                         t[k] = 0x4000;
@@ -169,8 +169,8 @@ void func_0200a5f0(void) {
                         t[k] = sel->mLevels[k];
                     }
                     if (x == -1 ||
-                        (!(data_020b6ee0.mBattleSlotFlags[i] & BATTLE_SLOT_GRADE_UP) && sel->mLevels[1] == 0x4000) ||
-                        ((data_020b6ee0.mBattleSlotFlags[i] & BATTLE_SLOT_GRADE_UP) && sel->mLevels[2] == 0x4000)) {
+                        (!(gGameWork.mBattleSlotFlags[i] & BATTLE_SLOT_GRADE_UP) && sel->mLevels[1] == 0x4000) ||
+                        ((gGameWork.mBattleSlotFlags[i] & BATTLE_SLOT_GRADE_UP) && sel->mLevels[2] == 0x4000)) {
                         sel->mUnk_14 = sel->mUnk_14 + 1;
                         func_0200a5cc(1);
                     }
@@ -201,18 +201,18 @@ void func_0200a5f0(void) {
                     xx = MapRangeFromZero(t[1], 0x4000, 384, x);
                     yy = 121;
                 }
-                if (!(data_020b6ee0.mBattleSlotFlags[i] & BATTLE_SLOT_NOT_PICKED)) {
-                    if (data_020b6ee0.mBattleSlotFlags[i] & BATTLE_SLOT_KEPT) {
-                        id = data_020b1084.mLanguage + 0xfd9;
+                if (!(gGameWork.mBattleSlotFlags[i] & BATTLE_SLOT_NOT_PICKED)) {
+                    if (gGameWork.mBattleSlotFlags[i] & BATTLE_SLOT_KEPT) {
+                        id = gLanguageMicAndSaveSlot.mLanguage + 0xfd9;
                     } else {
-                        id = data_020b1084.mLanguage + 0xfd0;
+                        id = gLanguageMicAndSaveSlot.mLanguage + 0xfd0;
                     }
                 } else {
                     id = 0xfd6;
                 }
                 DrawSprite(id, xx, yy, gSystemState.mUnk_308 - 4, 2);
-                if (data_020b6ee0.mBattleSlotFlags[i] & BATTLE_SLOT_GRADE_UP) {
-                    data_020b6ee0.mUnk_c6c[i] = -1;
+                if (gGameWork.mBattleSlotFlags[i] & BATTLE_SLOT_GRADE_UP) {
+                    gGameWork.mUnk_c6c[i] = -1;
                     if (i == 0) {
                         x = MapRangeFromZero(t[2], 0x4000, -128, x);
                         y = 48;
@@ -234,7 +234,7 @@ void func_0200a5f0(void) {
         }
         case 2: {
             StageRec *rec;
-            id = data_020b6ee0.mNodeStages[sel->mUnk_14];
+            id = gGameWork.mNodeStages[sel->mUnk_14];
             if (id == -1 || id >= 39) {
                 OS_Terminate();
             }
@@ -597,16 +597,16 @@ void SpawnParticles(void) {
 }
 
 void SetupParticleGame(void) {
-    s32 level = data_020b6ee0.mSelectedStageIndex;
+    s32 level = gGameWork.mSelectedStageIndex;
     int i;
     if (level < 0) {
         level = 0;
     }
     gParticleGame.mInfo = gStages[level].mInfo;
-    data_020b10fc.mTableRow = gParticleGame.mInfo.mGrade - 1;
+    gModeInfo.mTableRow = gParticleGame.mInfo.mGrade - 1;
     {
         BOOL ok = 0;
-        if (data_020b10fc.mTableRow >= 0 && data_020b10fc.mTableRow < 12) {
+        if (gModeInfo.mTableRow >= 0 && gModeInfo.mTableRow < 12) {
             ok = 1;
         }
         if (ok == 0) {
@@ -636,26 +636,26 @@ void SetupParticleGame(void) {
     gParticleGame.mKindSeconds[3] = GetParticleKindValue(0, 9);
     gParticleGame.mKindScores[4] = GetParticleKindValue(0, 10);
     gParticleGame.mKindSeconds[4] = GetParticleKindValue(0, 11);
-    gParticleGame.mParticleLimit = GetParticleGameValue(data_020b10fc.mTableRow, 2);
-    gParticleGame.mEndFrameCount = GetParticleGameValue(data_020b10fc.mTableRow, 3) * 60000 / 1000;
-    gParticleGame.mScoreThreshold = GetParticleGameValue(data_020b10fc.mTableRow, 4);
-    gParticleGame.mSpawnDelayMin = GetParticleGameValue(data_020b10fc.mTableRow, 5) * 60 / 1000;
-    gParticleGame.mSpawnDelayLimit = GetParticleGameValue(data_020b10fc.mTableRow, 6) * 60 / 1000;
-    gParticleGame.mWeights[0][0] = GetParticleGameValue(data_020b10fc.mTableRow, 7);
-    gParticleGame.mWeights[1][0] = GetParticleGameValue(data_020b10fc.mTableRow, 8);
-    gParticleGame.mWeights[2][0] = GetParticleGameValue(data_020b10fc.mTableRow, 9);
-    gParticleGame.mWeights[0][1] = GetParticleGameValue(data_020b10fc.mTableRow, 10);
-    gParticleGame.mWeights[1][1] = GetParticleGameValue(data_020b10fc.mTableRow, 11);
-    gParticleGame.mWeights[2][1] = GetParticleGameValue(data_020b10fc.mTableRow, 12);
-    gParticleGame.mWeights[0][2] = GetParticleGameValue(data_020b10fc.mTableRow, 13);
-    gParticleGame.mWeights[1][2] = GetParticleGameValue(data_020b10fc.mTableRow, 14);
-    gParticleGame.mWeights[2][2] = GetParticleGameValue(data_020b10fc.mTableRow, 15);
-    gParticleGame.mWeights[0][3] = GetParticleGameValue(data_020b10fc.mTableRow, 16);
-    gParticleGame.mWeights[1][3] = GetParticleGameValue(data_020b10fc.mTableRow, 17);
-    gParticleGame.mWeights[2][3] = GetParticleGameValue(data_020b10fc.mTableRow, 18);
-    gParticleGame.mWeights[0][4] = GetParticleGameValue(data_020b10fc.mTableRow, 19);
-    gParticleGame.mWeights[1][4] = GetParticleGameValue(data_020b10fc.mTableRow, 20);
-    gParticleGame.mWeights[2][4] = GetParticleGameValue(data_020b10fc.mTableRow, 21);
+    gParticleGame.mParticleLimit = GetParticleGameValue(gModeInfo.mTableRow, 2);
+    gParticleGame.mEndFrameCount = GetParticleGameValue(gModeInfo.mTableRow, 3) * 60000 / 1000;
+    gParticleGame.mScoreThreshold = GetParticleGameValue(gModeInfo.mTableRow, 4);
+    gParticleGame.mSpawnDelayMin = GetParticleGameValue(gModeInfo.mTableRow, 5) * 60 / 1000;
+    gParticleGame.mSpawnDelayLimit = GetParticleGameValue(gModeInfo.mTableRow, 6) * 60 / 1000;
+    gParticleGame.mWeights[0][0] = GetParticleGameValue(gModeInfo.mTableRow, 7);
+    gParticleGame.mWeights[1][0] = GetParticleGameValue(gModeInfo.mTableRow, 8);
+    gParticleGame.mWeights[2][0] = GetParticleGameValue(gModeInfo.mTableRow, 9);
+    gParticleGame.mWeights[0][1] = GetParticleGameValue(gModeInfo.mTableRow, 10);
+    gParticleGame.mWeights[1][1] = GetParticleGameValue(gModeInfo.mTableRow, 11);
+    gParticleGame.mWeights[2][1] = GetParticleGameValue(gModeInfo.mTableRow, 12);
+    gParticleGame.mWeights[0][2] = GetParticleGameValue(gModeInfo.mTableRow, 13);
+    gParticleGame.mWeights[1][2] = GetParticleGameValue(gModeInfo.mTableRow, 14);
+    gParticleGame.mWeights[2][2] = GetParticleGameValue(gModeInfo.mTableRow, 15);
+    gParticleGame.mWeights[0][3] = GetParticleGameValue(gModeInfo.mTableRow, 16);
+    gParticleGame.mWeights[1][3] = GetParticleGameValue(gModeInfo.mTableRow, 17);
+    gParticleGame.mWeights[2][3] = GetParticleGameValue(gModeInfo.mTableRow, 18);
+    gParticleGame.mWeights[0][4] = GetParticleGameValue(gModeInfo.mTableRow, 19);
+    gParticleGame.mWeights[1][4] = GetParticleGameValue(gModeInfo.mTableRow, 20);
+    gParticleGame.mWeights[2][4] = GetParticleGameValue(gModeInfo.mTableRow, 21);
     gParticleGame.mUnk_0000 = 0;
     gParticleGame.mEndTimer = gParticleGame.mEndFrameCount;
     gParticleGame.mScore = 0;
@@ -664,7 +664,7 @@ void SetupParticleGame(void) {
 }
 
 void DrawParticleGame(void) {
-    DrawModeScoreAndTime(data_020b6ee0.mSelectedStageIndex, gParticleGame.mScore, gModeSelectState.mScoreThreshold,
+    DrawModeScoreAndTime(gGameWork.mSelectedStageIndex, gParticleGame.mScore, gModeSelectState.mScoreThreshold,
                          gParticleGame.mEndTimer, 2);
     func_0200aa68(gParticleGame.mInfo.mKind + 0xd28, 256, 0, 0x1000, 0x1000, 0, 255, 256);
     func_0200aa68(gParticleGame.mInfo.mStageId + 0xd31, gParticleGame.mX >> 8, gParticleGame.mY >> 8, 0, 0x6000,
@@ -797,7 +797,7 @@ void UpdateParticleGame(void) {
 }
 
 void LeaveParticleGame(void) {
-    func_020102f8();
+    ResetScreenObjAndAnimSlots();
 }
 
 int GetParticleGameScoreThreshold(u8 tableRow) {

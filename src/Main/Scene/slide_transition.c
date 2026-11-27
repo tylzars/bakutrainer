@@ -373,8 +373,8 @@ void RequestTitleState(int nextState, int direction) {
     gTitleScreen.mSlideDirection = direction;
 }
 
-// Copies of data_020b1084.mUnk_04 and mUnk_08 that state 6's buttons change (0x709 / 0x70a and 0x70b / 0x70c).
-// CloseMicEdit(1) writes them back when they differ.
+// Copies of gLanguageMicAndSaveSlot.mUnk_04 and mUnk_08 that state 6's buttons change (0x709 / 0x70a and 0x70b /
+// 0x70c). CloseMicEdit(1) writes them back when they differ.
 typedef struct MicEdit {
     u32 mUnk_00;
     u32 mUnk_04;
@@ -390,9 +390,9 @@ TitleScreen gTitleScreen;
 // Also stops the title stream; CloseMicEdit starts it again.
 void OpenMicEdit(void) {
     CloseWaveStream(&gTitleStream);
-    sMicEdit.mUnk_00 = data_020b1084.mUnk_04;
-    sMicEdit.mUnk_04 = data_020b1084.mUnk_08;
-    SetupMic(0x400, data_020b1084.mUnk_04);
+    sMicEdit.mUnk_00 = gLanguageMicAndSaveSlot.mUnk_04;
+    sMicEdit.mUnk_04 = gLanguageMicAndSaveSlot.mUnk_08;
+    SetupMic(0x400, gLanguageMicAndSaveSlot.mUnk_04);
     StartMicSampling(0x82e, 0);
 }
 
@@ -401,9 +401,10 @@ void OpenMicEdit(void) {
 void CloseMicEdit(int writeBack) {
     ReleaseMic();
     if (writeBack != 0) {
-        if (sMicEdit.mUnk_04 != data_020b1084.mUnk_08 || sMicEdit.mUnk_00 != data_020b1084.mUnk_04) {
-            data_020b1084.mUnk_04 = sMicEdit.mUnk_00;
-            data_020b1084.mUnk_08 = sMicEdit.mUnk_04;
+        if (sMicEdit.mUnk_04 != gLanguageMicAndSaveSlot.mUnk_08 ||
+            sMicEdit.mUnk_00 != gLanguageMicAndSaveSlot.mUnk_04) {
+            gLanguageMicAndSaveSlot.mUnk_04 = sMicEdit.mUnk_00;
+            gLanguageMicAndSaveSlot.mUnk_08 = sMicEdit.mUnk_04;
             RunSaveScreen(1);
         }
     }
@@ -428,7 +429,7 @@ void SetupTitleScreen(void) {
     titleScreen->mNextState = -1;
     titleScreen->mReadSelected = 0;
     titleScreen->mAnySaveWritten = 0;
-    titleScreen->mIntroTimer = (data_020b6ee0.mUnk_a91a != 0 && titleScreen->mReturnState < 0) ? 1 : 0x4b0;
+    titleScreen->mIntroTimer = (gGameWork.mUnk_a91a != 0 && titleScreen->mReturnState < 0) ? 1 : 0x4b0;
     titleScreen->mSlideDirection = -1;
     StartTitleSlideIn();
     if (titleScreen->mReturnState < 0) {
@@ -439,8 +440,8 @@ void SetupTitleScreen(void) {
         titleScreen->mSpritePairOffset = 0;
     }
     titleScreen->mReturnState = -1;
-    data_020b6ee0.mUnk_a91a = 0;
-    data_020b6ee0.mUnk_a91b = 0;
+    gGameWork.mUnk_a91a = 0;
+    gGameWork.mUnk_a91b = 0;
     RequestTrack(0, 0x80);
     OpenWaveStream(&gTitleStream, "BAK_strm_Title.raw", 0x5654);
     for (i = 0; i < 3; i++) {
@@ -622,9 +623,9 @@ void UpdateTitleScreen(void) {
             }
             DrawButton(0, (gTitleScreen.mSlideOffsets[4] >> 8) + 0xa1, 0x102, 0xe, 0, 0, 0x5a, flag);
             if (TestButtonRange(0x20000000, 0x704, 0x706)) {
-                data_020b1084.mSaveSlot = (u16) gTouchInput.mTrail.mTouchState.mButtonState - 0x704;
+                gLanguageMicAndSaveSlot.mSaveSlot = (u16) gTouchInput.mTrail.mTouchState.mButtonState - 0x704;
                 if (titleScreen->mReadSelected == 0) {
-                    if (titleScreen->mSaveSlots[data_020b1084.mSaveSlot].mWritten == 1) {
+                    if (titleScreen->mSaveSlots[gLanguageMicAndSaveSlot.mSaveSlot].mWritten == 1) {
                         RequestTitleState(3, -1);
                     } else {
                         ResetAllProgress();
@@ -669,7 +670,7 @@ void UpdateTitleScreen(void) {
             DrawButton(0, (gTitleScreen.mSlideOffsets[4] >> 8) + 0xa1, 0x102, 0xe, 0, 0, 0x5a, flag);
             // Never true in this build (see mSelectedLanguage).
             if (TestButton(0x20000000, 0x702)) {
-                gTitleScreen.mSelectedLanguage = data_020b1084.mLanguage;
+                gTitleScreen.mSelectedLanguage = gLanguageMicAndSaveSlot.mLanguage;
                 RequestTitleState(4, -1);
             }
             if (TestButton(0x20000000, 0x703)) {
@@ -712,8 +713,8 @@ void UpdateTitleScreen(void) {
                 RequestTitleState(5, 1);
             }
             if (TestButton(0x20000000, 0x101)) {
-                if (gTitleScreen.mSelectedLanguage != data_020b1084.mLanguage) {
-                    data_020b1084.mLanguage = gTitleScreen.mSelectedLanguage;
+                if (gTitleScreen.mSelectedLanguage != gLanguageMicAndSaveSlot.mLanguage) {
+                    gLanguageMicAndSaveSlot.mLanguage = gTitleScreen.mSelectedLanguage;
                     CloseWaveStream(&gTitleStream);
                     RunSaveScreen(1);
                     OpenWaveStream(&gTitleStream, "BAK_strm_Title.raw", 0x5654);
@@ -788,5 +789,5 @@ void UpdateTitleScreen(void) {
 
 void LeaveTitleScreen(void) {
     CloseWaveStream(&gTitleStream);
-    func_020102f8();
+    ResetScreenObjAndAnimSlots();
 }

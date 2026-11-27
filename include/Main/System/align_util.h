@@ -6,9 +6,9 @@
 extern "C" {
 #endif
 
-u32 AlignUp32(u32 x);
-void *AlignPtrUp4(void *p);
-void *AlignPtrUp2(void *p);
+u32 AlignUp32(u32 value);
+void *AlignPtrUp4(void *pointer);
+void *AlignPtrUp2(void *pointer);
 
 #ifdef __cplusplus
 }

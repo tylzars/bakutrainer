@@ -48,27 +48,27 @@ void *FindOrLoadCachedFile(int id) {
 
 // Nodes are chained in order from node 0 to the last one.
 void InitCache(FileCache *cache, FileCacheLoad load, u32 limit, u32 bits, u32 count) {
-    int n = 1 << bits;
+    int slotCount = 1 << bits;
     FileCacheSlot *slots;
     int i;
     u32 j;
     FileCacheNode *nodes;
 
-    cache->mSlots = Alloc(n * 8);
+    cache->mSlots = Alloc(slotCount * 8);
     cache->mNodes = Alloc(count * 16);
     slots = cache->mSlots;
     nodes = cache->mNodes;
-    for (i = 0; i < n; i++) {
+    for (i = 0; i < slotCount; i++) {
         slots[i].mKey = -1;
         slots[i].mPathCount = 0;
     }
     for (j = 0; j < count; j++) {
         nodes[j].mPrev = j - 1;
         nodes[j].mNext = j + 1;
-        nodes[j].mData = 0;
+        nodes[j].mData = NULL;
         nodes[j].mSize = 0;
         nodes[j].mSlotIndex = 0;
-        nodes[j].mUnk_e = 0;
+        nodes[j].mSkipMoveToFront = 0;
     }
     nodes[0].mPrev = count - 1;
     (nodes + count)[-1].mNext = 0xffff;
@@ -81,26 +81,26 @@ void InitCache(FileCache *cache, FileCacheLoad load, u32 limit, u32 bits, u32 co
 }
 
 void MoveCacheNodeToFront(FileCacheNode *nodes, u32 index) {
-    FileCacheNode *e = &nodes[index];
+    FileCacheNode *node = &nodes[index];
 
-    nodes[e->mPrev].mNext = e->mNext;
-    nodes[e->mNext].mPrev = e->mPrev;
-    e->mPrev = 0;
-    e->mNext = nodes[0].mNext;
-    nodes[0].mNext = (u16) index;
-    nodes[e->mNext].mPrev = (u16) index;
+    nodes[node->mPrev].mNext = node->mNext;
+    nodes[node->mNext].mPrev = node->mPrev;
+    node->mPrev = 0;
+    node->mNext = nodes[0].mNext;
+    nodes[0].mNext = index;
+    nodes[node->mNext].mPrev = index;
 }
 
 void MoveCacheNodeBeforeLast(FileCacheNode *nodes, u32 index) {
     u32 tail = nodes[0].mPrev;
-    FileCacheNode *e = &nodes[index];
+    FileCacheNode *node = &nodes[index];
 
-    nodes[e->mPrev].mNext = e->mNext;
-    nodes[e->mNext].mPrev = e->mPrev;
-    e->mPrev = nodes[tail].mPrev;
-    e->mNext = tail;
-    nodes[tail].mPrev = (u16) index;
-    nodes[e->mPrev].mNext = (u16) index;
+    nodes[node->mPrev].mNext = node->mNext;
+    nodes[node->mNext].mPrev = node->mPrev;
+    node->mPrev = nodes[tail].mPrev;
+    node->mNext = tail;
+    nodes[tail].mPrev = index;
+    nodes[node->mPrev].mNext = index;
 }
 
 // The search starts at the key's low bits and steps by gHashSteps[next 7 bits of the key]. Each slot passed loses
@@ -160,20 +160,20 @@ void *FindOrLoadCacheEntry(u32 key, u32 id, u32 offset, u32 size, FileCache *cac
     idx = home;
 
     for (;;) {
-        s32 k = slots[idx].mKey;
+        s32 slotKey = slots[idx].mKey;
 
-        if (key == k) {
+        if (key == slotKey) {
             if (firstFree != -1) {
-                u32 p = idx;
+                u32 probeIndex = idx;
 
                 if (idx != firstFree) {
                     do {
-                        p = ((p - step) << (32 - cache->mHashBits)) >> (32 - cache->mHashBits);
-                        slots[p].mPathCount--;
-                        if (slots[p].mPathCount == 0 && slots[p].mKey == -2) {
-                            slots[p].mKey = -1;
+                        probeIndex = ((probeIndex - step) << (32 - cache->mHashBits)) >> (32 - cache->mHashBits);
+                        slots[probeIndex].mPathCount--;
+                        if (slots[probeIndex].mPathCount == 0 && slots[probeIndex].mKey == -2) {
+                            slots[probeIndex].mKey = -1;
                         }
-                    } while (p != firstFree);
+                    } while (probeIndex != firstFree);
                 }
                 nodes[slots[idx].mNodeIndex].mSlotIndex = firstFree;
                 slots[firstFree].mKey = slots[idx].mKey;
@@ -181,14 +181,14 @@ void *FindOrLoadCacheEntry(u32 key, u32 id, u32 offset, u32 size, FileCache *cac
                 slots[idx].mKey = slots[idx].mPathCount == 0 ? -1 : -2;
                 idx = firstFree;
             }
-            if (nodes[slots[idx].mNodeIndex].mUnk_e == 0) {
+            if (nodes[slots[idx].mNodeIndex].mSkipMoveToFront == 0) {
                 MoveCacheNodeToFront(nodes, slots[idx].mNodeIndex);
             }
             gSystemState.mCacheHitSlotIndex = idx;
             return nodes[slots[idx].mNodeIndex].mData;
         }
-        if (k == -1) {
-            u32 n;
+        if (slotKey == -1) {
+            u32 nodeIndex;
 
             if ((id & offset & size) == -1) {
                 return (void *) -1;
@@ -198,17 +198,17 @@ void *FindOrLoadCacheEntry(u32 key, u32 id, u32 offset, u32 size, FileCache *cac
             }
             slots[idx].mKey = key;
             MoveCacheNodeToFront(nodes, nodes[nodes[0].mPrev].mPrev);
-            n = nodes[0].mNext;
-            slots[idx].mNodeIndex = n;
-            nodes[n].mSlotIndex = idx;
+            nodeIndex = nodes[0].mNext;
+            slots[idx].mNodeIndex = nodeIndex;
+            nodes[nodeIndex].mSlotIndex = idx;
             while (idx != home) {
                 idx = ((idx - step) << (32 - cache->mHashBits)) >> (32 - cache->mHashBits);
                 slots[idx].mPathCount++;
             }
-            cache->mLoad(id, &nodes[n], size, offset);
-            return nodes[n].mData;
+            cache->mLoad(id, &nodes[nodeIndex], size, offset);
+            return nodes[nodeIndex].mData;
         }
-        if (k == -2 && firstFree == -1) {
+        if (slotKey == -2 && firstFree == -1) {
             firstFree = idx;
         }
         idx = ((idx + step) << (32 - cache->mHashBits)) >> (32 - cache->mHashBits);
@@ -218,39 +218,39 @@ void *FindOrLoadCacheEntry(u32 key, u32 id, u32 offset, u32 size, FileCache *cac
 void LoadCacheEntry(u32 id, FileCacheNode *node, u32 size, u32 offset) {
     FileCacheSlot *slots = gFileCache.mSlots;
     FileCacheNode *nodes = gFileCache.mNodes;
-    u32 i;
+    u32 nodeIndex;
 
     node->mData = AllocWithFlags(size, 3);
     node->mData = ReadAndUnpackFile(id, node->mData, size, 0);
     gFileCache.mEntryCount++;
     gFileCache.mByteCount += gSystemState.mLoadedFileSize;
     node->mSize = gSystemState.mLoadedFileSize;
-    i = nodes[nodes[0].mPrev].mPrev;
+    nodeIndex = nodes[nodes[0].mPrev].mPrev;
     while (gFileCache.mByteCount > gFileCache.mByteLimit || gFileCache.mEntryCount > gFileCache.mEntryLimit) {
-        FileCacheNode *n;
+        FileCacheNode *leastRecentNode;
 
-        while (nodes[i].mData == 0) {
-            i = nodes[i].mPrev;
+        while (nodes[nodeIndex].mData == NULL) {
+            nodeIndex = nodes[nodeIndex].mPrev;
         }
-        n = &nodes[i];
-        i = n->mPrev;
-        RemoveCacheEntry(slots[n->mSlotIndex].mKey, &gFileCache);
+        leastRecentNode = &nodes[nodeIndex];
+        nodeIndex = leastRecentNode->mPrev;
+        RemoveCacheEntry(slots[leastRecentNode->mSlotIndex].mKey, &gFileCache);
     }
 }
 
 void RemoveLeastRecentCacheEntry(void) {
     FileCacheSlot *slots = gFileCache.mSlots;
     FileCacheNode *nodes = gFileCache.mNodes;
-    u32 i;
+    u32 nodeIndex;
 
     if (gFileCache.mEntryCount == 0) {
         OS_Terminate();
     }
-    i = nodes[nodes[0].mPrev].mPrev;
-    while (nodes[i].mData == 0) {
-        i = nodes[i].mPrev;
+    nodeIndex = nodes[nodes[0].mPrev].mPrev;
+    while (nodes[nodeIndex].mData == NULL) {
+        nodeIndex = nodes[nodeIndex].mPrev;
     }
-    RemoveCacheEntry(slots[nodes[i].mSlotIndex].mKey, &gFileCache);
+    RemoveCacheEntry(slots[nodes[nodeIndex].mSlotIndex].mKey, &gFileCache);
 }
 
 void ReadFileBytes(u32 file, void *dst, u32 size, u32 offset) {
@@ -273,19 +273,19 @@ void ReadFileBytes(u32 file, void *dst, u32 size, u32 offset) {
 void *ReadAndUnpackFile(u32 file, void *dst, u32 size, u32 offset) {
     u32 hdr[FILE_HEADER_MAX];
     void *work;
-    u32 n;
+    u32 headerSize;
     u32 pad;
     u32 pos;
     u8 *tmp;
 
     if (size < ((gSystemState.mFlags & SYSTEM_FLAG_NO_BANK) != 0 ? FILE_HEADER_MAX : FILE_HEADER_MIN)) {
-        n = size;
+        headerSize = size;
     } else {
-        n = (gSystemState.mFlags & SYSTEM_FLAG_NO_BANK) != 0 ? FILE_HEADER_MAX : FILE_HEADER_MIN;
+        headerSize = (gSystemState.mFlags & SYSTEM_FLAG_NO_BANK) != 0 ? FILE_HEADER_MAX : FILE_HEADER_MIN;
     }
     pos = GetFileOffset(file);
     SeekBank(pos + offset);
-    ReadBank(hdr, n);
+    ReadBank(hdr, headerSize);
     if (hdr[0] == EZ10_MAGIC) {
         u32 need = hdr[1] - size;
 
@@ -296,17 +296,17 @@ void *ReadAndUnpackFile(u32 file, void *dst, u32 size, u32 offset) {
         pad = (u32) AlignPtrUp4((void *) need);
         dst = AllocWithFlags(pad + size, 3);
         tmp = (u8 *) dst + pad;
-        MI_CpuCopy8(hdr, tmp, n);
-        if (size > n) {
-            ReadBank(tmp + n, size - n);
+        MI_CpuCopy8(hdr, tmp, headerSize);
+        if (size > headerSize) {
+            ReadBank(tmp + headerSize, size - headerSize);
         }
         UnpackEz10(tmp, dst);
         pad += size;
         size = pad;
     } else {
-        MI_CpuCopy8(hdr, dst, n);
-        if (size > n) {
-            ReadBank((u8 *) dst + n, size - n);
+        MI_CpuCopy8(hdr, dst, headerSize);
+        if (size > headerSize) {
+            ReadBank((u8 *) dst + headerSize, size - headerSize);
         }
         if (hdr[0] == EZ00_MAGIC || hdr[0] == EZ00_MAGIC + 0x01000000) {
             void *out;
@@ -389,14 +389,15 @@ u8 *LoadFile(int id) {
     return buf;
 }
 
-void func_0202e8e4(void) {
+// Scans the node list for its first node without data and keeps nothing. Not called in this build (see UpdateSystem).
+void ScanCacheNodesForEmpty(void) {
     FileCacheNode *nodes = gFileCache.mNodes;
-    u32 i;
+    u32 nodeIndex;
 
     (void) gSystemState.mElapsedFrames;
-    i = nodes[0].mNext;
-    while (nodes[i].mData != 0) {
-        i = nodes[i].mNext;
+    nodeIndex = nodes[0].mNext;
+    while (nodes[nodeIndex].mData != NULL) {
+        nodeIndex = nodes[nodeIndex].mNext;
     }
 }
 
@@ -405,12 +406,12 @@ void DecodeDiff(u8 *data, u32 size) {
         return;
     }
     if (*(u16 *) (data + 4) == DIFF_VERSION) {
-        u32 n = size - 7;
+        u32 bytesRemaining = size - 7;
         s8 *src = (s8 *) data + 8;
         u8 *dst = (u8 *) src - 8;
         u32 acc = 0;
 
-        while (--n != 0) {
+        while (--bytesRemaining != 0) {
             u32 next = *src++ + acc;
 
             *dst++ = next;

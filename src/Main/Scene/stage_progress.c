@@ -17,7 +17,7 @@ const u8 gSlotOrder[3] = {1, 0, 2};
 
 void UpdateProgress(void) {
     StageRec *rec;
-    int stage = data_020b6ee0.mSelectedStageIndex;
+    int stage = gGameWork.mSelectedStageIndex;
     int idx;
 
     if (stage != -1) {
@@ -25,91 +25,91 @@ void UpdateProgress(void) {
     } else {
         rec = NULL;
     }
-    switch ((u32) data_020b6ee0.mProgressState) {
+    switch ((u32) gGameWork.mProgressState) {
         case 0:
             break;
         case 1:
-            if (GetState() == 10 && data_020b6ee0.mPanelState <= 1) {
-                data_020b6ee0.mProgressState = 2;
+            if (GetState() == 10 && gGameWork.mPanelState <= 1) {
+                gGameWork.mProgressState = 2;
                 StartPrompt(1, 10);
                 SetTextAndImage(0x4c, 2, 0x1e0);
             }
             break;
         case 2:
-            if (GetState() == 10 && data_020b6ee0.mSelectedStageIndex == 0) {
-                data_020b6ee0.mProgressState = 3;
+            if (GetState() == 10 && gGameWork.mSelectedStageIndex == 0) {
+                gGameWork.mProgressState = 3;
                 SetTextAndImage(0x54, 1, 0x1e0);
                 rec->mUnk_22e = 1;
             }
             break;
         case 3:
-            if (GetState() == 10 && data_020b6ee0.mUnk_a570 != 0) {
-                data_020b6ee0.mProgressState = 4;
+            if (GetState() == 10 && gGameWork.mUnk_a570 != 0) {
+                gGameWork.mProgressState = 4;
                 SetTextAndImage(0x55, 1, 0x1e0);
             }
             break;
         case 4:
             if (GetState() == 10 && gStages[0].mPolygonGroupIndex == gStages[0].mInfo.mKind) {
-                data_020b6ee0.mProgressState = 5;
-                data_020b6ee0.mUnk_a56c = 2;
+                gGameWork.mProgressState = 5;
+                gGameWork.mUnk_a56c = 2;
                 SetTextAndImage(0x4d, 1, 0x1e0);
             }
             break;
         case 5:
             if (GetState() == 10) {
-                u8 panelState = data_020b6ee0.mPanelState;
+                u8 panelState = gGameWork.mPanelState;
                 if (panelState == 6 || panelState == 7 || panelState == 8 || panelState == 3) {
-                    data_020b6ee0.mUnk_a56c = 1;
-                    data_020b6ee0.mProgressState = 6;
+                    gGameWork.mUnk_a56c = 1;
+                    gGameWork.mProgressState = 6;
                 }
             }
             break;
         case 6:
-            if (GetState() == 10 && data_020b6ee0.mPanelState <= 1) {
-                data_020b6ee0.mProgressState = 7;
+            if (GetState() == 10 && gGameWork.mPanelState <= 1) {
+                gGameWork.mProgressState = 7;
                 SetTextAndImage(0x56, 1, 0x1e0);
             }
             break;
         case 7:
-            if (GetState() == 10 && data_020b6ee0.mPanelState <= 2 && gStages[0].mInfo.mPercent == 100 &&
-                data_020b6ee0.mTextId == -1) {
-                data_020b6ee0.mProgressState = 8;
-                data_020b6ee0.mUnk_a56d = 2;
-                data_020b6ee0.mSelectedStageIndex = 0;
-                data_020b6ee0.mPanelState = 1;
+            if (GetState() == 10 && gGameWork.mPanelState <= 2 && gStages[0].mInfo.mPercent == 100 &&
+                gGameWork.mTextId == -1) {
+                gGameWork.mProgressState = 8;
+                gGameWork.mUnk_a56d = 2;
+                gGameWork.mSelectedStageIndex = 0;
+                gGameWork.mPanelState = 1;
                 SetTextAndImage(0x4f, 1, 0x1e0);
             }
             break;
         case 8:
             if (GetState() == 13) {
-                data_020b6ee0.mProgressState = 9;
+                gGameWork.mProgressState = 9;
                 StartPrompt(0x27, 13);
             }
             break;
         case 9:
             if (GetState() == 4) {
-                data_020b6ee0.mProgressState = 10;
-                data_020b6ee0.mUnk_a56d = 1;
+                gGameWork.mProgressState = 10;
+                gGameWork.mUnk_a56d = 1;
             }
             break;
         case 10:
             if (GetState() == 10) {
-                data_020b6ee0.mProgressState = 11;
-                data_020b6ee0.mUnk_a56e = 2;
+                gGameWork.mProgressState = 11;
+                gGameWork.mUnk_a56e = 2;
                 StartPrompt(2, 10);
                 SetTextAndImage(0x4e, 1, 0x1e0);
             }
             break;
         case 11:
             if (GetState() == 6) {
-                data_020b6ee0.mProgressState = 12;
+                gGameWork.mProgressState = 12;
                 StartPrompt(4, 6);
             }
             break;
         case 12:
-            if (GetState() == 10 && data_020b6ee0.mPanelState <= 1 && data_020b6ee0.mReachedNodeIndex == 1) {
-                data_020b6ee0.mProgressState = 13;
-                data_020b6ee0.mUnk_a56e = 0;
+            if (GetState() == 10 && gGameWork.mPanelState <= 1 && gGameWork.mReachedNodeIndex == 1) {
+                gGameWork.mProgressState = 13;
+                gGameWork.mUnk_a56e = 0;
                 SetTextAndImage(0x57, 1, 0x1e0);
             }
             break;
@@ -119,7 +119,7 @@ void UpdateProgress(void) {
                 OS_Terminate();
             }
             if (GetState() == 10 && gStages[idx].mPolygonGroupIndex == gStages[idx].mInfo.mKind) {
-                data_020b6ee0.mProgressState = 14;
+                gGameWork.mProgressState = 14;
                 SetTextAndImage(0x56, 1, 0x1e0);
             }
             break;
@@ -128,12 +128,12 @@ void UpdateProgress(void) {
             if (idx == -1) {
                 OS_Terminate();
             }
-            if (GetState() == 10 && data_020b6ee0.mPanelState <= 2 && gStages[idx].mInfo.mPercent == 100 &&
-                data_020b6ee0.mTextId == -1) {
-                data_020b6ee0.mProgressState = 15;
-                data_020b6ee0.mUnk_a56d = 2;
-                data_020b6ee0.mSelectedStageIndex = idx;
-                data_020b6ee0.mPanelState = 1;
+            if (GetState() == 10 && gGameWork.mPanelState <= 2 && gStages[idx].mInfo.mPercent == 100 &&
+                gGameWork.mTextId == -1) {
+                gGameWork.mProgressState = 15;
+                gGameWork.mUnk_a56d = 2;
+                gGameWork.mSelectedStageIndex = idx;
+                gGameWork.mPanelState = 1;
                 SetTextAndImage(0x58, 1, 0x1e0);
             }
             break;
@@ -142,38 +142,38 @@ void UpdateProgress(void) {
             if (idx == -1) {
                 OS_Terminate();
             }
-            if ((GetState() == 4 || GetState() == 15) && data_020b6ee0.mSelectedStageIndex == idx) {
-                data_020b6ee0.mProgressState = 16;
-                data_020b6ee0.mUnk_a56d = 1;
-                data_020b6ee0.mUnk_a56e = 2;
+            if ((GetState() == 4 || GetState() == 15) && gGameWork.mSelectedStageIndex == idx) {
+                gGameWork.mProgressState = 16;
+                gGameWork.mUnk_a56d = 1;
+                gGameWork.mUnk_a56e = 2;
                 SetTextAndImage(0x4e, 1, 0x1e0);
             }
             break;
         case 16:
-            if (GetState() == 10 && data_020b6ee0.mPanelState <= 1 && data_020b6ee0.mReachedNodeIndex == 2) {
-                data_020b6ee0.mProgressState = 17;
-                data_020b6ee0.mUnk_a56e = 0;
-                data_020b6ee0.mUnk_a56f = 2;
+            if (GetState() == 10 && gGameWork.mPanelState <= 1 && gGameWork.mReachedNodeIndex == 2) {
+                gGameWork.mProgressState = 17;
+                gGameWork.mUnk_a56e = 0;
+                gGameWork.mUnk_a56f = 2;
                 SetTextAndImage(0x50, 1, 0x1e0);
             }
             break;
         case 17:
             if (GetState() == 9) {
-                data_020b6ee0.mProgressState = 99;
-                data_020b6ee0.mUnk_a56c = 1;
-                data_020b6ee0.mUnk_a56d = 1;
-                data_020b6ee0.mUnk_a56e = 1;
-                data_020b6ee0.mUnk_a56f = 1;
+                gGameWork.mProgressState = 99;
+                gGameWork.mUnk_a56c = 1;
+                gGameWork.mUnk_a56d = 1;
+                gGameWork.mUnk_a56e = 1;
+                gGameWork.mUnk_a56f = 1;
                 StartPrompt(0x2d, 9);
                 SetTextAndImage(-1, 0, 0);
             }
             break;
         case 98:
-            data_020b6ee0.mUnk_a56c = 1;
-            data_020b6ee0.mUnk_a56d = 1;
-            data_020b6ee0.mUnk_a56e = 1;
-            data_020b6ee0.mUnk_a56f = 1;
-            data_020b6ee0.mProgressState = 99;
+            gGameWork.mUnk_a56c = 1;
+            gGameWork.mUnk_a56d = 1;
+            gGameWork.mUnk_a56e = 1;
+            gGameWork.mUnk_a56f = 1;
+            gGameWork.mProgressState = 99;
             SetTextAndImage(-1, 0, 0);
             break;
         case 99:
@@ -183,32 +183,32 @@ void UpdateProgress(void) {
 
 // 1 when the node under the cursor (mSelectedNodeIndex) is the furthest reached one; 0 once mLastNodeDone is set.
 BOOL IsReachedNodeSelected(void) {
-    if (data_020b6ee0.mSelectedNodeIndex == -1) {
+    if (gGameWork.mSelectedNodeIndex == -1) {
         OS_Terminate();
     }
-    if (data_020b6ee0.mSelectedNodeIndex == data_020b6ee0.mReachedNodeIndex && data_020b6ee0.mLastNodeDone == 0) {
+    if (gGameWork.mSelectedNodeIndex == gGameWork.mReachedNodeIndex && gGameWork.mLastNodeDone == 0) {
         return TRUE;
     }
     return FALSE;
 }
 
 void UpdateNodeState(void) {
-    switch (data_020b6ee0.mNodeState) {
+    switch (gGameWork.mNodeState) {
         case 0:
             break;
         case 1:
             if (GetStateFlag() == 1) {
                 if (IsReachedNodeSelected() == 1) {
                     int sel;
-                    data_020b6ee0.mNodeState = 2;
-                    sel = GetNodeValue(data_020b6ee0.mSelectedNodeIndex, 3);
-                    SetupNodeStageInfos(data_020b6ee0.mSelectedNodeIndex, 0);
+                    gGameWork.mNodeState = 2;
+                    sel = GetNodeValue(gGameWork.mSelectedNodeIndex, 3);
+                    SetupNodeStageInfos(gGameWork.mSelectedNodeIndex, 0);
                     StartPrompt(sel, 0x13);
                 } else {
                     int sel;
-                    data_020b6ee0.mNodeState = 2;
-                    sel = GetNodeValue(data_020b6ee0.mSelectedNodeIndex, 5);
-                    SetupNodeStageInfos(data_020b6ee0.mSelectedNodeIndex, 1);
+                    gGameWork.mNodeState = 2;
+                    sel = GetNodeValue(gGameWork.mSelectedNodeIndex, 5);
+                    SetupNodeStageInfos(gGameWork.mSelectedNodeIndex, 1);
                     StartPrompt(sel, 0x13);
                 }
             }
@@ -216,23 +216,23 @@ void UpdateNodeState(void) {
         case 2:
             if (GetStateFlag() == 1) {
                 if (IsReachedNodeSelected() == 1) {
-                    data_020b6ee0.mNodeState = 0;
+                    gGameWork.mNodeState = 0;
                     if (IsStageInfosOutClear() == 0) {
                         SetRandomStageSpritesAddPercent();
-                        ApplyBattleSlotFlagsAndSetNodeStages(data_020b6ee0.mSelectedNodeIndex, 3);
+                        ApplyBattleSlotFlagsAndSetNodeStages(gGameWork.mSelectedNodeIndex, 3);
                         PushState(0x14);
                         PopState();
                     } else {
                         SetRandomStageSpritesAddPercent();
-                        ApplyBattleSlotFlagsAndSetNodeStages(data_020b6ee0.mSelectedNodeIndex, 1);
+                        ApplyBattleSlotFlagsAndSetNodeStages(gGameWork.mSelectedNodeIndex, 1);
                         PushState(0x14);
                         PopState();
                     }
                 } else {
-                    data_020b6ee0.mNodeState = 0;
+                    gGameWork.mNodeState = 0;
                     IsStageInfosOutClear();
                     SetRandomStageSpritesAddPercent();
-                    ApplyBattleSlotFlagsAndSetNodeStages(data_020b6ee0.mSelectedNodeIndex, 1);
+                    ApplyBattleSlotFlagsAndSetNodeStages(gGameWork.mSelectedNodeIndex, 1);
                     PushState(0x14);
                     PopState();
                 }
@@ -249,7 +249,7 @@ void SetupNodeStageInfos(u32 node, int mode) {
     if (node >= MAP_NODE_COUNT) {
         OS_Terminate();
     }
-    data_020b6ee0.mStageInfoCount = 0;
+    gGameWork.mStageInfoCount = 0;
     for (i = 0; i < 3; i++) {
         AddStage(1, GetSelectedNodeStageId(gSlotOrder[i]));
     }
@@ -267,11 +267,11 @@ void ApplyBattleSlotFlagsAndSetNodeStages(int node, int flags) {
         for (i = 0; i < 3; i++) {
             StageRec *rec = GetSlotStage(i);
             if (rec != NULL) {
-                if (data_020b6ee0.mBattleSlotFlags[i] & BATTLE_SLOT_GRADE_UP) {
+                if (gGameWork.mBattleSlotFlags[i] & BATTLE_SLOT_GRADE_UP) {
                     AddGrade(rec, 1);
                 }
-                if (!(data_020b6ee0.mBattleSlotFlags[i] & BATTLE_SLOT_NOT_PICKED)) {
-                    if (data_020b6ee0.mBattleSlotFlags[i] & BATTLE_SLOT_KEPT) {
+                if (!(gGameWork.mBattleSlotFlags[i] & BATTLE_SLOT_NOT_PICKED)) {
+                    if (gGameWork.mBattleSlotFlags[i] & BATTLE_SLOT_KEPT) {
                         AddPercent(rec, -10, 0, 0);
                     } else {
                         AddPercent(rec, -30, 0, 0);
@@ -280,7 +280,7 @@ void ApplyBattleSlotFlagsAndSetNodeStages(int node, int flags) {
             }
         }
     }
-    data_020b6ee0.mNodeStageCount = 0;
+    gGameWork.mNodeStageCount = 0;
     if (flags & 2) {
         for (i = 0; i < 3; i++) {
             int sel = GetNodeValue(node, i + 15);
@@ -288,13 +288,13 @@ void ApplyBattleSlotFlagsAndSetNodeStages(int node, int flags) {
                 int found = FindStage(0, sel);
                 if (found == -1) {
                     int stageIndex = AddStage(0, sel);
-                    data_020b6ee0.mNodeStages[data_020b6ee0.mNodeStageCount++] = stageIndex;
-                    if (data_020b6ee0.mSelectedStageIndex == -1) {
-                        data_020b6ee0.mSelectedStageIndex = stageIndex;
-                        data_020b6ee0.mUnk_a14a = 1;
+                    gGameWork.mNodeStages[gGameWork.mNodeStageCount++] = stageIndex;
+                    if (gGameWork.mSelectedStageIndex == -1) {
+                        gGameWork.mSelectedStageIndex = stageIndex;
+                        gGameWork.mUnk_a14a = 1;
                     }
                 } else {
-                    data_020b6ee0.mNodeStages[data_020b6ee0.mNodeStageCount++] = found;
+                    gGameWork.mNodeStages[gGameWork.mNodeStageCount++] = found;
                 }
             }
         }
@@ -306,7 +306,7 @@ void SetRandomStageSpritesAddPercent(void) {
     int i;
     StageRec *rec;
 
-    for (i = 0; i < data_020b6ee0.mStageCount; i++) {
+    for (i = 0; i < gGameWork.mStageCount; i++) {
         rec = &gStages[i];
         SetRandomStageSprite(&rec->mInfo);
         if (rec->mInSlot == FALSE) {
@@ -398,8 +398,8 @@ static void InitStageInfo(int index, int id);
 void ResetStages(int readingSave) {
     memset(gStages, 0, 0x5550);
     memset(gStageInfos, 0, 0x72);
-    data_020b6ee0.mStageCount = 0;
-    data_020b6ee0.mStageInfoCount = data_020b6ee0.mStageCount;
+    gGameWork.mStageCount = 0;
+    gGameWork.mStageInfoCount = gGameWork.mStageCount;
     AddStage(1, 3);
     AddStage(1, 4);
     AddStage(1, 5);
@@ -418,17 +418,17 @@ int AddStage(int list, int id) {
     }
     switch (list) {
         case 0:
-            if (data_020b6ee0.mStageCount >= STAGE_MAX) {
+            if (gGameWork.mStageCount >= STAGE_MAX) {
                 OS_Terminate();
             }
-            slot = data_020b6ee0.mStageCount++;
+            slot = gGameWork.mStageCount++;
             InitStage(slot, id);
             break;
         case 1:
-            if (data_020b6ee0.mStageInfoCount >= 3) {
+            if (gGameWork.mStageInfoCount >= 3) {
                 OS_Terminate();
             }
-            slot = data_020b6ee0.mStageInfoCount++;
+            slot = gGameWork.mStageInfoCount++;
             InitStageInfo(slot, id);
             break;
         default:
@@ -446,7 +446,7 @@ static void InitStage(int index, int id) {
     if (index >= STAGE_MAX) {
         OS_Terminate();
     }
-    if (index >= data_020b6ee0.mStageCount) {
+    if (index >= gGameWork.mStageCount) {
         OS_Terminate();
     }
     rec = &gStages[index];
@@ -464,7 +464,7 @@ static void InitStageInfo(int index, int id) {
     if (index >= 3) {
         OS_Terminate();
     }
-    if (index >= data_020b6ee0.mStageInfoCount) {
+    if (index >= gGameWork.mStageInfoCount) {
         OS_Terminate();
     }
     info = &gStageInfos[index];
@@ -489,7 +489,7 @@ int FindStage(int list, int id) {
     }
     switch (list) {
         case 0:
-            count = data_020b6ee0.mStageCount;
+            count = gGameWork.mStageCount;
             for (i = 0; i < count; i++) {
                 stageId = gStages[i].mInfo.mStageId;
                 if (stageId == id) {
@@ -501,7 +501,7 @@ int FindStage(int list, int id) {
             }
             break;
         case 1:
-            count = data_020b6ee0.mStageInfoCount;
+            count = gGameWork.mStageInfoCount;
             for (i = 0; i < count; i++) {
                 stageId = gStageInfos[i].mStageId;
                 if (stageId == id) {
@@ -550,7 +550,7 @@ BOOL AddPercent(StageRec *rec, int amount, int playSound, int addObjSlot) {
     if (playSound != 0 && amount > 0) {
         PlayWaveKeepAlive(0xe8, 100, 0, 0x40, 0xffff, 0);
     }
-    if (addObjSlot != 0 && amount > 0 && data_020b6ee0.mSelectedStageIndex != -1) {
+    if (addObjSlot != 0 && amount > 0 && gGameWork.mSelectedStageIndex != -1) {
         AddAnimObjSlotEx(0x1e, 0, PercentToX(value), 0x5e, 0, 0, 0x3c, 2);
     }
     value += amount;
@@ -589,10 +589,10 @@ void ResetSlots(int readingSave) {
     int i;
 
     for (i = 0; i < 3; i++) {
-        data_020b6ee0.mSlotStages[i] = -1;
+        gGameWork.mSlotStages[i] = -1;
     }
-    data_020b6ee0.mUnslottedVisible = 0;
-    data_020b6ee0.mSelectedSlotIndex = 0;
+    gGameWork.mUnslottedVisible = 0;
+    gGameWork.mSelectedSlotIndex = 0;
 }
 
 // Puts stage index stage (-1 for none) into slot and clears mInSlot of the stage it replaces. Returns that stage's
@@ -607,7 +607,7 @@ int SetSlotStage(int slot, int stage) {
     if (stage >= STAGE_MAX) {
         OS_Terminate();
     }
-    old = data_020b6ee0.mSlotStages[slot];
+    old = gGameWork.mSlotStages[slot];
     if (old != -1) {
         if (old >= STAGE_MAX) {
             OS_Terminate();
@@ -616,14 +616,14 @@ int SetSlotStage(int slot, int stage) {
         rec->mInSlot = FALSE;
     }
     if (stage != -1) {
-        if (stage >= data_020b6ee0.mStageCount) {
+        if (stage >= gGameWork.mStageCount) {
             OS_Terminate();
         }
-        data_020b6ee0.mSlotStages[slot] = stage;
+        gGameWork.mSlotStages[slot] = stage;
         rec = &gStages[stage];
         rec->mInSlot = TRUE;
     } else {
-        data_020b6ee0.mSlotStages[slot] = -1;
+        gGameWork.mSlotStages[slot] = -1;
     }
     return old;
 }
@@ -634,7 +634,7 @@ StageRec *GetSlotStage(int slot) {
     if ((u32) slot >= 3) {
         OS_Terminate();
     }
-    stage = data_020b6ee0.mSlotStages[slot];
+    stage = gGameWork.mSlotStages[slot];
     if (stage >= STAGE_MAX) {
         OS_Terminate();
     }
@@ -651,7 +651,7 @@ int FindStageSlot(int stage) {
         OS_Terminate();
     }
     for (i = 0; i < 3; i++) {
-        if (stage == data_020b6ee0.mSlotStages[i]) {
+        if (stage == gGameWork.mSlotStages[i]) {
             return i;
         }
     }
@@ -668,7 +668,7 @@ void FillEmptySlots(void) {
     for (i = 0; i < 3; i++) {
         stage = gSlotOrder[i];
         if (GetSlotStage(stage) == NULL) {
-            for (j = 0; j < data_020b6ee0.mStageCount; j++) {
+            for (j = 0; j < gGameWork.mStageCount; j++) {
                 if (gStages[j].mInSlot == FALSE) {
                     SetSlotStage(stage, j);
                 }
@@ -680,7 +680,7 @@ void FillEmptySlots(void) {
 int FindFirstUnslottedStage(void) {
     int i;
 
-    for (i = 0; i < data_020b6ee0.mStageCount; i++) {
+    for (i = 0; i < gGameWork.mStageCount; i++) {
         if (gStages[i].mInSlot == FALSE) {
             return i;
         }
@@ -694,7 +694,7 @@ int FindNextUnslottedStage(int stage) {
     if (stage < 0) {
         OS_Terminate();
     }
-    for (i = stage + 1; i < data_020b6ee0.mStageCount; i++) {
+    for (i = stage + 1; i < gGameWork.mStageCount; i++) {
         if (gStages[i].mInSlot == FALSE) {
             return i;
         }
@@ -705,7 +705,7 @@ int FindNextUnslottedStage(int stage) {
 int FindLastUnslottedStage(void) {
     int i;
 
-    for (i = data_020b6ee0.mStageCount - 1; i >= 0; i--) {
+    for (i = gGameWork.mStageCount - 1; i >= 0; i--) {
         if (gStages[i].mInSlot == FALSE) {
             return i;
         }

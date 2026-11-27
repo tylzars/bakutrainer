@@ -22,7 +22,7 @@ typedef struct ModeSelectState {
     s32 mSlideX;
     s32 mSlideHoldTimer;
     // StartModeSlide's b. Every start slide passes 0, so it is read only for the end slide. The modes pass it on to
-    // StartResultScreen (data_020b10fc.mUnk_0c).
+    // StartResultScreen (gModeInfo.mUnk_0c).
     s32 mScoreThresholdMet;
 } ModeSelectState;
 

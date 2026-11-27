@@ -32,37 +32,41 @@ typedef struct DrawParams {
     u8 mUnk_43_5 : 3;
 } DrawParams;
 
-void DrawFormattedTextOnLayer2(int x, int y, const char *format, ...);
-void DrawFormattedTextOnLayer1(int x, int y, const char *format, ...);
-void func_0200b920(int line, const char *format, ...);
-int EaseToward(s32 *p, s32 target, int steps);
-int EaseVecToward(VecFx32 *p, VecFx32 target, int steps);
-int EaseAngleToward(s32 *p, s32 target, int steps);
-int MoveTowardZero(s32 *p, int delta);
-void DrawModelFileAtPos(u32 a, const VecFx32 *pos, u32 b, u32 c, int d, int e);
-void DrawModelFileAtMapEntry(u32 a, int index, int b, int c, int d, int e);
-void func_0200ba94(const VecFx32 *src, int dy, int d);
-u32 MaxAbs3(int x, int y, int z);
-u32 MaxAbsDeltaXz(const VecFx32 *a, const VecFx32 *b);
-void DrawButton(int a, int b, int c, int d, int e, int f, int g, int h);
-void func_0200bb58(int a, int b, int c, int d, int e, int f, int g, int h, int i, int j, int k, int l, int m, int n,
-                   int o);
-void func_0200bbd0(int a, int b, int c, int d, int e, int f, int g, const char *h, const void *i, int j, int k, int l,
-                   int m, int n, int o, int p, const u8 *q);
-void DrawButtonEx(int a, int b, int c, int d, int e, int f, int g, const char *h, const void *i, int j, int k, int l,
-                  int m, int n, int o, int p);
-int TestButton(u32 mask, u32 id);
-int TestButtonRange(u32 mask, u32 lo, u32 hi);
-void func_0200bdcc(int a, int b);
-u16 PackColor(u32 r, u32 g, u32 b);
-void SetLightFromAngles(u32 num, int a, int b, u16 color);
-void SetLight(u32 num, s8 x, s8 y, s8 z, u32 color);
-void VecFromAngles(VecFx32 *out, int a, int b, int scale);
-void func_0200bf38(u32 value);
-u32 func_0200bf54(int n);
-int TakeRandomClearBit(u32 *p);
-int MapRangeClamped(int a, int b, int c, int d, int e);
-void DrawDecimal(int x, int y, int value, const void *font, int align, int layer);
+void DrawFormattedTextOnLayer2(int textX, int textY, const char *format, ...);
+void DrawFormattedTextOnLayer1(int textX, int textY, const char *format, ...);
+void LangMenuFormatNop(int line, const char *format, ...);
+int EaseToward(s32 *value, s32 target, int steps);
+int EaseVecToward(VecFx32 *vec, VecFx32 target, int steps);
+int EaseAngleToward(s32 *angle, s32 target, int steps);
+int MoveTowardZero(s32 *value, int delta);
+void DrawModelFileAtPos(u32 modelFileId, const VecFx32 *pos, u32 framePlusOne, u32 angle, int scale, int flags);
+void DrawModelFileAtMapEntry(u32 modelFileId, int index, int framePlusOne, int angle, int scale, int flags);
+void DrawModelFileBelowPos(const VecFx32 *src, int dy, int scale);
+u32 MaxAbs3(int valueX, int valueY, int valueZ);
+u32 MaxAbsDeltaXz(const VecFx32 *start, const VecFx32 *end);
+void DrawButton(int screenX, int screenY, int buttonId, int spriteId, int textId, int keyMask, int waveId,
+                int touchEnabled);
+void DrawButtonHeldWhenSelected(int screenX, int screenY, int halfWidth, int halfHeight, int prio, int buttonId,
+                                int selectedButtonId, int spriteId, int text, int keyMask, int waveId, int touchEnabled,
+                                int spriteHidden, int noHeldSprite, int heldMode);
+void DrawButtonIfStateSet(int screenX, int screenY, int halfWidth, int halfHeight, int prio, int buttonId, int spriteId,
+                          const char *text, const void *customFont, int align, int keyMask, int waveId,
+                          int touchEnabled, int spriteHidden, int noHeldSprite, int heldMode, const u8 *drawState);
+void DrawButtonEx(int screenX, int screenY, int halfWidth, int halfHeight, int prio, int buttonId, int spriteId,
+                  const char *text, const void *customFont, int align, int keyMask, int waveId, int touchEnabled,
+                  int spriteHidden, int noHeldSprite, int heldMode);
+BOOL TestButton(u32 mask, u32 id);
+BOOL TestButtonRange(u32 mask, u32 lo, u32 hi);
+void SetScreenWeightRegisters(int screenMask, int weight);
+u16 PackColor(u32 red, u32 green, u32 blue);
+void SetLightFromAngles(u32 num, int verticalAngle, int horizontalAngle, u16 color);
+void SetLight(u32 num, s8 dirX, s8 dirY, s8 dirZ, u32 color);
+void VecFromAngles(VecFx32 *out, int verticalAngle, int horizontalAngle, int scale);
+void SetCameraFieldOfViewDegrees(u32 degrees);
+u32 GetHighBitsMask(int bitIndex);
+int TakeRandomClearBit(u32 *usedMask);
+int MapRangeClamped(int value, int fromStart, int fromEnd, int toStart, int toEnd);
+void DrawDecimal(int textX, int textY, int value, const void *font, int align, int layer);
 
 #ifdef __cplusplus
 }

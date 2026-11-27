@@ -27,9 +27,9 @@ void SetupPageViewer(void) {
     RequestTrack(1, 0x80);
     gPageViewState.mPageIndex = 0;
     StartPageViewerState(1);
-    if (data_020b6ee0.mSaveRequested == 1) {
+    if (gGameWork.mSaveRequested == 1) {
         RunSaveScreen(0);
-        data_020b6ee0.mSaveRequested = 0;
+        gGameWork.mSaveRequested = 0;
     }
 }
 
@@ -49,7 +49,7 @@ void DrawPageViewerButtons(void) {
     }
 }
 
-// Button 0x600 leaves for game state 10 when data_020b6ee0.mUnk_a91b is set (clearing it), else for the title screen
+// Button 0x600 leaves for game state 10 when gGameWork.mUnk_a91b is set (clearing it), else for the title screen
 // (state 1). 0x601 shows the next page.
 void UpdatePageViewer(void) {
     PageViewState *pageViewState = &gPageViewState;
@@ -63,8 +63,8 @@ void UpdatePageViewer(void) {
             break;
         case 1:
             if (TestButton(0x20000000, 0x600) != 0) {
-                if (data_020b6ee0.mUnk_a91b != 0) {
-                    data_020b6ee0.mUnk_a91b = 0;
+                if (gGameWork.mUnk_a91b != 0) {
+                    gGameWork.mUnk_a91b = 0;
                     PushState(10);
                     PopState();
                 } else {

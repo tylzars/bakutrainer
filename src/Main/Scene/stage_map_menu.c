@@ -39,36 +39,36 @@ void UpdateMapMenu(void) {
     char buf[0x20];
     u32 i;
     u32 j;
-    MapMenu *mapMenu = &data_020b6ee0.mMapMenu;
-    Unk_020c1454 *q = &data_020b6ee0.mUnk_a574;
+    MapMenu *mapMenu = &gGameWork.mMapMenu;
+    StageMapView *q = &gGameWork.mUnk_a574;
 
     UpdateMapCursorAndCamera(&gMapMenuLookAt, &gMapMenuCameraPos);
     DrawMap(gMapState.mCamera.mLookAt.x, gMapState.mCamera.mLookAt.z);
-    prevSel = data_020b6ee0.mSelectedNodeIndex;
-    data_020b6ee0.mSelectedNodeIndex = -1;
+    prevSel = gGameWork.mSelectedNodeIndex;
+    gGameWork.mSelectedNodeIndex = -1;
     for (i = 0; i < MAP_NODE_COUNT; i++) {
-        if (i < data_020b6ee0.mReachedNodeIndex) {
+        if (i < gGameWork.mReachedNodeIndex) {
             DrawModelFileAtMapEntry(0xde6, i + MAP_NODE_POS_ID, 0, 0, 0x1000, 0);
-        } else if (i == data_020b6ee0.mReachedNodeIndex) {
+        } else if (i == gGameWork.mReachedNodeIndex) {
             GetMapEntryPosById(i + MAP_NODE_POS_ID, &dp.mPos);
             SetDrawParams(&dp, dp.mPos.x, dp.mPos.y, dp.mPos.z, 0x1000, 0, 0, gSystemState.mElapsedFrames % 400, 0x100);
             UpdateAndDrawModel(&mapMenu->mReachedNodeModel, &dp, 0);
         } else {
             DrawModelFileAtMapEntry(0xde3, i + MAP_NODE_POS_ID, 0, 0, 0x1000, 0);
         }
-        if (i < data_020b6ee0.mReachedNodeIndex || i == data_020b6ee0.mReachedNodeIndex) {
+        if (i < gGameWork.mReachedNodeIndex || i == gGameWork.mReachedNodeIndex) {
             GetMapEntryPosById(i + MAP_NODE_POS_ID, &pos);
             if (MaxAbsDeltaXz(&mapMenu->mCursor.mPos, &pos) < 0x3200) {
-                data_020b6ee0.mSelectedNodeIndex = i;
+                gGameWork.mSelectedNodeIndex = i;
             }
         }
     }
-    if (data_020b6ee0.mSelectedNodeIndex != -1 && mapMenu->mDelayTimer == 0) {
-        if (data_020b6ee0.mSelectedNodeIndex != prevSel) {
+    if (gGameWork.mSelectedNodeIndex != -1 && mapMenu->mDelayTimer == 0) {
+        if (gGameWork.mSelectedNodeIndex != prevSel) {
             PlayWaveKeepAlive(0x167, 0x64, 0, 0x40, 0xffff, 0);
         }
         if (mapMenu->mCursorSnapped == 0) {
-            GetMapEntryPosById(data_020b6ee0.mSelectedNodeIndex + MAP_NODE_POS_ID, &pos);
+            GetMapEntryPosById(gGameWork.mSelectedNodeIndex + MAP_NODE_POS_ID, &pos);
             mapMenu->mCursor.mPos.x = pos.x;
             mapMenu->mCursor.mPos.z = pos.z;
             mapMenu->mCursor.mPos.y = GetFloorHeight(mapMenu->mCursor.mPos.x, mapMenu->mCursor.mPos.z,
@@ -84,8 +84,8 @@ void UpdateMapMenu(void) {
             StartSprite(&mapMenu->mUnk_2cc, gSpriteScripts[1]);
         }
         if (mapMenu->mNodeInfoHidden == 0) {
-            int nodeValue0xe = GetNodeValue(data_020b6ee0.mSelectedNodeIndex, 0xe);
-            int nodeValue7 = GetNodeValue(data_020b6ee0.mSelectedNodeIndex, 7);
+            int nodeValue0xe = GetNodeValue(gGameWork.mSelectedNodeIndex, 0xe);
+            int nodeValue7 = GetNodeValue(gGameWork.mSelectedNodeIndex, 7);
 
             if (mapMenu->mUnk_1c8.mUnk_de == 0) {
                 DrawSprite(UpdateSprite(&mapMenu->mUnk_1c8), 0, 7, 0xfa, 2);
@@ -93,7 +93,7 @@ void UpdateMapMenu(void) {
                 DrawSprite(nodeValue0xe + 0xed6, 0, 7, 0xfa, 2);
                 DrawSprite(nodeValue7 + 0xedc, 0, 7, 0xfa, 2);
                 DrawText(0x72, 0x1c, gFont04b4, GetText(0x46), 2, 0xf0, 0x10, 2);
-                sprintf(buf, "%d", data_020b6ee0.mSelectedNodeIndex + 1);
+                sprintf(buf, "%d", gGameWork.mSelectedNodeIndex + 1);
                 DrawText(0x72, 0x3b, gNumberFont0a71, buf, 2, 0xf0, 0x10, 2);
             }
             for (j = 0; j < 3; j++) {
@@ -128,17 +128,17 @@ void UpdateMapMenu(void) {
 }
 
 void LeaveMapMenu(void) {
-    func_020102f8();
+    ResetScreenObjAndAnimSlots();
     ResetVramBanks();
 }
 
 void UpdateMapMenuInput(void) {
-    MapMenu *mapMenu = &data_020b6ee0.mMapMenu;
-    Unk_020c1454 *q = &data_020b6ee0.mUnk_a574;
+    MapMenu *mapMenu = &gGameWork.mMapMenu;
+    StageMapView *q = &gGameWork.mUnk_a574;
     if (TestButton(0x20000000, 0x101)) {
         mapMenu->mNodeInfoHidden = 1;
         mapMenu->mTargetBlend = 0x200;
-        data_020b6ee0.mNodeState = 1;
+        gGameWork.mNodeState = 1;
         SetStateFlag(1);
     }
     if (TestButton(0x20000000, 0x102)) {
@@ -153,13 +153,13 @@ void UpdateMapMenuInput(void) {
     }
     if (gSystemState.mTouchPressed == 1) {
         if (TestButton(0x80000000, 0x101) == 0 && TestButton(0x80000000, 0x102) == 0) {
-            data_020b6ee0.mUnk_a574.mCameraEaseDivisor = 0x10;
-            data_020b6ee0.mButtonsEnabled = 0;
+            gGameWork.mUnk_a574.mCameraEaseDivisor = 0x10;
+            gGameWork.mButtonsEnabled = 0;
             mapMenu->mDelayTimer = 0;
         }
     }
     if (gSystemState.mTouchDown == 0 && gSystemState.mTouchReleased == 0) {
-        data_020b6ee0.mButtonsEnabled = 1;
+        gGameWork.mButtonsEnabled = 1;
     }
 }
 
@@ -180,7 +180,7 @@ void UpdateRecap(void) {
     int sel;
 
     DrawText(0x7f, 0x3a, gFont02f6, "Recap", 2, 0xf0, 0x10, 1);
-    sel = GetNodeValue(data_020b6ee0.mReachedNodeIndex, 0xf);
+    sel = GetNodeValue(gGameWork.mReachedNodeIndex, 0xf);
     if (sel != -1) {
         gRecapFrameIndex += gSystemState.mElapsedFrames % 3 / 2;
         if (gRecapFrameIndex >= 0) {
@@ -201,5 +201,5 @@ void UpdateRecap(void) {
 }
 
 void LeaveRecap(void) {
-    func_020102f8();
+    ResetScreenObjAndAnimSlots();
 }

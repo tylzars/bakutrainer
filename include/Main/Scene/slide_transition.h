@@ -27,7 +27,7 @@ typedef struct TitleScreen {
     s32 mNextState;
     s32 mReadSelected;
     s32 mAnySaveWritten;
-    // Set to 1 instead of 0x4b0 at set-up when data_020b6ee0.mUnk_a91a is set and there is no return state, so the
+    // Set to 1 instead of 0x4b0 at set-up when gGameWork.mUnk_a91a is set and there is no return state, so the
     // intro runs after one idle frame.
     s32 mIntroTimer;
     s8 mReturnState;

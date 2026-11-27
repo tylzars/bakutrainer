@@ -74,15 +74,15 @@ typedef struct SphereModel {
     s32 mSphereIndex;
     u16 mAngle;
     u8 mUnk_17e[2];
-    s32 mUnk_180;
+    s32 mSignalToggle;
 } SphereModel;
 
 StateMenu gStateMenu;
-Unk_020b1084 data_020b1084;
+LanguageMicAndSaveSlot gLanguageMicAndSaveSlot;
 s32 gStateMenuSelection[8];
 SoundCtl gSoundCtl;
-StageInfo data_020b10d4;
-Unk_020b10fc data_020b10fc;
+StageInfo gStateMenuCardInfo;
+ModeInfo gModeInfo;
 PromptScreen gPromptScreen;
 GameFlow gGameFlow;
 SphereModel gSphereModel;
@@ -176,7 +176,7 @@ const StateFunc gStateUpdateFuncs[STATE_COUNT] = {
 #define SE_COUNT 0x78
 
 // The play functions below keep each entry's gap counters (mCurrentGap, mCallsSincePlay) in the table itself. Every
-// entry has one non-zero id, no gap, no random gap and mUnk_05 0. So in this build the random pick always takes
+// entry has one non-zero id, no gap, no random gap and mKeepAlive 0. So in this build the random pick always takes
 // mIds[0], every call plays (both counters stay 0), and PlayObjectSe never takes its PlayWaveKeepAlive path.
 const SeEntry gSeEntries[SE_COUNT] = {
     {1, 0x64, 0x40, 0, {0, 0}, 0, 0, 0, 0, {0x167, 0, 0, 0, 0, 0}},
@@ -308,9 +308,9 @@ u16 LookupLanguageFileId(int index) {
 
 const char *GetText(int id) {
     if (id != 0) {
-        return (const char *) GetFileString(LookupLanguageFileId(data_020b1084.mLanguage), id);
+        return (const char *) GetFileString(LookupLanguageFileId(gLanguageMicAndSaveSlot.mLanguage), id);
     }
-    return 0;
+    return NULL;
 }
 
 const char *GetLanguageText(int id, int index) {
@@ -331,15 +331,15 @@ void ClearStateQueueAndFlag(void) {
 
 void ReenterState(void) {
     GameFlow *flow = &gGameFlow;
-    StateFunc f;
+    StateFunc stateFunc;
 
-    f = gStateLeaveFuncs[flow->mState];
-    if (f != NULL) {
-        f();
+    stateFunc = gStateLeaveFuncs[flow->mState];
+    if (stateFunc != NULL) {
+        stateFunc();
     }
-    f = gStateEnterFuncs[flow->mState];
-    if (f != NULL) {
-        f();
+    stateFunc = gStateEnterFuncs[flow->mState];
+    if (stateFunc != NULL) {
+        stateFunc();
     }
 }
 
@@ -417,7 +417,7 @@ s32 GetStateFlag(void) {
 #define TOUCH_SAMPLING 0x400000
 
 // Saves the display setup and button flags, then starts the prompt screen: returns 0 when there is nothing to show.
-int OpenPromptScreen(int *a, int *b) {
+BOOL OpenPromptScreen(int *outOtherLayer, int *outButtonLayer) {
     PromptScreen *st;
     u32 i;
 
@@ -425,7 +425,7 @@ int OpenPromptScreen(int *a, int *b) {
         st = &gPromptScreen;
         SetFaded(3);
         if (!(gSystemState.mFlags & TOUCH_SAMPLING)) {
-            st->mTouchSamplingWasOn = 0;
+            st->mTouchSamplingWasOn = FALSE;
             st->mSavedTouchEnabled = gSystemState.mTouchEnabled;
             st->mSavedTouchDown = gSystemState.mTouchDown;
             st->mSavedTouchReleased = gSystemState.mTouchReleased;
@@ -438,7 +438,7 @@ int OpenPromptScreen(int *a, int *b) {
             gSystemState.mUseTouchReleaseTimer = 1;
             gSystemState.mFlags |= TOUCH_SAMPLING;
         } else {
-            st->mTouchSamplingWasOn = 1;
+            st->mTouchSamplingWasOn = TRUE;
         }
         st->mSavedWindowBits = gSystemState.mWindowBits;
         st->mSavedSubWindowBits = gSystemState.mSubWindowBits;
@@ -454,41 +454,41 @@ int OpenPromptScreen(int *a, int *b) {
         gSystemState.mSubBg3X = 0;
         gSystemState.mBg3Y = 0;
         gSystemState.mBg3X = 0;
-        st->mUnk_6c = *(vu16 *) 0x04001050;
-        st->mUnk_6e = *(vu16 *) 0x04001052;
+        st->mSavedSubReg1050 = *(vu16 *) 0x04001050;
+        st->mSavedSubReg1052 = *(vu16 *) 0x04001052;
         for (i = 0; i < 2; i++) {
             st->mSavedImageIds[i] = gSystemState.mImageIds[i];
         }
         if (st->mSavedImageIds[0] != 0xffff || st->mSavedImageIds[1] != 0xffff) {
             if (st->mSavedImageIds[0] != 0xffff) {
-                u16 r = GetLayerWidth(1);
-                if (r == 0x80) {
+                u16 layer1Width = GetLayerWidth(1);
+                if (layer1Width == 0x80) {
                     OS_Terminate();
                 }
-                LoadImageEx(r == 0x100 ? 0x10d3 : 0x10d4, 1, 0, 2);
+                LoadImageEx(layer1Width == 0x100 ? 0x10d3 : 0x10d4, 1, 0, 2);
             }
             if (st->mSavedImageIds[1] != 0xffff) {
-                u16 r = GetLayerWidth(2);
-                if (r == 0x80) {
+                u16 layer2Width = GetLayerWidth(2);
+                if (layer2Width == 0x80) {
                     OS_Terminate();
                 }
-                LoadImageEx(r == 0x100 ? 0x10d3 : 0x10d4, 2, 0, 2);
+                LoadImageEx(layer2Width == 0x100 ? 0x10d3 : 0x10d4, 2, 0, 2);
             }
         }
         SetFog(0, 0, 0);
         if (IsLcdSwapped() == 0) {
-            if (a != 0) {
-                *a = 2;
+            if (outOtherLayer != NULL) {
+                *outOtherLayer = 2;
             }
-            if (b != 0) {
-                *b = 1;
+            if (outButtonLayer != NULL) {
+                *outButtonLayer = 1;
             }
         } else {
-            if (a != 0) {
-                *a = 1;
+            if (outOtherLayer != NULL) {
+                *outOtherLayer = 1;
             }
-            if (b != 0) {
-                *b = 2;
+            if (outButtonLayer != NULL) {
+                *outButtonLayer = 2;
             }
         }
         st->mReleasedButtonId = 0;
@@ -498,10 +498,10 @@ int OpenPromptScreen(int *a, int *b) {
         st->mTextY = -0x8000;
         *(vu16 *) 0x04001050 = 0;
         *(vu16 *) 0x04001052 = 0;
-        data_020b6ee0.mButtonsEnabled = 1;
-        return 1;
+        gGameWork.mButtonsEnabled = 1;
+        return TRUE;
     }
-    return 0;
+    return FALSE;
 }
 
 // Restores what OpenPromptScreen saved.
@@ -529,9 +529,9 @@ void ClosePromptScreen(void) {
     gSystemState.mSubWindowBits = st->mSavedSubWindowBits;
     *(vu16 *) 0x05000400 = st->mSavedSubColor0;
     *(vu16 *) 0x05000402 = st->mSavedSubColor1;
-    *(vu16 *) 0x04001050 = st->mUnk_6c;
-    *(vu16 *) 0x04001052 = st->mUnk_6e;
-    if (st->mTouchSamplingWasOn == 0) {
+    *(vu16 *) 0x04001050 = st->mSavedSubReg1050;
+    *(vu16 *) 0x04001052 = st->mSavedSubReg1052;
+    if (st->mTouchSamplingWasOn == FALSE) {
         gSystemState.mTouchEnabled = st->mSavedTouchEnabled;
         gSystemState.mTouchDown = st->mSavedTouchDown;
         gSystemState.mTouchReleased = st->mSavedTouchReleased;
@@ -550,9 +550,9 @@ void DrawPromptScreen(void) {
     int layer;
 
     if (gPromptScreen.mState == PROMPT_SCREEN_STATE_IN_PLACE) {
-        flag = 1;
+        flag = TRUE;
     } else {
-        flag = 0;
+        flag = FALSE;
     }
     if (gSystemState.mImageIds[0] == 0xffff) {
         for (i = 0; (u32) i < 12; i++) {
@@ -576,66 +576,66 @@ void DrawPromptScreen(void) {
 }
 
 // Runs the prompt screen: slides the buttons in, waits for a button, slides them out and restores the display. The
-// track volume fades down meanwhile and back up after. The second button also clears data_020b6ee0.mNodeState,
+// track volume fades down meanwhile and back up after. The second button also clears gGameWork.mNodeState,
 // releases the microphone, runs RunSaveScreen(0) and requests state 1. Key bit 3 ends it without a button once both
 // screens are FADE_STATE_CLEAR and the tracker's global fade is TRACKER_GLOBAL_FADE_NONE.
 void RunPromptScreen(void) {
     int result;
-    int done = 0;
-    int running = 1;
+    int done = FALSE;
+    int running = TRUE;
 
-    if (OpenPromptScreen(&result, 0) == 1) {
+    if (OpenPromptScreen(&result, NULL) == TRUE) {
         StopAllWaves();
         StartVolumeFade(VOLUME_FADE_DOWN);
         do {
             if (IsFadeState(3, FADE_STATE_CLEAR) == 1 && gTrackerPlayer.mGlobalFadeState == TRACKER_GLOBAL_FADE_NONE &&
                 (gSystemState.mKeysPressed & 8)) {
-                running = 0;
+                running = FALSE;
             }
             switch (gPromptScreen.mState) {
                 case PROMPT_SCREEN_STATE_SLIDE_IN: {
-                    s32 v = gPromptScreen.mFirstButtonX - 0x1e00;
-                    if (v < 0) {
-                        v = 0;
+                    s32 slidePosition = gPromptScreen.mFirstButtonX - 0x1e00;
+                    if (slidePosition < 0) {
+                        slidePosition = 0;
                     }
-                    gPromptScreen.mFirstButtonX = v;
-                    v = gPromptScreen.mSecondButtonX - 0x1e00;
-                    if (v < 0) {
-                        v = 0;
+                    gPromptScreen.mFirstButtonX = slidePosition;
+                    slidePosition = gPromptScreen.mSecondButtonX - 0x1e00;
+                    if (slidePosition < 0) {
+                        slidePosition = 0;
                     }
-                    gPromptScreen.mSecondButtonX = v;
-                    v = gPromptScreen.mTextY + 0x780;
-                    if (v >= 0) {
-                        v = 0;
+                    gPromptScreen.mSecondButtonX = slidePosition;
+                    slidePosition = gPromptScreen.mTextY + 0x780;
+                    if (slidePosition >= 0) {
+                        slidePosition = 0;
                     }
-                    gPromptScreen.mTextY = v;
-                    if (gPromptScreen.mFirstButtonX == 0 && gPromptScreen.mSecondButtonX == 0 && v == 0) {
+                    gPromptScreen.mTextY = slidePosition;
+                    if (gPromptScreen.mFirstButtonX == 0 && gPromptScreen.mSecondButtonX == 0 && slidePosition == 0) {
                         gPromptScreen.mState = PROMPT_SCREEN_STATE_IN_PLACE;
                     }
                     break;
                 }
                 case PROMPT_SCREEN_STATE_SLIDE_OUT: {
-                    s32 v = gPromptScreen.mFirstButtonX - 0x1e00;
-                    s32 w;
-                    if (v < -0x18000) {
-                        v = -0x18000;
+                    s32 slideOutPosition = gPromptScreen.mFirstButtonX - 0x1e00;
+                    s32 textSlideOutPosition;
+                    if (slideOutPosition < -0x18000) {
+                        slideOutPosition = -0x18000;
                     }
-                    gPromptScreen.mFirstButtonX = v;
-                    if (v <= -0x8000) {
-                        v = gPromptScreen.mSecondButtonX - 0x1e00;
-                        if (v < -0x18000) {
-                            v = -0x18000;
+                    gPromptScreen.mFirstButtonX = slideOutPosition;
+                    if (slideOutPosition <= -0x8000) {
+                        slideOutPosition = gPromptScreen.mSecondButtonX - 0x1e00;
+                        if (slideOutPosition < -0x18000) {
+                            slideOutPosition = -0x18000;
                         }
-                        gPromptScreen.mSecondButtonX = v;
+                        gPromptScreen.mSecondButtonX = slideOutPosition;
                     }
-                    w = gPromptScreen.mTextY - 0x780;
-                    if (w < -0x4000) {
-                        w = -0x4000;
+                    textSlideOutPosition = gPromptScreen.mTextY - 0x780;
+                    if (textSlideOutPosition < -0x4000) {
+                        textSlideOutPosition = -0x4000;
                     }
-                    gPromptScreen.mTextY = w;
+                    gPromptScreen.mTextY = textSlideOutPosition;
                     if (gPromptScreen.mFirstButtonX == -0x18000 && gPromptScreen.mSecondButtonX == -0x18000 &&
-                        w == -0x4000) {
-                        done = 1;
+                        textSlideOutPosition == -0x4000) {
+                        done = TRUE;
                     }
                     break;
                 }
@@ -652,11 +652,11 @@ void RunPromptScreen(void) {
             if (gPromptScreen.mReleasedButtonId != 0 && done != 0) {
                 switch (gPromptScreen.mReleasedButtonId) {
                     case PROMPT_SCREEN_BUTTON_FIRST:
-                        running = 0;
+                        running = FALSE;
                         break;
                     case PROMPT_SCREEN_BUTTON_SECOND:
-                        running = 0;
-                        data_020b6ee0.mNodeState = running;
+                        running = FALSE;
+                        gGameWork.mNodeState = running;
                         ReleaseMic();
                         RunSaveScreen(running);
                         PushState(1);
@@ -666,7 +666,7 @@ void RunPromptScreen(void) {
             }
             UpdateSoundCtl();
             UpdateSystemAndWait();
-        } while (running == 1);
+        } while (running == TRUE);
         StartVolumeFade(VOLUME_FADE_UP);
         ClosePromptScreen();
     }
@@ -679,7 +679,7 @@ void RunPromptScreen(void) {
 void DrawSaveScreen(void) {
     int i;
     int layer;
-    int id = gSystemState.mSaveLastField + 4 + data_020b1084.mLanguage * 10;
+    int id = gSystemState.mSaveLastField + 4 + gLanguageMicAndSaveSlot.mLanguage * 10;
 
     if (gSystemState.mImageIds[0] == 0xffff) {
         for (i = 0; (u32) i < 12; i++) {
@@ -695,22 +695,24 @@ void DrawSaveScreen(void) {
     DrawText(128, 90, gFont0751, (const char *) GetFileString(SAVE_BLOCK_ID, id + 6), 2, 200, 16, layer);
 }
 
-void func_02010294(int a, int b, int c) {
+// Like ResetAndSetupGraphics minus images, touch reset and pool release; layer 2 is mode 2; pool if texVramSizeKb != 0.
+void ResetAndSetupLayers(int texVramSizeKb, int layer1Mode, int lcdSwap) {
     SetFaded(3);
     UpdateSystemAndWait();
     ResetKeys();
     ResetVramBanks();
     ReleaseTextureLayers();
-    SetLcdSwap(c);
-    SetupTextureLayer(0x10cb, 0x10ca, 0x10cc, b, 1);
+    SetLcdSwap(lcdSwap);
+    SetupTextureLayer(0x10cb, 0x10ca, 0x10cc, layer1Mode, 1);
     SetupTextureLayer(0x10cb, 0x10ca, 0x10cc, 2, 2);
-    if (a != 0) {
-        InitGxPool(0x1c7, 0x1c6, a, 16);
+    if (texVramSizeKb != 0) {
+        InitGxPool(0x1c7, 0x1c6, texVramSizeKb, 16);
         SetupGxDisplay();
     }
 }
 
-void func_020102f8(void) {
+// Sets both screens faded, zeroes screen registers, clears the object and animation slots, frees the gx pool if set.
+void ResetScreenObjAndAnimSlots(void) {
     SetFaded(3);
     UpdateSystemAndWait();
     *(vu16 *) 0x04001050 = 0;
@@ -720,7 +722,7 @@ void func_020102f8(void) {
     if (gSystemState.mFlags & 0x80) {
         ReleaseGxPool();
     }
-    data_020b6ee0.mButtonsEnabled = 1;
+    gGameWork.mButtonsEnabled = 1;
 }
 
 void StartPrompt(int prompt, int nextState) {
@@ -847,57 +849,57 @@ void StartVolumeFade(u32 fade) {
     }
 }
 
-void PlaySeEx(u32 index, u16 volume, int b, int c, u32 d) {
-    SeEntry *e;
+void PlaySeEx(u32 index, u16 volume, int scale, int gap, u32 gapRandom) {
+    SeEntry *entry;
     u32 pick;
     u16 id;
 
     if (index == 0 || index >= SE_COUNT) {
         OS_Terminate();
     }
-    e = (SeEntry *) &gSeEntries[index];
-    pick = NextRandom() % e->mIdCount;
+    entry = (SeEntry *) &gSeEntries[index];
+    pick = NextRandom() % entry->mIdCount;
     if (pick >= 6) {
         OS_Terminate();
     }
-    id = e->mIds[pick];
-    if (id != 0 && e->mCallsSincePlay >= e->mCurrentGap) {
-        PlayWave(id, volume, 0, e->mPan, 0xffff, 0);
-        if (b != 0x100) {
-            ScaleWaveTimer(id, b);
+    id = entry->mIds[pick];
+    if (id != 0 && entry->mCallsSincePlay >= entry->mCurrentGap) {
+        PlayWave(id, volume, 0, entry->mPan, 0xffff, 0);
+        if (scale != 0x100) {
+            ScaleWaveTimer(id, scale);
         }
-        e->mCallsSincePlay = 0;
-        e->mCurrentGap = c;
-        if (e->mGapRandom != 0) {
-            e->mCurrentGap += NextRandom() % d;
+        entry->mCallsSincePlay = 0;
+        entry->mCurrentGap = gap;
+        if (entry->mGapRandom != 0) {
+            entry->mCurrentGap += NextRandom() % gapRandom;
         }
     } else {
-        e->mCallsSincePlay++;
+        entry->mCallsSincePlay++;
     }
 }
 
 void PlaySe(u32 index) {
-    SeEntry *e;
+    SeEntry *entry;
 
     if (index == 0 || index >= SE_COUNT) {
         OS_Terminate();
     }
-    e = (SeEntry *) &gSeEntries[index];
-    PlaySeEx(index, e->mVolume, 0x100, e->mGap, e->mGapRandom);
+    entry = (SeEntry *) &gSeEntries[index];
+    PlaySeEx(index, entry->mVolume, 0x100, entry->mGap, entry->mGapRandom);
 }
 
 void PlayObjectSe(void *obj) {
     SeOwner *owner = obj;
     u32 index = owner->mSeIndex;
-    SeEntry *e;
+    SeEntry *entry;
 
     if (index != 0) {
         if (index == 0 || index >= SE_COUNT) {
             OS_Terminate();
         }
-        e = (SeEntry *) &gSeEntries[index];
-        if (e->mUnk_05 == 1) {
-            PlayWaveKeepAlive(e->mIds[0], e->mVolume, 1, e->mPan, 0xffff, 0);
+        entry = (SeEntry *) &gSeEntries[index];
+        if (entry->mKeepAlive == 1) {
+            PlayWaveKeepAlive(entry->mIds[0], entry->mVolume, 1, entry->mPan, 0xffff, 0);
             return;
         }
         PlaySe(index);
@@ -907,20 +909,21 @@ void PlayObjectSe(void *obj) {
 
 #define STAGE_UNIT 51200
 
-void func_02010648(u32 a) {
+// Save store status callback: shows the status message of file SAVE_BLOCK_ID once per status above the last shown.
+void ShowSaveStatusMessage(u32 status) {
     u32 state;
     u32 lang10;
     u32 base;
     u32 id;
 
-    if (a > gSystemState.mUnk_32e) {
+    if (status > gSystemState.mUnk_32e) {
         GetFileValue(SAVE_BLOCK_ID, 0x1c9);
-        state = a;
-        lang10 = data_020b1084.mLanguage * 10;
+        state = status;
+        lang10 = gLanguageMicAndSaveSlot.mLanguage * 10;
         id = gSystemState.mSaveLastField + 4 + lang10;
         base = gSystemState.mSaveLastField + 9;
         WaitForSaveCallbackScreen(0);
-        if (a != 2) {
+        if (status != 2) {
             gSystemState.mUnk_324 = gSystemState.mElapsedFrames;
             SetFaded(3);
             SetLcdSwap(1);
@@ -931,7 +934,7 @@ void func_02010648(u32 a) {
             LoadImage(0xdaa, 3);
             SetupTextureLayer(0x10cb, 0x10ca, 0x10cc, 2, 2);
         }
-        switch (a) {
+        switch (status) {
             case 1:
             case 2:
                 id += 1;
@@ -955,7 +958,7 @@ void func_02010648(u32 a) {
                 break;
         }
         DrawText(0x80, 0x60, gFont0a91, (const char *) GetFileString(SAVE_BLOCK_ID, id), 2, 0xfa, 0x10, 2);
-        if (a == 2) {
+        if (status == 2) {
             DrawText(0x80, 0x88, gFont0a91, (const char *) GetFileString(SAVE_BLOCK_ID, base + lang10), 2, 0xfa, 0x10,
                      2);
         }
@@ -966,18 +969,18 @@ void func_02010648(u32 a) {
     }
 }
 
-int ReadSaveSlot(u32 slot) {
-    int ok = 0;
+BOOL ReadSaveSlot(u32 slot) {
+    int ok = FALSE;
     SaveRecord *rec = AllocSaveRecord();
-    Unk_020b6ee0 *work = &data_020b6ee0;
+    GameWork *work = &gGameWork;
     int i;
-    int j;
-    int v;
+    int stageIndex;
+    int textValue;
     StageRec *stage;
 
     ReadSaveBlock(slot, rec, SAVE_BLOCK_ID);
     if (rec->mWritten == 1) {
-        ok = 1;
+        ok = TRUE;
         work->mReachedNodeIndex = rec->mReachedNodeIndex;
         work->mLastNodeDone = rec->mLastNodeDone;
         work->mProgressState = rec->mProgressState;
@@ -985,23 +988,23 @@ int ReadSaveSlot(u32 slot) {
         work->mUnk_a56d = rec->mUnk_30;
         work->mUnk_a56e = rec->mUnk_34;
         work->mUnk_a56f = rec->mUnk_38;
-        v = rec->mTextImageIndex;
-        if (v == 99) {
-            v = -1;
+        textValue = rec->mTextImageIndex;
+        if (textValue == 99) {
+            textValue = -1;
         }
-        work->mTextImageIndex = v;
-        v = rec->mTextId;
-        if (v == 999) {
-            v = -1;
+        work->mTextImageIndex = textValue;
+        textValue = rec->mTextId;
+        if (textValue == 999) {
+            textValue = -1;
         }
-        work->mTextId = v;
+        work->mTextId = textValue;
         SetTextAndImage(work->mTextId, work->mTextImageIndex, 480);
-        data_020b10fc.mBestScores[0] = rec->mBestScore0;
-        data_020b10fc.mBestScores[1] = rec->mBestScore1;
-        data_020b10fc.mBestScores[2] = rec->mBestScore2;
-        data_020b10fc.mBestScores[3] = rec->mBestScore3;
-        data_020b10fc.mBestScores[4] = rec->mBestScore4;
-        data_020b6ee0.mStageCount = 0;
+        gModeInfo.mBestScores[0] = rec->mBestScore0;
+        gModeInfo.mBestScores[1] = rec->mBestScore1;
+        gModeInfo.mBestScores[2] = rec->mBestScore2;
+        gModeInfo.mBestScores[3] = rec->mBestScore3;
+        gModeInfo.mBestScores[4] = rec->mBestScore4;
+        gGameWork.mStageCount = 0;
         for (i = 0; i < STAGE_MAX; i++) {
             if (rec->mStageWritten[i] == 1) {
                 stage = &gStages[AddStage(0, i)];
@@ -1026,15 +1029,15 @@ int ReadSaveSlot(u32 slot) {
         for (i = 0; i < 3; i++) {
             u8 slotStage = rec->mSlotStageIdHandles[i];
             if (slotStage != 0) {
-                u8 s = slotStage - 1;
-                if (s >= STAGE_MAX) {
+                u8 stageId = slotStage - 1;
+                if (stageId >= STAGE_MAX) {
                     OS_Terminate();
                 }
-                j = FindStage(0, s);
-                if (j == -1) {
+                stageIndex = FindStage(0, stageId);
+                if (stageIndex == -1) {
                     OS_Terminate();
                 }
-                SetSlotStage(i, j);
+                SetSlotStage(i, stageIndex);
             } else {
                 SetSlotStage(i, -1);
             }
@@ -1046,48 +1049,48 @@ int ReadSaveSlot(u32 slot) {
 
 void WriteSaveSlot(u32 slot) {
     SaveRecord *rec = AllocSaveRecord();
-    Unk_020b6ee0 *work = &data_020b6ee0;
+    GameWork *work = &gGameWork;
     int i;
-    int v;
+    int value;
     StageRec *stage;
 
     StoreLanguageAndMic(rec);
     rec->mWritten = 1;
-    rec->mReachedNodeIndex = data_020b6ee0.mReachedNodeIndex;
-    rec->mLastNodeDone = data_020b6ee0.mLastNodeDone;
-    rec->mProgressState = data_020b6ee0.mProgressState;
-    rec->mUnk_2c = data_020b6ee0.mUnk_a56c;
-    rec->mUnk_30 = data_020b6ee0.mUnk_a56d;
-    rec->mUnk_34 = data_020b6ee0.mUnk_a56e;
-    rec->mUnk_38 = data_020b6ee0.mUnk_a56f;
-    if (data_020b6ee0.mTextId == -1) {
-        v = work->mSavedTextId;
-        if (v == -1) {
-            v = 999;
+    rec->mReachedNodeIndex = gGameWork.mReachedNodeIndex;
+    rec->mLastNodeDone = gGameWork.mLastNodeDone;
+    rec->mProgressState = gGameWork.mProgressState;
+    rec->mUnk_2c = gGameWork.mUnk_a56c;
+    rec->mUnk_30 = gGameWork.mUnk_a56d;
+    rec->mUnk_34 = gGameWork.mUnk_a56e;
+    rec->mUnk_38 = gGameWork.mUnk_a56f;
+    if (gGameWork.mTextId == -1) {
+        value = work->mSavedTextId;
+        if (value == -1) {
+            value = 999;
         }
-        rec->mTextId = v;
-        v = work->mSavedTextImageIndex;
-        if (v == -1) {
-            v = 99;
+        rec->mTextId = value;
+        value = work->mSavedTextImageIndex;
+        if (value == -1) {
+            value = 99;
         }
-        rec->mTextImageIndex = v;
+        rec->mTextImageIndex = value;
     } else {
-        v = work->mTextId;
-        if (v == -1) {
-            v = 999;
+        value = work->mTextId;
+        if (value == -1) {
+            value = 999;
         }
-        rec->mTextId = v;
-        v = work->mTextImageIndex;
-        if (v == -1) {
-            v = 99;
+        rec->mTextId = value;
+        value = work->mTextImageIndex;
+        if (value == -1) {
+            value = 99;
         }
-        rec->mTextImageIndex = v;
+        rec->mTextImageIndex = value;
     }
-    rec->mBestScore0 = data_020b10fc.mBestScores[0];
-    rec->mBestScore1 = data_020b10fc.mBestScores[1];
-    rec->mBestScore2 = data_020b10fc.mBestScores[2];
-    rec->mBestScore3 = data_020b10fc.mBestScores[3];
-    rec->mBestScore4 = data_020b10fc.mBestScores[4];
+    rec->mBestScore0 = gModeInfo.mBestScores[0];
+    rec->mBestScore1 = gModeInfo.mBestScores[1];
+    rec->mBestScore2 = gModeInfo.mBestScores[2];
+    rec->mBestScore3 = gModeInfo.mBestScores[3];
+    rec->mBestScore4 = gModeInfo.mBestScores[4];
     for (i = 0; i < 3; i++) {
         u8 slotStage = 0;
         stage = GetSlotStage(i);
@@ -1103,8 +1106,8 @@ void WriteSaveSlot(u32 slot) {
     for (i = 0; i < STAGE_MAX; i++) {
         rec->mStageWritten[i] = 0;
     }
-    rec->mStageCount = data_020b6ee0.mStageCount;
-    for (i = 0; i < data_020b6ee0.mStageCount; i++) {
+    rec->mStageCount = gGameWork.mStageCount;
+    for (i = 0; i < gGameWork.mStageCount; i++) {
         u8 id;
         stage = &gStages[i];
         id = stage->mInfo.mStageId;
@@ -1115,16 +1118,16 @@ void WriteSaveSlot(u32 slot) {
             OS_Terminate();
         }
         rec->mStageWritten[id] = 1;
-        v = stage->mStoredOffsetX / STAGE_UNIT;
-        if (v <= -0x100 || v >= 0x100) {
+        value = stage->mStoredOffsetX / STAGE_UNIT;
+        if (value <= -0x100 || value >= 0x100) {
             OS_Terminate();
         }
-        rec->mStoredOffsetXStageUnits[id] = v + 0x100;
-        v = stage->mStoredOffsetZ / STAGE_UNIT;
-        if (v <= -0x100 || v >= 0x100) {
+        rec->mStoredOffsetXStageUnits[id] = value + 0x100;
+        value = stage->mStoredOffsetZ / STAGE_UNIT;
+        if (value <= -0x100 || value >= 0x100) {
             OS_Terminate();
         }
-        rec->mStoredOffsetZStageUnits[id] = v + 0x100;
+        rec->mStoredOffsetZStageUnits[id] = value + 0x100;
         rec->mPercent[id] = stage->mInfo.mPercent;
         rec->mValue[id] = stage->mInfo.mValue;
         rec->mGrade[id] = stage->mInfo.mGrade;
@@ -1143,22 +1146,22 @@ void WriteSaveSlot(u32 slot) {
 void ReadLanguageAndMicOrWriteDefaults(void) {
     SaveRecord *buf = AllocSaveRecord();
     int i;
-    int usedDefaults = 0;
+    int usedDefaults = FALSE;
     for (i = 0; (u32) i < SAVE_SLOT_COUNT; i++) {
         ReadSaveBlock(i, buf, SAVE_BLOCK_ID);
         if (buf->mLanguageAndMic[0] == 1) {
-            data_020b1084.mLanguage = buf->mLanguageAndMic[1];
-            data_020b1084.mUnk_04 = buf->mLanguageAndMic[2];
-            data_020b1084.mUnk_08 = buf->mLanguageAndMic[3];
+            gLanguageMicAndSaveSlot.mLanguage = buf->mLanguageAndMic[1];
+            gLanguageMicAndSaveSlot.mUnk_04 = buf->mLanguageAndMic[2];
+            gLanguageMicAndSaveSlot.mUnk_08 = buf->mLanguageAndMic[3];
             break;
         }
     }
     if (i == SAVE_SLOT_COUNT) {
         ResetLanguageAndMic();
-        usedDefaults = 1;
+        usedDefaults = TRUE;
     }
     FreeSaveRecord(&buf);
-    if (usedDefaults == 1) {
+    if (usedDefaults == TRUE) {
         gSystemState.mSaveCallback(6);
         WriteLanguageAndMic();
     }
@@ -1177,24 +1180,24 @@ void WriteLanguageAndMic(void) {
 }
 
 void ResetLanguageAndMic(void) {
-    data_020b1084.mLanguage = GetDefaultLanguage();
-    data_020b1084.mUnk_04 = 1;
-    data_020b1084.mUnk_08 = 3;
+    gLanguageMicAndSaveSlot.mLanguage = GetDefaultLanguage();
+    gLanguageMicAndSaveSlot.mUnk_04 = 1;
+    gLanguageMicAndSaveSlot.mUnk_08 = 3;
 }
 
 void StoreLanguageAndMic(SaveRecord *rec) {
     rec->mLanguageAndMic[0] = 1;
-    rec->mLanguageAndMic[1] = data_020b1084.mLanguage;
-    rec->mLanguageAndMic[2] = data_020b1084.mUnk_04;
-    rec->mLanguageAndMic[3] = data_020b1084.mUnk_08;
+    rec->mLanguageAndMic[1] = gLanguageMicAndSaveSlot.mLanguage;
+    rec->mLanguageAndMic[2] = gLanguageMicAndSaveSlot.mUnk_04;
+    rec->mLanguageAndMic[3] = gLanguageMicAndSaveSlot.mUnk_08;
 }
 
 #define FONT_STRIDE 0xa
 #define ENTRY_BLOCK 0x236
 #define ENTRY_STRIDE 0x25
 
-// The grade (data_020b10d4.mGrade, 0x6d bytes past gStateMenu) is written through gStateMenu's address. The compiler
-// orders an out-of-bounds store after every earlier store, which gives the instruction order here.
+// The grade (gStateMenuCardInfo.mGrade, 0x6d bytes past gStateMenu) is written through gStateMenu's address. The
+// compiler orders an out-of-bounds store after every earlier store, which gives the instruction order here.
 void SetupStateMenu(void) {
     ResetKeys();
     ResetVramBanks();
@@ -1222,7 +1225,7 @@ void UpdateStateMenu(void) {
     int last;
     int k;
     int j;
-    int n;
+    int entryOffset;
     u32 pad;
     int grade;
     if (gSystemState.mKeysPressed & 0x200) {
@@ -1231,33 +1234,33 @@ void UpdateStateMenu(void) {
     if (gStateMenu.mCardPage == 1) {
         DrawButtonEx(0xe9, 0x30, 0, 0, 0x8c, 0x202, 0xd7, "Card", 0, 2, 0, 0, 1, 0, 0, 0);
         if (TestButton(0x20000000, 0x202)) {
-            memset(data_020b10d4.mTableEntryIds, -1, 10);
-            PickTableEntries(&data_020b10d4);
+            memset(gStateMenuCardInfo.mTableEntryIds, -1, 10);
+            PickTableEntries(&gStateMenuCardInfo);
         }
         pad = gSystemState.mKeysPressed;
         if (pad & 0x10) {
-            grade = data_020b10d4.mGrade;
+            grade = gStateMenuCardInfo.mGrade;
             if (grade != 12) {
                 grade++;
             }
-            data_020b10d4.mGrade = grade;
+            gStateMenuCardInfo.mGrade = grade;
         }
         if (pad & 0x20) {
-            grade = data_020b10d4.mGrade;
+            grade = gStateMenuCardInfo.mGrade;
             if (grade != 1) {
                 grade--;
             }
-            data_020b10d4.mGrade = grade;
+            gStateMenuCardInfo.mGrade = grade;
         }
-        DrawFormattedTextOnLayer2(0x10, 0x10, "grade: %i", data_020b10d4.mGrade);
+        DrawFormattedTextOnLayer2(0x10, 0x10, "grade: %i", gStateMenuCardInfo.mGrade);
         for (k = 0; k < 5; k++) {
             DrawFormattedTextOnLayer2(0x10, 0x1a + k * 10, "%s",
-                                      GetText(GetTableEntryValueById(data_020b10d4.mTableEntryIds[k], 3) + 0x8a));
+                                      GetText(GetTableEntryValueById(gStateMenuCardInfo.mTableEntryIds[k], 3) + 0x8a));
         }
         for (k = 0; k < 5; k++) {
             DrawFormattedTextOnLayer2(0x88, 0x1a + k * 10, "%i %i",
-                                      GetTableEntryValueById(data_020b10d4.mTableEntryIds[k], 4),
-                                      GetTableEntryValueById(data_020b10d4.mTableEntryIds[k], 5));
+                                      GetTableEntryValueById(gStateMenuCardInfo.mTableEntryIds[k], 4),
+                                      GetTableEntryValueById(gStateMenuCardInfo.mTableEntryIds[k], 5));
         }
     } else {
         DrawButtonEx(0xe9, 0x30, 0, 0, 0x8c, 0x200, 0xd7, "Save", 0, 2, 0, 0, 1, 0, 0, 0);
@@ -1291,12 +1294,12 @@ void UpdateStateMenu(void) {
                     break;
                 }
             }
-            n = gStateMenu.mDepth * ENTRY_STRIDE + 2;
-            if (GetFileValueType(ENTRY_BLOCK, j + n) != 0) {
+            entryOffset = gStateMenu.mDepth * ENTRY_STRIDE + 2;
+            if (GetFileValueType(ENTRY_BLOCK, j + entryOffset) != 0) {
                 DrawText(0x14 + gStateMenu.mDepth * 0x10, 0x1e + rows * 10,
                          j != gStateMenuSelection[gStateMenu.mDepth] ? gFont0a91 + FONT_STRIDE
                                                                      : gFont0a91 + 2 * FONT_STRIDE,
-                         (const char *) GetFileString(ENTRY_BLOCK, j + n), 0, 0xf0, 0xa, 2);
+                         (const char *) GetFileString(ENTRY_BLOCK, j + entryOffset), 0, 0xf0, 0xa, 2);
                 last = j;
                 rows++;
             }
@@ -1304,11 +1307,11 @@ void UpdateStateMenu(void) {
         if (gSystemState.mKeysPressed & 0x40) {
             if (gStateMenuSelection[gStateMenu.mDepth] > start) {
                 do {
-                    s32 *p = &gStateMenuSelection[gStateMenu.mDepth];
+                    s32 *selectionToDecrement = &gStateMenuSelection[gStateMenu.mDepth];
                     s32 idx = *(s32 *) &gStateMenu.mDepth;
-                    (*p)--;
-                    n = idx * ENTRY_STRIDE + 2;
-                    if (GetFileValueType(ENTRY_BLOCK, n + *p) != 0) {
+                    (*selectionToDecrement)--;
+                    entryOffset = idx * ENTRY_STRIDE + 2;
+                    if (GetFileValueType(ENTRY_BLOCK, entryOffset + *selectionToDecrement) != 0) {
                         break;
                     }
                 } while (gStateMenuSelection[gStateMenu.mDepth] > start);
@@ -1316,11 +1319,11 @@ void UpdateStateMenu(void) {
         } else if (gSystemState.mKeysPressed & 0x80) {
             if (gStateMenuSelection[gStateMenu.mDepth] < last) {
                 do {
-                    s32 *p = &gStateMenuSelection[gStateMenu.mDepth];
+                    s32 *selectionToIncrement = &gStateMenuSelection[gStateMenu.mDepth];
                     s32 idx = *(s32 *) &gStateMenu.mDepth;
-                    (*p)++;
-                    n = idx * ENTRY_STRIDE + 2;
-                    if (GetFileValueType(ENTRY_BLOCK, n + *p) != 0) {
+                    (*selectionToIncrement)++;
+                    entryOffset = idx * ENTRY_STRIDE + 2;
+                    if (GetFileValueType(ENTRY_BLOCK, entryOffset + *selectionToIncrement) != 0) {
                         break;
                     }
                 } while (gStateMenuSelection[gStateMenu.mDepth] < last);
@@ -1329,60 +1332,60 @@ void UpdateStateMenu(void) {
         if (gSystemState.mKeysPressed & 1) {
             gStateMenu.mDepth++;
             gStateMenuSelection[gStateMenu.mDepth] = *(gStateMenuSelection + gStateMenu.mDepth - 1);
-            n = gStateMenu.mDepth * ENTRY_STRIDE + 2 + gStateMenuSelection[gStateMenu.mDepth];
-            if ((u32) (GetFileValueType(ENTRY_BLOCK, n) - 2) <= 1) {
-                int v = GetFileValue(ENTRY_BLOCK, n);
-                if (v < 100) {
-                    data_020b6ee0.mMapIndex = v - 1;
-                    data_020b6ee0.mSelectedStageIndex = -1;
-                    data_020b10fc.mMode = 4;
+            entryOffset = gStateMenu.mDepth * ENTRY_STRIDE + 2 + gStateMenuSelection[gStateMenu.mDepth];
+            if ((u32) (GetFileValueType(ENTRY_BLOCK, entryOffset) - 2) <= 1) {
+                int fileValue = GetFileValue(ENTRY_BLOCK, entryOffset);
+                if (fileValue < 100) {
+                    gGameWork.mMapIndex = fileValue - 1;
+                    gGameWork.mSelectedStageIndex = -1;
+                    gModeInfo.mMode = 4;
                     PushState(4);
                     PopState();
-                } else if (v < 200) {
+                } else if (fileValue < 200) {
                     PushState(5);
                     PopState();
-                } else if (v < 300) {
+                } else if (fileValue < 300) {
                     PushState(6);
                     PopState();
-                } else if (v < 400) {
+                } else if (fileValue < 400) {
                     gStateMenu.mDepth = 0;
-                } else if (v < 500) {
+                } else if (fileValue < 500) {
                     PushState(10);
                     PopState();
-                } else if (v < 600) {
+                } else if (fileValue < 600) {
                     gStateMenu.mDepth = 0;
-                } else if (v < 700) {
+                } else if (fileValue < 700) {
                     PushState(12);
                     PopState();
-                } else if (v < 800) {
-                    data_020b10fc.mMode = 0;
+                } else if (fileValue < 800) {
+                    gModeInfo.mMode = 0;
                     PushState(14);
                     PopState();
-                } else if (v < 900) {
-                    data_020b10fc.mMode = 1;
+                } else if (fileValue < 900) {
+                    gModeInfo.mMode = 1;
                     PushState(15);
                     PopState();
-                } else if (v < 1000) {
+                } else if (fileValue < 1000) {
                     PushState(19);
                     PopState();
-                } else if (v < 1100) {
-                    data_020b10fc.mMode = 2;
+                } else if (fileValue < 1100) {
+                    gModeInfo.mMode = 2;
                     PushState(16);
                     PopState();
-                } else if (v < 1200) {
+                } else if (fileValue < 1200) {
                     PushState(1);
                     PopState();
-                } else if (v < 1300) {
-                    data_020b10fc.mMode = 3;
+                } else if (fileValue < 1300) {
+                    gModeInfo.mMode = 3;
                     PushState(17);
                     PopState();
-                } else if (v < 1400) {
+                } else if (fileValue < 1400) {
                     PushState(21);
                     PopState();
-                } else if (v < 1500) {
+                } else if (fileValue < 1500) {
                     PushState(22);
                     PopState();
-                } else if (v < 1600) {
+                } else if (fileValue < 1600) {
                     PushState(23);
                     PopState();
                 }
@@ -1396,7 +1399,7 @@ void UpdateStateMenu(void) {
 }
 
 void LeaveStateMenu(void) {
-    func_020102f8();
+    ResetScreenObjAndAnimSlots();
     ResetVramBanks();
 }
 
@@ -1405,7 +1408,7 @@ void SetupSphereModel(void) {
     SetupGxDisplay();
     gSphereModel.mSphereIndex = 0;
     gSphereModel.mAngle = 0x8000;
-    gSphereModel.mUnk_180 = 0;
+    gSphereModel.mSignalToggle = 0;
     InitModel(&gSphereModel.mModel, 0, 0, 0, gStageSphereModelScripts[gSphereModel.mSphereIndex]);
 }
 
@@ -1426,8 +1429,8 @@ void UpdateSphereModel(void) {
     }
     if ((gSystemState.mKeysPressed & 1) || (gSystemState.mKeysPressed & 2) || (gSystemState.mKeysPressed & 0x400) ||
         (gSystemState.mKeysPressed & 0x800)) {
-        gSphereModel.mModel.mSignals |= gSphereModel.mUnk_180 != 0 ? 2 : 1;
-        gSphereModel.mUnk_180 = gSphereModel.mUnk_180 == 0 ? 1 : 0;
+        gSphereModel.mModel.mSignals |= gSphereModel.mSignalToggle != 0 ? 2 : 1;
+        gSphereModel.mSignalToggle = gSphereModel.mSignalToggle == 0 ? 1 : 0;
     }
     if (gSystemState.mKeysPressed & 0x200) {
         idx = gSphereModel.mSphereIndex - 1;
@@ -1436,7 +1439,7 @@ void UpdateSphereModel(void) {
         }
         gSphereModel.mSphereIndex = idx;
         gSphereModel.mAngle = 0x8000;
-        gSphereModel.mUnk_180 = 0;
+        gSphereModel.mSignalToggle = 0;
         InitModel(&gSphereModel.mModel, 0, 0, 0, gStageSphereModelScripts[idx]);
     } else if (gSystemState.mKeysPressed & 0x100) {
         idx = gSphereModel.mSphereIndex + 1;
@@ -1445,11 +1448,11 @@ void UpdateSphereModel(void) {
         }
         gSphereModel.mSphereIndex = idx;
         gSphereModel.mAngle = 0x8000;
-        gSphereModel.mUnk_180 = 0;
+        gSphereModel.mSignalToggle = 0;
         InitModel(&gSphereModel.mModel, 0, 0, 0, gStageSphereModelScripts[idx]);
     }
 }
 
 void LeaveSphereModel(void) {
-    func_020102f8();
+    ResetScreenObjAndAnimSlots();
 }

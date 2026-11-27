@@ -13,7 +13,7 @@ extern "C" {
 // Saved progress record.
 typedef struct SaveRecord {
     // Written by StoreLanguageAndMic: [0] 1 once stored, [1] the language, [2] and [3] the two mic settings words
-    // (data_020b1084.mUnk_04 and mUnk_08).
+    // (gLanguageMicAndSaveSlot.mUnk_04 and mUnk_08).
     s32 mLanguageAndMic[4];
     // Set to 1 only by WriteSaveSlot (StoreLanguageAndMic sets mLanguageAndMic[0] instead); ReadSaveSlot applies the
     // progress only when it is 1.
@@ -27,8 +27,8 @@ typedef struct SaveRecord {
     s32 mUnk_30;
     s32 mUnk_34;
     s32 mUnk_38;
-    // 99 and 999 stand for -1. While data_020b6ee0.mTextId is -1, WriteSaveSlot writes the saved copies
-    // (mSavedTextImageIndex, mSavedTextId) instead; ReadSaveSlot restores data_020b6ee0.mTextImageIndex and mTextId.
+    // 99 and 999 stand for -1. While gGameWork.mTextId is -1, WriteSaveSlot writes the saved copies
+    // (mSavedTextImageIndex, mSavedTextId) instead; ReadSaveSlot restores gGameWork.mTextImageIndex and mTextId.
     s32 mTextImageIndex;
     s32 mTextId;
     s32 mBestScore0;
@@ -55,8 +55,8 @@ typedef struct SaveRecord {
     s32 mTableEntryHandle4[STAGE_MAX];
 } SaveRecord;
 
-void func_02010648(u32 a);
-int ReadSaveSlot(u32 slot);
+void ShowSaveStatusMessage(u32 status);
+BOOL ReadSaveSlot(u32 slot);
 void WriteSaveSlot(u32 slot);
 void ReadLanguageAndMicOrWriteDefaults(void);
 void WriteLanguageAndMic(void);

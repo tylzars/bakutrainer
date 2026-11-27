@@ -571,28 +571,28 @@ static s32 GetQrkVersion(const u8 *src) {
 static u32 ReadQrkHeader(const u8 **src) {
     u32 value = 0;
     u32 extra = 0;
-    s32 n = 1;
+    s32 byteCount = 1;
     u32 mask = 0x80;
-    u32 b;
-    u32 c;
+    u32 firstByte;
+    u32 nextByte;
     if (GetQrkVersion(*src) != QRK_VERSION) {
         return 0;
     }
     *src += 4;
-    b = **src;
+    firstByte = **src;
     (*src)++;
-    if (b & 0x80) {
+    if (firstByte & 0x80) {
         do {
-            extra += 1 << (n * 8 - n);
-            b &= ~mask;
+            extra += 1 << (byteCount * 8 - byteCount);
+            firstByte &= ~mask;
             mask >>= 1;
-            n++;
-            c = **src;
+            byteCount++;
+            nextByte = **src;
             (*src)++;
-            value = (value << 8) + c;
-        } while (b & mask);
+            value = (value << 8) + nextByte;
+        } while (firstByte & mask);
     }
-    value |= b << ((n - 1) * 8);
+    value |= firstByte << ((byteCount - 1) * 8);
     return value + (extra + 1);
 }
 

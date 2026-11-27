@@ -23,7 +23,7 @@
 #include <nitro/gx.h>
 #include <nitro/os.h>
 
-// Values of data_020b10fc.mSceneState, the state UpdateScene switches on. START adds the first popups; in RUN the
+// Values of gModeInfo.mSceneState, the state UpdateScene switches on. START adds the first popups; in RUN the
 // timers count; END waits for the model, then ends the mode.
 #define SCENE_STATE_START 0
 #define SCENE_STATE_RUN 1
@@ -134,15 +134,15 @@ void UpdateSceneCamera(void) {
 void SetupScene(void) {
     u16 area[5];
     int i;
-    int stage = data_020b6ee0.mSelectedStageIndex;
+    int stage = gGameWork.mSelectedStageIndex;
     int ok;
     if (stage < 0) {
         stage = 0;
     }
     gScene->mStage = gStages[stage].mInfo;
-    data_020b10fc.mTableRow = gScene->mStage.mGrade - 1;
+    gModeInfo.mTableRow = gScene->mStage.mGrade - 1;
     ok = FALSE;
-    if (data_020b10fc.mTableRow >= 0 && data_020b10fc.mTableRow < 12) {
+    if (gModeInfo.mTableRow >= 0 && gModeInfo.mTableRow < 12) {
         ok = TRUE;
     }
     if (!ok) {
@@ -162,8 +162,8 @@ void SetupScene(void) {
     InitModel(&gScene->mUnk_230, 0, 0, 0, gSceneModelScripts[gScene->mStage.mKind + 1]);
     gScene->mBasePos = gScene->mDraw.mPos;
     InitModel(&gScene->mUnk_3ec, 0, 0, 0, gSceneModelScripts[0]);
-    data_020b10fc.mSceneState = SCENE_STATE_START;
-    gScene->mPopupRow = data_020b10fc.mTableRow - 1;
+    gModeInfo.mSceneState = SCENE_STATE_START;
+    gScene->mPopupRow = gModeInfo.mTableRow - 1;
     gScene->mScore = 0;
     gScene->mRowTimer = 0;
     LoadSceneValues();
@@ -192,10 +192,10 @@ void UpdateScene(void) {
     UpdateSceneCamera();
     DrawScene();
     EaseVecToward(&gScene->mDraw.mPos, gScene->mBasePos, 12);
-    switch (data_020b10fc.mSceneState) {
+    switch (gModeInfo.mSceneState) {
         case SCENE_STATE_START:
             AddPopups();
-            data_020b10fc.mSceneState = SCENE_STATE_RUN;
+            gModeInfo.mSceneState = SCENE_STATE_RUN;
         case SCENE_STATE_RUN:
             gScene->mRowTimer--;
             if (gScene->mRowTimer <= 0) {
@@ -207,7 +207,7 @@ void UpdateScene(void) {
             }
             gScene->mEndTimer--;
             if (gScene->mEndTimer <= 0) {
-                data_020b10fc.mSceneState = SCENE_STATE_END;
+                gModeInfo.mSceneState = SCENE_STATE_END;
                 gScene->mUnk_230.mSignals |= 2;
             }
         case SCENE_STATE_POPUPS_ONLY:
@@ -227,14 +227,14 @@ void LeaveScene(void) {
 }
 
 void DrawScene(void) {
-    DrawModeScoreAndTime(data_020b6ee0.mSelectedStageIndex, gScene->mScore, gModeSelectState.mScoreThreshold,
+    DrawModeScoreAndTime(gGameWork.mSelectedStageIndex, gScene->mScore, gModeSelectState.mScoreThreshold,
                          gScene->mEndTimer, 2);
     DrawKind3Touches();
     DrawMap(gMapState.mCamera.mMotion.mLookAtBlendPoint.x, gMapState.mCamera.mMotion.mLookAtBlendPoint.z);
     UpdateAndDrawModel(&gScene->mUnk_230, &gScene->mDraw, 0xb0000002);
     PlayObjectSe(&gScene->mUnk_230);
     UpdateAndDrawModelOrtho(&gScene->mUnk_3ec, 255, 0, 0x1000, 0, 0);
-    if (data_020b10fc.mSceneState < SCENE_STATE_END) {
+    if (gModeInfo.mSceneState < SCENE_STATE_END) {
         DrawNumber();
     }
 }
@@ -280,7 +280,7 @@ void AddPopups(void) {
     Scene *scene;
 
     total = -1;
-    mask = func_0200bf54(POPUP_SLOT_COUNT);
+    mask = GetHighBitsMask(POPUP_SLOT_COUNT);
     scene = gScene;
     scene->mPopupTimer = scene->mPopupIntervalMs * 60 / 1000;
     for (i = 0; i < POPUP_SLOT_COUNT; i++) {
@@ -403,7 +403,7 @@ void UpdatePopups(void) {
                 }
                 break;
             case POPUP_STATE_END_SCENE:
-                data_020b10fc.mSceneState = SCENE_STATE_END;
+                gModeInfo.mSceneState = SCENE_STATE_END;
                 scene->mUnk_230.mSignals |= 2;
                 break;
             case 6:
@@ -415,7 +415,7 @@ void UpdatePopups(void) {
             AddTouchButton(i + 0x100, popupX, popupY, 0, 0, 0xe83);
         }
     }
-    if (data_020b10fc.mSceneState < SCENE_STATE_POPUPS_ONLY && gSystemState.mTouchPressed) {
+    if (gModeInfo.mSceneState < SCENE_STATE_POPUPS_ONLY && gSystemState.mTouchPressed) {
         if (TestButtonRange(0x80000000, 0x100, 0x108)) {
             HandlePopupTouch(&gScene->mSlots[(u16) gTouchInput.mTrail.mTouchState.mButtonState - 0x100]);
         }
@@ -437,7 +437,7 @@ void HandlePopupTouch(PopupSlot *slot) {
         if (gScene->mKind3TouchesRemaining <= 0) {
             slot->mShowTimer = 0;
             slot->mState = POPUP_STATE_END_SCENE;
-            data_020b10fc.mSceneState = SCENE_STATE_POPUPS_ONLY;
+            gModeInfo.mSceneState = SCENE_STATE_POPUPS_ONLY;
         }
         StartShake(200);
         PlayWaveKeepAlive(0x72, 100, 0, 0x40, 0xffff, 0);
@@ -460,34 +460,34 @@ void HandlePopupTouch(PopupSlot *slot) {
 
 void LoadSceneValues(void) {
     int base;
-    base = data_020b10fc.mTableRow * 3;
+    base = gModeInfo.mTableRow * 3;
     gScene->mEndTimer = GetFileValue(0xd63, base + 2) * 60;
     gScene->mEndTimerMax = gScene->mEndTimer;
-    base = (data_020b10fc.mTableRow + 1) * 3;
+    base = (gModeInfo.mTableRow + 1) * 3;
     gScene->mScoreThreshold = GetFileValue(0xd63, base);
-    base = data_020b10fc.mTableRow * 3;
+    base = gModeInfo.mTableRow * 3;
     gScene->mKind3TouchesRemaining = GetFileValue(0xd63, base + 4);
-    base = data_020b10fc.mTableRow * 11;
+    base = gModeInfo.mTableRow * 11;
     gScene->mPopupIntervalMs = GetFileValue(0xd62, base + 2);
-    base = data_020b10fc.mTableRow * 11;
+    base = gModeInfo.mTableRow * 11;
     gScene->mPopupIntervalMsPerRow = GetFileValue(0xd62, base + 3);
-    base = data_020b10fc.mTableRow * 11;
+    base = gModeInfo.mTableRow * 11;
     gScene->mPopupIntervalMinMs = GetFileValue(0xd62, base + 4);
-    base = data_020b10fc.mTableRow * 11;
+    base = gModeInfo.mTableRow * 11;
     gScene->mRowSeconds = GetFileValue(0xd62, base + 5);
-    base = data_020b10fc.mTableRow * 11;
+    base = gModeInfo.mTableRow * 11;
     gScene->mPopupShowMs = GetFileValue(0xd62, base + 6);
-    base = data_020b10fc.mTableRow * 11;
+    base = gModeInfo.mTableRow * 11;
     gScene->mPopupShowMsPerRow = GetFileValue(0xd62, base + 7);
-    base = data_020b10fc.mTableRow * 11;
+    base = gModeInfo.mTableRow * 11;
     gScene->mPopupShowMinMs = GetFileValue(0xd62, base + 8);
-    base = (data_020b10fc.mTableRow + 1) * 11;
+    base = (gModeInfo.mTableRow + 1) * 11;
     gScene->mKind0Amount = GetFileValue(0xd62, base);
-    base = data_020b10fc.mTableRow * 11;
+    base = gModeInfo.mTableRow * 11;
     gScene->mKind1Amount = GetFileValue(0xd62, base + 10) * 60;
-    base = data_020b10fc.mTableRow * 11;
+    base = gModeInfo.mTableRow * 11;
     gScene->mKind2Amount = GetFileValue(0xd62, base + 9);
-    base = data_020b10fc.mTableRow * 11;
+    base = gModeInfo.mTableRow * 11;
     gScene->mKind1TouchThreshold = GetFileValue(0xd62, base + 12);
 }
 

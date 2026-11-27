@@ -31,12 +31,12 @@ u32 gPrevTimeRemaining = 1800;
 void SelectMode(int mode) {
     int stageIndex;
     u8 tableRow;
-    stageIndex = data_020b6ee0.mSelectedStageIndex;
+    stageIndex = gGameWork.mSelectedStageIndex;
     if (stageIndex < 0) {
         stageIndex = 0;
     }
     tableRow = gStages[stageIndex].mInfo.mGrade - 1;
-    data_020b10fc.mMode = mode;
+    gModeInfo.mMode = mode;
     switch (mode) {
         case 0:
             gModeSelectState.mScoreThreshold = GetSceneScoreThreshold(tableRow);
@@ -57,11 +57,11 @@ void SelectMode(int mode) {
             gModeSelectState.mScoreThreshold = 0;
             break;
     }
-    gModeSelectState.mBestScore = data_020b10fc.mBestScores[data_020b10fc.mMode];
+    gModeSelectState.mBestScore = gModeInfo.mBestScores[gModeInfo.mMode];
 }
 
 void SetupModeSelect(void) {
-    ResetAndSetupGraphics(0, 0x10d1, gStages[data_020b6ee0.mSelectedStageIndex].mInfo.mStageId + 0xdb3, 32, 16, 130, 2);
+    ResetAndSetupGraphics(0, 0x10d1, gStages[gGameWork.mSelectedStageIndex].mInfo.mStageId + 0xdb3, 32, 16, 130, 2);
     SetupGxDisplay();
     if (gKeepSelectedMode == FALSE) {
         SelectMode(4);
@@ -72,29 +72,30 @@ void SetupModeSelect(void) {
 
 void DrawModeSelect(void) {
     char text[32];
-    StageRec *rec = &gStages[data_020b6ee0.mSelectedStageIndex];
-    DrawStageInfo(data_020b6ee0.mSelectedStageIndex, 2);
+    StageRec *rec = &gStages[gGameWork.mSelectedStageIndex];
+    DrawStageInfo(gGameWork.mSelectedStageIndex, 2);
     DrawText(48, 17, gFont02f6, GetText(26), 0, 200, 16, 1);
     DrawButton(255, 161, 161 + 96, 21, 0, 0, 0x17d, 1);
     DrawButton(0, 161, 161 + 97, 14, 0, 0, 90, 1);
-    func_0200bb58(67, 61, 0, 0, 140, 0x303, sModeButtonIds[data_020b10fc.mMode], 0x11dc, 0, 0, 140 + 219, 1, 0, 0, 0);
+    DrawButtonHeldWhenSelected(67, 61, 0, 0, 140, 0x303, sModeButtonIds[gModeInfo.mMode], 0x11dc, 0, 0, 140 + 219, 1, 0,
+                               0, 0);
     if (rec->mInfo.mGrade > 1) {
-        func_0200bb58(29, 84, 0, 0, 140, 0x300, sModeButtonIds[data_020b10fc.mMode], 0x11d8, 0, 0, 140 + 219, 1, 0, 0,
-                      0);
+        DrawButtonHeldWhenSelected(29, 84, 0, 0, 140, 0x300, sModeButtonIds[gModeInfo.mMode], 0x11d8, 0, 0, 140 + 219,
+                                   1, 0, 0, 0);
     }
     if (rec->mInfo.mGrade > 2) {
-        func_0200bb58(67, 106, 0, 0, 140, 0x301, sModeButtonIds[data_020b10fc.mMode], 0x11d4, 0, 0, 140 + 219, 1, 0, 0,
-                      0);
+        DrawButtonHeldWhenSelected(67, 106, 0, 0, 140, 0x301, sModeButtonIds[gModeInfo.mMode], 0x11d4, 0, 0, 140 + 219,
+                                   1, 0, 0, 0);
     }
     if (rec->mInfo.mGrade > 3) {
-        func_0200bb58(29, 129, 0, 0, 140, 0x302, sModeButtonIds[data_020b10fc.mMode], 0x11da, 0, 0, 140 + 219, 1, 0, 0,
-                      0);
+        DrawButtonHeldWhenSelected(29, 129, 0, 0, 140, 0x302, sModeButtonIds[gModeInfo.mMode], 0x11da, 0, 0, 140 + 219,
+                                   1, 0, 0, 0);
     }
     if (rec->mInfo.mGrade > 4) {
-        func_0200bb58(67, 152, 0, 0, 140, 0x304, sModeButtonIds[data_020b10fc.mMode], 0x11d6, 0, 0, 140 + 219, 1, 0, 0,
-                      0);
+        DrawButtonHeldWhenSelected(67, 152, 0, 0, 140, 0x304, sModeButtonIds[gModeInfo.mMode], 0x11d6, 0, 0, 140 + 219,
+                                   1, 0, 0, 0);
     }
-    DrawText(99, 108, gFont0751, GetText(data_020b10fc.mMode + 31), 0, 200, 16, 1);
+    DrawText(99, 108, gFont0751, GetText(gModeInfo.mMode + 31), 0, 200, 16, 1);
     DrawText(106, 129, gFont02f6, GetText(28), 0, 200, 16, 1);
     sprintf(text, "%d", gModeSelectState.mScoreThreshold);
     DrawText(215, 129, gFont02f6, text, 0, 200, 16, 1);
@@ -128,8 +129,8 @@ void UpdateModeSelect(void) {
         SelectMode(4);
     }
     if (TestButton(0x20000000, 0x101)) {
-        idx = data_020b10fc.mMode;
-        if (data_020b10fc.mBestScores[idx] == 0) {
+        idx = gModeInfo.mMode;
+        if (gModeInfo.mBestScores[idx] == 0) {
             StartPrompt(sModePrompts[idx], sModeStates[idx]);
         } else {
             PushState(sModeStates[idx]);
@@ -138,18 +139,18 @@ void UpdateModeSelect(void) {
     }
     if (TestButton(0x20000000, 0x320)) {
         gKeepSelectedMode = TRUE;
-        StartPrompt(sModePrompts[data_020b10fc.mMode], 13);
+        StartPrompt(sModePrompts[gModeInfo.mMode], 13);
     }
     DrawModeSelect();
 }
 
 void LeaveModeSelect(void) {
-    func_020102f8();
+    ResetScreenObjAndAnimSlots();
 }
 
 void StartResultScreen(int scoreThresholdMet, u32 score) {
-    data_020b10fc.mUnk_0c = scoreThresholdMet;
-    data_020b10fc.mScore = score;
+    gModeInfo.mUnk_0c = scoreThresholdMet;
+    gModeInfo.mScore = score;
     PushState(18);
     PopState();
 }
@@ -190,10 +191,11 @@ void StartModeSlide(int isStartSlide, int thresholdMet) {
     gModeSelectState.mScoreThresholdMet = thresholdMet;
     if (isStartSlide == 0) {
         if (thresholdMet == 1) {
-            PlayWaveKeepAlive(data_020b1084.mLanguage + sThresholdMetWaveIds[NextRandom() % 3], 100, 0, 64, 0xffff, 0);
+            PlayWaveKeepAlive(gLanguageMicAndSaveSlot.mLanguage + sThresholdMetWaveIds[NextRandom() % 3], 100, 0, 64,
+                              0xffff, 0);
         } else if (thresholdMet == 0) {
-            PlayWaveKeepAlive(data_020b1084.mLanguage + sThresholdNotMetWaveIds[NextRandom() & 1], 100, 0, 64, 0xffff,
-                              0);
+            PlayWaveKeepAlive(gLanguageMicAndSaveSlot.mLanguage + sThresholdNotMetWaveIds[NextRandom() & 1], 100, 0, 64,
+                              0xffff, 0);
         }
     }
 }
@@ -222,7 +224,7 @@ BOOL UpdateModeSlide(int layer) {
                     return FALSE;
                 }
             }
-            DrawSprite(data_020b1084.mLanguage + 0xe77, (gModeSelectState.mSlideX >> 8) + 128, 96, 10, layer);
+            DrawSprite(gLanguageMicAndSaveSlot.mLanguage + 0xe77, (gModeSelectState.mSlideX >> 8) + 128, 96, 10, layer);
             return TRUE;
         case MODE_SLIDE_STATE_END: {
             int id = gModeSelectState.mScoreThresholdMet == 1 ? 0xec5 : 0xe7d;
@@ -238,7 +240,7 @@ BOOL UpdateModeSlide(int layer) {
             } else {
                 return FALSE;
             }
-            DrawSprite(id + data_020b1084.mLanguage, (gModeSelectState.mSlideX >> 8) + 128, 96, 10, layer);
+            DrawSprite(id + gLanguageMicAndSaveSlot.mLanguage, (gModeSelectState.mSlideX >> 8) + 128, 96, 10, layer);
             return TRUE;
         }
         default:

@@ -16,8 +16,8 @@ extern "C" {
 #define PROMPT_SCREEN_BUTTON_SECOND 0x401
 
 // State of the two-button prompt screen: the display setup it restores when it closes, and the positions of the
-// buttons and text while they slide. mUnk_6c and mUnk_6e hold the sub screen's 0x04001050 and 0x04001052 registers,
-// which are zeroed while it is open.
+// buttons and text while they slide. mSavedSubReg1050 and mSavedSubReg1052 hold the sub screen's 0x04001050 and
+// 0x04001052 registers, which are zeroed while it is open.
 typedef struct PromptScreen {
     // DrawSaveScreen also reads entry 1.
     u16 mSavedImageIds[2];
@@ -44,8 +44,8 @@ typedef struct PromptScreen {
     u8 mUnk_50[0x64 - 0x50];
     s32 mState;
     s32 mReleasedButtonId;
-    u16 mUnk_6c;
-    u16 mUnk_6e;
+    u16 mSavedSubReg1050;
+    u16 mSavedSubReg1052;
 } PromptScreen;
 extern PromptScreen gPromptScreen;
 
@@ -59,13 +59,13 @@ typedef struct Prompt {
     /* 0c */ s32 mNextPromptIndex;
 } Prompt;
 
-int OpenPromptScreen(int *a, int *b);
+BOOL OpenPromptScreen(int *outOtherLayer, int *outButtonLayer);
 void ClosePromptScreen(void);
 void DrawPromptScreen(void);
 void RunPromptScreen(void);
 void DrawSaveScreen(void);
-void func_02010294(int a, int b, int c);
-void func_020102f8(void);
+void ResetAndSetupLayers(int texVramSizeKb, int layer1Mode, int lcdSwap);
+void ResetScreenObjAndAnimSlots(void);
 void StartPrompt(int prompt, int nextState);
 void StartPromptAtLine(int lineId, int nextState);
 

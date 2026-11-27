@@ -15,6 +15,14 @@ extern "C" {
 // number, a selection, a state to push), set by SetFlowValue and read by GetFlowValue.
 #define QUEUE_SIZE 0x1c
 #define FLOW_VALUE_COUNT 24
+// Index of mValues that holds the line id the prompt's script starts at.
+#define FLOW_VALUE_LINE_ID 0x17
+// Index of mValues that holds the prompt number (set by StartPrompt and UpdateLangMenu, read by the prompt screen).
+#define FLOW_VALUE_PROMPT 0x14
+// Index of mValues that holds the selected entry of the language menu.
+#define FLOW_VALUE_LANG_MENU_SELECTED 0x15
+// Index of mValues that holds the state SetupPrompt pushes (0 = none; cleared after the push).
+#define FLOW_VALUE_NEXT_STATE 0x16
 typedef struct GameFlow {
     // Counted up once per pass of the main loop (main); never read.
     u32 mLoopFrames;
@@ -41,7 +49,7 @@ extern const StateFunc gStateEnterFuncs[STATE_COUNT];
 extern const StateFunc gStateUpdateFuncs[STATE_COUNT];
 extern const StateFunc gStateLeaveFuncs[STATE_COUNT];
 
-typedef struct Unk_020b10fc {
+typedef struct ModeInfo {
     s32 mSceneState;
     s32 mMode;
     // The row of the mode's value tables: mInfo.mGrade - 1 of the selected stage (checked 0..11), set when a mode
@@ -50,11 +58,11 @@ typedef struct Unk_020b10fc {
     s32 mUnk_0c;
     u32 mScore;
     s32 mBestScores[5];
-} Unk_020b10fc;
-extern Unk_020b10fc data_020b10fc;
+} ModeInfo;
+extern ModeInfo gModeInfo;
 
-// Language and three more settings words.
-typedef struct Unk_020b1084 {
+// The language, the two mic settings and the chosen save slot.
+typedef struct LanguageMicAndSaveSlot {
     // Saved under the key "LANGUAGE".
     u32 mLanguage;
     // Mic setting: SetupMic's second argument.
@@ -63,10 +71,10 @@ typedef struct Unk_020b1084 {
     // picks the entries of sMicGaugeMinPerFrame and sMicGaugeMaxPerFrame.
     u32 mUnk_08;
     s32 mSaveSlot;
-} Unk_020b1084;
-extern Unk_020b1084 data_020b1084;
+} LanguageMicAndSaveSlot;
+extern LanguageMicAndSaveSlot gLanguageMicAndSaveSlot;
 
-// An entry of data_020b6ee0.mUnk_9024; mUnk_a149 counts the used ones. Used only by
+// An entry of gGameWork.mUnk_9024; mUnk_a149 counts the used ones. Used only by
 // ClearPercentObjects..AddRandomPercentObject in stage_camera.c. StartPercentObjectMove removes the kind-1 entry that
 // the selected stage comes within range of.
 typedef struct PercentObject {
@@ -76,7 +84,7 @@ typedef struct PercentObject {
     s32 mKind;
 } PercentObject;
 
-typedef struct Unk_020c1454 {
+typedef struct StageMapView {
     VecFx32 mUnk_00;
     VecFx32 mUnk_0c;
     VecFx32 mDragStartPos;
@@ -90,17 +98,17 @@ typedef struct Unk_020c1454 {
     s32 mMapButtonOffsetX;
     s32 mPanelButtonOffsetX;
     s32 mTextButtonOffsetY;
-} Unk_020c1454;
+} StageMapView;
 
 // The stage's character: its model, the draw parameters and the countdown (time left, then the count).
-typedef struct Unk_020bfd40 {
+typedef struct SelectedStageModel {
     Model mModel;
     DrawParams mDraw;
     // Frames left: UpdateMapObjectModeTimer counts it down in state 4 and calls StartModeSlide(0, ...) at 0. Also the
     // time DrawModeScoreAndTime draws; AddMapObjectTimeOrScore adds its signed time amounts to it.
     s32 mEndTimer;
     u32 mScore;
-} Unk_020bfd40;
+} SelectedStageModel;
 
 // Map menu (state 6) state. The touch drag moves the cursor by mCursorXPerFrame and mCursorZPerFrame each frame.
 // mReachedNodeModel is drawn at the reached node. The two sprites start when the cursor snaps to a node.
@@ -129,7 +137,7 @@ typedef struct MapMenu {
     u8 mUnk_3de[2];
 } MapMenu;
 
-// Bits of data_020b6ee0.mBattleSlotFlags[slot], set by the battle screen (battle_screen.c) for the three stage slots.
+// Bits of gGameWork.mBattleSlotFlags[slot], set by the battle screen (battle_screen.c) for the three stage slots.
 // The slot's total was not lower and its grade was below the other side's; the grade is then raised by one.
 #define BATTLE_SLOT_GRADE_UP 1
 // Set until the slot's stage is picked into a compare.
@@ -140,7 +148,7 @@ typedef struct MapMenu {
 #define BATTLE_STAGE_INFOS_OUT 0x80
 
 // Large block of game state shared by several screens; only the members the code touches are named.
-typedef struct Unk_020b6ee0 {
+typedef struct GameWork {
     u16 mUnk_0000;
     u16 mUnk_0002;
     u8 mUnk_0004;
@@ -216,7 +224,7 @@ typedef struct Unk_020b6ee0 {
     FollowerEntry mFollowerEntries[32];
     u8 mFollowerEntryCount;
     u8 mUnk_8e5d[3];
-    Unk_020bfd40 mUnk_8e60;
+    SelectedStageModel mUnk_8e60;
     PercentObject mUnk_9024[8];
     Model mUnk_9c64;
     s32 mUnk_9ddc[3];
@@ -275,7 +283,7 @@ typedef struct Unk_020b6ee0 {
     // mProgressState 3 waits for it in state 10.
     u8 mUnk_a570;
     u8 mUnk_a571[3];
-    Unk_020c1454 mUnk_a574;
+    StageMapView mUnk_a574;
     u8 mUnk_a5b8[0xa5d0 - 0xa5b8];
     // 0 from a touch press that hit no button until a frame with neither touch down nor release. While it is 0,
     // TestButton reports no button, and only then do the camera drag of panel state 0 (state 10) and the map menu's
@@ -299,8 +307,8 @@ typedef struct Unk_020b6ee0 {
     u8 mBattleSlotFlags[39];
     u8 mUnk_a91a;
     u8 mUnk_a91b;
-} Unk_020b6ee0;
-extern Unk_020b6ee0 data_020b6ee0;
+} GameWork;
+extern GameWork gGameWork;
 
 u16 LookupLanguageFileId(int index);
 const char *GetText(int id);

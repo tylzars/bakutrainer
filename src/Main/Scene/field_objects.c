@@ -398,7 +398,7 @@ void UpdateFieldScrollAndScore(void) {
 }
 
 void SetupField(void) {
-    s32 stageIndex = data_020b6ee0.mSelectedStageIndex;
+    s32 stageIndex = gGameWork.mSelectedStageIndex;
     u16 mapArgs[5];
     s32 i, j, k;
     s8 value;
@@ -407,9 +407,9 @@ void SetupField(void) {
         stageIndex = 0;
     }
     gFieldObjects.mStage = gStages[stageIndex].mInfo;
-    data_020b10fc.mTableRow = gFieldObjects.mStage.mGrade - 1;
+    gModeInfo.mTableRow = gFieldObjects.mStage.mGrade - 1;
     ok = FALSE;
-    if (data_020b10fc.mTableRow >= 0 && data_020b10fc.mTableRow < 12) {
+    if (gModeInfo.mTableRow >= 0 && gModeInfo.mTableRow < 12) {
         ok = TRUE;
     }
     if (ok == FALSE) {
@@ -445,13 +445,13 @@ void SetupField(void) {
     gFieldObjects.mDriveTimer = 0;
     gFieldObjects.mBelowMinX = FALSE;
     gFieldObjects.mAboveMaxX = FALSE;
-    gFieldObjects.mMinScrollSpeed = GetFieldTableValue(data_020b10fc.mTableRow, 2) << 8;
-    gFieldObjects.mMaxScrollSpeed = GetFieldTableValue(data_020b10fc.mTableRow, 3) << 8;
-    gFieldObjects.mPatternListColumn = GetFieldTableValue(data_020b10fc.mTableRow, 4) - 1;
-    gFieldObjects.mEndFrameCount = GetFieldTableValue(data_020b10fc.mTableRow, 5) * 60000 / 1000;
-    gFieldObjects.mScoreThreshold = GetFieldTableValue(data_020b10fc.mTableRow, 6);
-    gFieldObjects.mAddSeconds = GetFieldTableValue(data_020b10fc.mTableRow, 7);
-    gFieldObjects.mNoScoreFrameCount = GetFieldTableValue(data_020b10fc.mTableRow, 8) * 60 / 1000;
+    gFieldObjects.mMinScrollSpeed = GetFieldTableValue(gModeInfo.mTableRow, 2) << 8;
+    gFieldObjects.mMaxScrollSpeed = GetFieldTableValue(gModeInfo.mTableRow, 3) << 8;
+    gFieldObjects.mPatternListColumn = GetFieldTableValue(gModeInfo.mTableRow, 4) - 1;
+    gFieldObjects.mEndFrameCount = GetFieldTableValue(gModeInfo.mTableRow, 5) * 60000 / 1000;
+    gFieldObjects.mScoreThreshold = GetFieldTableValue(gModeInfo.mTableRow, 6);
+    gFieldObjects.mAddSeconds = GetFieldTableValue(gModeInfo.mTableRow, 7);
+    gFieldObjects.mNoScoreFrameCount = GetFieldTableValue(gModeInfo.mTableRow, 8) * 60 / 1000;
     memset(gFieldObjects.mPatterns, 0, 0x1000);
     for (i = 0; i < 42; i++) {
         for (j = 0; j < 6; j++) {
@@ -488,7 +488,7 @@ void SetupField(void) {
 }
 
 void DrawField(void) {
-    DrawModeScoreAndTime(data_020b6ee0.mSelectedStageIndex, gFieldObjects.mScore >> 8, gModeSelectState.mScoreThreshold,
+    DrawModeScoreAndTime(gGameWork.mSelectedStageIndex, gFieldObjects.mScore >> 8, gModeSelectState.mScoreThreshold,
                          gFieldObjects.mEndTimer, 2);
     DrawMap(gMapState.mCamera.mMotion.mLookAtBlendPoint.x, gMapState.mCamera.mMotion.mLookAtBlendPoint.z);
     UpdateAndDrawModel(&gFieldObjects.mStageModel, &gFieldObjects.mStagePos, 0);
@@ -655,7 +655,7 @@ void UpdateField(void) {
 }
 
 void LeaveField(void) {
-    func_020102f8();
+    ResetScreenObjAndAnimSlots();
 }
 
 int GetFieldScoreThreshold(u8 tableRow) {

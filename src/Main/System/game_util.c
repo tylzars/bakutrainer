@@ -18,230 +18,244 @@
 #include <stdio.h>
 
 // DrawFormattedTextOnLayer2 and DrawFormattedTextOnLayer1 draw with font gFont0b70, width 240.
-void DrawFormattedTextOnLayer2(int x, int y, const char *format, ...) {
+void DrawFormattedTextOnLayer2(int textX, int textY, const char *format, ...) {
     char buf[256];
     va_list args;
     va_start(args, format);
     vsprintf(buf, format, args);
-    DrawText(x, y, gFont0b70, buf, 0, 240, 16, 2);
+    DrawText(textX, textY, gFont0b70, buf, 0, 240, 16, 2);
 }
 
-void DrawFormattedTextOnLayer1(int x, int y, const char *format, ...) {
+void DrawFormattedTextOnLayer1(int textX, int textY, const char *format, ...) {
     char buf[256];
     va_list args;
     va_start(args, format);
     vsprintf(buf, format, args);
-    DrawText(x, y, gFont0b70, buf, 0, 240, 16, 1);
+    DrawText(textX, textY, gFont0b70, buf, 0, 240, 16, 1);
 }
 
-// Debug print that does nothing in this build.
-void func_0200b920(int line, const char *format, ...) {}
+// Does nothing; UpdateLangMenu calls it with 0x10 or 0x20 and a format string.
+void LangMenuFormatNop(int line, const char *format, ...) {}
 
-// Moves *p toward target by 1/steps of the distance (at least one unit); returns 1 while it is still moving.
-int EaseToward(s32 *p, s32 target, int steps) {
+// Moves *value toward target by 1/steps of the distance (at least one unit); returns 1 while it is still moving.
+int EaseToward(s32 *value, s32 target, int steps) {
     if (steps <= 1) {
-        *p = target;
-    } else if (*p != target) {
-        s32 diff = target - *p;
+        *value = target;
+    } else if (*value != target) {
+        s32 diff = target - *value;
         s32 sign = diff != 0 ? (diff >> 31) | 1 : 0;
         s32 step = diff / steps;
-        *p += step + sign;
+        *value += step + sign;
         return 1;
     }
     return 0;
 }
 
 // EaseToward for each component; returns how many components are still moving.
-int EaseVecToward(VecFx32 *p, VecFx32 target, int steps) {
+int EaseVecToward(VecFx32 *vec, VecFx32 target, int steps) {
     int moving = 0;
-    moving += EaseToward(&p->x, target.x, steps);
-    moving += EaseToward(&p->y, target.y, steps);
-    moving += EaseToward(&p->z, target.z, steps);
+    moving += EaseToward(&vec->x, target.x, steps);
+    moving += EaseToward(&vec->y, target.y, steps);
+    moving += EaseToward(&vec->z, target.z, steps);
     return moving;
 }
 
-// Moves *p toward target by 1/steps of the distance. When they are more than 0x8000 apart it heads for target + 0xffff
-// instead and wraps back below 0x10000, which is the shorter way only when target is below *p.
-int EaseAngleToward(s32 *p, s32 target, int steps) {
-    int r;
-    s32 d = target - *p;
-    s32 w = target + 0xffff;
-    if (d < 0) {
-        d = -d;
+// Moves *angle toward target by 1/steps of the distance. When more than 0x8000 apart it heads for target + 0xffff
+// instead and wraps back below 0x10000, which is the shorter way only when target is below *angle.
+int EaseAngleToward(s32 *angle, s32 target, int steps) {
+    int moving;
+    s32 distance = target - *angle;
+    s32 wrapTarget = target + 0xffff;
+    if (distance < 0) {
+        distance = -distance;
     }
-    if (d > 0x8000) {
-        r = EaseToward(p, w, steps);
-        if (*p > 0xffff) {
-            *p -= 0xffff;
+    if (distance > 0x8000) {
+        moving = EaseToward(angle, wrapTarget, steps);
+        if (*angle > 0xffff) {
+            *angle -= 0xffff;
         }
     } else {
-        r = EaseToward(p, target, steps);
+        moving = EaseToward(angle, target, steps);
     }
-    return r;
+    return moving;
 }
 
-// Moves *p toward zero by delta and stops at zero.
-int MoveTowardZero(s32 *p, int delta) {
-    s8 s = *p != 0 ? (*p >> 31) | 1 : 0;
-    *p = *p + -s * delta;
-    if (s != (*p != 0 ? (*p >> 31) | 1 : 0)) {
-        *p = 0;
+// Moves *value toward zero by delta and stops at zero.
+int MoveTowardZero(s32 *value, int delta) {
+    s8 sign = *value != 0 ? (*value >> 31) | 1 : 0;
+    *value = *value + -sign * delta;
+    if (sign != (*value != 0 ? (*value >> 31) | 1 : 0)) {
+        *value = 0;
     }
-    return *p;
+    return *value;
 }
 
-void DrawModelFileAtPos(u32 a, const VecFx32 *pos, u32 b, u32 c, int d, int e) {
-    DrawParams p;
-    memset(&p, 0, sizeof(p));
-    p.mPos.x = pos->x;
-    p.mPos.y = pos->y;
-    p.mPos.z = pos->z;
-    p.mUnk_38 = c;
-    if (d != 0) {
-        p.mUnk_43 = 2;
-        p.mUnk_28 = d;
+void DrawModelFileAtPos(u32 modelFileId, const VecFx32 *pos, u32 framePlusOne, u32 angle, int scale, int flags) {
+    DrawParams drawParams;
+    memset(&drawParams, 0, sizeof(drawParams));
+    drawParams.mPos.x = pos->x;
+    drawParams.mPos.y = pos->y;
+    drawParams.mPos.z = pos->z;
+    drawParams.mUnk_38 = angle;
+    if (scale != 0) {
+        drawParams.mUnk_43 = 2;
+        drawParams.mUnk_28 = scale;
     }
-    if (b != 0) {
-        p.mUnk_34 = -1;
-        p.mUnk_30 = -1;
-        p.mUnk_2c = -1;
-        p.mUnk_3e = b - 1;
+    if (framePlusOne != 0) {
+        drawParams.mUnk_34 = -1;
+        drawParams.mUnk_30 = -1;
+        drawParams.mUnk_2c = -1;
+        drawParams.mUnk_3e = framePlusOne - 1;
     }
-    DrawModelFile(a, &p, e);
+    DrawModelFile(modelFileId, &drawParams, flags);
 }
 
 // `index` is a map entry id (group in the high byte, key in the low byte).
-void DrawModelFileAtMapEntry(u32 a, int index, int b, int c, int d, int e) {
-    VecFx32 v;
-    GetMapEntryPosById(index, &v);
-    DrawModelFileAtPos(a, &v, b, c, d, e);
+void DrawModelFileAtMapEntry(u32 modelFileId, int index, int framePlusOne, int angle, int scale, int flags) {
+    VecFx32 entryPos;
+    GetMapEntryPosById(index, &entryPos);
+    DrawModelFileAtPos(modelFileId, &entryPos, framePlusOne, angle, scale, flags);
 }
 
-void func_0200ba94(const VecFx32 *src, int dy, int d) {
-    VecFx32 v = *src;
-    v.y -= dy;
-    DrawModelFileAtPos(0x1c5, &v, 0, 0, d, 0x38000006);
+// Draws model file 0x1c5 at *src with y lowered by dy, at the scale given.
+void DrawModelFileBelowPos(const VecFx32 *src, int dy, int scale) {
+    VecFx32 loweredPos = *src;
+    loweredPos.y -= dy;
+    DrawModelFileAtPos(0x1c5, &loweredPos, 0, 0, scale, 0x38000006);
 }
 
-u32 MaxAbs3(int x, int y, int z) {
-    u32 a = x < 0 ? -x : x;
-    u32 b = y < 0 ? -y : y;
-    u32 c = z < 0 ? -z : z;
-    return (a < c ? c : a) < b ? b : (a < c ? c : a);
+u32 MaxAbs3(int valueX, int valueY, int valueZ) {
+    u32 absX = valueX < 0 ? -valueX : valueX;
+    u32 absY = valueY < 0 ? -valueY : valueY;
+    u32 absZ = valueZ < 0 ? -valueZ : valueZ;
+    return (absX < absZ ? absZ : absX) < absY ? absY : (absX < absZ ? absZ : absX);
 }
 
-u32 MaxAbsDeltaXz(const VecFx32 *a, const VecFx32 *b) {
-    return MaxAbs3(b->x - a->x, 0, b->z - a->z);
+u32 MaxAbsDeltaXz(const VecFx32 *start, const VecFx32 *end) {
+    return MaxAbs3(end->x - start->x, 0, end->z - start->z);
 }
 
-void DrawButton(int a, int b, int c, int d, int e, int f, int g, int h) {
-    DrawButtonEx(a, b, 0, 0, 140, c, d, GetText(e), 0, 0, f, g, h, 0, 0, 0);
+void DrawButton(int screenX, int screenY, int buttonId, int spriteId, int textId, int keyMask, int waveId,
+                int touchEnabled) {
+    DrawButtonEx(screenX, screenY, 0, 0, 140, buttonId, spriteId, GetText(textId), 0, 0, keyMask, waveId, touchEnabled,
+                 0, 0, 0);
 }
 
-void func_0200bb58(int a, int b, int c, int d, int e, int f, int g, int h, int i, int j, int k, int l, int m, int n,
-                   int o) {
-    if (f == g) {
-        DrawButtonEx(a, b, c, d, e, f, h + 1, (const char *) i, 0, 0, j, k, l, m, 1, o);
+// Draws a button; with buttonId equal to selectedButtonId it uses sprite spriteId + 1, the held look, held or not.
+void DrawButtonHeldWhenSelected(int screenX, int screenY, int halfWidth, int halfHeight, int prio, int buttonId,
+                                int selectedButtonId, int spriteId, int text, int keyMask, int waveId, int touchEnabled,
+                                int spriteHidden, int noHeldSprite, int heldMode) {
+    if (buttonId == selectedButtonId) {
+        DrawButtonEx(screenX, screenY, halfWidth, halfHeight, prio, buttonId, spriteId + 1, (const char *) text, 0, 0,
+                     keyMask, waveId, touchEnabled, spriteHidden, 1, heldMode);
     } else {
-        DrawButtonEx(a, b, c, d, e, f, h, (const char *) i, 0, 0, j, k, l, m, n, o);
+        DrawButtonEx(screenX, screenY, halfWidth, halfHeight, prio, buttonId, spriteId, (const char *) text, 0, 0,
+                     keyMask, waveId, touchEnabled, spriteHidden, noHeldSprite, heldMode);
     }
 }
 
-void func_0200bbd0(int a, int b, int c, int d, int e, int f, int g, const char *h, const void *i, int j, int k, int l,
-                   int m, int n, int o, int p, const u8 *q) {
-    if (*q != 0) {
-        if (m == 1) {
-            g += (*q == 2 && ((gSystemState.mElapsedFrames / 10) & 1) == 0) ? 2 : 0;
+// While *drawState is not 0, draws a button: + 4 without touch; with touch + 2 in alternate 10-frame blocks if it is 2.
+void DrawButtonIfStateSet(int screenX, int screenY, int halfWidth, int halfHeight, int prio, int buttonId, int spriteId,
+                          const char *text, const void *customFont, int align, int keyMask, int waveId,
+                          int touchEnabled, int spriteHidden, int noHeldSprite, int heldMode, const u8 *drawState) {
+    if (*drawState != 0) {
+        if (touchEnabled == 1) {
+            spriteId += (*drawState == 2 && ((gSystemState.mElapsedFrames / 10) & 1) == 0) ? 2 : 0;
         } else {
-            g += 4;
+            spriteId += 4;
         }
-        DrawButtonEx(a, b, c, d, e, f, g, h, i, j, k, l, m, n, o, p);
+        DrawButtonEx(screenX, screenY, halfWidth, halfHeight, prio, buttonId, spriteId, text, customFont, align,
+                     keyMask, waveId, touchEnabled, spriteHidden, noHeldSprite, heldMode);
     }
 }
 
-// Draws button f for this frame at (a, b), on layer 2 while the LCDs are swapped, else layer 1.
-// The sprite is g, or g + 1 while button f is held (only with o == 0, p == 0 and data_020b6ee0.mButtonsEnabled set).
-// It is drawn only when n == 0, and with p == 1 only while button f is held.
-// Text h, if given, is drawn at (a, b) with font i (or gFont0a91), alignment j and width 200.
-// With m == 1 it also adds touch button f, with key mask k, and plays sound l when button f is released. The touch
-// area is the rectangle a - c..a + c, b - d..b + d when c is not 0, else the area AddTouchButton takes from sprite g.
-void DrawButtonEx(int a, int b, int c, int d, int e, int f, int g, const char *h, const void *i, int j, int k, int l,
-                  int m, int n, int o, int p) {
+// Draws button buttonId at (screenX, screenY), on layer 2 while the LCDs are swapped, else layer 1.
+// The sprite is spriteId, + 1 while held (only with noHeldSprite 0, heldMode 0 and mButtonsEnabled set).
+// It is drawn only when spriteHidden is 0, and with heldMode 1 only while the button is held.
+// Text, if given, is drawn at the same point with customFont (or gFont0a91), align and width 200.
+// With touchEnabled 1 it also adds touch button buttonId with keyMask, and plays waveId when it is released. The touch
+// area is halfWidth by halfHeight around the point (if halfWidth is not 0), else AddTouchButtonEx uses spriteId's.
+void DrawButtonEx(int screenX, int screenY, int halfWidth, int halfHeight, int prio, int buttonId, int spriteId,
+                  const char *text, const void *customFont, int align, int keyMask, int waveId, int touchEnabled,
+                  int spriteHidden, int noHeldSprite, int heldMode) {
     int layer = IsLcdSwapped() ? 2 : 1;
-    int g2 = g;
-    if (o == 0 && data_020b6ee0.mButtonsEnabled != 0 && p == 0) {
-        g2 = g + (gTouchInput.mTrail.mTouchState.mButtonState == f + 0x40000000);
+    int drawSpriteId = spriteId;
+    if (noHeldSprite == 0 && gGameWork.mButtonsEnabled != 0 && heldMode == 0) {
+        drawSpriteId = spriteId + (gTouchInput.mTrail.mTouchState.mButtonState == buttonId + 0x40000000);
     }
-    if (n == 0 && (p != 1 || gTouchInput.mTrail.mTouchState.mButtonState == f + 0x40000000)) {
-        DrawSpriteReturnOne(g2, a, b, e, -1, layer);
+    if (spriteHidden == 0 && (heldMode != 1 || gTouchInput.mTrail.mTouchState.mButtonState == buttonId + 0x40000000)) {
+        DrawSpriteReturnOne(drawSpriteId, screenX, screenY, prio, -1, layer);
     }
-    if (h != 0) {
-        const void *font = i;
-        if (font == 0) {
+    if (text != NULL) {
+        const void *font = customFont;
+        if (font == NULL) {
             font = gFont0a91;
         }
-        DrawText(a, b, font, h, j, 200, 16, layer);
+        DrawText(screenX, screenY, font, text, align, 200, 16, layer);
     }
-    if (m == 1) {
-        if (c != 0) {
-            AddTouchButtonEx(f, a - c, b - d, a + c, b + d, -1, 0, 0, (u16) k);
+    if (touchEnabled == 1) {
+        if (halfWidth != 0) {
+            AddTouchButtonEx(buttonId, screenX - halfWidth, screenY - halfHeight, screenX + halfWidth,
+                             screenY + halfHeight, -1, 0, 0, keyMask);
         } else {
-            AddTouchButtonEx(f, a, b, 0, 0, g, 0, 0, (u16) k);
+            AddTouchButtonEx(buttonId, screenX, screenY, 0, 0, spriteId, 0, 0, keyMask);
         }
-        if (l != 0 && TestButton(0x20000000, f)) {
-            PlayWaveKeepAlive(l, 100, 0, 64, 0xffff, 0);
+        if (waveId != 0 && TestButton(0x20000000, buttonId)) {
+            PlayWaveKeepAlive(waveId, 100, 0, 64, 0xffff, 0);
         }
     }
 }
 
-int TestButton(u32 mask, u32 id) {
-    if (data_020b6ee0.mButtonsEnabled == 0) {
-        return 0;
+BOOL TestButton(u32 mask, u32 id) {
+    if (gGameWork.mButtonsEnabled == 0) {
+        return FALSE;
     }
     if ((mask & gTouchInput.mTrail.mTouchState.mButtonState) &&
         (u16) gTouchInput.mTrail.mTouchState.mButtonState == id) {
-        return 1;
+        return TRUE;
     }
-    return 0;
+    return FALSE;
 }
 
 // 1 when the button state has a flag of mask and its id is in lo..hi. Unlike TestButton, it does not check
 // mButtonsEnabled.
-int TestButtonRange(u32 mask, u32 lo, u32 hi) {
+BOOL TestButtonRange(u32 mask, u32 lo, u32 hi) {
     if ((mask & gTouchInput.mTrail.mTouchState.mButtonState) &&
         (u16) gTouchInput.mTrail.mTouchState.mButtonState >= lo &&
         (u16) gTouchInput.mTrail.mTouchState.mButtonState <= hi) {
-        return 1;
+        return TRUE;
     }
-    return 0;
+    return FALSE;
 }
 
-void func_0200bdcc(int a, int b) {
-    if ((u32) b >= 16) {
-        b = 16;
+// Writes weight (at most 16) and 16 - weight to the screens in screenMask (1: 0x04000050 pair, 2: 0x04001050 pair).
+void SetScreenWeightRegisters(int screenMask, int weight) {
+    if ((u32) weight >= 16) {
+        weight = 16;
     }
-    if (a & 1) {
+    if (screenMask & 1) {
         *(vu16 *) 0x04000050 = 0x2840;
-        *(vu16 *) 0x04000052 = (b << 8) + (16 - b);
+        *(vu16 *) 0x04000052 = (weight << 8) + (16 - weight);
     }
-    if (a & 2) {
+    if (screenMask & 2) {
         *(vu16 *) 0x04001050 = 0x2840;
-        *(vu16 *) 0x04001052 = (b << 8) + (16 - b);
+        *(vu16 *) 0x04001052 = (weight << 8) + (16 - weight);
     }
 }
 
-u16 PackColor(u32 r, u32 g, u32 b) {
-    return r | (g << 5) | (b << 10);
+u16 PackColor(u32 red, u32 green, u32 blue) {
+    return red | (green << 5) | (blue << 10);
 }
 
-void SetLightFromAngles(u32 num, int a, int b, u16 color) {
-    VecFx32 v;
-    VecFromAngles(&v, a, b, 127);
-    SetLight(num, v.x, v.y, v.z, color);
+void SetLightFromAngles(u32 num, int verticalAngle, int horizontalAngle, u16 color) {
+    VecFx32 direction;
+    VecFromAngles(&direction, verticalAngle, horizontalAngle, 127);
+    SetLight(num, direction.x, direction.y, direction.z, color);
 }
 
-static inline void G3_LightVector(u32 num, fx16 x, fx16 y, fx16 z) {
-    *(vu32 *) 0x040004c8 = ((x >> 3) & 0x3ff) | (((y >> 3) & 0x3ff) << 10) | (((z >> 3) & 0x3ff) << 20) | (num << 30);
+static inline void G3_LightVector(u32 num, fx16 dirX, fx16 dirY, fx16 dirZ) {
+    *(vu32 *) 0x040004c8 =
+        ((dirX >> 3) & 0x3ff) | (((dirY >> 3) & 0x3ff) << 10) | (((dirZ >> 3) & 0x3ff) << 20) | (num << 30);
 }
 
 static inline void G3_LightColor(u32 num, u16 color) {
@@ -249,72 +263,74 @@ static inline void G3_LightColor(u32 num, u16 color) {
 }
 
 // Sets the direction and color of light num; the light mask is replaced by num's bit, so only that light stays on.
-void SetLight(u32 num, s8 x, s8 y, s8 z, u32 color) {
+void SetLight(u32 num, s8 dirX, s8 dirY, s8 dirZ, u32 color) {
     G3_LoadMtx43(&gMapState.mViewMtx);
     reg_G3X_MTX_MODE = 2;
     gMapState.mCamera.mView.mLightMask = 0;
-    G3_LightVector(num, x << 5, y << 5, z << 5);
+    G3_LightVector(num, dirX << 5, dirY << 5, dirZ << 5);
     G3_LightColor(num, color);
     gMapState.mCamera.mView.mLightMask |= 1 << num;
 }
 
-void VecFromAngles(VecFx32 *out, int a, int b, int scale) {
-    int j = (b >> 4) * 2;
-    int i = (a >> 4) * 2;
-    out->x = (FX_SinCosTable_[i + 1] * FX_SinCosTable_[j + 1]) / 4096;
-    out->y = FX_SinCosTable_[i];
-    out->z = (FX_SinCosTable_[i + 1] * FX_SinCosTable_[j]) / 4096;
+void VecFromAngles(VecFx32 *out, int verticalAngle, int horizontalAngle, int scale) {
+    int horizontalIndex = (horizontalAngle >> 4) * 2;
+    int verticalIndex = (verticalAngle >> 4) * 2;
+    out->x = (FX_SinCosTable_[verticalIndex + 1] * FX_SinCosTable_[horizontalIndex + 1]) / 4096;
+    out->y = FX_SinCosTable_[verticalIndex];
+    out->z = (FX_SinCosTable_[verticalIndex + 1] * FX_SinCosTable_[horizontalIndex]) / 4096;
     out->x = (scale * out->x) / 4096;
     out->y = (scale * out->y) / 4096;
     out->z = (scale * out->z) / 4096;
 }
 
-void func_0200bf38(u32 value) {
-    gMapState.mCamera.mView.mFieldOfViewAngle = (value << 16) / 360;
+// Sets the camera's field of view, its start and its goal to an angle given in degrees.
+void SetCameraFieldOfViewDegrees(u32 degrees) {
+    gMapState.mCamera.mView.mFieldOfViewAngle = (degrees << 16) / 360;
     gMapState.mCamera.mView.mFieldOfViewStart = gMapState.mCamera.mView.mFieldOfViewAngle;
     gMapState.mCamera.mView.mFieldOfViewGoal = gMapState.mCamera.mView.mFieldOfViewStart;
 }
 
-u32 func_0200bf54(int n) {
-    if (n == 32) {
+// Returns the mask of the bits from bit bitIndex up; all bits set for 32 (its only caller passes POPUP_SLOT_COUNT).
+u32 GetHighBitsMask(int bitIndex) {
+    if (bitIndex == 32) {
         return -1;
     }
-    return ~((1 << n) - 1);
+    return ~((1 << bitIndex) - 1);
 }
 
-int TakeRandomClearBit(u32 *p) {
+int TakeRandomClearBit(u32 *usedMask) {
     u8 bits[32];
-    u32 free = ~*p;
-    u8 n = 0;
-    int i = 0;
+    u32 free = ~*usedMask;
+    u8 freeCount = 0;
+    int bitIndex = 0;
     if (free == 0) {
-        return n - 1;
+        return freeCount - 1;
     }
     while (free != 0) {
         if (free & 1) {
-            bits[n] = i;
-            n++;
+            bits[freeCount] = bitIndex;
+            freeCount++;
         }
         free >>= 1;
-        i++;
+        bitIndex++;
     }
-    if (n != 0) {
-        u32 pick = bits[RandomRange(0, n - 1)];
-        *p |= 1 << pick;
+    if (freeCount != 0) {
+        u32 pick = bits[RandomRange(0, freeCount - 1)];
+        *usedMask |= 1 << pick;
         return pick;
     }
     return -1;
 }
 
-int MapRangeClamped(int a, int b, int c, int d, int e) {
-    int r = MapRange(a, b, c, d, e);
-    int lo = d < e ? d : e;
-    int hi = d < e ? e : d;
-    return (r < hi ? r : hi) < lo ? lo : (r < hi ? r : hi);
+int MapRangeClamped(int value, int fromStart, int fromEnd, int toStart, int toEnd) {
+    int mapped = MapRange(value, fromStart, fromEnd, toStart, toEnd);
+    int lo = toStart < toEnd ? toStart : toEnd;
+    int hi = toStart < toEnd ? toEnd : toStart;
+    return (mapped < hi ? mapped : hi) < lo ? lo : (mapped < hi ? mapped : hi);
 }
 
-void DrawDecimal(int x, int y, int value, const void *font, int align, int layer) {
+void DrawDecimal(int textX, int textY, int value, const void *font, int align, int layer) {
     char buf[16];
     *FormatDecimal(value, buf) = 0;
-    DrawText(x, y, font, buf, align, 100, 10, layer);
+    DrawText(textX, textY, font, buf, align, 100, 10, layer);
 }

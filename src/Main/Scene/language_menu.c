@@ -90,7 +90,7 @@ void SetupPrompt(void) {
     s32 *spriteIndexPtr = &gPromptSprite.mSpriteIndex;
     u32 idx = GetFlowValue(0x14);
     u32 v;
-    func_02010294(0x180, 1, 1);
+    ResetAndSetupLayers(0x180, 1, 1);
     if (sPrompts[idx].mSharedModelIndex >= 0) {
         SetupSharedModel(sPrompts[idx].mSharedModelIndex, sPrompts[idx].mUnk_08);
         gScriptWork.mUnk_280.mUnk_40 = 1;
@@ -101,10 +101,10 @@ void SetupPrompt(void) {
     SetupGxDisplay();
     RequestTrack(5, 0x66);
     *spriteIndexPtr = -1;
-    SetupScript(0xfbc, LookupLanguageFileId(data_020b1084.mLanguage), 0x244, 0x246, 2, 0, NULL, NULL, NULL);
+    SetupScript(0xfbc, LookupLanguageFileId(gLanguageMicAndSaveSlot.mLanguage), 0x244, 0x246, 2, 0, NULL, NULL, NULL);
     gScriptWork.mCharFrameCount = 0;
-    SetScriptRecord("LANGUAGE", data_020b1084.mLanguage);
-    v = LookupLanguageFileId(data_020b1084.mLanguage);
+    SetScriptRecord("LANGUAGE", gLanguageMicAndSaveSlot.mLanguage);
+    v = LookupLanguageFileId(gLanguageMicAndSaveSlot.mLanguage);
     SetupScript(0xfbc, v, 0x244, 0x246, GetFlowValue(0x17), 0, 0, GetEmptyTextEscapeByte, 0);
     v = GetFlowValue(0x16);
     if (v != 0) {
@@ -159,7 +159,7 @@ void UpdatePrompt(void) {
 }
 
 void LeavePrompt(void) {
-    func_020102f8();
+    ResetScreenObjAndAnimSlots();
 }
 
 // The prompt script's text escape function: gives no replacement bytes.
@@ -194,7 +194,7 @@ void HandlePromptEvents(void) {
             case 7:
                 if (!gScriptWork.mSkipToEnd) {
                     const PromptWave *wave = &gPromptWaves[rec->mParam];
-                    u32 base = wave->mAddLanguage == 1 ? data_020b1084.mLanguage : 0;
+                    u32 base = wave->mAddLanguage == 1 ? gLanguageMicAndSaveSlot.mLanguage : 0;
                     PlayWaveKeepAlive(base + wave->mWaveId, 100, 0, 0x40, 0xffff, 0);
                 }
                 break;
@@ -206,7 +206,7 @@ void SetupLangMenu(void) {
     LangMenu *menu = &gLangMenu;
     int lineId;
     char buf[0x20];
-    func_02010294(0x100, 1, 0);
+    ResetAndSetupLayers(0x100, 1, 0);
     LoadImage(0xdaa, 3);
     SetupGxDisplay();
     RequestTrack(0, 0x80);
@@ -240,13 +240,14 @@ void SetupLangMenu(void) {
 }
 
 void LeaveLangMenu(void) {
-    func_020102f8();
+    ResetScreenObjAndAnimSlots();
 }
 
 void UpdateLangMenu(void) {
     LangMenu *menu = &gLangMenu;
-    func_0200b920(0x10, "CS (U/D): %i", gLangMenu.mSelected - 1);
-    func_0200b920(0x20, "Language (LB/RB): %s", GetLanguageText(data_020b1084.mLanguage + 2, data_020b1084.mLanguage));
+    LangMenuFormatNop(0x10, "CS (U/D): %i", gLangMenu.mSelected - 1);
+    LangMenuFormatNop(0x20, "Language (LB/RB): %s",
+                      GetLanguageText(gLanguageMicAndSaveSlot.mLanguage + 2, gLanguageMicAndSaveSlot.mLanguage));
     if ((gSystemState.mKeysPressed & 0x80) && menu->mSelected > 1) {
         menu->mSelected--;
     } else if (gSystemState.mKeysPressed & 0x40) {
@@ -254,8 +255,8 @@ void UpdateLangMenu(void) {
             menu->mSelected++;
         }
     }
-    if ((gSystemState.mKeysPressed & 0x200) && data_020b1084.mLanguage != 0) {
-        data_020b1084.mLanguage--;
+    if ((gSystemState.mKeysPressed & 0x200) && gLanguageMicAndSaveSlot.mLanguage != 0) {
+        gLanguageMicAndSaveSlot.mLanguage--;
     }
     DrawText(0x80, 0x60, gFont0a91, menu->mEntries[menu->mSelected].mText, 2, 0xe0, 0x10, 1);
     if (gSystemState.mKeysPressed & 1) {

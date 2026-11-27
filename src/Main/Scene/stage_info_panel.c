@@ -70,10 +70,10 @@ void LoadStageOrTextImage(int stage, int layer) {
     if (!(stage >= -1 && stage < STAGE_MAX)) {
         OS_Terminate();
     }
-    data_020b6ee0.mUnk_a13c = 0;
-    if (GetState() == 10 && (stage == -1 || data_020b6ee0.mTextId != -1)) {
-        id = data_020b6ee0.mTextImageIndex + 0x1e4;
-        func_0200bdcc(2, 8);
+    gGameWork.mUnk_a13c = 0;
+    if (GetState() == 10 && (stage == -1 || gGameWork.mTextId != -1)) {
+        id = gGameWork.mTextImageIndex + 0x1e4;
+        SetScreenWeightRegisters(2, 8);
     } else {
         id = gStages[stage].mInfo.mStageId + 0xdb3;
     }
@@ -178,8 +178,8 @@ void DrawStageInfo(int stage, int layer) {
         if (!(stage >= 0 && stage < STAGE_MAX)) {
             OS_Terminate();
         }
-        EaseLevel(&data_020b6ee0.mPanelLevel, 4);
-        MapRange(data_020b6ee0.mPanelLevel, 0, 0x4000, 0x100, 0);
+        EaseLevel(&gGameWork.mPanelLevel, 4);
+        MapRange(gGameWork.mPanelLevel, 0, 0x4000, 0x100, 0);
         DrawPercentGauge(stage, layer);
         DrawSprite(0xf8d, 0, 0x79, 0xfa, layer);
         DrawText(0x25, 0x83, gFont02f6, GetText(0xd), 2, 0xfa, 0, layer);
@@ -198,7 +198,7 @@ void DrawStageInfo(int stage, int layer) {
         DrawText(0xe8, 0xb3, gFont02f6, GetText(0xf), 1, 0xfa, 0, layer);
         DrawSprite(GetFileValue(0x10d5, rec->mInfo.mKind * 2 + 3) + 0xf32, 0xf2, 0xaf, 0xf8, layer);
     }
-    data_020b6ee0.mTextOffsetY = 0x100;
+    gGameWork.mTextOffsetY = 0x100;
 }
 
 // Draws the percent gauge, an animated sprite and two texts of the stage panel.
@@ -207,19 +207,19 @@ void DrawPercentGaugeAndText(int stage, int layer) {
         if (!(stage >= 0 && stage < STAGE_MAX)) {
             OS_Terminate();
         }
-        EaseLevel(&data_020b6ee0.mPanelLevel, 4);
-        MapRange(data_020b6ee0.mPanelLevel, 0, 0x4000, 0x100, 0);
-        if (data_020b6ee0.mUnk_a110 < 11) {
-            data_020b6ee0.mUnk_a110 += gSystemState.mElapsedFrames & 1;
+        EaseLevel(&gGameWork.mPanelLevel, 4);
+        MapRange(gGameWork.mPanelLevel, 0, 0x4000, 0x100, 0);
+        if (gGameWork.mUnk_a110 < 11) {
+            gGameWork.mUnk_a110 += gSystemState.mElapsedFrames & 1;
         }
         DrawPercentGauge(stage, layer);
-        DrawSprite(data_020b6ee0.mUnk_a110 + 0x19, 0x1f, 0x83, 0xf8, layer);
-        if (data_020b6ee0.mUnk_a110 == 11) {
+        DrawSprite(gGameWork.mUnk_a110 + 0x19, 0x1f, 0x83, 0xf8, layer);
+        if (gGameWork.mUnk_a110 == 11) {
             DrawText(0x1f, 0x83, gFont02f6, GetText(0x10), 0, 0xdc, 0xd, layer);
-            DrawText(0x15, 0x97, gFont0217, GetText(data_020b6ee0.mUnk_100c + 0x229), 0, 0xdc, 0xd, layer);
+            DrawText(0x15, 0x97, gFont0217, GetText(gGameWork.mUnk_100c + 0x229), 0, 0xdc, 0xd, layer);
         }
     }
-    data_020b6ee0.mTextOffsetY = 0x100;
+    gGameWork.mTextOffsetY = 0x100;
 }
 
 // Draws the percent gauge and the text of the selected gauge type.
@@ -229,48 +229,48 @@ void DrawPercentGaugeAndGaugeTypeText(int stage, int layer) {
             OS_Terminate();
         }
         DrawPercentGauge(stage, layer);
-        DrawText(0x12, 0x96, gFont0217, GetText(data_020b6ee0.mUnk_a13d + 0x5f), 0, 0xdc, 0x10, layer);
+        DrawText(0x12, 0x96, gFont0217, GetText(gGameWork.mUnk_a13d + 0x5f), 0, 0xdc, 0x10, layer);
     }
-    data_020b6ee0.mTextOffsetY = 0x100;
+    gGameWork.mTextOffsetY = 0x100;
 }
 
 // textId -1 clears the shown text id, image index and timer and their saved copies; -2 clears only the shown ones; -3
 // restores the saved copies. Any other textId shows that text with imageIndex for timer frames and saves them. Always
 // resets mTextOffsetY to 0x100 and mTextButtonOffsetY to 0x28.
 void SetTextAndImage(int textId, int imageIndex, int timer) {
-    Unk_020c1454 *panel = &data_020b6ee0.mUnk_a574;
+    StageMapView *panel = &gGameWork.mUnk_a574;
 
     if (textId == -1) {
-        data_020b6ee0.mSavedTextId = -1;
-        data_020b6ee0.mTextId = -1;
-        data_020b6ee0.mSavedTextImageIndex = 0;
-        data_020b6ee0.mTextImageIndex = 0;
-        data_020b6ee0.mSavedTextTimer = 0;
-        data_020b6ee0.mTextTimer = 0;
+        gGameWork.mSavedTextId = -1;
+        gGameWork.mTextId = -1;
+        gGameWork.mSavedTextImageIndex = 0;
+        gGameWork.mTextImageIndex = 0;
+        gGameWork.mSavedTextTimer = 0;
+        gGameWork.mTextTimer = 0;
     } else if (textId == -2) {
-        data_020b6ee0.mTextId = -1;
-        data_020b6ee0.mTextImageIndex = 0;
-        data_020b6ee0.mTextTimer = 0;
+        gGameWork.mTextId = -1;
+        gGameWork.mTextImageIndex = 0;
+        gGameWork.mTextTimer = 0;
     } else if (textId == -3) {
-        data_020b6ee0.mTextId = data_020b6ee0.mSavedTextId;
-        data_020b6ee0.mTextImageIndex = data_020b6ee0.mSavedTextImageIndex;
-        data_020b6ee0.mTextTimer = data_020b6ee0.mSavedTextTimer;
+        gGameWork.mTextId = gGameWork.mSavedTextId;
+        gGameWork.mTextImageIndex = gGameWork.mSavedTextImageIndex;
+        gGameWork.mTextTimer = gGameWork.mSavedTextTimer;
     } else {
-        data_020b6ee0.mSavedTextId = textId;
-        data_020b6ee0.mTextId = textId;
-        data_020b6ee0.mSavedTextImageIndex = imageIndex;
-        data_020b6ee0.mTextImageIndex = imageIndex;
-        data_020b6ee0.mSavedTextTimer = timer;
-        data_020b6ee0.mTextTimer = timer;
+        gGameWork.mSavedTextId = textId;
+        gGameWork.mTextId = textId;
+        gGameWork.mSavedTextImageIndex = imageIndex;
+        gGameWork.mTextImageIndex = imageIndex;
+        gGameWork.mSavedTextTimer = timer;
+        gGameWork.mTextTimer = timer;
     }
-    data_020b6ee0.mTextOffsetY = 0x100;
-    data_020b6ee0.mUnk_a13c = 1;
-    data_020b6ee0.mUnk_a14b = 1;
+    gGameWork.mTextOffsetY = 0x100;
+    gGameWork.mUnk_a13c = 1;
+    gGameWork.mUnk_a14b = 1;
     panel->mTextButtonOffsetY = 0x28;
-    if (data_020b6ee0.mTextImageIndex < 0) {
+    if (gGameWork.mTextImageIndex < 0) {
         OS_Terminate();
     }
-    if (data_020b6ee0.mTextId < -1) {
+    if (gGameWork.mTextId < -1) {
         OS_Terminate();
     }
 }
@@ -303,19 +303,19 @@ static const s32 sStageModelFrameLimits[STAGE_MAX] = {
 void DrawTextPanel(void) {
     u32 progressState;
 
-    EaseToward(&data_020b6ee0.mTextOffsetY, 0, 4);
+    EaseToward(&gGameWork.mTextOffsetY, 0, 4);
     DrawText(0x30, 0x11, gFont02f6, GetText(0x4b), 0, 0xf0, 0xa, 2);
-    progressState = data_020b6ee0.mProgressState;
+    progressState = gGameWork.mProgressState;
     if (progressState > 2 && progressState < 99) {
         if (progressState >= 11) {
-            DrawPercentGauge(data_020b6ee0.mSelectedStageIndex, 2);
+            DrawPercentGauge(gGameWork.mSelectedStageIndex, 2);
         } else {
             DrawPercentGauge(0, 2);
         }
     }
-    if (data_020b6ee0.mTextId != -1) {
-        DrawText(0x1b, data_020b6ee0.mTextOffsetY + 0xa0, gFont092d, GetText(data_020b6ee0.mTextId), 0, 200, 10, 2);
-        DrawSprite(0x40014, 0xd, data_020b6ee0.mTextOffsetY + 0xa3, 200, 2);
+    if (gGameWork.mTextId != -1) {
+        DrawText(0x1b, gGameWork.mTextOffsetY + 0xa0, gFont092d, GetText(gGameWork.mTextId), 0, 200, 10, 2);
+        DrawSprite(0x40014, 0xd, gGameWork.mTextOffsetY + 0xa3, 200, 2);
     }
 }
 
@@ -324,55 +324,55 @@ void DrawTextPanel(void) {
 // and 4), DrawPercentGaugeAndGaugeTypeText (6 to 8) or DrawStageInfo (the rest). In panel states 0 and 1 it also shows
 // button 0x112, which clears the text, or, when only a saved text is left, button 0x111, which restores it.
 void UpdateTextAndStageInfo(void) {
-    Unk_020c1454 *panel = &data_020b6ee0.mUnk_a574;
+    StageMapView *panel = &gGameWork.mUnk_a574;
 
-    if (data_020b6ee0.mTextId == -1) {
-        if (data_020b6ee0.mTextTimer > 0) {
-            data_020b6ee0.mTextTimer--;
+    if (gGameWork.mTextId == -1) {
+        if (gGameWork.mTextTimer > 0) {
+            gGameWork.mTextTimer--;
         }
-    } else if (data_020b6ee0.mTextTimer <= 0) {
+    } else if (gGameWork.mTextTimer <= 0) {
         SetTextAndImage(-2, 0, 0);
     } else {
-        data_020b6ee0.mTextTimer--;
+        gGameWork.mTextTimer--;
     }
-    switch (data_020b6ee0.mPanelState) {
+    switch (gGameWork.mPanelState) {
         case 0:
             DrawTextPanel();
             break;
         case 3:
         case 4:
-            if (data_020b6ee0.mTextId != -1) {
+            if (gGameWork.mTextId != -1) {
                 DrawTextPanel();
             } else {
-                DrawPercentGaugeAndText(data_020b6ee0.mSelectedStageIndex, 2);
+                DrawPercentGaugeAndText(gGameWork.mSelectedStageIndex, 2);
             }
             break;
         case 6:
         case 7:
         case 8:
-            if (data_020b6ee0.mTextId != -1) {
+            if (gGameWork.mTextId != -1) {
                 DrawTextPanel();
             } else {
-                DrawPercentGaugeAndGaugeTypeText(data_020b6ee0.mSelectedStageIndex, 2);
+                DrawPercentGaugeAndGaugeTypeText(gGameWork.mSelectedStageIndex, 2);
             }
             break;
         default:
-            if (data_020b6ee0.mTextId != -1) {
+            if (gGameWork.mTextId != -1) {
                 DrawTextPanel();
             } else {
-                DrawStageInfo(data_020b6ee0.mSelectedStageIndex, 2);
+                DrawStageInfo(gGameWork.mSelectedStageIndex, 2);
             }
             break;
     }
-    if (data_020b6ee0.mPanelState <= 1) {
-        if (data_020b6ee0.mTextId != -1) {
+    if (gGameWork.mPanelState <= 1) {
+        if (gGameWork.mTextId != -1) {
             EaseToward(&panel->mTextButtonOffsetY, 0, 4);
             DrawButtonEx(0x80, panel->mTextButtonOffsetY + 0xc0, 0, 0, 0x8c, 0x112, 0xd1, 0, 0, 0, 0, 0x167, 1, 0, 0,
                          0);
             if (TestButton(0x20000000, 0x112)) {
                 SetTextAndImage(-2, 0, 0);
             }
-        } else if (data_020b6ee0.mSavedTextId != -1) {
+        } else if (gGameWork.mSavedTextId != -1) {
             EaseToward(&panel->mTextButtonOffsetY, 0, 4);
             DrawButtonEx(0x80, panel->mTextButtonOffsetY + 0xc0, 0, 0, 0x8c, 0x111, 0xd3, 0, 0, 0, 0, 0x167, 1, 0, 0,
                          0);
@@ -388,11 +388,11 @@ void StartAmountAnimAndWave(StageRec *rec, u8 index, u32 flags) {
     if (index >= 3) {
         OS_Terminate();
     }
-    data_020b6ee0.mUnk_ca8 = !(gSystemState.mElapsedFrames & 1) ? sAmountAnimIdsEven[index] : sAmountAnimIdsOdd[index];
-    data_020b6ee0.mUnk_ca6 = 0;
-    data_020b6ee0.mUnk_c94 = 0;
-    data_020b6ee0.mUnk_c98 = 0;
-    data_020b6ee0.mUnk_c9c = 0;
+    gGameWork.mUnk_ca8 = !(gSystemState.mElapsedFrames & 1) ? sAmountAnimIdsEven[index] : sAmountAnimIdsOdd[index];
+    gGameWork.mUnk_ca6 = 0;
+    gGameWork.mUnk_c94 = 0;
+    gGameWork.mUnk_c98 = 0;
+    gGameWork.mUnk_c9c = 0;
     rec->mMoveAngle = 0;
     rec->mUnk_1dc = 0;
     rec->mDistancePerFrame = 0;
@@ -467,10 +467,10 @@ void DrawGauge(int value, int minValue, int maxValue, u8 targetIndex, u8 widthIn
     *position = pos;
     DrawSprite(0xad, x, y, 0xa4, layer);
     DrawSprite(pos + 0x78, x, y, 0xa3, layer);
-    DrawSprite(data_020b6ee0.mUnk_a13d + 0xaa, x, y, 0xa2, layer);
-    sprintf(text, "+ %d", data_020b6ee0.mUnk_a100);
-    if (data_020b6ee0.mUnk_a145 == -1) {
-        if (data_020b6ee0.mUnk_a13d == 0) {
+    DrawSprite(gGameWork.mUnk_a13d + 0xaa, x, y, 0xa2, layer);
+    sprintf(text, "+ %d", gGameWork.mUnk_a100);
+    if (gGameWork.mUnk_a145 == -1) {
+        if (gGameWork.mUnk_a13d == 0) {
             DrawSprite(0xaf, x - 7, y - mid2, 0xa2, layer);
         } else {
             DrawSprite(0xb4, x - 7, y - lo2, 0xa2, layer);
@@ -478,12 +478,12 @@ void DrawGauge(int value, int minValue, int maxValue, u8 targetIndex, u8 widthIn
         }
         DrawText(x - 0x19, y - mid2 + 3, gFont0217, text, 2, 200, 0x10, layer);
     } else {
-        half = data_020b6ee0.mUnk_a145 / 2;
-        data_020b6ee0.mUnk_a145 = (data_020b6ee0.mUnk_a145 == 0x13) ? -1 : data_020b6ee0.mUnk_a145 + 1;
-        if (data_020b6ee0.mUnk_a140 >= 7) {
+        half = gGameWork.mUnk_a145 / 2;
+        gGameWork.mUnk_a145 = (gGameWork.mUnk_a145 == 0x13) ? -1 : gGameWork.mUnk_a145 + 1;
+        if (gGameWork.mUnk_a140 >= 7) {
             OS_Terminate();
         }
-        base = sGaugeTargetCenters[data_020b6ee0.mUnk_a140];
+        base = sGaugeTargetCenters[gGameWork.mUnk_a140];
         lo3 = base - halfWidth;
         lo3 = (lo3 < GAUGE_MAX ? lo3 : GAUGE_MAX) < 0 ? 0 : (lo3 >= GAUGE_MAX ? GAUGE_MAX : lo3);
         hi3 = base + halfWidth;
@@ -491,7 +491,7 @@ void DrawGauge(int value, int minValue, int maxValue, u8 targetIndex, u8 widthIn
         lo4 = lo3 * 2 - 1;
         hi4 = hi3 * 2 + 3;
         mid4 = (lo4 + hi4) / 2;
-        if (data_020b6ee0.mUnk_a13d == 0) {
+        if (gGameWork.mUnk_a13d == 0) {
             rem = (u32) half % 5;
             DrawSprite(rem + 0xaf, x - 7, y - mid4, 0xa2, layer);
         } else {
@@ -501,7 +501,7 @@ void DrawGauge(int value, int minValue, int maxValue, u8 targetIndex, u8 widthIn
         }
         DrawText(x - 0x19, y - mid4 + 3, gFont0217, text, 2, 200, 0x10, layer);
     }
-    if (data_020b6ee0.mUnk_a13d == 0) {
+    if (gGameWork.mUnk_a13d == 0) {
         if (pos < mid) {
             *state = 0;
         } else {
@@ -521,10 +521,10 @@ void StartGauge(u8 type) {
     u8 grade;
     int ok;
 
-    if (data_020b6ee0.mSelectedStageIndex == -1) {
+    if (gGameWork.mSelectedStageIndex == -1) {
         OS_Terminate();
     }
-    rec = &gStages[data_020b6ee0.mSelectedStageIndex];
+    rec = &gStages[gGameWork.mSelectedStageIndex];
     ok = FALSE;
     grade = rec->mInfo.mGrade;
     if (grade >= 1 && grade <= 12) {
@@ -533,27 +533,27 @@ void StartGauge(u8 type) {
     if (ok == FALSE) {
         OS_Terminate();
     }
-    data_020b6ee0.mUnk_a13d = type;
-    data_020b6ee0.mUnk_a110 = 0x3cf;
-    data_020b6ee0.mUnk_a0fc = 0;
-    data_020b6ee0.mUnk_a100 = 0;
-    data_020b6ee0.mUnk_a104 = 0;
-    data_020b6ee0.mUnk_a108 = 0;
-    data_020b6ee0.mUnk_a13f = NextRandom() % 7;
-    data_020b6ee0.mUnk_a141 = MapRange(rec->mInfo.mGrade, 1, 12, 0, 6);
-    data_020b6ee0.mUnk_a142 = 0;
-    data_020b6ee0.mUnk_a143 = 0;
-    data_020b6ee0.mUnk_a144 = 0;
-    data_020b6ee0.mUnk_a145 = -1;
-    data_020b6ee0.mUnk_a140 = 0;
-    data_020b6ee0.mUnk_a114 = 0;
-    data_020b6ee0.mUnk_a118 = 0;
-    data_020b6ee0.mUnk_a11c = 0;
-    data_020b6ee0.mUnk_a14d = 0;
-    if (data_020b6ee0.mUnk_a13d == 0) {
+    gGameWork.mUnk_a13d = type;
+    gGameWork.mUnk_a110 = 0x3cf;
+    gGameWork.mUnk_a0fc = 0;
+    gGameWork.mUnk_a100 = 0;
+    gGameWork.mUnk_a104 = 0;
+    gGameWork.mUnk_a108 = 0;
+    gGameWork.mUnk_a13f = NextRandom() % 7;
+    gGameWork.mUnk_a141 = MapRange(rec->mInfo.mGrade, 1, 12, 0, 6);
+    gGameWork.mUnk_a142 = 0;
+    gGameWork.mUnk_a143 = 0;
+    gGameWork.mUnk_a144 = 0;
+    gGameWork.mUnk_a145 = -1;
+    gGameWork.mUnk_a140 = 0;
+    gGameWork.mUnk_a114 = 0;
+    gGameWork.mUnk_a118 = 0;
+    gGameWork.mUnk_a11c = 0;
+    gGameWork.mUnk_a14d = 0;
+    if (gGameWork.mUnk_a13d == 0) {
         gSystemState.mUnk_498 = 0x3f;
         SND_SetMasterVolume(0x3f);
-        SetupMic(0x400, data_020b1084.mUnk_04);
+        SetupMic(0x400, gLanguageMicAndSaveSlot.mUnk_04);
         StartMicSampling(0x82e, 0);
     }
 }
@@ -564,28 +564,28 @@ void StopGauge(int gained) {
     StageRec *rec;
     int step;
 
-    if (data_020b6ee0.mSelectedStageIndex == -1) {
+    if (gGameWork.mSelectedStageIndex == -1) {
         OS_Terminate();
     }
-    rec = &gStages[data_020b6ee0.mSelectedStageIndex];
-    data_020b6ee0.mUnk_a13e = gained;
-    data_020b6ee0.mPanelState = 5;
-    data_020b6ee0.mUnk_a148 = 1;
-    data_020b6ee0.mUnk_a10c = -1;
-    data_020b6ee0.mPanelLevel = 0;
-    step = MapRangeToIndex(data_020b6ee0.mUnk_a100, 0, 20, 3);
-    StartAmountAnimAndWave(rec, MapRangeToIndex(data_020b6ee0.mUnk_a100, 0, 20, 3), 1);
-    AddAmountObjSlots(step + 0x1b, 0x80, 0x60, data_020b6ee0.mUnk_a100);
-    if (data_020b6ee0.mUnk_a13d >= 3) {
+    rec = &gStages[gGameWork.mSelectedStageIndex];
+    gGameWork.mUnk_a13e = gained;
+    gGameWork.mPanelState = 5;
+    gGameWork.mUnk_a148 = 1;
+    gGameWork.mUnk_a10c = -1;
+    gGameWork.mPanelLevel = 0;
+    step = MapRangeToIndex(gGameWork.mUnk_a100, 0, 20, 3);
+    StartAmountAnimAndWave(rec, MapRangeToIndex(gGameWork.mUnk_a100, 0, 20, 3), 1);
+    AddAmountObjSlots(step + 0x1b, 0x80, 0x60, gGameWork.mUnk_a100);
+    if (gGameWork.mUnk_a13d >= 3) {
         OS_Terminate();
     }
-    if (step == 2 && rec->mUnk_22e == 1 && rec->mInfo.mUnk_1a == data_020b6ee0.mUnk_a13d) {
+    if (step == 2 && rec->mUnk_22e == 1 && rec->mInfo.mUnk_1a == gGameWork.mUnk_a13d) {
         rec->mUnk_22e = 0;
         SetOtherStageSprite(&rec->mInfo);
     }
     rec->mDistancePerFrame = 0;
     rec->mPosYPerFrame = 0;
-    if (data_020b6ee0.mUnk_a13d == 0) {
+    if (gGameWork.mUnk_a13d == 0) {
         gSystemState.mUnk_498 = 0x7f;
         SND_SetMasterVolume(0x7f);
         ReleaseMic();
@@ -598,11 +598,11 @@ void UpdateGauge(u8 zone, int position) {
     int type;
     int amount;
 
-    if (data_020b6ee0.mSelectedStageIndex == -1) {
+    if (gGameWork.mSelectedStageIndex == -1) {
         OS_Terminate();
     }
-    rec = &gStages[data_020b6ee0.mSelectedStageIndex];
-    if (data_020b6ee0.mUnk_a13d > 3) {
+    rec = &gStages[gGameWork.mSelectedStageIndex];
+    if (gGameWork.mUnk_a13d > 3) {
         OS_Terminate();
     }
     if (rec->mInfo.mStageId >= STAGE_MAX) {
@@ -617,72 +617,72 @@ void UpdateGauge(u8 zone, int position) {
     } else if (position >= GAUGE_MAX) {
         position = GAUGE_MAX;
     }
-    data_020b6ee0.mUnk_a10c = MapRange(position, 0, GAUGE_MAX, 0, level);
+    gGameWork.mUnk_a10c = MapRange(position, 0, GAUGE_MAX, 0, level);
     rec->mSignals |= 8;
-    if (data_020b6ee0.mUnk_a144 == 1 && zone == 0) {
-        data_020b6ee0.mUnk_a144 = 0;
+    if (gGameWork.mUnk_a144 == 1 && zone == 0) {
+        gGameWork.mUnk_a144 = 0;
     }
-    if (data_020b6ee0.mUnk_a144 == 0 && zone > data_020b6ee0.mUnk_a142) {
-        data_020b6ee0.mUnk_a142 = zone;
+    if (gGameWork.mUnk_a144 == 0 && zone > gGameWork.mUnk_a142) {
+        gGameWork.mUnk_a142 = zone;
     }
-    data_020b6ee0.mUnk_a143 = 0;
-    type = data_020b6ee0.mUnk_a13d;
+    gGameWork.mUnk_a143 = 0;
+    type = gGameWork.mUnk_a13d;
     switch (type) {
         case 0:
-            if (data_020b6ee0.mUnk_a142 != 0) {
-                if (data_020b6ee0.mUnk_a142 == 2) {
-                    data_020b6ee0.mUnk_a143 = 1;
+            if (gGameWork.mUnk_a142 != 0) {
+                if (gGameWork.mUnk_a142 == 2) {
+                    gGameWork.mUnk_a143 = 1;
                 }
             }
             break;
         case 1:
             if (zone == 0) {
-                if (data_020b6ee0.mUnk_a142 != 0) {
-                    if (data_020b6ee0.mUnk_a142 == 1) {
-                        data_020b6ee0.mUnk_a143 = 1;
+                if (gGameWork.mUnk_a142 != 0) {
+                    if (gGameWork.mUnk_a142 == 1) {
+                        gGameWork.mUnk_a143 = 1;
                     } else {
-                        data_020b6ee0.mUnk_a143 = 2;
+                        gGameWork.mUnk_a143 = 2;
                     }
                 }
             }
             break;
         case 2:
             if (zone == 1) {
-                data_020b6ee0.mUnk_a104++;
-                if (data_020b6ee0.mUnk_a104 >= sGaugeTypeFrameCounts[type]) {
-                    data_020b6ee0.mUnk_a143 = 1;
+                gGameWork.mUnk_a104++;
+                if (gGameWork.mUnk_a104 >= sGaugeTypeFrameCounts[type]) {
+                    gGameWork.mUnk_a143 = 1;
                 }
-            } else if (data_020b6ee0.mUnk_a104 != 0) {
-                data_020b6ee0.mUnk_a143 = 2;
+            } else if (gGameWork.mUnk_a104 != 0) {
+                gGameWork.mUnk_a143 = 2;
             }
             break;
     }
-    if (data_020b6ee0.mUnk_a143 != 0) {
-        if (data_020b6ee0.mUnk_a143 == 1) {
+    if (gGameWork.mUnk_a143 != 0) {
+        if (gGameWork.mUnk_a143 == 1) {
             PlayWaveKeepAlive(0xdc, 100, 0, 0x40, 0xffff, 0);
-            data_020b6ee0.mUnk_a145 = 0;
-            data_020b6ee0.mUnk_a140 = data_020b6ee0.mUnk_a13f;
-            data_020b6ee0.mUnk_a14d = 1;
-            if (rec->mUnk_22e == 1 && rec->mInfo.mUnk_1a == data_020b6ee0.mUnk_a13d) {
-                amount = sGaugeMatchPercents[data_020b6ee0.mUnk_a13d];
+            gGameWork.mUnk_a145 = 0;
+            gGameWork.mUnk_a140 = gGameWork.mUnk_a13f;
+            gGameWork.mUnk_a14d = 1;
+            if (rec->mUnk_22e == 1 && rec->mInfo.mUnk_1a == gGameWork.mUnk_a13d) {
+                amount = sGaugeMatchPercents[gGameWork.mUnk_a13d];
             } else {
-                amount = sGaugePercents[data_020b6ee0.mUnk_a13d];
+                amount = sGaugePercents[gGameWork.mUnk_a13d];
             }
             AddPercent(rec, amount, 0, 1);
-            data_020b6ee0.mUnk_a100 += amount;
-            data_020b6ee0.mUnk_a0fc++;
-            if (data_020b6ee0.mUnk_a0fc >= sGaugeHitCounts[data_020b6ee0.mUnk_a13d]) {
-                data_020b6ee0.mUnk_a13f = NextRandom() % 7;
-                data_020b6ee0.mUnk_a0fc = 0;
-                data_020b6ee0.mUnk_a144 = 1;
+            gGameWork.mUnk_a100 += amount;
+            gGameWork.mUnk_a0fc++;
+            if (gGameWork.mUnk_a0fc >= sGaugeHitCounts[gGameWork.mUnk_a13d]) {
+                gGameWork.mUnk_a13f = NextRandom() % 7;
+                gGameWork.mUnk_a0fc = 0;
+                gGameWork.mUnk_a144 = 1;
             }
         }
-        data_020b6ee0.mUnk_a142 = 0;
-        data_020b6ee0.mUnk_a104 = 0;
+        gGameWork.mUnk_a142 = 0;
+        gGameWork.mUnk_a104 = 0;
     }
-    data_020b6ee0.mUnk_a110--;
-    if (data_020b6ee0.mUnk_a110 <= 0) {
-        if (data_020b6ee0.mUnk_a100 != 0) {
+    gGameWork.mUnk_a110--;
+    if (gGameWork.mUnk_a110 <= 0) {
+        if (gGameWork.mUnk_a100 != 0) {
             StopGauge(1);
         } else {
             StopGauge(0);
@@ -705,7 +705,7 @@ void UpdatePanel(int stage) {
     VecFx32 normal;
     u32 key;
     int gauge;
-    Unk_020c1454 *fade = &data_020b6ee0.mUnk_a574;
+    StageMapView *fade = &gGameWork.mUnk_a574;
 
     if (stage != -1) {
         rec = &gStages[stage];
@@ -715,38 +715,38 @@ void UpdatePanel(int stage) {
     if (!(stage >= -1 && stage < STAGE_MAX)) {
         OS_Terminate();
     }
-    EaseLevel(&data_020b6ee0.mPanelLevel, 4);
-    alpha = MapRange(data_020b6ee0.mPanelLevel, 0, 0x4000, 0x100, 0);
-    switch (data_020b6ee0.mPanelState) {
+    EaseLevel(&gGameWork.mPanelLevel, 4);
+    alpha = MapRange(gGameWork.mPanelLevel, 0, 0x4000, 0x100, 0);
+    switch (gGameWork.mPanelState) {
         case 0:
             if (gSystemState.mFlags & 0x800) {
                 OS_Terminate();
             }
             EaseToward(&fade->mPanelButtonOffsetX, 0, 4);
-            func_0200bbd0(fade->mPanelButtonOffsetX + 0xff, 0x5f, 0, 0, 0x8c, 0x5a, 0xc8, 0, 0, 0, 0, 0x167, 1, 0, 0, 0,
-                          &data_020b6ee0.mUnk_a56f);
-            func_0200bbd0(fade->mPanelButtonOffsetX + 0xff, 0x7d, 0, 0, 0x8c, 0xd, 0xc4, 0, 0, 0, 0, 0x167, 1, 0, 0, 0,
-                          &data_020b6ee0.mUnk_a56e);
+            DrawButtonIfStateSet(fade->mPanelButtonOffsetX + 0xff, 0x5f, 0, 0, 0x8c, 0x5a, 0xc8, 0, 0, 0, 0, 0x167, 1,
+                                 0, 0, 0, &gGameWork.mUnk_a56f);
+            DrawButtonIfStateSet(fade->mPanelButtonOffsetX + 0xff, 0x7d, 0, 0, 0x8c, 0xd, 0xc4, 0, 0, 0, 0, 0x167, 1, 0,
+                                 0, 0, &gGameWork.mUnk_a56e);
             top = -1;
             bottom = -1;
             break;
         case 1:
             EaseToward(&fade->mPanelButtonOffsetX, 0, 4);
-            func_0200bbd0(fade->mPanelButtonOffsetX + 0xff, 0x23, 0, 0, 0x8c, 0xa, 0xbc, 0, 0, 0, 0, 0x167, 1, 0, 0, 0,
-                          &data_020b6ee0.mUnk_a56c);
-            func_0200bbd0(fade->mPanelButtonOffsetX + 0xff, 0x5f, 0, 0, 0x8c, 0xb, 0xc8, 0, 0, 0, 0, 0x167, 1, 0, 0, 0,
-                          &data_020b6ee0.mUnk_a56f);
-            func_0200bbd0(fade->mPanelButtonOffsetX + 0xff, 0x7d, 0, 0, 0x8c, 0xd, 0xc4, 0, 0, 0, 0, 0x167, 1, 0, 0, 0,
-                          &data_020b6ee0.mUnk_a56e);
+            DrawButtonIfStateSet(fade->mPanelButtonOffsetX + 0xff, 0x23, 0, 0, 0x8c, 0xa, 0xbc, 0, 0, 0, 0, 0x167, 1, 0,
+                                 0, 0, &gGameWork.mUnk_a56c);
+            DrawButtonIfStateSet(fade->mPanelButtonOffsetX + 0xff, 0x5f, 0, 0, 0x8c, 0xb, 0xc8, 0, 0, 0, 0, 0x167, 1, 0,
+                                 0, 0, &gGameWork.mUnk_a56f);
+            DrawButtonIfStateSet(fade->mPanelButtonOffsetX + 0xff, 0x7d, 0, 0, 0x8c, 0xd, 0xc4, 0, 0, 0, 0, 0x167, 1, 0,
+                                 0, 0, &gGameWork.mUnk_a56e);
             if (stage == -1 || rec == NULL) {
                 OS_Terminate();
             }
             if (rec->mInfo.mPercent == 100) {
-                func_0200bbd0(fade->mPanelButtonOffsetX + 0xff, 0x41, 0, 0, 0x8c, 0xc, 0xcc, 0, 0, 0, 0, 0x167, 1, 0, 0,
-                              0, &data_020b6ee0.mUnk_a56d);
+                DrawButtonIfStateSet(fade->mPanelButtonOffsetX + 0xff, 0x41, 0, 0, 0x8c, 0xc, 0xcc, 0, 0, 0, 0, 0x167,
+                                     1, 0, 0, 0, &gGameWork.mUnk_a56d);
             } else {
-                func_0200bbd0(fade->mPanelButtonOffsetX + 0xff, 0x41, 0, 0, 0x8c, 0xc, 0xcc, 0, 0, 0, 0, 0x167, 0, 0, 0,
-                              0, &data_020b6ee0.mUnk_a56d);
+                DrawButtonIfStateSet(fade->mPanelButtonOffsetX + 0xff, 0x41, 0, 0, 0x8c, 0xc, 0xcc, 0, 0, 0, 0, 0x167,
+                                     0, 0, 0, 0, &gGameWork.mUnk_a56d);
             }
             top = -1;
             bottom = 0xe;
@@ -765,20 +765,20 @@ void UpdatePanel(int stage) {
             gMapState.mCamera.mView.mPolygonId = 1;
             DrawSprite(0x800017, 0, 0, 0x64, 1);
             for (i = 0, y = 0x54; i < 3; i++, y += 0x16) {
-                id = data_020b6ee0.mUnk_1000[i];
+                id = gGameWork.mUnk_1000[i];
                 AddTouchButtonWithSounds(i + 0x19, 0x10, y, -1, -1, 0x41, 0, 0x167);
-                if (i == data_020b6ee0.mPanelRow) {
+                if (i == gGameWork.mPanelRow) {
                     font = gFont0672;
                 } else {
                     font = gFont0593;
                 }
-                DrawText(0x16, y, font, GetText(data_020b6ee0.mUnk_100e[id] + 0x229), 0, 0xf0, 0x10, 1);
+                DrawText(0x16, y, font, GetText(gGameWork.mUnk_100e[id] + 0x229), 0, 0xf0, 0x10, 1);
             }
-            DrawSprite(0x800041, 0x10, data_020b6ee0.mPanelRow * 0x16 + 0x54, 0x5f, 1);
+            DrawSprite(0x800041, 0x10, gGameWork.mPanelRow * 0x16 + 0x54, 0x5f, 1);
             if (TestButtonRange(0x80000000, 0x19, 0x1b) == 1) {
                 id = (u16) gTouchInput.mTrail.mTouchState.mButtonState - 0x19;
-                if (data_020b6ee0.mPanelRow != id) {
-                    data_020b6ee0.mPanelRow = id;
+                if (gGameWork.mPanelRow != id) {
+                    gGameWork.mPanelRow = id;
                 }
             }
             top = 0x17;
@@ -788,7 +788,7 @@ void UpdatePanel(int stage) {
             DrawSprite(0xda, 0x39, 0x12, 0x8c, 1);
             DrawText(0x39, 0x12, gFont02f6, GetText(0x10), 0, 0xf0, 0x10, 1);
             DrawSprite(0x18, 0, 0, 0x8c, 1);
-            DrawText(0x12, 0x96, gFont0593, GetText(data_020b6ee0.mUnk_100e[0] + 0x229), 0, 0xdc, 0x10, 1);
+            DrawText(0x12, 0x96, gFont0593, GetText(gGameWork.mUnk_100e[0] + 0x229), 0, 0xdc, 0x10, 1);
             top = -1;
             bottom = 0x12;
             break;
@@ -797,7 +797,7 @@ void UpdatePanel(int stage) {
             DrawSprite(0xde, x, 0x12, 0x8c, 1);
             DrawText(x, 0x12, gFont02f6, GetText(0x11), 0, 0xf0, 0x10, 1);
             rec->mMoveAngle += AngleDelta(rec->mMoveAngle, 0) / 8;
-            if (data_020b6ee0.mUnk_a148 == 0) {
+            if (gGameWork.mUnk_a148 == 0) {
                 for (i = 0; i < 3; i++) {
                     DrawButtonEx(i * 0x32 + 0x3a, 0x60, 0, 0, 0x8c, i + 0x1e, i * 2 + 0xdf, 0, 0, 0, 0, 0x167, 1, 0, 0,
                                  0);
@@ -810,46 +810,46 @@ void UpdatePanel(int stage) {
             x = 0x39 - alpha;
             DrawSprite(0xdb, x, 0x12, 0x8c, 1);
             DrawText(x, 0x12, gFont02f6, GetText(0x15), 0, 0xf0, 0x10, 1);
-            DrawGauge(data_020b6ee0.mUnk_a8e8, 0, 3000, data_020b6ee0.mUnk_a13f, data_020b6ee0.mUnk_a141, 0x2c - alpha,
-                      0x96, 1, &kind, &value);
+            DrawGauge(gGameWork.mUnk_a8e8, 0, 3000, gGameWork.mUnk_a13f, gGameWork.mUnk_a141, 0x2c - alpha, 0x96, 1,
+                      &kind, &value);
             if (gSystemState.mUnk_492) {
                 DrawText(0x80, 0x60, gFont02f6, GetText(0xd3), 2, 0xc0, 0x10, 1);
             }
             if (!(gSystemState.mFlags & 0x800)) {
                 OS_Terminate();
             }
-            if (UpdateMicBandsAndGetLevel(((int) (7 - data_020b1084.mUnk_08) + 1) * 25)) {
-                if (data_020b6ee0.mUnk_a114 < 3) {
-                    data_020b6ee0.mUnk_a114++;
+            if (UpdateMicBandsAndGetLevel(((int) (7 - gLanguageMicAndSaveSlot.mUnk_08) + 1) * 25)) {
+                if (gGameWork.mUnk_a114 < 3) {
+                    gGameWork.mUnk_a114++;
                 }
             } else {
-                if (data_020b6ee0.mUnk_a114 > 0) {
-                    data_020b6ee0.mUnk_a114--;
+                if (gGameWork.mUnk_a114 > 0) {
+                    gGameWork.mUnk_a114--;
                 }
             }
-            if (data_020b1084.mUnk_08 > 7) {
+            if (gLanguageMicAndSaveSlot.mUnk_08 > 7) {
                 OS_Terminate();
             }
-            id = MapRange(data_020b6ee0.mUnk_a8e8, 0, 3000, sMicGaugeMinPerFrame[data_020b1084.mUnk_08],
-                          sMicGaugeMaxPerFrame[data_020b1084.mUnk_08]);
-            if (data_020b6ee0.mUnk_a114 == 0) {
+            id = MapRange(gGameWork.mUnk_a8e8, 0, 3000, sMicGaugeMinPerFrame[gLanguageMicAndSaveSlot.mUnk_08],
+                          sMicGaugeMaxPerFrame[gLanguageMicAndSaveSlot.mUnk_08]);
+            if (gGameWork.mUnk_a114 == 0) {
                 id = 0;
             }
-            if (data_020b6ee0.mUnk_a14d == 1) {
-                if (data_020b6ee0.mUnk_a8e8 <= 0x100) {
-                    data_020b6ee0.mUnk_a14d = 0;
+            if (gGameWork.mUnk_a14d == 1) {
+                if (gGameWork.mUnk_a8e8 <= 0x100) {
+                    gGameWork.mUnk_a14d = 0;
                 }
             } else {
-                data_020b6ee0.mUnk_a8e8 += id;
+                gGameWork.mUnk_a8e8 += id;
             }
             rec->mUnk_1da += AngleDelta(rec->mUnk_1da, 0) / 8;
             rec->mUnk_1dc += AngleDelta(rec->mUnk_1dc, 0) / 8;
-            if (rec->mMoveAngle > data_020b6ee0.mUnk_0000) {
-                data_020b6ee0.mUnk_0002 += 0x100;
+            if (rec->mMoveAngle > gGameWork.mUnk_0000) {
+                gGameWork.mUnk_0002 += 0x100;
             }
-            data_020b6ee0.mUnk_0000 = rec->mMoveAngle;
-            if (data_020b6ee0.mUnk_0002 > 4) {
-                data_020b6ee0.mUnk_0002 -= 4;
+            gGameWork.mUnk_0000 = rec->mMoveAngle;
+            if (gGameWork.mUnk_0002 > 4) {
+                gGameWork.mUnk_0002 -= 4;
             }
             UpdateGauge(kind, value);
             top = -1;
@@ -862,8 +862,8 @@ void UpdatePanel(int stage) {
             x = 0x39 - alpha;
             DrawSprite(0xdc, x, 0x12, 0x8c, 1);
             DrawText(x, 0x12, gFont02f6, GetText(0x16), 0, 0xf0, 0x10, 1);
-            DrawGauge(rec->mPos.y - 0x32000, 0, 0x12c000, data_020b6ee0.mUnk_a13f, data_020b6ee0.mUnk_a141,
-                      0x2c - alpha, 0x96, 1, &kind, &value);
+            DrawGauge(rec->mPos.y - 0x32000, 0, 0x12c000, gGameWork.mUnk_a13f, gGameWork.mUnk_a141, 0x2c - alpha, 0x96,
+                      1, &kind, &value);
             if (gSystemState.mTouchPressed) {
                 speed = rec->mPos.y / 0xc800;
                 if (speed < 0) {
@@ -902,30 +902,30 @@ void UpdatePanel(int stage) {
             x = 0x39 - alpha;
             DrawSprite(0xdd, x, 0x12, 0x8c, 1);
             DrawText(x, 0x12, gFont02f6, GetText(0x19), 0, 0xf0, 0x10, 1);
-            DrawGauge(data_020b6ee0.mUnk_a108, 0, 1000, data_020b6ee0.mUnk_a13f, data_020b6ee0.mUnk_a141, 0x2c - alpha,
-                      0x96, 1, &kind, &value);
+            DrawGauge(gGameWork.mUnk_a108, 0, 1000, gGameWork.mUnk_a13f, gGameWork.mUnk_a141, 0x2c - alpha, 0x96, 1,
+                      &kind, &value);
             if (gSystemState.mTouchPressed) {
-                data_020b6ee0.mUnk_a574.mPrevTouchX = gSystemState.mTouchX;
-                data_020b6ee0.mUnk_a574.mPrevTouchY = gSystemState.mTouchY;
+                gGameWork.mUnk_a574.mPrevTouchX = gSystemState.mTouchX;
+                gGameWork.mUnk_a574.mPrevTouchY = gSystemState.mTouchY;
             } else if (gSystemState.mTouchDown) {
-                data_020b6ee0.mUnk_a108 += (data_020b6ee0.mUnk_a574.mPrevTouchX - gSystemState.mTouchX >= 0
-                                                ? data_020b6ee0.mUnk_a574.mPrevTouchX - gSystemState.mTouchX
-                                                : -(data_020b6ee0.mUnk_a574.mPrevTouchX - gSystemState.mTouchX)) +
-                                           (data_020b6ee0.mUnk_a574.mPrevTouchY - gSystemState.mTouchY >= 0
-                                                ? data_020b6ee0.mUnk_a574.mPrevTouchY - gSystemState.mTouchY
-                                                : -(data_020b6ee0.mUnk_a574.mPrevTouchY - gSystemState.mTouchY));
-                gauge = data_020b6ee0.mUnk_a108;
+                gGameWork.mUnk_a108 += (gGameWork.mUnk_a574.mPrevTouchX - gSystemState.mTouchX >= 0
+                                            ? gGameWork.mUnk_a574.mPrevTouchX - gSystemState.mTouchX
+                                            : -(gGameWork.mUnk_a574.mPrevTouchX - gSystemState.mTouchX)) +
+                                       (gGameWork.mUnk_a574.mPrevTouchY - gSystemState.mTouchY >= 0
+                                            ? gGameWork.mUnk_a574.mPrevTouchY - gSystemState.mTouchY
+                                            : -(gGameWork.mUnk_a574.mPrevTouchY - gSystemState.mTouchY));
+                gauge = gGameWork.mUnk_a108;
                 if ((gauge < 1000 ? gauge : 1000) < 0) {
                     gauge = 0;
                 } else if (gauge >= 1000) {
                     gauge = 1000;
                 }
-                data_020b6ee0.mUnk_a108 = gauge;
-                data_020b6ee0.mUnk_a574.mPrevTouchX = gSystemState.mTouchX;
-                data_020b6ee0.mUnk_a574.mPrevTouchY = gSystemState.mTouchY;
+                gGameWork.mUnk_a108 = gauge;
+                gGameWork.mUnk_a574.mPrevTouchX = gSystemState.mTouchX;
+                gGameWork.mUnk_a574.mPrevTouchY = gSystemState.mTouchY;
             }
-            if (data_020b6ee0.mUnk_a108 > 0) {
-                data_020b6ee0.mUnk_a108 -= 8;
+            if (gGameWork.mUnk_a108 > 0) {
+                gGameWork.mUnk_a108 -= 8;
             }
             UpdateGauge(kind, value);
             top = -1;
@@ -939,14 +939,13 @@ void UpdatePanel(int stage) {
         DrawButtonEx(0, 0xa1, 0, 0, 0x8c, bottom, 0xe, 0, 0, 0, 0, 0x5a, 1, 0, 0, 0);
     }
     key = (u16) gTouchInput.mTrail.mTouchState.mButtonState;
-    if ((gTouchInput.mTrail.mTouchState.mButtonState & 0x20000000) && key != 0xffff &&
-        data_020b6ee0.mButtonsEnabled == 1) {
+    if ((gTouchInput.mTrail.mTouchState.mButtonState & 0x20000000) && key != 0xffff && gGameWork.mButtonsEnabled == 1) {
         switch (key) {
             case 0xa:
-                data_020b6ee0.mPanelState = 2;
-                data_020b6ee0.mUnk_ca8 = 0;
-                data_020b6ee0.mUnk_a148 = 0;
-                data_020b6ee0.mPanelLevel = 0;
+                gGameWork.mPanelState = 2;
+                gGameWork.mUnk_ca8 = 0;
+                gGameWork.mUnk_a148 = 0;
+                gGameWork.mPanelLevel = 0;
                 fade->mPanelButtonOffsetX = 0x28;
                 SetTextAndImage(-2, 0, 0);
                 break;
@@ -959,15 +958,15 @@ void UpdatePanel(int stage) {
                 PopState();
                 break;
             case 0xd:
-                data_020b6ee0.mSelectedStageIndex = -1;
+                gGameWork.mSelectedStageIndex = -1;
                 PushState(6);
                 PopState();
                 break;
             case 0xe:
-                data_020b6ee0.mSelectedStageIndex = -1;
-                data_020b6ee0.mUnk_a574.mUnk_0c.x = gMapState.mCamera.mLookAtGoal.x;
-                data_020b6ee0.mUnk_a574.mUnk_0c.y = gMapState.mCamera.mLookAtGoal.y;
-                data_020b6ee0.mUnk_a574.mUnk_0c.z = gMapState.mCamera.mLookAtGoal.z;
+                gGameWork.mSelectedStageIndex = -1;
+                gGameWork.mUnk_a574.mUnk_0c.x = gMapState.mCamera.mLookAtGoal.x;
+                gGameWork.mUnk_a574.mUnk_0c.y = gMapState.mCamera.mLookAtGoal.y;
+                gGameWork.mUnk_a574.mUnk_0c.z = gMapState.mCamera.mLookAtGoal.z;
                 fade->mPanelButtonOffsetX = 0x28;
                 break;
             case 0xf: {
@@ -978,19 +977,19 @@ void UpdatePanel(int stage) {
                 int groupIndex;
                 int idx;
 
-                data_020b6ee0.mPanelState = 3;
-                data_020b6ee0.mPanelRow = 0;
-                data_020b6ee0.mUnk_a13d = 3;
-                data_020b6ee0.mUnk_a110 = 0;
-                data_020b6ee0.mPanelLevel = 0;
+                gGameWork.mPanelState = 3;
+                gGameWork.mPanelRow = 0;
+                gGameWork.mUnk_a13d = 3;
+                gGameWork.mUnk_a110 = 0;
+                gGameWork.mPanelLevel = 0;
                 SetTextAndImage(-2, 0, 0);
                 permutationIndex = NextRandom() % 6;
                 if (!(permutationIndex * 3 + 2 < 18)) {
                     OS_Terminate();
                 }
-                data_020b6ee0.mUnk_1000[0] = sPermutationsOf3[permutationIndex][0];
-                data_020b6ee0.mUnk_1000[1] = sPermutationsOf3[permutationIndex][1];
-                data_020b6ee0.mUnk_1000[2] = sPermutationsOf3[permutationIndex][2];
+                gGameWork.mUnk_1000[0] = sPermutationsOf3[permutationIndex][0];
+                gGameWork.mUnk_1000[1] = sPermutationsOf3[permutationIndex][1];
+                gGameWork.mUnk_1000[2] = sPermutationsOf3[permutationIndex][2];
                 base = rec->mInfo.mKind * 0x68;
                 first = base + 0x1a;
                 ok = FALSE;
@@ -1003,26 +1002,26 @@ void UpdatePanel(int stage) {
                 idx = rec->mInfo.mGrade - 1;
                 groupIndex = NextRandom() % sGradeTextCounts[idx];
                 groupIndex += sGradeTextStarts[idx];
-                data_020b6ee0.mUnk_100c = base + groupIndex;
+                gGameWork.mUnk_100c = base + groupIndex;
                 for (i = 0; i < 3; i++) {
-                    data_020b6ee0.mUnk_100e[i] = first + (groupIndex * 3 + i);
+                    gGameWork.mUnk_100e[i] = first + (groupIndex * 3 + i);
                 }
                 break;
             }
             case 0x10:
-                data_020b6ee0.mPanelState = 5;
-                data_020b6ee0.mUnk_a148 = 0;
-                data_020b6ee0.mPanelLevel = 0;
+                gGameWork.mPanelState = 5;
+                gGameWork.mUnk_a148 = 0;
+                gGameWork.mPanelLevel = 0;
                 break;
             case 0x11:
-                data_020b6ee0.mPanelState = 1;
+                gGameWork.mPanelState = 1;
                 break;
             case 0x12:
                 ClearObjSlots();
-                data_020b6ee0.mPanelState = 2;
-                data_020b6ee0.mUnk_a148 = 0;
-                data_020b6ee0.mPanelLevel = 0;
-                data_020b6ee0.mUnk_ca8 = 0;
+                gGameWork.mPanelState = 2;
+                gGameWork.mUnk_a148 = 0;
+                gGameWork.mPanelLevel = 0;
+                gGameWork.mUnk_ca8 = 0;
                 rec->mSignals |= 2;
                 rec->mPos.y =
                     GetFloorHeightEx(rec->mPos.x, rec->mPos.z, rec->mPos.y + 0xc800, 0, 0, NULL, NULL) + 0x32000;
@@ -1030,66 +1029,66 @@ void UpdatePanel(int stage) {
             case 0x17: {
                 int got;
 
-                data_020b6ee0.mPanelState = 4;
-                if (data_020b6ee0.mUnk_1000[data_020b6ee0.mPanelRow] == 0) {
-                    if (data_020b6ee0.mUnk_a13d >= 4) {
+                gGameWork.mPanelState = 4;
+                if (gGameWork.mUnk_1000[gGameWork.mPanelRow] == 0) {
+                    if (gGameWork.mUnk_a13d >= 4) {
                         OS_Terminate();
                     }
-                    if (rec->mUnk_22e == 1 && rec->mInfo.mUnk_1a == data_020b6ee0.mUnk_a13d) {
-                        id = sGaugeMatchPercents[data_020b6ee0.mUnk_a13d];
+                    if (rec->mUnk_22e == 1 && rec->mInfo.mUnk_1a == gGameWork.mUnk_a13d) {
+                        id = sGaugeMatchPercents[gGameWork.mUnk_a13d];
                     } else {
-                        id = sGaugePercents[data_020b6ee0.mUnk_a13d];
+                        id = sGaugePercents[gGameWork.mUnk_a13d];
                     }
-                    data_020b6ee0.mUnk_a13e = 1;
-                    data_020b6ee0.mUnk_a100 = id;
+                    gGameWork.mUnk_a13e = 1;
+                    gGameWork.mUnk_a100 = id;
                     AddPercent(rec, id, 1, 1);
                 } else {
-                    data_020b6ee0.mUnk_a13e = 0;
-                    data_020b6ee0.mUnk_a100 = 0;
+                    gGameWork.mUnk_a13e = 0;
+                    gGameWork.mUnk_a100 = 0;
                 }
-                got = data_020b6ee0.mUnk_a100 == 0 ? 0 : 2;
-                StartAmountAnimAndWave(rec, data_020b6ee0.mUnk_a100 == 0 ? 0 : 2, 1);
-                AddAmountObjSlots(got + 0x1b, 0x80, 0x60, data_020b6ee0.mUnk_a100);
-                if (data_020b6ee0.mUnk_a13d >= 4) {
+                got = gGameWork.mUnk_a100 == 0 ? 0 : 2;
+                StartAmountAnimAndWave(rec, gGameWork.mUnk_a100 == 0 ? 0 : 2, 1);
+                AddAmountObjSlots(got + 0x1b, 0x80, 0x60, gGameWork.mUnk_a100);
+                if (gGameWork.mUnk_a13d >= 4) {
                     OS_Terminate();
                 }
-                if (got == 2 && rec->mUnk_22e == 1 && rec->mInfo.mUnk_1a == data_020b6ee0.mUnk_a13d) {
+                if (got == 2 && rec->mUnk_22e == 1 && rec->mInfo.mUnk_1a == gGameWork.mUnk_a13d) {
                     rec->mUnk_22e = 0;
                     SetOtherStageSprite(&rec->mInfo);
                 }
                 break;
             }
             case 0x18:
-                data_020b6ee0.mPanelState = 2;
-                data_020b6ee0.mUnk_a148 = 0;
-                data_020b6ee0.mPanelLevel = 0;
+                gGameWork.mPanelState = 2;
+                gGameWork.mUnk_a148 = 0;
+                gGameWork.mPanelLevel = 0;
                 break;
             case 0x1e:
-                data_020b6ee0.mPanelState = 6;
+                gGameWork.mPanelState = 6;
                 StartGauge(0);
-                data_020b6ee0.mUnk_0002 = 0;
-                data_020b6ee0.mUnk_0004 = 8;
-                data_020b6ee0.mUnk_0000 = 0;
-                data_020b6ee0.mPanelLevel = 0;
+                gGameWork.mUnk_0002 = 0;
+                gGameWork.mUnk_0004 = 8;
+                gGameWork.mUnk_0000 = 0;
+                gGameWork.mPanelLevel = 0;
                 SetTextAndImage(-2, 0, 0);
                 break;
             case 0x1f:
-                data_020b6ee0.mPanelState = 7;
+                gGameWork.mPanelState = 7;
                 StartGauge(1);
                 rec->mPosYPerFrame = -60000.0f;
                 rec->mMoveAngle = 0xe000;
                 rec->mUnk_1da = 0;
                 rec->mUnk_1dc = 0;
-                data_020b6ee0.mPanelLevel = 0;
+                gGameWork.mPanelLevel = 0;
                 SetTextAndImage(-2, 0, 0);
                 break;
             case 0x20:
-                data_020b6ee0.mPanelState = 8;
+                gGameWork.mPanelState = 8;
                 StartGauge(2);
                 rec->mMoveAngle = 0xe000;
                 rec->mUnk_1da = 0;
                 rec->mUnk_1dc = 0;
-                data_020b6ee0.mPanelLevel = 0;
+                gGameWork.mPanelLevel = 0;
                 SetTextAndImage(-2, 0, 0);
                 break;
             case 0x21:
@@ -1099,7 +1098,7 @@ void UpdatePanel(int stage) {
                 // No action; the original's jump table runs up to this key.
                 break;
             case 0x5a:
-                data_020b6ee0.mUnslottedVisible = 0;
+                gGameWork.mUnslottedVisible = 0;
                 PushState(9);
                 PopState();
                 break;
@@ -1121,32 +1120,32 @@ void SetupSlotScreen(void) {
     SetupTextureLayer(0x10cb, 0x10ca, 0x10cc, 0x82, 2);
     SetupGxDisplay();
     gSlotAndViewerState.mSlotChanged = 0;
-    gSlotAndViewerState.mUnslottedStageIndex = data_020b6ee0.mSelectedStageIndex;
-    memcpy(gSavedSlotStages, data_020b6ee0.mSlotStages, 0xc);
+    gSlotAndViewerState.mUnslottedStageIndex = gGameWork.mSelectedStageIndex;
+    memcpy(gSavedSlotStages, gGameWork.mSlotStages, 0xc);
     gSlotAndViewerState.mEntryCursor = -1;
-    data_020b6ee0.mSelectedSlotIndex = 1;
-    if (data_020b6ee0.mStageCount <= 3) {
-        data_020b6ee0.mUnslottedVisible = 0;
+    gGameWork.mSelectedSlotIndex = 1;
+    if (gGameWork.mStageCount <= 3) {
+        gGameWork.mUnslottedVisible = 0;
     } else {
-        data_020b6ee0.mUnslottedVisible = 1;
-        if (data_020b6ee0.mSelectedStageIndex != -1) {
-            int slot = FindStageSlot(data_020b6ee0.mSelectedStageIndex);
+        gGameWork.mUnslottedVisible = 1;
+        if (gGameWork.mSelectedStageIndex != -1) {
+            int slot = FindStageSlot(gGameWork.mSelectedStageIndex);
             if (slot != -1) {
                 gSlotAndViewerState.mUnslottedStageIndex = FindFirstUnslottedStage();
-                data_020b6ee0.mSelectedSlotIndex = slot;
+                gGameWork.mSelectedSlotIndex = slot;
             }
         } else {
             gSlotAndViewerState.mUnslottedStageIndex = FindFirstUnslottedStage();
         }
     }
-    stage = data_020b6ee0.mSelectedStageIndex;
+    stage = gGameWork.mSelectedStageIndex;
     if (stage == -1) {
         id = 0x237;
     } else {
         id = gStages[stage].mInfo.mStageId + 0xdb3;
     }
     LoadImage(id, 1);
-    LoadImage(data_020b6ee0.mUnslottedVisible == 1 ? 0x10ce : 0x10cd, 2);
+    LoadImage(gGameWork.mUnslottedVisible == 1 ? 0x10ce : 0x10cd, 2);
 }
 
 void UpdateSlotScreen(void) {
@@ -1165,18 +1164,18 @@ void UpdateSlotScreen(void) {
         sel = NULL;
     }
     UpdateSlotScreenInput();
-    if (data_020b6ee0.mPrevSelectedStageIndex != data_020b6ee0.mSelectedStageIndex) {
-        LoadStageOrTextImage(data_020b6ee0.mSelectedStageIndex, 1);
-        data_020b6ee0.mPrevSelectedStageIndex = data_020b6ee0.mSelectedStageIndex;
-    } else if (data_020b6ee0.mSelectedStageIndex == -1 && data_020b6ee0.mUnk_a13c == 1) {
-        LoadStageOrTextImage(data_020b6ee0.mSelectedStageIndex, 1);
+    if (gGameWork.mPrevSelectedStageIndex != gGameWork.mSelectedStageIndex) {
+        LoadStageOrTextImage(gGameWork.mSelectedStageIndex, 1);
+        gGameWork.mPrevSelectedStageIndex = gGameWork.mSelectedStageIndex;
+    } else if (gGameWork.mSelectedStageIndex == -1 && gGameWork.mUnk_a13c == 1) {
+        LoadStageOrTextImage(gGameWork.mSelectedStageIndex, 1);
     }
-    DrawTableEntryRowAndHandleButtons(data_020b6ee0.mSelectedStageIndex, &gSlotAndViewerState.mEntryCursor, 0x80, 0xa1,
-                                      2, 0);
+    DrawTableEntryRowAndHandleButtons(gGameWork.mSelectedStageIndex, &gSlotAndViewerState.mEntryCursor, 0x80, 0xa1, 2,
+                                      0);
     if (gSlotAndViewerState.mEntryCursor == -1) {
-        DrawStageInfo(data_020b6ee0.mSelectedStageIndex, 1);
+        DrawStageInfo(gGameWork.mSelectedStageIndex, 1);
     }
-    if (data_020b6ee0.mUnslottedVisible == 1) {
+    if (gGameWork.mUnslottedVisible == 1) {
         ox = 0;
         oy = 0;
     } else {
@@ -1189,50 +1188,50 @@ void UpdateSlotScreen(void) {
     y = oy + 0x4e;
     x = ox + 0x80;
     for (; i < 3; i++) {
-        stageIndex = data_020b6ee0.mSlotStages[i];
+        stageIndex = gGameWork.mSlotStages[i];
         if (stageIndex != -1) {
             if (stageIndex >= STAGE_MAX) {
                 OS_Terminate();
             }
             DrawSprite(gStages[stageIndex].mInfo.mStageId + 0x1089, x, y, 0x64, 2);
             DrawSprite(0x1088, x, y, 0x66, 2);
-            if (stageIndex == data_020b6ee0.mSelectedStageIndex) {
+            if (stageIndex == gGameWork.mSelectedStageIndex) {
                 sub = (gSystemState.mElapsedFrames >> 1) & 7;
             } else {
                 sub = 0;
             }
-            if (stageIndex == data_020b6ee0.mSelectedStageIndex ||
-                (data_020b6ee0.mUnslottedVisible == 1 && i == data_020b6ee0.mSelectedSlotIndex)) {
+            if (stageIndex == gGameWork.mSelectedStageIndex ||
+                (gGameWork.mUnslottedVisible == 1 && i == gGameWork.mSelectedSlotIndex)) {
                 DrawSprite(0x11c6 + sub, x, y, 0x65, 2);
             }
         } else {
             DrawSprite(0x1088, x, y, 0x66, 2);
         }
         if (gSystemState.mTouchDown == 1 && Length2d(gSystemState.mTouchX - x, gSystemState.mTouchY - y + 0xc) < 0x10 &&
-            data_020b6ee0.mSelectedStageIndex != stageIndex) {
+            gGameWork.mSelectedStageIndex != stageIndex) {
             if (stageIndex != -1) {
-                data_020b6ee0.mSelectedStageIndex = stageIndex;
+                gGameWork.mSelectedStageIndex = stageIndex;
             }
-            data_020b6ee0.mSelectedSlotIndex = i;
+            gGameWork.mSelectedSlotIndex = i;
             gSlotAndViewerState.mEntryCursor = -1;
             PlayWaveKeepAlive(0x167, 0x64, 0, 0x40, 0xffff, 0);
         }
         x += 0x2d;
     }
-    if (data_020b6ee0.mUnslottedVisible == 1) {
+    if (gGameWork.mUnslottedVisible == 1) {
         stageIndex = gSlotAndViewerState.mUnslottedStageIndex;
         DrawSprite(sel->mInfo.mStageId + 0x1089, 0x32, 0x4e, 0x64, 2);
         DrawSprite(0x1088, 0x32, 0x4e, 0x66, 2);
-        if (gSlotAndViewerState.mUnslottedStageIndex == data_020b6ee0.mSelectedStageIndex) {
+        if (gSlotAndViewerState.mUnslottedStageIndex == gGameWork.mSelectedStageIndex) {
             sub = (gSystemState.mElapsedFrames >> 1) & 7;
         } else {
             sub = 0;
         }
         DrawSprite(0x11be + sub, 0x32, 0x4e, 0x65, 2);
         if (gSystemState.mTouchDown == 1 && Length2d(gSystemState.mTouchX - 0x32, gSystemState.mTouchY - 0x42) < 0x10 &&
-            data_020b6ee0.mSelectedStageIndex != stageIndex) {
+            gGameWork.mSelectedStageIndex != stageIndex) {
             if (stageIndex != -1) {
-                data_020b6ee0.mSelectedStageIndex = stageIndex;
+                gGameWork.mSelectedStageIndex = stageIndex;
             }
             gSlotAndViewerState.mEntryCursor = -1;
             PlayWaveKeepAlive(0x167, 0x64, 0, 0x40, 0xffff, 0);
@@ -1240,42 +1239,42 @@ void UpdateSlotScreen(void) {
         DrawButtonEx(0x38, 0x77, 0, 0, 0xc8, 0x200, 0x11d2, GetText(0x29), gFont02f6, 2, 0, 0x17d, 1, 0, 0, 0);
         ox += 0x80;
         oy += 0x4e;
-        DrawSprite(0x11d1, ox + data_020b6ee0.mSelectedSlotIndex * 0x2d, oy, 0xc9, 2);
+        DrawSprite(0x11d1, ox + gGameWork.mSelectedSlotIndex * 0x2d, oy, 0xc9, 2);
     }
-    if (data_020b6ee0.mUnslottedVisible == 1 && data_020b6ee0.mStageCount >= 5) {
+    if (gGameWork.mUnslottedVisible == 1 && gGameWork.mStageCount >= 5) {
         DrawButton(0x1b, 0x29, 0x110, 0x12, 0, 0x20, 0, 1);
         DrawButton(0x4e, 0x29, 0x109, 0x10, 0, 0x10, 0, 1);
     }
     DrawButton(0, 0xa1, 0x102, 0xe, 0, 0, 0x5a, 1);
-    if (data_020b6ee0.mUnslottedVisible == 1 && gSlotAndViewerState.mSlotChanged == 1) {
+    if (gGameWork.mUnslottedVisible == 1 && gSlotAndViewerState.mSlotChanged == 1) {
         DrawButton(0xff, 0xa1, 0x101, 0x15, 0, 0, 0x17d, 1);
     }
 }
 
 void LeaveSlotScreen(void) {
-    func_020102f8();
+    ResetScreenObjAndAnimSlots();
 }
 
 void UpdateSlotScreenInput(void) {
     int i;
 
-    if (TestButton(0x20000000, 0x109) && data_020b6ee0.mUnslottedVisible == 1) {
-        gSlotAndViewerState.mUnslottedStageIndex = data_020b6ee0.mSelectedStageIndex =
+    if (TestButton(0x20000000, 0x109) && gGameWork.mUnslottedVisible == 1) {
+        gSlotAndViewerState.mUnslottedStageIndex = gGameWork.mSelectedStageIndex =
             FindNextUnslottedStage(gSlotAndViewerState.mUnslottedStageIndex);
         PlayWaveKeepAlive(0x167, 0x64, 0, 0x40, 0xffff, 0);
     }
-    if (TestButton(0x20000000, 0x110) && data_020b6ee0.mUnslottedVisible == 1) {
-        gSlotAndViewerState.mUnslottedStageIndex = data_020b6ee0.mSelectedStageIndex =
+    if (TestButton(0x20000000, 0x110) && gGameWork.mUnslottedVisible == 1) {
+        gSlotAndViewerState.mUnslottedStageIndex = gGameWork.mSelectedStageIndex =
             FindPrevUnslottedStage(gSlotAndViewerState.mUnslottedStageIndex);
         PlayWaveKeepAlive(0x167, 0x64, 0, 0x40, 0xffff, 0);
     }
     if (TestButton(0x20000000, 0x200)) {
         gSlotAndViewerState.mUnslottedStageIndex =
-            SetSlotStage(data_020b6ee0.mSelectedSlotIndex, gSlotAndViewerState.mUnslottedStageIndex);
+            SetSlotStage(gGameWork.mSelectedSlotIndex, gSlotAndViewerState.mUnslottedStageIndex);
         gSlotAndViewerState.mSlotChanged = 1;
     }
     if (TestButton(0x20000000, 0x101)) {
-        data_020b6ee0.mUnk_a147 = 1;
+        gGameWork.mUnk_a147 = 1;
         PushState(10);
         PopState();
     }
@@ -1283,7 +1282,7 @@ void UpdateSlotScreenInput(void) {
         for (i = 0; i < 3; i++) {
             SetSlotStage(i, gSavedSlotStages[i]);
         }
-        data_020b6ee0.mUnk_a147 = 1;
+        gGameWork.mUnk_a147 = 1;
         PushState(10);
         PopState();
     }
@@ -1368,7 +1367,7 @@ void DrawTableEntryButton(StageInfo *info, s16 tableEntryId, u8 flag, int button
 
     GetTableEntrySpriteIds(info, tableEntryId, &icon, &name);
     if (flag == 1) {
-        DrawSprite(UpdateSprite(&data_020b6ee0.mSelectionSprite), buttonX, buttonY, 0x93, layer);
+        DrawSprite(UpdateSprite(&gGameWork.mSelectionSprite), buttonX, buttonY, 0x93, layer);
     }
     if (!(flags & 4)) {
         AddTouchButtonWithSounds(buttonId, buttonX, buttonY, 0, 0, 0x10b4, 0, 0x167);
@@ -1446,7 +1445,7 @@ void DrawTableEntryRowAndHandleButtons(int stage, int *cursor, int x, int y, int
                     AddTouchButtonWithSounds(0x500 + i, xx, y, 0, 0, 0x10b4, 0, 0x167);
                 }
                 if (sel) {
-                    DrawSprite(UpdateSprite(&data_020b6ee0.mSelectionSprite), xx, y, 0x93, layer);
+                    DrawSprite(UpdateSprite(&gGameWork.mSelectionSprite), xx, y, 0x93, layer);
                 }
             }
             if (TestButton(0x80000000, 0x500 + i)) {
@@ -1491,7 +1490,7 @@ void UpdateSharedModelViewer(void) {
 }
 
 void LeaveSharedModelViewer(void) {
-    func_020102f8();
+    ResetScreenObjAndAnimSlots();
 }
 
 void BattleModelViewerCameraActionNop(void) {}
@@ -1508,10 +1507,10 @@ void SetupBattleModelViewer(void) {
     gMapState.mCamera.mActionCallback = BattleModelViewerCameraActionNop;
     gMapState.mCamera.mView.mDrawLimit = 0x640;
     gMapState.mCamera.mView.mViewDistance = 0x128e000;
-    memset(&data_020b6ee0.mModelPos, 0, 0x44);
-    GetMapEntryPosById(0, &data_020b6ee0.mModelPos);
-    data_020b6ee0.mUnk_fdf &= ~7;
-    InitModel(&data_020b6ee0.mModel[0], 0, 0, 0, gModelAndSpriteScripts[0]);
+    memset(&gGameWork.mModelPos, 0, 0x44);
+    GetMapEntryPosById(0, &gGameWork.mModelPos);
+    gGameWork.mUnk_fdf &= ~7;
+    InitModel(&gGameWork.mModel[0], 0, 0, 0, gModelAndSpriteScripts[0]);
     gSlotAndViewerState.mStageId = 0;
     gSlotAndViewerState.mSignalBit = 0;
 }
@@ -1528,29 +1527,29 @@ void UpdateBattleModelViewer(void) {
     if (keys & 0x10) {
         if (gSlotAndViewerState.mSignalBit < 4) {
             gSlotAndViewerState.mSignalBit++;
-            data_020b6ee0.mModel[0].mEventKey = 0;
-            data_020b6ee0.mModel[0].mSignals |= 1 << order[gSlotAndViewerState.mSignalBit];
+            gGameWork.mModel[0].mEventKey = 0;
+            gGameWork.mModel[0].mSignals |= 1 << order[gSlotAndViewerState.mSignalBit];
         }
     } else if (keys & 0x20) {
         if (gSlotAndViewerState.mSignalBit != 0) {
             gSlotAndViewerState.mSignalBit--;
-            data_020b6ee0.mModel[0].mEventKey = 0;
-            data_020b6ee0.mModel[0].mSignals |= 1 << order[gSlotAndViewerState.mSignalBit];
+            gGameWork.mModel[0].mEventKey = 0;
+            gGameWork.mModel[0].mSignals |= 1 << order[gSlotAndViewerState.mSignalBit];
         }
     }
     if (keys & 0x40) {
         if (gSlotAndViewerState.mStageId < 0x26) {
             gSlotAndViewerState.mStageId++;
             SetupStageModels(gSlotAndViewerState.mStageId);
-            data_020b6ee0.mModel[0].mEventKey = 0;
-            data_020b6ee0.mModel[0].mSignals |= 1 << order[gSlotAndViewerState.mSignalBit];
+            gGameWork.mModel[0].mEventKey = 0;
+            gGameWork.mModel[0].mSignals |= 1 << order[gSlotAndViewerState.mSignalBit];
         }
     } else if (keys & 0x80) {
         if (gSlotAndViewerState.mStageId != 0) {
             gSlotAndViewerState.mStageId--;
             SetupStageModels(gSlotAndViewerState.mStageId);
-            data_020b6ee0.mModel[0].mEventKey = 0;
-            data_020b6ee0.mModel[0].mSignals |= 1 << order[gSlotAndViewerState.mSignalBit];
+            gGameWork.mModel[0].mEventKey = 0;
+            gGameWork.mModel[0].mSignals |= 1 << order[gSlotAndViewerState.mSignalBit];
         }
     }
 }
@@ -1560,26 +1559,26 @@ void LeaveBattleModelViewer(void) {}
 void ResetProgress(int a) {
     int i;
 
-    data_020b6ee0.mReachedNodeIndex = 0;
-    data_020b6ee0.mLastNodeDone = 0;
-    data_020b6ee0.mNodeState = 0;
-    data_020b6ee0.mNodeStageCount = 0;
-    data_020b6ee0.mSelectedStageIndex = -1;
-    data_020b6ee0.mUnk_a147 = 0;
-    data_020b6ee0.mUnk_a14a = 1;
-    data_020b6ee0.mSaveRequested = 0;
-    data_020b6ee0.mProgressState = 1;
-    data_020b6ee0.mUnk_a568 = 0;
-    data_020b6ee0.mUnk_a56c = 0;
-    data_020b6ee0.mUnk_a56d = 0;
-    data_020b6ee0.mUnk_a56e = 0;
-    data_020b6ee0.mUnk_a56f = 0;
-    data_020b6ee0.mUnk_a570 = 0;
-    data_020b6ee0.mButtonsEnabled = 1;
+    gGameWork.mReachedNodeIndex = 0;
+    gGameWork.mLastNodeDone = 0;
+    gGameWork.mNodeState = 0;
+    gGameWork.mNodeStageCount = 0;
+    gGameWork.mSelectedStageIndex = -1;
+    gGameWork.mUnk_a147 = 0;
+    gGameWork.mUnk_a14a = 1;
+    gGameWork.mSaveRequested = 0;
+    gGameWork.mProgressState = 1;
+    gGameWork.mUnk_a568 = 0;
+    gGameWork.mUnk_a56c = 0;
+    gGameWork.mUnk_a56d = 0;
+    gGameWork.mUnk_a56e = 0;
+    gGameWork.mUnk_a56f = 0;
+    gGameWork.mUnk_a570 = 0;
+    gGameWork.mButtonsEnabled = 1;
     SetTextAndImage(-1, 0, 0);
-    data_020b10fc.mTableRow = 0;
+    gModeInfo.mTableRow = 0;
     for (i = 0; i < 5; i++) {
-        data_020b10fc.mBestScores[i] = 0;
+        gModeInfo.mBestScores[i] = 0;
     }
 }
 
@@ -1593,7 +1592,7 @@ void ResetAndReadSaveSlot(void) {
     ResetProgress(1);
     ResetStages(1);
     ResetSlots(1);
-    ReadSaveSlot(data_020b1084.mSaveSlot);
+    ReadSaveSlot(gLanguageMicAndSaveSlot.mSaveSlot);
 }
 
 // Only when OpenPromptScreen returns 1 (else nothing is saved): runs a 0x78-frame loop with the volume faded down.
@@ -1621,7 +1620,7 @@ void RunSaveScreen(int mode) {
                 StoreStageOffsets();
                 switch (mode) {
                     case 0:
-                        WriteSaveSlot(data_020b1084.mSaveSlot);
+                        WriteSaveSlot(gLanguageMicAndSaveSlot.mSaveSlot);
                         break;
                     case 1:
                         WriteLanguageAndMic();
@@ -1693,12 +1692,12 @@ int GetSelectedNodeStageId(int index) {
     if ((u32) index >= 3) {
         OS_Terminate();
     }
-    if (data_020b6ee0.mSelectedNodeIndex == -1) {
+    if (gGameWork.mSelectedNodeIndex == -1) {
         OS_Terminate();
     }
-    result = GetNodeValue(data_020b6ee0.mSelectedNodeIndex, index + 8);
+    result = GetNodeValue(gGameWork.mSelectedNodeIndex, index + 8);
     if (IsReachedNodeSelected() == 0) {
-        other = GetNodeValue(data_020b6ee0.mSelectedNodeIndex, index + 11);
+        other = GetNodeValue(gGameWork.mSelectedNodeIndex, index + 11);
         if (other != -1) {
             result = other;
         }

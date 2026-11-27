@@ -37,7 +37,7 @@ typedef struct StageInfo {
     u8 mBattleY;
     u8 mOthersHalfSumAdded;
     // A random value 0..3 (SetRandomStageSprite; SetOtherStageSprite picks a different one). While the stage's mUnk_22e
-    // is 1, the panel compares it with data_020b6ee0.mUnk_a13d. In panel states 2 and 5, while data_020b6ee0.mUnk_a148
+    // is 1, the panel compares it with gGameWork.mUnk_a13d. In panel states 2 and 5, while gGameWork.mUnk_a148
     // is 0, the selected stage is drawn with sprite mUnk_1a + 0x42 (DrawStageSprite).
     u8 mUnk_1a;
     // Index in gStages; set only on the battle copies (gBattleSlotStages), -1 in gStageInfos.

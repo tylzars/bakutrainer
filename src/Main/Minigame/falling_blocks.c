@@ -754,19 +754,19 @@ void SetupFallingBlocks(void) {
     s32 level;
     int total;
     int stagger;
-    level = data_020b6ee0.mSelectedStageIndex;
+    level = gGameWork.mSelectedStageIndex;
     if (level < 0) {
         level = 0;
     }
     gBoard.mStage = gStages[level].mInfo;
     gBoard.mTableRow = gBoard.mStage.mGrade - 1;
-    if (data_020b10fc.mTableRow < 0 || gBoard.mTableRow >= 12) {
+    if (gModeInfo.mTableRow < 0 || gBoard.mTableRow >= 12) {
         OS_Terminate();
     }
     ResetAndSetupGraphics(0, gBoard.mStage.mKind + 0x1cb, gBoard.mStage.mStageId + 0xdb3, 64, 16, 2, 130);
     SetupGxDisplay();
     RequestTrack(3, 76);
-    func_0200bdcc(2, 16);
+    SetScreenWeightRegisters(2, 16);
     for (i = 0; i < BOARD_COLS; i++) {
         for (j = 0; j < BOARD_ROWS; j++) {
             SetPieceType(&gBoard.mGrid[i][j], 0);
@@ -820,7 +820,7 @@ void SetupFallingBlocks(void) {
 }
 
 void DrawFallingBlocks(void) {
-    DrawModeScoreAndTime(data_020b6ee0.mSelectedStageIndex, gBoard.mScore, gModeSelectState.mScoreThreshold,
+    DrawModeScoreAndTime(gGameWork.mSelectedStageIndex, gBoard.mScore, gModeSelectState.mScoreThreshold,
                          gBoard.mEndTimer, 2);
     DrawPair(&gBoard.mNextPair, 2, 0);
     DrawBoard();

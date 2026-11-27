@@ -46,8 +46,8 @@ void SetupResultScreen(void) {
     int imageId;
     int stageIndex;
     s32 amount;
-    imageId = data_020b10fc.mUnk_0c == 1 ? 0x1d1 : 0x1ca;
-    stageIndex = data_020b6ee0.mSelectedStageIndex;
+    imageId = gModeInfo.mUnk_0c == 1 ? 0x1d1 : 0x1ca;
+    stageIndex = gGameWork.mSelectedStageIndex;
     if (stageIndex < 0) {
         stageIndex = 0;
     }
@@ -68,7 +68,7 @@ void SetupResultScreen(void) {
     gResultState.mPercentChange = GetFileValue(488, 9) << 8;
     gResultState.mNextButtonVisible = 0;
     gResultState.mPickedTableEntryId =
-        data_020b10fc.mUnk_0c == 1 ? PickWeightedTableEntry(&gStages[gResultState.mStageIndex].mInfo) : -1;
+        gModeInfo.mUnk_0c == 1 ? PickWeightedTableEntry(&gStages[gResultState.mStageIndex].mInfo) : -1;
     gResultState.mEntryDecided = 0;
     gResultState.mPrevEntryDecided = 0;
     gResultState.mEntryCursor = 5;
@@ -76,10 +76,10 @@ void SetupResultScreen(void) {
     for (i = 0; i < 8; i++) {
         gResultState.mSlideOffsets[i] = 0;
     }
-    SetupSharedModel(sResultSharedModelIndices[data_020b10fc.mUnk_0c], 0);
+    SetupSharedModel(sResultSharedModelIndices[gModeInfo.mUnk_0c], 0);
     StartSprite(&gResultState.mUnk_68, gSpriteScripts[3]);
     StartSprite(&gResultState.mUnk_16c, gSpriteScripts[4]);
-    RequestTrack(data_020b10fc.mUnk_0c == 1 ? 7 : 8, 102);
+    RequestTrack(gModeInfo.mUnk_0c == 1 ? 7 : 8, 102);
 }
 
 void DrawResultScreenAndHandleButtons(void) {
@@ -108,13 +108,13 @@ void DrawResultScreenAndHandleButtons(void) {
         return;
     }
     if (gResultState.mState == RESULT_STATE_SCORE) {
-        DrawText(51, 21, gFont02f6, GetText(data_020b10fc.mMode + 31), 0, 200, 16, 1);
-        DrawSprite(sModeSpriteIds[data_020b10fc.mMode], 25, 22, 130, 1);
-        switch (data_020b10fc.mUnk_0c) {
+        DrawText(51, 21, gFont02f6, GetText(gModeInfo.mMode + 31), 0, 200, 16, 1);
+        DrawSprite(sModeSpriteIds[gModeInfo.mMode], 25, 22, 130, 1);
+        switch (gModeInfo.mUnk_0c) {
             case 1:
                 DrawText(89, 66, gFont0751, GetText(44), 2, 200, 16, 1);
                 if (gResultState.mStateFrames >= 18) {
-                    sprintf(text0, "%d", data_020b10fc.mScore);
+                    sprintf(text0, "%d", gModeInfo.mScore);
                     DrawText(35, 128, gFont0751, GetText(43), 0, 200, 16, 1);
                     DrawText(180, 128, gFont0751, text0, 1, 200, 16, 1);
                 }
@@ -123,7 +123,7 @@ void DrawResultScreenAndHandleButtons(void) {
                     DrawText(140, 143, gFont02f6, text1, 0, 200, 16, 1);
                 }
                 if (gResultState.mStateFrames >= 72) {
-                    sprintf(text2, "%d", data_020b10fc.mBestScores[data_020b10fc.mMode]);
+                    sprintf(text2, "%d", gModeInfo.mBestScores[gModeInfo.mMode]);
                     DrawText(35, 148, gFont0751, GetText(46), 0, 200, 16, 1);
                     DrawText(180, 148, gFont0751, text2, 1, 200, 16, 1);
                 }
@@ -134,10 +134,10 @@ void DrawResultScreenAndHandleButtons(void) {
                 break;
             case 0:
                 DrawText(89, 66, gFont0751, GetText(45), 2, 200, 16, 1);
-                sprintf(text4, "%d", data_020b10fc.mScore);
+                sprintf(text4, "%d", gModeInfo.mScore);
                 DrawText(35, 128, gFont0751, GetText(43), 0, 200, 16, 1);
                 DrawText(180, 128, gFont0751, text4, 1, 200, 16, 1);
-                sprintf(text5, "%d", data_020b10fc.mBestScores[data_020b10fc.mMode]);
+                sprintf(text5, "%d", gModeInfo.mBestScores[gModeInfo.mMode]);
                 DrawText(35, 148, gFont0751, GetText(46), 0, 200, 16, 1);
                 DrawText(180, 148, gFont0751, text5, 1, 200, 16, 1);
                 if (gResultState.mStateFrames >= 18) {
@@ -258,7 +258,7 @@ void UpdateResultScreen(void) {
             if (IsFadeState(3, FADE_STATE_FADED)) {
                 gResultState.mState = gResultState.mPendingState;
                 gResultState.mPendingState = -1;
-                func_020102f8();
+                ResetScreenObjAndAnimSlots();
                 ResetAndSetupGraphics(1, gStages[gResultState.mStageIndex].mInfo.mStageId + 0xdb3, 456, 128, 16, 1,
                                       130);
                 gResultState.mSlideOffsets[0] = 1 << 16;
@@ -292,7 +292,7 @@ void UpdateResultScreen(void) {
             gResultState.mStateFrames++;
         }
         gResultState.mStateFramesEnabled = 1;
-        switch (data_020b10fc.mUnk_0c) {
+        switch (gModeInfo.mUnk_0c) {
             case 1:
                 if (gResultState.mStateFrames >= 54 && gResultState.mValueGain > 0) {
                     old = gResultState.mValueGain;
@@ -313,10 +313,10 @@ void UpdateResultScreen(void) {
                     }
                 }
                 if (gResultState.mStateFrames >= 72) {
-                    if (data_020b10fc.mScore > data_020b10fc.mBestScores[data_020b10fc.mMode]) {
+                    if (gModeInfo.mScore > gModeInfo.mBestScores[gModeInfo.mMode]) {
                         if (gResultState.mStateFrames >= 90) {
                             gResultState.mNewBestSet = 1;
-                            data_020b10fc.mBestScores[data_020b10fc.mMode] = data_020b10fc.mScore;
+                            gModeInfo.mBestScores[gModeInfo.mMode] = gModeInfo.mScore;
                         }
                     } else if (gResultState.mNewBestSet == 0) {
                         gResultState.mNextButtonVisible = 1;
@@ -392,6 +392,6 @@ void UpdateResultScreen(void) {
 }
 
 void LeaveResultScreen(void) {
-    func_020102f8();
+    ResetScreenObjAndAnimSlots();
     gSystemState.mFlags |= 2 << 16;
 }

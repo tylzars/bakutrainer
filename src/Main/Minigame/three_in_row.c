@@ -376,7 +376,7 @@ void UpdateThreeInRow(void) {
 
 void LeaveThreeInRow(void) {
     Free(&gThreeInRow.mBoards);
-    func_020102f8();
+    ResetScreenObjAndAnimSlots();
 }
 
 void func_02015d48(void) {}

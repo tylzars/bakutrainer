@@ -23,7 +23,7 @@ typedef struct FileCacheNode {
     u16 mNext;
     u16 mSlotIndex;
     // Only ever written 0 in this build, so a cache hit always moves its node to the front.
-    u8 mUnk_e;
+    u8 mSkipMoveToFront;
     u8 mUnk_f;
 } FileCacheNode;
 
@@ -104,7 +104,7 @@ void LoadFileTable(void);
 u8 *LoadFile(int id);
 
 // Walks the cache's node list from its head to the first node without data.
-void func_0202e8e4(void);
+void ScanCacheNodesForEmpty(void);
 
 // Undoes the delta coding of a buffer in place (the buffer starts with the "DIFF" header).
 void DecodeDiff(u8 *data, u32 size);
