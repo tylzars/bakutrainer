@@ -3,13 +3,14 @@
 ## Layout
 | Path | Contents |
 | --- | --- |
-| `config/usa/` | `dsd` configuration: symbols, relocations and translation-unit boundaries (`delinks.txt`) |
-| `src/Main/` | Game code, grouped by subsystem |
-| `include/` | Game headers, in the same subsystem folders under `include/Main/` |
-| `libs/<name>/` | Library code the game links, each with `src/` and `include/`: NitroSDK in `libs/nds/`, the C runtime in `libs/msl/`, the Mobiclip video middleware in `libs/mobiclip/`; `libs/c/` holds the standard C headers. Libraries can need their own compiler (`PATH_COMPILERS` in `tools/project.py`) |
-| `tools/` | Build scripts and analysis tools; `tools/project.py` holds the game's settings |
-| `docs/` | Notes on the compiler, on matching and on the memory layout |
-| `extract/`, `build/` | Your ROM, its extraction and the build output (never committed) |
+| `config/usa/` | `dsd` configuration per module: symbols, relocations and file boundaries (`delinks.txt`) |
+| `src/Main/` | Game code, one folder for each area ([docs/codebase.md](docs/codebase.md)) |
+| `include/Main/` | Game headers, in the same folders |
+| `libs/<name>/` | Library code, each with `src/` and `include/` |
+| `tools/` | Build scripts and checks ([tools/README.md](tools/README.md)); `tools/project.py` has the game's settings |
+| `docs/` | Notes on the compiler, on decompiling and on the memory layout |
+| `progress/` | The progress graph and its history |
+| `extract/`, `build/` | Your ROM, its extracted files and the build output (never committed) |
 
 ## Naming
 - Source files are named in `snake_case` after what they hold. A file's header has the same name under `include/`,
@@ -42,7 +43,7 @@
 - Headers live in `include/` and `libs/<name>/include/`, never next to a source file, and are included by their path
   there (`#include <Main/System/bg_image.h>`). There is one copy of every header.
 
-## Changing a translation unit
+## Changing A File
 Every unit is linked from source. The full steps and tools are in [docs/decompiling.md](docs/decompiling.md#workflow).
 In short:
 1. A unit's entry in `config/usa/arm9/delinks.txt` gives its source path and its section ranges (`dsd` splits the
@@ -57,7 +58,7 @@ In short:
 - Commit what the project is made of: source, headers, config, docs, the build and its tools. Scratch files, search
   output and one-off scripts stay out of the repository.
 
-## Before committing
+## Before Committing
 - `ninja` ends with `bakutrainer_usa.nds: OK` and `ninja check` passes.
 - `tools/check_calls.py`, `tools/check_callees.py` and `tools/check_strings.py` end with a count of 0.
 - After `ninja report`: `tools/check_signatures.py` lists no function and `tools/check_units.py` prints OK for every

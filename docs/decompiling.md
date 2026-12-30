@@ -813,8 +813,7 @@ Link order and linking:
 - Each compiled function gets its own 4-byte-aligned section, so Thumb BIOS thunks at halfword addresses can't come
   from C: use an assembler file (mwasmarm), which can place global labels anywhere in one section.
 - Labels inside one asm function aren't visible to another: a branch into the middle of a neighbouring routine is a
-  raw instruction word (`dcd`) with a comment. objdiff then reads it as data and scores below 100% though the bytes
-  match.
+  raw instruction word (`dcd`) with a comment, which objdiff reads as data; in a `.s` file the label can be shared.
 - [mwasm] mwasmarm reads `.incbin` input as text (a lone 0x0a becomes 0x0d), so the build expands `.incbin` lines
   into `.byte` lines in a copy under `build/`. The 2.0 sp2p2 package ships no assembler; the build uses 2.0 sp2p3's
   (`MWASM_VERSION`).
@@ -822,16 +821,16 @@ Link order and linking:
 
 ### objdiff and dsd quirks
 
-Identical code that objdiff still scores below 100%:
-- Code in `.rodata` (the Mobiclip assembler units): objdiff scores the section as data, lists none of its
-  functions and never counts its bytes as matched.
-- A `bl` to the function that starts right where the caller ends stays a mismatch (99.99%): symbol + -8 addend lands
-  inside the caller. Linking is the proof.
+Every function and all data score 100%. What it takes:
+- `ninja report` runs objdiff with `combineTextSections=false`: with the sections joined, a `bl` to the function right
+  after the caller and code beside a stripped weak copy read as mismatches.
+- `tools/mark_data.py` marks data inside code sections (a table in a routine, a parameter block); it needs a
+  `kind:data` row in `symbols.txt` at the start of the data.
+- `tools/linked_data.py` counts the data of linked units that the linked image proves.
+- Code in `.rodata` (the Mobiclip assembler units) counts as data: objdiff lists none of its functions.
 - A `bl` to another function of the same unit counts as a mismatch while that callee doesn't match.
-- Stripped weak copies (inline destructors) in our objects shift objdiff's view of later relocations (99.9x%).
-- Data inside asm bodies (no `$d` mapping symbol), and a data block whose delinked target has no mapping symbol
-  (scored as instructions: 40% for a parameter block).
-- Relocation names in the literal pools of units not linked yet.
+- Zeros that only the linker script lays down (`org` and `reserve` in `lcf_edits.txt`) belong to no unit; the `.data`
+  range in `delinks.txt` ends before them.
 - A Thumb `bl` from a function into its own body (a far branch to a shared exit block) gets a relocation from
   `dsd init`, but the compiler resolves it without one, so the delinked original has a relocation the compiled object
   never has (99.99%). Remove such relocations (source and target inside one function) from `relocs.txt`.
@@ -872,13 +871,3 @@ form matches. Kinds that have worked:
 Before reaching for one, check the real forms above: two loads before two compares (enum-typed copies), scheduling
 "cycles" and enum-zero workarounds (a BOOL-returning callee declared void), literal-order problems (wrong strings
 behind masked addresses).
-
-## objdiff below 100% with identical code
-
-The causes are in [objdiff and dsd quirks](#objdiff-and-dsd-quirks); the ROM check is the proof.
-
-| Function | Score | Cause |
-|---|---|---|
-| `_fdiv` (rt_soft_float_b.s) | 83.87% | its 256-byte reciprocal table sits inside the routine; the assembled object marks it as data (`$d`), the delinked original decodes it as instructions. `dsd delink -M` would emit `$d` there but lowers other units, so it is not used |
-| `data_02027398`, `data_02027410`, `gTextScreenFont` (engine_asm.s) | 20% | data objects in `.text` (`.incbin` blocks): objdiff compares assembled data in `.text` as code |
-| `data_02028270`, `data_0202829c` (engine_asm.s) | 40% | data objects in `.text`, as above |

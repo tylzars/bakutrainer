@@ -2,44 +2,45 @@
 
 ## Requirements
 - Linux (the build runs the Windows compiler through wibo)
-- Python 3.10+ with `pyelftools`
-- Ninja, Git, and a Rust toolchain (`cargo`) to build `dsd`
-- CMake, clang, lld and libclang (LLVM 17+) to build `wibo`
-- ARM binutils (`arm-none-eabi-objdump`, `arm-none-eabi-readelf`; Debian/Ubuntu `binutils-arm-none-eabi`) for
-  `probe_compilers.py --show`, `check_units.py`, `reorder_functions.py`, `fix_layout.py` and reading disassembly
-- `gdb` for `tools/mwcc_trace.py`
+- Python 3.10 or newer with `pip` (`tools/build_wibo.sh` installs the `libclang` bindings with it)
+- Ninja and Git
+- Rust (`cargo`, from [rustup](https://rustup.rs)) for building `dsd`
+- CMake, clang, lld and libclang (LLVM 17+) for building `wibo`
+- ARM binutils (`arm-none-eabi-objdump`, `arm-none-eabi-objcopy`, `arm-none-eabi-c++filt`; Debian/Ubuntu
+  `binutils-arm-none-eabi`)
+- `gdb`, only for `tools/mwcc_trace.py`
 
 ## Steps
-1. Put your ROM where [extract/README.md](extract/README.md) says and check its SHA-1.
-2. Build the patched `dsd` (stock releases get the size of version-3 banners wrong) and the pinned `wibo` (the
-   compiler needs Windows' 53-bit x87 precision, which no wibo release sets yet; see the script):
+1. Put your ROM at the path [extract/README.md](extract/README.md) gives and check its SHA-1.
+2. Build everything:
    ```shell
-   tools/build_dsd.sh
-   tools/build_wibo.sh
+   python3 tools/first_build.py
    ```
-3. Generate the build script and build:
-   ```shell
-   python3 tools/configure.py
-   ninja
-   ```
-   The first run downloads the CodeWarrior compilers into `tools/`, extracts the ROM, splits it into objects, links
-   it and checks the result against `bakutrainer_usa.sha1`. objdiff is downloaded the first time a target needs it
-   (`ninja report`, `ninja objdiff`).
-4. Turn on the repository hooks (the pre-push hook keeps the progress graph current):
+   It names anything that is missing. The first run builds `wibo` and `dsd` with the patches in `tools/patches/` (a few minutes),
+   downloads the CodeWarrior compilers into `tools/`, extracts the ROM, splits it into objects, links it and checks the result
+   against `bakutrainer_usa.sha1`. objdiff is downloaded the first time a target needs it (`ninja report`, `ninja objdiff`).
+   After that, `ninja` builds what changed, and `python3 tools/configure.py` is needed only when files were added.
+3. Enable the repository hooks (the pre-push hook checks that the progress graph matches the current build):
    ```shell
    git config core.hooksPath .githooks
    ```
 
-## Matching the header
-Optional: put your own ARM7 BIOS dump at `arm7_bios.bin` in the repository root, and `dsd` writes the header field
-at 0x6C itself. Without it, `tools/fix_header.py` writes your base ROM's value there (or `secure_area_crc` from
-`tools/project.py`) and recomputes the header checksum. The ROM matches either way.
+## Matching The Header
+Optional: put your own ARM7 BIOS dump at `arm7_bios.bin` in the repository root and `dsd` writes the header field at
+0x6C itself. Without it, `tools/fix_header.py` writes your base ROM's value there and recomputes the header checksum.
+Either way the ROM matches.
 
-## Useful targets
+## Useful Targets
 | Command | Result |
 | --- | --- |
-| `ninja` | Build the ROM and check its SHA-1 |
+| `ninja` | Build the ROM and verify its SHA-1 |
 | `ninja objdiff` | Write `objdiff.json` for the objdiff GUI |
 | `ninja report` | Write `build/usa/report.json` (matching progress) |
-| `ninja check` | SHA-1 plus `dsd check symbols` |
+| `ninja check` | SHA-1 plus the symbol check |
 | `ninja dis` | Disassembly for reading, in `build/usa/asm/` (never committed) |
+
+## If Something Fails
+- "missing or not the pinned build": run `tools/build_wibo.sh` again.
+- The ROM links but its SHA-1 differs: `python3 tools/diff_rom.py` names the first place that differs.
+- A linker or symbol error after pulling: delete `build/usa/delinks/`, then run `python3 tools/configure.py` and
+  `ninja` again.
