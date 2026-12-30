@@ -1,0 +1,144 @@
+diff --git a/lib/src/analysis/jump_table.rs b/lib/src/analysis/jump_table.rs
+index b2ca220..afe0df0 100644
+--- a/lib/src/analysis/jump_table.rs
++++ b/lib/src/analysis/jump_table.rs
+@@ -52,14 +52,14 @@ impl JumpTableState {
+ 
+     pub fn get_labels(&self, address: u32, ins: Ins) -> Option<(u32, Option<u32>)> {
+         match self {
+-            Self::Arm(_) => None,
++            Self::Arm(state) => state.get_labels(address, ins),
+             Self::Thumb(state) => state.get_labels(address, ins),
+         }
+     }
+ 
+     pub fn is_numerical_jump_offset(&self) -> bool {
+         match self {
+-            Self::Arm(_) => false,
++            Self::Arm(state) => state.is_halfword_table_item(),
+             Self::Thumb(state) => state.is_numerical_jump_offset(),
+         }
+     }
+@@ -90,9 +90,93 @@ pub enum JumpTableStateArm {
+ 
+     /// valid table detected, starts from `table_address` with a size of `limit`
+     ValidJumpTable { table_address: u32, limit: u32 },
++
++    /// `add offset, pc, index, lsl #0x1` get the address of a 16-bit table item
++    HalfwordLoad { offset: Register, limit: u32 },
++
++    /// `ldrh offset, [offset, #0x4]`   load the jump value from the table
++    HalfwordJump { offset: Register, limit: u32 },
++
++    /// `add pc, pc, offset`            do the jump; the table of 16-bit items starts at `table_address`
++    HalfwordTable { table_address: u32, limit: u32, in_table: bool },
+ }
+ 
+ impl JumpTableStateArm {
++    fn halfword_table_end(table_address: u32, limit: u32) -> u32 {
++        table_address + ((limit + 1) * 2).next_multiple_of(4)
++    }
++
++    fn is_halfword_table_item(&self) -> bool {
++        matches!(self, Self::HalfwordTable { in_table: true, .. })
++    }
++
++    fn get_labels(&self, address: u32, ins: Ins) -> Option<(u32, Option<u32>)> {
++        let Self::HalfwordTable { table_address, limit, in_table: true } = *self else {
++            return None;
++        };
++        let label = |offset: u32| table_address + 4 + offset;
++        let second_index = (address - table_address) / 2 + 1;
++        let code = ins.code();
++        Some((label(code & 0xffff), (second_index <= limit).then(|| label(code >> 16))))
++    }
++
++    /// Matches the instructions of a 16-bit jump table, from the comparison on.
++    fn handle_halfword(self, address: u32, parsed_ins: &ParsedIns) -> Option<Self> {
++        let args = &parsed_ins.args;
++        match self {
++            Self::JumpOrBranchSigned { index, limit }
++            | Self::SignedBaseline { index, limit }
++            | Self::JumpSigned { index, limit }
++            | Self::JumpAfterReturn { index, limit } => {
++                match (parsed_ins.mnemonic, args[0], args[1], args[2], args[3]) {
++                    (
++                        "add",
++                        Argument::Reg(Reg { reg: offset, .. }),
++                        Argument::Reg(Reg { reg: Register::Pc, .. }),
++                        Argument::Reg(Reg { reg, .. }),
++                        Argument::ShiftImm(ShiftImm { imm: 1, op: Shift::Lsl }),
++                    ) if reg == index => Some(Self::HalfwordLoad { offset, limit }),
++                    _ => None,
++                }
++            }
++            Self::HalfwordLoad { offset, limit } => {
++                match (parsed_ins.mnemonic, args[0], args[1], args[2]) {
++                    (
++                        "ldrh",
++                        Argument::Reg(Reg { reg: dest, .. }),
++                        Argument::Reg(Reg { reg: base, deref: true, .. }),
++                        Argument::OffsetImm(OffsetImm { value: 4, .. }),
++                    ) if dest == offset && base == offset => {
++                        Some(Self::HalfwordJump { offset, limit })
++                    }
++                    _ => Some(Self::default()),
++                }
++            }
++            Self::HalfwordJump { offset, limit } => {
++                match (parsed_ins.mnemonic, args[0], args[1], args[2], args[3]) {
++                    (
++                        "add",
++                        Argument::Reg(Reg { reg: Register::Pc, .. }),
++                        Argument::Reg(Reg { reg: Register::Pc, .. }),
++                        Argument::Reg(Reg { reg, .. }),
++                        Argument::None,
++                    ) if reg == offset => Some(Self::HalfwordTable {
++                        table_address: address + 4,
++                        limit,
++                        in_table: false,
++                    }),
++                    _ => Some(Self::default()),
++                }
++            }
++            Self::HalfwordTable { table_address, limit, .. }
++                if address < Self::halfword_table_end(table_address, limit) =>
++            {
++                Some(Self::HalfwordTable { table_address, limit, in_table: true })
++            }
++            _ => None,
++        }
++    }
++
+     fn check_start(self, parsed_ins: &ParsedIns) -> Option<Self> {
+         let args = &parsed_ins.args;
+         match (parsed_ins.mnemonic, args[0], args[1], args[2]) {
+@@ -112,6 +196,9 @@ impl JumpTableStateArm {
+         parsed_ins: &ParsedIns,
+         jump_tables: &mut JumpTables,
+     ) -> Self {
++        if let Some(next) = self.handle_halfword(address, parsed_ins) {
++            return next;
++        }
+         if let Some(start) = self.check_start(parsed_ins) {
+             return start;
+         };
+@@ -223,12 +310,18 @@ impl JumpTableStateArm {
+                 let end = table_address + limit * 4;
+                 if address > end { Self::default() } else { self }
+             }
++            Self::HalfwordLoad { .. }
++            | Self::HalfwordJump { .. }
++            | Self::HalfwordTable { .. } => Self::default(),
+         }
+     }
+ 
+     pub fn table_end_address(&self) -> Option<u32> {
+         match self {
+             Self::ValidJumpTable { table_address, limit } => Some(table_address + (limit + 1) * 4),
++            Self::HalfwordTable { table_address, limit, .. } => {
++                Some(Self::halfword_table_end(*table_address, *limit))
++            }
+             _ => None,
+         }
+     }

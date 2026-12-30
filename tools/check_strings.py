@@ -12,12 +12,11 @@ import struct
 import sys
 from pathlib import Path
 
-from elftools.elf.elffile import ELFFile
-from elftools.elf.relocation import RelocationSection
 
 sys.path.insert(0, str(Path(__file__).parent))
 from check_calls import ROOT, load_symbols, matched_functions, module_bytes, module_of  # noqa: E402
 from project import VERSION  # noqa: E402  (tools/project.py)
+from objfile import ELFFile, RelocationSection   # noqa: E402
 
 
 def cstring(data, off, limit=256):
@@ -33,7 +32,7 @@ def main():
     def image_for(addr, own):
         # overlays share load addresses: try the function's own module, then main and the TCMs
         for mod in [own, "main", "itcm", "dtcm"] + [m for m in tables if m not in (own, "main", "itcm", "dtcm")]:
-            if mod not in tables and mod not in ("itcm", "dtcm"):
+            if mod not in tables and mod not in ("itcm", "dtcm") and not mod.startswith("autoload_"):
                 continue
             if mod not in images:
                 try:

@@ -1,0 +1,44 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index aea3cac..7eafe4e 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -717,7 +717,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "ds-decomp-cli"
+-version = "0.12.1-patched.1"
++version = "0.12.1-patched.2"
+ dependencies = [
+  "anyhow",
+  "base64",
+diff --git a/cli/Cargo.toml b/cli/Cargo.toml
+index 829144e..4ccac35 100644
+--- a/cli/Cargo.toml
++++ b/cli/Cargo.toml
+@@ -3,3 +3,3 @@
+ name = "ds-decomp-cli"
+-version = "0.12.1-patched.1"
++version = "0.12.1-patched.2"
+ edition = "2024"
+diff --git a/cli/src/config/delinks.rs b/cli/src/config/delinks.rs
+index 429abd9..c3faa96 100644
+--- a/cli/src/config/delinks.rs
++++ b/cli/src/config/delinks.rs
+@@ -122,6 +122,17 @@ impl DelinksExt for Delinks {
+         for section in self.sections.iter() {
+             let prev_section_end = *prev_section_ends.get(section.name()).unwrap();
+             if prev_section_end < section.end_address() {
++                // An overlay's or autoload's .data / .bss whose end is 32-aligned gets `. = ALIGN(32)` before its
++                // end symbol in the linker script (lcf.rs), so the link lays down a tail shorter than 32 bytes as zero
++                // fill; no gap object holds it (a non-zero tail would change the ROM). Main keeps its tail gap: a
++                // symbol stands in it.
++                if !matches!(self.module_kind(), ModuleKind::Arm9)
++                    && matches!(section.name(), ".data" | ".bss")
++                    && section.end_address() % 32 == 0
++                    && section.end_address() - prev_section_end < 32
++                {
++                    continue;
++                }
+                 let mut gap = DelinkFile::new_gap(self.module_kind(), gap_files.len())?;
+                 gap.sections.add(Section::inherit(section, SectionInheritOptions {
+                     start_address: prev_section_end,

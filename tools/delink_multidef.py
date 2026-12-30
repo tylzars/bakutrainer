@@ -3,22 +3,31 @@
 
 mwcc emits function-local statics of inline functions (and similar shared definitions) with a
 processor-specific binding (13) that mwld resolves to the first definition it sees. Every source file that
-uses such an inline emits its own copy, and the original link kept the first one. Delinked objects carry
+uses such an inline emits its own copy, and the linker keeps the first one it sees. Delinked objects carry
 the kept copy, which dsd writes as an ordinary weak symbol. mwld would prefer a compiled multidef copy over
 a weak symbol, so this rewrites STB_WEAK to 13. The delinked objects come first in link order, so their
 copies win, as in the original build.
 
 Mark such symbols `weak` in symbols.txt; run on the delinked objects after `dsd delink`.
+Arguments may also come from a shell-quoted response file, written as `@path`.
 """
+import shlex
 import sys
 from pathlib import Path
+from objfile import ELFFile
 
-from elftools.elf.elffile import ELFFile
 
 STB_WEAK = 2
 STB_MW_MULTIDEF = 13
 
-for path in map(Path, sys.argv[1:]):
+paths = []
+for arg in sys.argv[1:]:
+    if arg.startswith("@"):
+        paths.extend(shlex.split(Path(arg[1:]).read_text()))
+    else:
+        paths.append(arg)
+
+for path in map(Path, paths):
     data = bytearray(path.read_bytes())
     with open(path, "rb") as fh:
         elf = ELFFile(fh)

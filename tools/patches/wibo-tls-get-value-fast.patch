@@ -1,0 +1,82 @@
+diff --git a/dll/kernel32.cpp b/dll/kernel32.cpp
+index 6613977..9db295e 100644
+--- a/dll/kernel32.cpp
++++ b/dll/kernel32.cpp
+@@ -2,12 +2,25 @@
+ 
+ #include "modules.h"
+ 
++#if defined(__x86_64__) && defined(__linux__)
++extern "C" void wiboTlsGetValueFast();
++
++static void *kernel32ByName(const char *name) {
++	if (strcmp(name, "TlsGetValue") == 0) {
++		return (void *)&wiboTlsGetValueFast;
++	}
++	return kernel32ThunkByName(name);
++}
++#else
++#define kernel32ByName kernel32ThunkByName
++#endif
++
+ extern const wibo::ModuleStub lib_kernel32 = {
+ 	(const char *[]){
+ 		"kernel32",
+ 		"kernelbase",
+ 		nullptr,
+ 	},
+-	kernel32ThunkByName,
++	kernel32ByName,
+ 	nullptr,
+ };
+diff --git a/src/setup.S b/src/setup.S
+index e7b77a9..2aa55ec 100644
+--- a/src/setup.S
++++ b/src/setup.S
+@@ -21,6 +21,25 @@ ASM_END(initFpState)
+ 
+ #if defined(__x86_64__) && defined(__linux__)
+ 
++# LPVOID WINAPI TlsGetValue(DWORD index), called from 32-bit guest code.
++# An allocated slot below 64 is read from the guest TEB (TlsSlots at 0xE10) and the last error (0x34) set to 0, as
++# kernel32::TlsGetValue does, without the switch to 64-bit mode; any other index goes to the generated thunk.
++ASM_GLOBAL(wiboTlsGetValueFast, @function)
++.code32
++	mov eax, dword ptr [esp+4]              # index
++	cmp eax, 64
++	jae 1f
++	cmp byte ptr [wiboTlsSlotUsed+eax], 0   # slot allocated?
++	je 1f
++	mov ecx, dword ptr fs:[TEB_SELF]        # guest TEB
++	mov eax, dword ptr [ecx+0xE10+eax*4]    # TlsSlots[index]
++	mov dword ptr [ecx+0x34], 0             # LastErrorValue = ERROR_SUCCESS
++	ret 4
++1:
++	jmp thunk_kernel32_TlsGetValue
++.code64
++ASM_END(wiboTlsGetValueFast)
++
+ # void installSelectors(TEB *teb)
+ # Installs ds/es selectors in 32-bit mode
+ ASM_GLOBAL(installSelectors, @function)
+diff --git a/src/tls.cpp b/src/tls.cpp
+index 5e76b07..8d5ae21 100644
+--- a/src/tls.cpp
++++ b/src/tls.cpp
+@@ -11,12 +11,15 @@
+ #include <unordered_map>
+ #include <vector>
+ 
++// Read by wiboTlsGetValueFast (setup.S) from 32-bit code: one byte per slot, nonzero when allocated.
++extern "C" bool wiboTlsSlotUsed[wibo::tls::kTlsMaxSlotCount] = {};
++
+ namespace {
+ 
+ constexpr size_t kMaxExpansionSlots = wibo::tls::kTlsMaxSlotCount - kTlsSlotCount;
+ 
+ std::mutex g_tlsMutex;
+-std::array<bool, wibo::tls::kTlsMaxSlotCount> g_slotUsed{};
++bool (&g_slotUsed)[wibo::tls::kTlsMaxSlotCount] = wiboTlsSlotUsed;
+ std::vector<TEB *> g_activeTibs;
+ size_t g_expansionCapacity = 0;
+ 

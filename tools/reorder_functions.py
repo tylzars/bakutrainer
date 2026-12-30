@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """Reorders the function definitions of a source file into the original address order.
 
-mwcc emits functions in source order and the linker keeps it, so a unit only links once its definitions follow
-the original addresses. This tool splits the file into top-level chunks, finds each function definition's
+mwcc 2.0 emits functions in source order and 1.2 in reverse (tools/project.py: emits_reversed); the linker keeps the
+object's order, so a unit only links once its definitions follow the original addresses (descending under 1.2). This tool splits the file into top-level chunks, finds each function definition's
 symbol in the compiled object (by demangled name; overloads by order), and permutes the function chunks among
 the slots they already occupy. Everything else (includes, declarations, data, comments between functions) stays
 where it is; a comment block directly above a function moves with it. Free functions that end up used before
 their definition need a prototype; the tool adds one above the first function slot when compiling fails.
 
-  reorder_functions.py src/Main/Scene/battle_screen.c [--write]
+  reorder_functions.py src/Main/Some/Unit.cpp [--write]
   reorder_functions.py --fix-decls <files...>   (after --write, until each file compiles)
 
 Without --write it prints the old and new order. Functions emitted without a definition in this file (inline
@@ -23,8 +23,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from link_check import BUILD, delinks_files, load_symbols, parse_units  # noqa: E402
+from project import emits_reversed  # noqa: E402
+from objfile import ELFFile   # noqa: E402
 
-from elftools.elf.elffile import ELFFile  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -91,6 +92,7 @@ HEAD_SKIP = re.compile(r"^\s*(class|struct|union|enum|namespace|typedef|extern\s
 def function_name(head: str):
     """Qualified name of a definition head (`void A::B::f(int x) const`), or None if not a function."""
     head = re.sub(r"//[^\n]*|/\*.*?\*/", " ", head, flags=re.S)
+    head = re.sub(r"^(\s*)(?:class|struct|union|enum)\s+(?=\w+[\s*&]+[\w:~]+\s*\()", r"\1", head)  # `struct X *f(`: a function that returns one
     if HEAD_SKIP.match(head) or "(" not in head or re.search(r"=\s*$", head.strip()):
         return None
     if re.search(r"\)\s*:", head):  # constructor initializer list
@@ -141,7 +143,6 @@ def main():
     # Map definition chunks to object symbols.
     funcs, demangled = object_functions(obj)
     pool = {}  # base name -> list of (address or None, weak?) per definition, in object order
-    weak_only = []
     # One definition of a constructor/destructor emits several variants (C1/C2, D0/D1/D2), each in its own
     # section and usually adjacent: merge adjacent sections whose names differ only in the variant.
     variant = re.compile(r"(?<=[A-Za-z0-9])([CD])[0-3](?=E)")
@@ -187,15 +188,17 @@ def main():
     missing = [d for d in defs if d[2] is None]
     for d in missing:
         print(f"warning: {d[1]} has no address in symbols.txt; it keeps its relative place", file=sys.stderr)
-    # Sort: known addresses ascending; unknown ones stay glued after their predecessor.
+    # Sort: known addresses ascending (descending for a compiler that emits in reverse); unknown ones stay glued
+    # after their predecessor.
+    rev = emits_reversed(src)
     keyed = []
     last = -1
     for d in defs:
-        last = d[2] if d[2] is not None else last + 0.001
+        last = d[2] if d[2] is not None else last + (-0.001 if rev else 0.001)
         keyed.append((last, d))
-    order = [d for _, d in sorted(keyed, key=lambda x: x[0])]
+    order = [d for _, d in sorted(keyed, key=lambda x: x[0], reverse=rev)]
     if [d[0] for d in order] == [d[0] for d in defs]:
-        print("already in address order")
+        print("already in the emitted order")
         return
 
     def with_comment(i):
@@ -226,9 +229,48 @@ def main():
         (ROOT / src).write_text(new)
 
 
+def error_identifier(out: str, text: str):
+    """The identifier behind the first compile error the fixer can handle (later messages are tried when an
+    earlier one is of another kind), or None. mwcc (-msgstyle gcc) splits one
+    message over several `file:line:` lines; they are joined first. Handled: `undefined identifier 'X'`;
+    `identifier 'X(...)' redeclared` (C: X was used before its definition and got an implicit `int X()`);
+    `illegal implicit conversion from 'int'` (C: the same implicit declaration), resolved to the first function
+    called on that line that the file defines further down."""
+    msgs = []
+    for ln in out.splitlines():
+        m = re.match(r"^(\S+\.c(?:pp)?):(\d+): ?(.*)$", ln)
+        if not m:
+            continue
+        if msgs and msgs[-1][0] == int(m.group(2)) and not re.match(r"(undefined identifier|identifier|illegal)\b", m.group(3)):
+            msgs[-1][1] += " " + m.group(3).strip()
+        else:
+            msgs.append([int(m.group(2)), m.group(3).strip()])
+    for line, msg in msgs:
+        m = re.search(r"undefined identifier\s+'([^'(]+)'", msg) or re.search(r"identifier\s+'([^'(]+)\(\.\.\.\)'\s+redeclared", msg)
+        if m:
+            return m.group(1)
+        if msg.startswith("illegal implicit conversion from 'int'"):
+            src_line = text.split("\n")[line - 1]
+            pos = sum(len(x) + 1 for x in text.split("\n")[: line - 1])
+            for call in re.findall(r"([A-Za-z_]\w*)\s*\(", src_line):
+                if re.search(r"^[^\n;]*\b" + re.escape(call) + r"\s*\([^;{]*\)\s*\{", text[pos:], re.M):
+                    return call
+    return None
 
 
-def fix_declarations(src: str, max_rounds: int = 60):
+def include_declaring(text: str, parts, first_func: int, ident: str):
+    """(start, end) of an `#include` line below the first function whose header (under include/ or a lib's
+    include/) mentions ident, or None."""
+    fs = parts[first_func][0]
+    for m in re.finditer(r'^#include\s+"([^"]+)"[^\n]*\n', text[fs:], re.M):
+        for d in [ROOT / "include"] + list(ROOT.glob("libs/**/include")):
+            h = d / m.group(1)
+            if h.is_file() and re.search(r"\b" + re.escape(ident) + r"\b", h.read_text(errors="replace")):
+                return fs + m.start(), fs + m.end()
+    return None
+
+
+def fix_declarations(src: str, max_rounds: int = 300):
     """Compiles `src` and, for each `undefined identifier 'X'`, moves the top-level chunk that declares X above
     the first function definition (or, when X is a function defined later in the file, adds a prototype there).
     Data definitions moved this way are reported, since their order can matter for the data sections."""
@@ -239,12 +281,11 @@ def fix_declarations(src: str, max_rounds: int = 60):
         if r.returncode == 0:
             return moved
         out = r.stdout + r.stderr
-        m = re.search(r"undefined identifier '([^']+)'", out)
-        if not m:
+        text = (ROOT / src).read_text()
+        ident = error_identifier(out, text)
+        if ident is None:
             print(out[-2000:], file=sys.stderr)
             raise SystemExit(f"{src}: compile error the fixer doesn't handle")
-        ident = m.group(1)
-        text = (ROOT / src).read_text()
         parts = chunks(text)
         first_func = next(i for i, (s, e, b) in enumerate(parts) if b is not None and function_name(text[s:b]))
         word = re.compile(r"(?<![\w:])" + re.escape(ident) + r"\s*(\(|\[|;|=|,|\)|\{|:|$)")
@@ -258,6 +299,23 @@ def fix_declarations(src: str, max_rounds: int = 60):
             if word.search(re.sub(r"//[^\n]*", "", head)):
                 target = i
                 break
+        if target is None and (inc := include_declaring(text, parts, first_func, ident)) is not None:
+            # declared by a header that is included below the first function: move that #include up
+            line_s, line_e = inc
+            insert = text[line_s:line_e]
+            text = text[:line_s] + text[line_e:]
+            parts = chunks(text)
+            fs, fe, _ = parts[first_func]
+            flines = text[fs:fe].split("\n")
+            fh = next(j for j, ln in enumerate(flines)
+                      if ln.strip() and not ln.strip().startswith(("//", "/*", "*", "#")))
+            while fh > 0 and flines[fh - 1].strip().startswith("//"):
+                fh -= 1
+            at = fs + sum(len(ln) + 1 for ln in flines[:fh])
+            text = text[:at] + insert + text[at:]
+            (ROOT / src).write_text(text)
+            moved.append(("moved include", insert.strip()))
+            continue
         if target is None:
             # A type defined after a declaration that uses it (one moved up earlier): move the type definition
             # above the chunk with the error.
@@ -289,7 +347,14 @@ def fix_declarations(src: str, max_rounds: int = 60):
         head_i = next(j for j, ln in enumerate(lines)
                       if ln.strip() and not ln.strip().startswith(("//", "/*", "*", "#")))
         is_func = b is not None and function_name(text[s:b]) is not None
-        if is_func:  # a function defined later: prototype it
+        if is_func and re.search(r"\binline\b", text[s:b]):
+            # an inline function defined later: move the definition (a prototype would make the calls
+            # before the body out-of-line calls); it is not emitted, so its place in the file changes no order
+            insert = "\n".join(lines[head_i:]).strip() + "\n"
+            text = text[:s] + "\n".join(lines[:head_i]) + ("\n" if head_i else "") + text[e:]
+            kind = "moved inline"
+            parts = chunks(text)
+        elif is_func:  # a function defined later: prototype it
             proto = re.sub(r"\s*$", "", text[s:b].split("\n", head_i)[-1] if head_i else text[s:b]).strip()
             proto = re.sub(r"//[^\n]*\n", "", proto).strip()
             insert = proto + ";\n"

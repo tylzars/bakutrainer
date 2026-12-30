@@ -1,0 +1,1 @@
+# <object path suffix> <symbol> [local]: stays multidef or becomes local, see tools/demote_multidef.py.

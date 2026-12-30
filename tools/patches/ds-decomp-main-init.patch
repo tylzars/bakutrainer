@@ -1,0 +1,96 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index f22eff2..57606f2 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -717,7 +717,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "ds-decomp-cli"
+-version = "0.12.1"
++version = "0.12.1-patched.1"
+ dependencies = [
+  "anyhow",
+  "base64",
+diff --git a/cli/Cargo.toml b/cli/Cargo.toml
+index 0ca2bda..829144e 100644
+--- a/cli/Cargo.toml
++++ b/cli/Cargo.toml
+@@ -3,3 +3,3 @@
+ name = "ds-decomp-cli"
+-version = "0.12.1"
++version = "0.12.1-patched.1"
+ edition = "2024"
+diff --git a/lib/src/config/section.rs b/lib/src/config/section.rs
+index 2d1daa3..886bdb7 100644
+--- a/lib/src/config/section.rs
++++ b/lib/src/config/section.rs
+@@ -478,6 +478,8 @@ pub enum MigrateSection {
+     AutoloadBss(u32),
+     Exception,
+     Exceptix,
++    MainInit,
++    MainCtor,
+ }
+ 
+ const DTCM_SECTION: &str = ".dtcm";
+@@ -485,6 +487,8 @@ const ITCM_SECTION: &str = ".itcm";
+ const AUTOLOAD_DATA_SECTION_PREFIX: &str = ".autodata_";
+ const AUTOLOAD_BSS_SECTION_PREFIX: &str = ".autobss_";
+ const EXCEPTION_SECTION: &str = ".exception";
++const MAIN_INIT_SECTION: &str = ".maininit";
++const MAIN_CTOR_SECTION: &str = ".mainctor";
+ const EXCEPTIX_SECTION: &str = ".exceptix";
+ 
+ #[derive(Debug, Snafu)]
+@@ -500,6 +504,8 @@ impl MigrateSection {
+             ITCM_SECTION => Ok(Some(Self::Itcm)),
+             EXCEPTION_SECTION if src_module != ModuleKind::Arm9 => Ok(Some(Self::Exception)),
+             EXCEPTIX_SECTION if src_module != ModuleKind::Arm9 => Ok(Some(Self::Exceptix)),
++            MAIN_INIT_SECTION if src_module != ModuleKind::Arm9 => Ok(Some(Self::MainInit)),
++            MAIN_CTOR_SECTION if src_module != ModuleKind::Arm9 => Ok(Some(Self::MainCtor)),
+             _ => {
+                 if let Some(index) = name.strip_prefix(AUTOLOAD_DATA_SECTION_PREFIX) {
+                     let index: u32 = index.parse().map_err(|error| {
+@@ -530,6 +536,8 @@ impl MigrateSection {
+             }
+             MigrateSection::Exception => EXCEPTION_SECTION.into(),
+             MigrateSection::Exceptix => EXCEPTIX_SECTION.into(),
++            MigrateSection::MainInit => MAIN_INIT_SECTION.into(),
++            MigrateSection::MainCtor => MAIN_CTOR_SECTION.into(),
+         }
+     }
+ 
+@@ -541,12 +549,14 @@ impl MigrateSection {
+             MigrateSection::AutoloadBss(_) => ".bss",
+             MigrateSection::Exception => EXCEPTION_SECTION,
+             MigrateSection::Exceptix => EXCEPTIX_SECTION,
++            MigrateSection::MainInit => ".init",
++            MigrateSection::MainCtor => ".ctor",
+         }
+     }
+ 
+     pub fn sections_to_migrate(module_kind: ModuleKind) -> Vec<MigrateSection> {
+         match module_kind {
+-            ModuleKind::Arm9 => vec![],
++            ModuleKind::Arm9 => vec![MigrateSection::MainInit, MigrateSection::MainCtor],
+             ModuleKind::Overlay(_) => vec![],
+             ModuleKind::Autoload(AutoloadKind::Dtcm) => vec![MigrateSection::Dtcm],
+             ModuleKind::Autoload(AutoloadKind::Itcm) => vec![MigrateSection::Itcm],
+@@ -564,6 +574,8 @@ impl MigrateSection {
+             MigrateSection::AutoloadBss(_) => SectionKind::Bss,
+             MigrateSection::Exception => SectionKind::Rodata,
+             MigrateSection::Exceptix => SectionKind::Rodata,
++            MigrateSection::MainInit => SectionKind::Code,
++            MigrateSection::MainCtor => SectionKind::Data,
+         }
+     }
+ 
+@@ -576,6 +588,8 @@ impl MigrateSection {
+             }
+             MigrateSection::Exception => ModuleKind::Arm9,
+             MigrateSection::Exceptix => ModuleKind::Arm9,
++            MigrateSection::MainInit => ModuleKind::Arm9,
++            MigrateSection::MainCtor => ModuleKind::Arm9,
+         }
+     }
+ }

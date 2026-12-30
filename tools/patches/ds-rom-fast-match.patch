@@ -1,0 +1,107 @@
+diff --git a/lib/src/compress/lz77.rs b/lib/src/compress/lz77.rs
+index a9f70a6..c711ec3 100644
+--- a/lib/src/compress/lz77.rs
++++ b/lib/src/compress/lz77.rs
+@@ -19,7 +19,6 @@ const LENGTH_MASK: usize = (1 << LENGTH_BITS) - 1;
+ const DISTANCE_MASK: usize = (1 << DISTANCE_BITS) - 1;
+ 
+ const MAX_SUBSEQUENCE: usize = MIN_SUBSEQUENCE + LENGTH_MASK;
+-const LOOKAHEAD: usize = 1 << DISTANCE_BITS;
+ const MAX_DISTANCE: usize = DISTANCE_MASK + MIN_SUBSEQUENCE;
+ 
+ /// Length-distance pair
+@@ -247,44 +246,69 @@ pub enum Lz77ParseError {
+     },
+ }
+ 
++const NO_PLACE: u32 = u32::MAX;
++
++/// For every place, the next later place whose last three bytes have the same hash, so that only likely matches are compared.
++struct Chains {
++    next: Vec<u32>,
++    first: Vec<u32>,
++    done: usize,
++}
++
++impl Chains {
++    fn new(length: usize) -> Self {
++        Self { next: vec![NO_PLACE; length], first: vec![NO_PLACE; 1 << 16], done: length }
++    }
++
++    fn add_down_to(&mut self, bytes: &[u8], pos: usize) {
++        while self.done > pos {
++            self.done -= 1;
++            let i = self.done;
++            let key = (u32::from_le_bytes([bytes[i - 2], bytes[i - 1], bytes[i], 0]).wrapping_mul(0x9e37_79b1) >> 16) as usize;
++            self.next[i] = self.first[key];
++            self.first[key] = i as u32;
++        }
++    }
++}
++
+ impl<'a> Tokens<'a> {
+-    fn find_match(bytes: &[u8], pos: usize) -> Option<Pair> {
+-        let max_lookahead = (LOOKAHEAD + MAX_SUBSEQUENCE).min(bytes.len() - pos - 1);
+-        (MIN_SUBSEQUENCE - 1..max_lookahead)
+-            .fold(None, |best_pair, i| {
+-                let needle = pos;
+-                let haystack = pos + 1 + i;
+-                if bytes[needle] != bytes[haystack] {
+-                    return best_pair;
+-                }
+-                let mut length = 0;
+-                while needle >= length
+-                    && bytes[needle - length] == bytes[haystack - length]
+-                    && haystack > pos + length
+-                    && length < MAX_SUBSEQUENCE
+-                {
+-                    length += 1;
+-                }
+-                let distance = haystack - needle;
+-                if length > best_pair.map_or(0, |p: Pair| p.length) && distance <= MAX_DISTANCE {
+-                    Some(Pair { length, distance })
+-                } else {
+-                    best_pair
++    /// The longest match for the bytes ending at `pos`, the nearest of equal ones.
++    fn find_match(bytes: &[u8], pos: usize, chains: &mut Chains) -> Option<Pair> {
++        if pos + 1 < MIN_SUBSEQUENCE {
++            return None;
++        }
++        chains.add_down_to(bytes, pos);
++        let mut best: Option<Pair> = None;
++        let mut haystack = chains.next[pos] as usize;   // the nearest later place with the same hash
++        while haystack != NO_PLACE as usize && haystack - pos <= MAX_DISTANCE {
++            let distance = haystack - pos;
++            let limit = MAX_SUBSEQUENCE.min(distance).min(pos + 1);
++            let have = best.map_or(MIN_SUBSEQUENCE - 1, |p| p.length);
++            if limit > have && bytes[pos - have] == bytes[haystack - have] {
++                let length = (0..limit).take_while(|&i| bytes[pos - i] == bytes[haystack - i]).count();
++                if length > have {
++                    best = Some(Pair { length, distance });
++                    if length == MAX_SUBSEQUENCE {
++                        break;
++                    }
+                 }
+-            })
+-            .and_then(|p| (p.length >= MIN_SUBSEQUENCE).then_some(p))
++            }
++            haystack = chains.next[haystack] as usize;
++        }
++        best
+     }
+ 
+     fn compress(bytes: &'a [u8]) -> Self {
+         let mut tokens = vec![];
+ 
++        let mut chains = Chains::new(bytes.len());
+         let mut read = bytes.len();
+         let mut bytes_saved = 0;
+         while read > 0 {
+             if (tokens.len() % 8) == 0 {
+                 bytes_saved -= 1;
+             }
+-            if let Some(pair) = Self::find_match(bytes, read - 1) {
++            if let Some(pair) = Self::find_match(bytes, read - 1, &mut chains) {
+                 read -= pair.length;
+                 bytes_saved += pair.bytes_saved() as isize;
+                 tokens.push(Token::Pair((pair, Cow::Borrowed(&bytes[read..read + pair.length]))));

@@ -1,0 +1,65 @@
+diff --git a/lib/src/rom/rom.rs b/lib/src/rom/rom.rs
+index 1f40f38..d42ca71 100644
+--- a/lib/src/rom/rom.rs
++++ b/lib/src/rom/rom.rs
+@@ -514,6 +514,7 @@ impl<'a> Rom<'a> {
+         let mut overlays = vec![];
+         let overlay_table_config: OverlayTableConfig = serde_saphyr::from_reader(open_file(config_path)?)?;
+         let num_overlays = overlay_table_config.overlays.len();
++        let mut loaded = vec![];
+         for mut config in overlay_table_config.overlays.into_iter() {
+             let data = read_file(path.join(config.file_name))?;
+             let compressed = config.info.compressed;
+@@ -530,20 +531,41 @@ impl<'a> Rom<'a> {
+                 overlay.encrypt_dsprot(&DsProtEncryptOptions::default())?;
+             }
+ 
+-            if options.compress {
+-                if compressed {
+-                    log::info!("Compressing {processor} overlay {}/{}", overlay.id(), num_overlays - 1);
+-                    overlay.compress()?;
+-                }
++            loaded.push((overlay, compressed, config.signed));
++        }
+ 
+-                if config.signed {
+-                    let Some(ref hmac_sha1) = hmac_sha1 else {
+-                        return NoHmacSha1KeySnafu {}.fail();
+-                    };
+-                    overlay.sign(hmac_sha1)?;
+-                }
++        // Compress the overlays on all cores; each one is compressed on its own, so the bytes are the same.
++        if options.compress {
++            let jobs: Vec<std::sync::Mutex<&mut Overlay<'a>>> =
++                loaded.iter_mut().filter(|o| o.1).map(|o| std::sync::Mutex::new(&mut o.0)).collect();
++            let next = std::sync::atomic::AtomicUsize::new(0);
++            let threads = std::thread::available_parallelism().map_or(1, |n| n.get()).min(jobs.len()).max(1);
++            let results: Vec<Result<(), io::Error>> = std::thread::scope(|s| {
++                let workers: Vec<_> = (0..threads)
++                    .map(|_| {
++                        s.spawn(|| loop {
++                            let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
++                            let Some(job) = jobs.get(i) else { return Ok(()) };
++                            let mut overlay = job.lock().unwrap();
++                            log::info!("Compressing {processor} overlay {}/{}", overlay.id(), num_overlays - 1);
++                            overlay.compress()?;
++                        })
++                    })
++                    .collect();
++                workers.into_iter().map(|w| w.join().unwrap()).collect()
++            });
++            for result in results {
++                result?;
+             }
++        }
+ 
++        for (mut overlay, _, signed) in loaded {
++            if options.compress && signed {
++                let Some(ref hmac_sha1) = hmac_sha1 else {
++                    return NoHmacSha1KeySnafu {}.fail();
++                };
++                overlay.sign(hmac_sha1)?;
++            }
+             overlays.push(overlay);
+         }
+ 

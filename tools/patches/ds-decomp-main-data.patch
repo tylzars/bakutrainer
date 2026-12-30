@@ -1,0 +1,108 @@
+diff --git a/Cargo.lock b/Cargo.lock
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -717,7 +717,7 @@
+ 
+ [[package]]
+ name = "ds-decomp-cli"
+-version = "0.12.1-patched.2"
++version = "0.12.1-patched.3.1"
+ dependencies = [
+  "anyhow",
+  "base64",
+diff --git a/cli/Cargo.toml b/cli/Cargo.toml
+--- a/cli/Cargo.toml
++++ b/cli/Cargo.toml
+@@ -1,5 +1,5 @@
+ 
+ [package]
+ name = "ds-decomp-cli"
+-version = "0.12.1-patched.2"
++version = "0.12.1-patched.3.1"
+ edition = "2024"
+ authors.workspace = true
+ license.workspace = true
+diff --git a/lib/src/config/section.rs b/lib/src/config/section.rs
+index 910bf63..a3d4837 100644
+--- a/lib/src/config/section.rs
++++ b/lib/src/config/section.rs
+@@ -480,6 +480,9 @@ pub enum MigrateSection {
+     Exceptix,
+     MainInit,
+     MainCtor,
++    MainRodata,
++    MainData,
++    MainBss,
+ }
+ 
+ const DTCM_SECTION: &str = ".dtcm";
+@@ -489,6 +492,9 @@ const AUTOLOAD_BSS_SECTION_PREFIX: &str = ".autobss_";
+ const EXCEPTION_SECTION: &str = ".exception";
+ const MAIN_INIT_SECTION: &str = ".maininit";
+ const MAIN_CTOR_SECTION: &str = ".mainctor";
++const MAIN_RODATA_SECTION: &str = ".mainrodata";
++const MAIN_DATA_SECTION: &str = ".maindata";
++const MAIN_BSS_SECTION: &str = ".mainbss";
+ const EXCEPTIX_SECTION: &str = ".exceptix";
+ 
+ #[derive(Debug, Snafu)]
+@@ -506,6 +512,9 @@ impl MigrateSection {
+             EXCEPTIX_SECTION if src_module != ModuleKind::Arm9 => Ok(Some(Self::Exceptix)),
+             MAIN_INIT_SECTION if src_module != ModuleKind::Arm9 => Ok(Some(Self::MainInit)),
+             MAIN_CTOR_SECTION if src_module != ModuleKind::Arm9 => Ok(Some(Self::MainCtor)),
++            MAIN_RODATA_SECTION if src_module != ModuleKind::Arm9 => Ok(Some(Self::MainRodata)),
++            MAIN_DATA_SECTION if src_module != ModuleKind::Arm9 => Ok(Some(Self::MainData)),
++            MAIN_BSS_SECTION if src_module != ModuleKind::Arm9 => Ok(Some(Self::MainBss)),
+             _ => {
+                 if let Some(index) = name.strip_prefix(AUTOLOAD_DATA_SECTION_PREFIX) {
+                     let index: u32 = index.parse().map_err(|error| {
+@@ -538,6 +547,9 @@ impl MigrateSection {
+             MigrateSection::Exceptix => EXCEPTIX_SECTION.into(),
+             MigrateSection::MainInit => MAIN_INIT_SECTION.into(),
+             MigrateSection::MainCtor => MAIN_CTOR_SECTION.into(),
++            MigrateSection::MainRodata => MAIN_RODATA_SECTION.into(),
++            MigrateSection::MainData => MAIN_DATA_SECTION.into(),
++            MigrateSection::MainBss => MAIN_BSS_SECTION.into(),
+         }
+     }
+ 
+@@ -551,6 +563,9 @@ impl MigrateSection {
+             MigrateSection::Exceptix => EXCEPTIX_SECTION,
+             MigrateSection::MainInit => ".init",
+             MigrateSection::MainCtor => ".ctor",
++            MigrateSection::MainRodata => ".rodata",
++            MigrateSection::MainData => ".data",
++            MigrateSection::MainBss => ".bss",
+         }
+     }
+ 
+@@ -559,6 +574,9 @@ impl MigrateSection {
+             ModuleKind::Arm9 => vec![
+                 MigrateSection::MainInit,
+                 MigrateSection::MainCtor,
++                MigrateSection::MainRodata,
++                MigrateSection::MainData,
++                MigrateSection::MainBss,
+                 MigrateSection::Exception,
+                 MigrateSection::Exceptix,
+             ],
+@@ -581,6 +599,9 @@ impl MigrateSection {
+             MigrateSection::Exceptix => SectionKind::Rodata,
+             MigrateSection::MainInit => SectionKind::Code,
+             MigrateSection::MainCtor => SectionKind::Data,
++            MigrateSection::MainRodata => SectionKind::Rodata,
++            MigrateSection::MainData => SectionKind::Data,
++            MigrateSection::MainBss => SectionKind::Bss,
+         }
+     }
+ 
+@@ -595,6 +616,9 @@ impl MigrateSection {
+             MigrateSection::Exceptix => ModuleKind::Arm9,
+             MigrateSection::MainInit => ModuleKind::Arm9,
+             MigrateSection::MainCtor => ModuleKind::Arm9,
++            MigrateSection::MainRodata => ModuleKind::Arm9,
++            MigrateSection::MainData => ModuleKind::Arm9,
++            MigrateSection::MainBss => ModuleKind::Arm9,
+         }
+     }
+ }

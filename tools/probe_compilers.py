@@ -4,39 +4,45 @@ ones reproduce the original bytes of the functions it defines.
 
 Each function to check is declared in the source with a marker comment:
     // PROBE: <symbol> <module> <address>
-e.g. // PROBE: EaseAngleToward main 0x0200b994
+e.g. // PROBE: func_02012345 main 0x02012345
 
 Bytes covered by relocations in the compiled object are masked (branch targets,
-literal pool entries), so only instruction encoding and layout are compared. A Thumb
+literal pool entries), so only instruction encoding and layout are compared. The masked pool words are then
+checked separately, as tools/check_calls.py does for the full build: for each pointer word (R_ARM_ABS32) in the
+object, in pool order, the original's word at the same offset must be the address of the symbol (plus addend)
+the object points to, so two globals loaded in swapped order are a mismatch. Targets with no address in
+symbols.txt (file-local data, strings) are skipped. A Thumb
 bl is two halfwords and may straddle a word boundary, so masking is per byte.
 When every probed function is Thumb in symbols.txt and no flag set names -thumb,
 -thumb is added to each flag set.
 
 The base flags are the project's CC_FLAGS without -O, -inline and -ipa, which each --flags set supplies: write them
-out in full (`--flags="-O4,p -ipa file -inline on,noauto"`), or pass `--unit <source path>` to probe with exactly the
-compiler and flags the build uses for that path (library code, game code, per-path additions).
+out in full (`--flags="-O4,p -inline on,noauto"`; add `-ipa file` only for 2.0 builds, 1.2 rejects it), or pass
+`--unit <source path>` to probe with exactly the compiler and flags the build uses for that path (library code, game
+code, per-path additions).
 
   probe_compilers.py probe.c --unit src/Main/Foo.c --show
-  probe_compilers.py probe.c --only 2.0/sp2p3 --flags="-O4,p -ipa file -inline on,noauto" --flags="-O4,s ..."
+  probe_compilers.py probe.c --only 1.2/base --flags="-O4,p -inline on,noauto" --flags="-O4,s -inline on,noauto"
 """
 import argparse
 import os
 import re
+import shlex
 import struct
 import subprocess
 import sys
 from pathlib import Path
-from project import CC_FLAGS, MWCC_VERSION, VERSION, lang_flag, module_base, source_flags  # noqa: E402  (tools/project.py)
+from project import CC_FLAGS, MWCC_VERSION, VERSION, lang_flag, module_base, module_paths, source_flags  # noqa: E402  (tools/project.py)
 
 ROOT = Path(__file__).resolve().parent.parent
 WIBO = ROOT / "tools/bin/wibo"
 MWCC_ROOT = ROOT / "tools/mwccarm"
 EXTRACT = ROOT / f"extract/{VERSION}"
 # PROBE_INCLUDE (colon-separated) puts extra header directories ahead of the repo's, for trying header variants.
-EXTRA_INCLUDES = "".join(f"-i {d} " for d in os.environ.get("PROBE_INCLUDE", "").split(":") if d)
+EXTRA_INCLUDES = "".join(f"-i {shlex.quote(d)} " for d in os.environ.get("PROBE_INCLUDE", "").split(":") if d)
 # The project's flags minus the ones each probe varies (optimization, inlining) and the C++-only ones (added per file).
 _VARIED = ("-O", "-inline", "-ipa", "-Cpp_exceptions", "-RTTI", "-sym", "-msgstyle")
-INCLUDES = ["include"] + sorted(str(p.relative_to(ROOT)) for p in (ROOT / "libs").glob("*/include"))
+INCLUDES = ["include"] + sorted(str(p.relative_to(ROOT)) for p in (ROOT / "libs").rglob("include") if p.is_dir())
 COMMON_FLAGS = f"-d version_{VERSION.upper()} " + EXTRA_INCLUDES + " ".join(f"-i {d}" for d in INCLUDES)
 BASE_FLAGS = " ".join(f for f in CC_FLAGS if not f.startswith(_VARIED)) + " " + COMMON_FLAGS
 # The default sweep varies the optimization level and keeps the project's -ipa / -inline settings.
@@ -91,20 +97,12 @@ def thumb_branch_target(blob: bytes, at: int, pc: int) -> int:
 
 
 def module_bytes(module: str) -> tuple[int, bytes]:
-    if module == "main":
-        return module_base("main"), (EXTRACT / "arm9/arm9.bin").read_bytes()
-    if module == "itcm":
-        return module_base("itcm"), (EXTRACT / "arm9/itcm.bin").read_bytes()
-    if module.startswith("ov"):
-        return module_base(module), (EXTRACT / f"arm9_overlays/{module}.bin").read_bytes()
-    raise SystemExit(f"unknown module {module}")
+    return module_base(module), module_paths(module)[1].read_bytes()
 
 
 def orig_function(module: str, addr: int) -> tuple[int, bool]:
     """(size, Thumb?) of the original function at addr, from symbols.txt."""
-    cfg = ROOT / f"config/{VERSION}/arm9"
-    path = cfg / "symbols.txt" if module == "main" else cfg / module / "symbols.txt" if module == "itcm" \
-        else cfg / "overlays" / module / "symbols.txt"
+    path = module_paths(module)[0] / "symbols.txt"
     for line in path.read_text().splitlines():
         if f"addr:{addr:#010x}" in line and (m := re.search(r"function\((\w+),size=(0x[0-9a-f]+)", line)):
             return int(m.group(2), 16), m.group(1) == "thumb"
@@ -115,13 +113,28 @@ def orig_size(module: str, addr: int) -> int:
     return orig_function(module, addr)[0]
 
 
+def mangled_prefix(sym):
+    """The part of a mangled name before its parameter types (`_Z13func_020b6618Pv` -> `_Z13func_020b6618`,
+    `_ZN3Foo3barEi` -> `_ZN3Foo3barE`, `_ZN3FooC1Ei` -> `_ZN3FooC1E`); None for anything else."""
+    m = re.match(r"_Z(N?)", sym)
+    if not m:
+        return None
+    i = m.end()
+    while (n := re.match(r"\d+", sym[i:])):
+        i += len(n.group(0)) + int(n.group(0))
+        if not m.group(1):
+            return sym[:i] if i <= len(sym) else None
+    if m.group(1) and (k := re.match(r"(?:[CD][0-2])?E", sym[i:])) and i > m.end():
+        return sym[:i + k.end()]
+    return None
+
+
 def elf_functions(obj: Path) -> dict[str, tuple[bytes, set[int], bool]]:
     """Returns {symbol: (code bytes, byte offsets covered by that section's relocations, Thumb?)}.
 
     mwcc emits one .text section per function, so relocations are keyed by the
     section index they apply to (sh_info), never by section name."""
-    from elftools.elf.elffile import ELFFile
-    from elftools.elf.relocation import RelocationSection
+    from objfile import ELFFile, RelocationSection
 
     with open(obj, "rb") as fh:
         elf = ELFFile(fh)
@@ -149,9 +162,159 @@ def elf_functions(obj: Path) -> dict[str, tuple[bytes, set[int], bool]]:
         return funcs
 
 
+_TABLES: dict | None = None
+
+
+def pool_entries(obj: Path) -> dict[str, list[tuple[int, str, int]]]:
+    """{function symbol: [(offset in function, target symbol, addend)]} for every pointer word (R_ARM_ABS32) the
+    object has inside that function, in offset order. Section symbols and `@`/`$` names are file-local data."""
+    from objfile import ELFFile, RelocationSection
+
+    with open(obj, "rb") as fh:
+        elf = ELFFile(fh)
+        symtab = elf.get_section_by_name(".symtab")
+        syms = list(symtab.iter_symbols())
+        out: dict[str, list[tuple[int, str, int]]] = {}
+        for sec in elf.iter_sections():
+            if not isinstance(sec, RelocationSection):
+                continue
+            data = elf.get_section(sec["sh_info"]).data()
+            funcs = [s for s in syms if s["st_info"]["type"] == "STT_FUNC" and s["st_shndx"] == sec["sh_info"]]
+            for r in sec.iter_relocations():
+                if r["r_info_type"] != 2:
+                    continue
+                off = r["r_offset"]
+                fn = next((f for f in funcs if (f["st_value"] & ~1) <= off < (f["st_value"] & ~1) + f["st_size"]), None)
+                target = syms[r["r_info_sym"]]
+                if fn is None:
+                    continue
+                # mwcc writes RELA (the addend is in the entry); a REL object keeps it in the word itself
+                addend = r["r_addend"] if r.is_RELA() else struct.unpack_from("<I", data, off)[0]
+                name = "" if target["st_info"]["type"] == "STT_SECTION" else target.name
+                out.setdefault(fn.name, []).append((off - (fn["st_value"] & ~1), name, addend))
+        for v in out.values():
+            v.sort()
+        return out
+
+
+def private_names(source: Path) -> dict[str, str]:
+    """{symbol: the name it carries in this unit's object after the link step} from the `as` rows of
+    config/*/arm9/keep_multidef.txt (an overlay's own copy of a shared inline function or vtable)."""
+    out: dict[str, str] = {}
+    unit = Path(source).with_suffix(".o").as_posix()
+    for listing in ROOT.glob("config/*/arm9/keep_multidef.txt"):
+        for line in listing.read_text().splitlines():
+            words = line.split("#", 1)[0].split()
+            if len(words) == 4 and words[2] == "as" and unit.endswith(words[0]):
+                out[words[1]] = words[3]
+    return out
+
+
+def call_entries(obj: Path) -> dict[str, list[tuple[int, str]]]:
+    """{function symbol: [(offset in function, called symbol)]} for every branch relocation (ARM b/bl/blx, Thumb
+    bl/blx) inside that function."""
+    from objfile import ELFFile, RelocationSection
+
+    with open(obj, "rb") as fh:
+        elf = ELFFile(fh)
+        syms = list(elf.get_section_by_name(".symtab").iter_symbols())
+        out: dict[str, list[tuple[int, str]]] = {}
+        for sec in elf.iter_sections():
+            if not isinstance(sec, RelocationSection):
+                continue
+            funcs = [s for s in syms if s["st_info"]["type"] == "STT_FUNC" and s["st_shndx"] == sec["sh_info"]]
+            for r in sec.iter_relocations():
+                if r["r_info_type"] not in (1, 10, 28, 29):
+                    continue
+                off = r["r_offset"]
+                fn = next((f for f in funcs if (f["st_value"] & ~1) <= off < (f["st_value"] & ~1) + f["st_size"]), None)
+                target = syms[r["r_info_sym"]]
+                if fn is not None and target["st_info"]["type"] != "STT_SECTION" and target.name:
+                    out.setdefault(fn.name, []).append((off - (fn["st_value"] & ~1), target.name))
+        return out
+
+
+def compare_calls(entries: list[tuple[int, str]], module: str, orig: bytes, addr: int, thumb: bool) -> list[str]:
+    """Calls that reach another function than the original's at that spot: the bytes of a bl are masked, so a probe
+    would not see `x % 5` turn into the unsigned helper; the target is read from the original and compared with
+    the called symbol's address (names with no address here, e.g. this file's own statics, are skipped)."""
+    global _TABLES
+    if _TABLES is None:
+        from check_calls import load_symbols
+        _TABLES = load_symbols()
+    bad = []
+    for off, name in entries:
+        want = _TABLES.get(module, {}).get(name)
+        if want is None:
+            want = next((t[name] for t in _TABLES.values() if name in t), None)
+        if want is None or off + 4 > len(orig):
+            continue
+        if thumb:
+            got = thumb_branch_target(orig, off, addr + off)
+        else:
+            w = struct.unpack_from("<I", orig, off & ~3)[0]
+            o = w & 0xFFFFFF
+            o -= (1 << 24) if o & 0x800000 else 0
+            got = ((addr + off) & ~3) + 8 + o * 4 + ((((w >> 24) & 1) * 2) if (w >> 28) == 0xF else 0)
+            if (w >> 28) != 0xF and (got & ~1) != (want & ~1):
+                from check_calls import through_stub
+                base, blob = module_bytes(module)
+                got = through_stub(blob, base, got)
+        if (got & ~1) != (want & ~1) and not another_row(module, name, got):
+            names = [n for t in _TABLES.values() for n, a_ in t.items() if a_ & ~1 == got & ~1]
+            bad.append(f"call +{off:#x}: {name} ({want:#010x}) | original {got:#010x} {names[:1]}")
+    return bad
+
+
+def another_row(module: str, name: str, addr: int) -> bool:
+    """addr is one of several rows symbols.txt has for the name (a static of a header, one copy per file): a probe does not say
+    which is this file's; tools/check_calls.py does, by the unit's ranges."""
+    from check_calls import repeated
+    return any(a & ~1 == addr & ~1 for m in (module, "main") for a, _ in repeated(m).get(name, ()))
+
+
+def compare_pool(entries: list[tuple[int, str, int]], module: str, orig: bytes) -> list[str]:
+    """Differing pool entries of one function, as printable lines (empty = all match or nothing resolvable)."""
+    global _TABLES
+    if _TABLES is None:
+        from check_calls import load_symbols  # tools/check_calls.py: the same symbol tables the full build uses
+        _TABLES = load_symbols()
+    local = _TABLES.get(module, {})
+    bad = []
+    for off, name, addend in entries:
+        if not name or name[0] in "@$":
+            continue  # file-local data: no address before linking
+        want = local.get(name, _TABLES["main"].get(name))
+        if want is None:   # data of another module (a TCM, an autoload block): any table that names it
+            want = next((t[name] for t in _TABLES.values() if name in t), None)
+        if want is None or off + 4 > len(orig):
+            continue
+        actual = struct.unpack_from("<I", orig, off)[0]
+        if (actual | 1) != ((want + addend) | 1) and not another_row(module, name, actual - addend):  # a Thumb function pointer carries the Thumb bit
+            names = [n for t in _TABLES.values() for n, a in t.items() if a == actual & ~1]
+            bad.append(f"pool +{off:#x}: {name}{f'+{addend:#x}' if addend else ''} ({want + addend:#010x}) | "
+                       f"original {actual:#010x} {names[:1]}")
+    return bad
+
+
 def compare(code: bytes, mask: set[int], orig: bytes) -> tuple[bool, str]:
     if len(code) != len(orig):
-        return False, f"size {len(code):#x} vs {len(orig):#x}"
+        # how far apart: the words left over after aligning the two (relocated bytes count as equal)
+        import difflib
+        def norm(b, rel):
+            out = []
+            for i in range(0, len(b) - 3, 4):
+                w = int.from_bytes(b[i:i + 4], "little")
+                if rel(i) or 0x01ff0000 <= w < 0x02400000:
+                    w = 0                       # a relocated word or an address in a pool: equal on both sides
+                elif (w >> 25) & 7 == 5:
+                    w &= 0xff000000             # b / bl: the target field differs with the layout
+                out.append(w)
+            return out
+        wa = norm(code, lambda i: any(i + k in mask for k in range(4)))
+        wb = norm(orig, lambda i: False)
+        same = sum(b.size for b in difflib.SequenceMatcher(None, wa, wb, autojunk=False).get_matching_blocks())
+        return False, f"size {len(code):#x} vs {len(orig):#x}, {max(len(wa), len(wb)) - same} words apart"
     bad = sorted({i & ~3 for i in range(len(code)) if i not in mask and code[i] != orig[i]})
     return (not bad), (f"{len(bad)} words differ (first +{bad[0]:#x})" if bad else "match")
 
@@ -184,14 +347,20 @@ def show_diff(code: bytes, mask: set[int], orig: bytes, thumb: bool = False) -> 
         print(f"    {xo if xo is not None else yo:4x} {mark} {x:40} | {y}")
 
 
+def chosen(compilers: list[Path], only: str) -> list[Path]:
+    """Those of a comma list; the full name of a compiler is that one alone (2.0/sp1 is not 2.0/sp1p7 too)."""
+    names = {c: f"{c.parent.name}/{c.name}" for c in compilers}
+    return [c for c in compilers if any(o == names[c] if o in names.values() else o in str(c) for o in only.split(","))]
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("source", type=Path)
     ap.add_argument("--flags", action="append", default=None,
                     help="optimization flag set(s) to try (default: several)")
-    ap.add_argument("--only", help="substring filter on compiler dirs")
+    ap.add_argument("--only", help="substring filter on compiler dirs (comma list: any)")
     ap.add_argument("--unit", help="probe with the build's compiler and complete flags for this source path "
-                                   "(e.g. libs/nds/src/os/os_init.c); with --flags, only -O/-inline/-ipa are replaced")
+                                   "(e.g. src/Main/Some/Unit.c); with --flags, only -O/-inline/-ipa are replaced")
     ap.add_argument("-v", "--verbose", action="store_true")
     ap.add_argument("--show", action="store_true", help="print a side-by-side disassembly of mismatches")
     a = ap.parse_args()
@@ -210,14 +379,16 @@ def main() -> None:
         base_flags = " ".join(kept) + " " + COMMON_FLAGS
         a.flags = a.flags or [""]
     flag_sets = a.flags or DEFAULT_FLAG_SETS
-    # Thumb targets get -thumb unless the flags already choose the mode (an ARM function in a Thumb file is wrapped in
-    # `#pragma thumb off` / `#pragma thumb on`).
-    if (all(orig_function(mod, addr)[1] for _, mod, addr in probes) and "-thumb" not in base_flags.split()
-            and not any("-thumb" in f for f in flag_sets)):
+    # Thumb targets get -thumb unless the flags or the file already choose the mode: a file with `#pragma thumb`
+    # lines sets each function's mode itself (ARM files wrap their Thumb functions in `#pragma thumb on` / `off`),
+    # so only a file of Thumb targets with no such pragma is compiled as a Thumb file.
+    thumb = [orig_function(mod, addr)[1] for _, mod, addr in probes]
+    thumb_file = all(thumb) and "#pragma thumb" not in a.source.read_text()
+    if thumb_file and "-thumb" not in base_flags.split() and not any("-thumb" in f for f in flag_sets):
         flag_sets = [f"{f} -thumb".strip() for f in flag_sets]
     compilers = sorted(p.parent for p in MWCC_ROOT.glob("*/*/mwccarm.exe"))
     if a.only:
-        compilers = [c for c in compilers if a.only in str(c)]
+        compilers = chosen(compilers, a.only)
 
     out_dir = ROOT / "build/probe"
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -228,18 +399,31 @@ def main() -> None:
         print(f"== {flags or 'build flags for ' + a.unit}{on_unit}")
         for cdir in compilers:
             obj.unlink(missing_ok=True)
-            cmd = f"{WIBO} {cdir}/mwccarm.exe {base_flags} {lang} {flags} -c {a.source} -o {obj}"
+            q = shlex.quote
+            cmd = (f"{q(str(WIBO))} {q(f'{cdir}/mwccarm.exe')} {base_flags} {lang} {flags} -c {q(str(a.source))} "
+                   f"-o {q(str(obj))}")
             r = subprocess.run(cmd, shell=True, capture_output=True, text=True, cwd=ROOT)
             label = str(cdir.relative_to(MWCC_ROOT))
             if r.returncode or not obj.exists():
                 print(f"  {label:12} COMPILE ERROR {r.stdout.strip()[:200]}{r.stderr.strip()[:200]}")
                 continue
             funcs = elf_functions(obj)
+            pools = pool_entries(obj)
+            calls = call_entries(obj)
+            priv = private_names(Path(a.unit) if a.unit else a.source)
+            if priv:
+                funcs = {priv.get(k, k): v for k, v in funcs.items()}
+                pools = {priv.get(k, k): [(o, priv.get(n, n), ad) for o, n, ad in v] for k, v in pools.items()}
+                calls = {priv.get(k, k): [(o, priv.get(n, n)) for o, n in v] for k, v in calls.items()}
             results = []
             for sym, mod, addr in probes:
                 if sym not in funcs:  # allow a bare or mis-mangled name: match on the identifier
                     ident = re.sub(r"^_Z\d+|^_ZN\d+", "", sym).split("E")[0]
                     cands = [f for f in funcs if ident and ident in f]
+                    if len(cands) != 1 and (pre := mangled_prefix(sym)):
+                        # a mangled name whose parameter types changed since symbols.txt was synced (a retype in the
+                        # unit): the object's one function with the same (qualified) name before its parameters
+                        cands = [f for f in funcs if f.startswith(pre)]
                     if len(cands) == 1:
                         sym = cands[0]
                 if sym not in funcs:
@@ -249,13 +433,23 @@ def main() -> None:
                 code, mask, thumb = funcs[sym]
                 orig = blob[addr - base: addr - base + orig_size(mod, addr)]
                 results.append(compare(code, mask, orig))
+                pool_bad = compare_pool(pools.get(sym, []), mod, orig) if len(code) == len(orig) else []
+                if pool_bad and results[-1][0]:
+                    results[-1] = (False, f"{len(pool_bad)} pool words point elsewhere (first {pool_bad[0].split(':')[0][5:]})")
+                call_bad = compare_calls(calls.get(sym, []), mod, orig, addr, thumb) if len(code) == len(orig) else []
+                if call_bad and results[-1][0]:
+                    results[-1] = (False, f"{len(call_bad)} call(s) reach another function (first {call_bad[0]})")
+                pool_bad += call_bad
                 if a.show and not results[-1][0]:
                     print(f"  [{cdir.relative_to(MWCC_ROOT)}] {sym}  (compiled | original)")
                     show_diff(code, mask, orig, thumb)
+                    for line in pool_bad:
+                        print(f"    {line}")
             ok = sum(r[0] for r in results)
             detail = "" if ok == len(results) and not a.verbose else "  " + "; ".join(
                 f"{p[0]}: {r[1]}" for p, r in zip(probes, results) if a.verbose or not r[0])
             print(f"  {label:12} {ok}/{len(results)}{detail}")
+    obj.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":

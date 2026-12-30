@@ -1,0 +1,156 @@
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -717,7 +717,7 @@
+ 
+ [[package]]
+ name = "ds-decomp-cli"
+-version = "0.12.1-patched.3.1"
++version = "0.12.1-patched.4"
+ dependencies = [
+  "anyhow",
+  "base64",
+@@ -752,8 +752,6 @@
+ [[package]]
+ name = "ds-rom"
+ version = "0.8.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "1198474d0a87563e36273f87278d1fddf595e88f8c4c5fe4c51ca28e264409e1"
+ dependencies = [
+  "bitfield-struct",
+  "bitreader",
+--- a/cli/Cargo.toml
++++ b/cli/Cargo.toml
+@@ -1,5 +1,5 @@
+ 
+ [package]
+ name = "ds-decomp-cli"
+-version = "0.12.1-patched.3.1"
++version = "0.12.1-patched.4"
+ edition = "2024"
+--- a/cli/src/config/delinks.rs
++++ b/cli/src/config/delinks.rs
+@@ -27,7 +27,7 @@
+     fn validate_files(&self) -> Result<()>;
+     fn migrate_section(
+         &mut self,
+-        section: &Section,
++        target: &Sections,
+         migration: MigrateSection,
+     ) -> Result<Vec<DelinkFile>>;
+ }
+@@ -224,7 +224,7 @@
+ 
+     fn migrate_section(
+         &mut self,
+-        section: &Section,
++        target: &Sections,
+         migration: MigrateSection,
+     ) -> Result<Vec<DelinkFile>> {
+         fn migrate_delink_file(
+@@ -249,7 +249,7 @@
+                 migrated: true,
+                 comments: Comments::new(),
+             });
+-            delink_file.migrate_section_by_name(migration.source_name().as_ref())?;
++            delink_file.migrate_section_by_name(migration.source_name().as_ref(), section.kind())?;
+             Ok(new_file)
+         }
+ 
+@@ -258,12 +258,15 @@
+             .filter_map(|delink_file| {
+                 let (_, migrated_section) =
+                     delink_file.sections.by_name(migration.source_name().as_ref())?;
+-                Some(migrate_delink_file(
+-                    section,
+-                    migration,
+-                    migrated_section.address_range(),
+-                    delink_file,
+-                ))
++                let address_range = migrated_section.address_range();
++                // DTCM holds both initialized data and .bss, and its one source section `.dtcm` goes to the section that has
++                // the range; every other migration has one target section
++                let section = (migration == MigrateSection::Dtcm)
++                    .then(|| target.get_by_contained_address(address_range.start))
++                    .flatten()
++                    .or_else(|| target.by_name(migration.target_name()))
++                    .map(|(_, section)| section)?;
++                Some(migrate_delink_file(section, migration, address_range, delink_file))
+             })
+             .collect()
+     }
+@@ -369,17 +372,17 @@
+                     continue;
+                 }
+ 
+-                let section = {
++                let target_sections = {
+                     let target = self
+                         .map
+                         .get(target_module)
+                         .context("Failed to find target module of section migration")?;
+-                    let Some((_, section)) = target.sections.by_name(target_name) else {
++                    if target.sections.by_name(target_name).is_none() {
+                         bail!(
+                             "Failed to find target section {target_name} for migration to module {target_module}"
+                         );
+-                    };
+-                    section.clone()
++                    }
++                    target.sections.clone()
+                 };
+ 
+                 for source_module in &modules {
+@@ -388,7 +391,7 @@
+                         continue;
+                     }
+                     let source = self.map.get_mut(source_module).unwrap();
+-                    let files = source.migrate_section(&section, migrate_section)?;
++                    let files = source.migrate_section(&target_sections, migrate_section)?;
+ 
+                     let target = self.map.get_mut(target_module).unwrap();
+                     target.files.extend(files);
+--- a/lib/src/config/delinks.rs
++++ b/lib/src/config/delinks.rs
+@@ -12,7 +12,9 @@
+ use super::{
+     ParseContext,
+     module::ModuleKind,
+-    section::{Section, SectionInheritParseError, SectionParseError, Sections, SectionsError},
++    section::{
++        Section, SectionInheritParseError, SectionKind, SectionParseError, Sections, SectionsError,
++    },
+ };
+ use crate::{
+     config::{CommentedLine, CommentedLineIterator, Comments},
+@@ -283,10 +285,16 @@
+         self.migrated
+     }
+ 
+-    pub fn migrate_section_by_name(&mut self, name: &str) -> Result<(), SectionsError> {
+-        let Some(section) = self.sections.remove(name) else {
++    /// `kind` is the kind of the section it migrates to
++    pub fn migrate_section_by_name(
++        &mut self,
++        name: &str,
++        kind: SectionKind,
++    ) -> Result<(), SectionsError> {
++        let Some(mut section) = self.sections.remove(name) else {
+             return Ok(());
+         };
++        section.set_kind(kind);
+         self.migrated_sections.add(section)?;
+         Ok(())
+     }
+--- a/lib/src/config/section.rs
++++ b/lib/src/config/section.rs
+@@ -376,6 +376,10 @@
+         self.kind
+     }
+ 
++    pub fn set_kind(&mut self, kind: SectionKind) {
++        self.kind = kind;
++    }
++
+     pub fn start_address(&self) -> u32 {
+         self.start_address
+     }

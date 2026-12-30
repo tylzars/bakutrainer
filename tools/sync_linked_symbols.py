@@ -11,8 +11,9 @@ For each entry in a complete unit:
   - a name the check already accepts at that address is kept (`@N` matches any `@M`, `x$N` any `x$M`, as in dsd's
     check, so a renumbering after a source edit needs no resync); otherwise it is renamed to the linked name (a
     function only when its old name is nowhere in the linked binary, e.g. a C1 constructor the source emits as C2);
-  - an address the linked binary has no symbol for, inside a linked object (e.g. dsd's vtable symbol 8 bytes in),
-    is folded into that object and the relocations to it get an addend;
+  - an address the linked binary has no symbol for, inside a linked object (e.g. a member of a struct),
+    is folded into that object and the relocations to it get an addend; one inside a vtable (`_ZTV..`, its address
+    point) keeps its row and gets an `alias` line in lcf_edits.txt;
 For every entry in a complete unit, functions too, the local/weak flags follow the linked symbol.
 
 dsd delink refuses a relocation from one unit to a local symbol of another, so an entry is never made local while
@@ -22,23 +23,22 @@ import argparse
 import re
 from pathlib import Path
 
-from elftools.elf.elffile import ELFFile
 
-from link_check import CFG, delinks_files, parse_units
+from link_check import CFG, delinks_files, units_in
 from sync_symbols import reloc_targets, retarget_relocs
 from project import VERSION  # noqa: E402  (tools/project.py)
+from objfile import ELFFile
 
 ROOT = Path(__file__).resolve().parent.parent
 LINE = re.compile(r"^(\S+) (kind:\S+) addr:(0x[0-9a-f]+)(.*)$")
 RELOC = re.compile(r"^from:(0x[0-9a-f]+) kind:\S+ to:(0x[0-9a-f]+)(?: add:\S+)? module:(\S+)")
 SECTION_OF = {"main": "ARM9", "itcm": "ITCM", "dtcm": "DTCM"}
-STB_MW_WEAK = 14  # mwldarm's binding for weak definitions (what dsd's check reads as weak)
 
 
 def symbols_path(module):
     if module == "main":
         return CFG / "symbols.txt"
-    if module in ("itcm", "dtcm"):
+    if module in ("itcm", "dtcm") or module.startswith("autoload_"):
         return CFG / module / "symbols.txt"
     return CFG / "overlays" / module / "symbols.txt"
 
@@ -59,9 +59,9 @@ def fuzzy_match(a: str, b: str) -> bool:
 def scope_of(bind) -> str:
     if bind == "STB_LOCAL":
         return "local"
-    if bind == "STB_GLOBAL":
+    if bind in ("STB_GLOBAL", "STB_LOPROC", 13):   # 13: mwldarm's multidef, which dsd reads as not weak
         return "global"
-    return "weak"  # pyelftools reports mwldarm's binding 14 as a number
+    return "weak"  # mwldarm's binding 14 is read as a number
 
 
 def set_scope(attrs: str, scope: str) -> str:
@@ -88,7 +88,10 @@ def main():
         spans = []
         ends: dict[tuple[str, int], int] = {}
         for s in elf.get_section_by_name(".symtab").iter_symbols():
-            if not isinstance(s["st_shndx"], int) or not s.name or s.name.startswith(("$", ".")):
+            if not isinstance(s["st_shndx"], int) or not s.name or s.name.startswith(("$", ".")) and not s.name.startswith(".p__sinit_"):
+                continue
+            # section-boundary labels of the linker script (OV022_INIT_START, ARM9_BSS_END, ..): not objects
+            if s["st_info"]["type"] == "STT_NOTYPE" and re.fullmatch(r"[A-Z0-9_]+_(START|END)", s.name):
                 continue
             if s["st_info"]["type"] not in ("STT_OBJECT", "STT_NOTYPE", "STT_FUNC"):
                 continue
@@ -110,9 +113,10 @@ def main():
 
     total = 0
     kept_global = []
+    aliases = []
     for module, delinks in modules:
         mod = SECTION_OF.get(module, module.upper())
-        units = [u for u in parse_units(delinks) if u["complete"]]
+        units = [u for u in units_in(module, delinks) if u["complete"]]
         if not units:
             continue
 
@@ -141,6 +145,12 @@ def main():
             is_func = kind.startswith("kind:function")
             cands = [c for c in at.get((mod, addr), []) if (c[2] == "STT_FUNC") == is_func or c[2] == "STT_NOTYPE"]
             same = next((c for c in cands if fuzzy_match(c[0], name)), None)
+            if same is None and name.startswith(("__sinit_", ".p__sinit_")):
+                # a static initializer and its .ctor entry are named after the file they are compiled from
+                same_init = [c for c in cands if c[0].startswith(name[:name.index("sinit_") + 6])]
+                if len(same_init) == 1:
+                    cands = same_init
+                    is_func = False   # take the linked name as for data
             if same is None and is_func and (name in addrs_of or len(cands) != 1):
                 if cands:
                     print(f"{module}: function {name} at {addr:#x} is {cands[0][0]} in the linked binary (not renamed)")
@@ -155,6 +165,10 @@ def main():
                     print(f"{module}: {name} at {addr:#x}: nothing in the linked binary")
                     continue
                 start = inside[1]
+                if inside[0].startswith("_ZTV"):
+                    aliases.append(f"alias {name} {inside[0]} {addr - start}")
+                    print(f"{module}: {name} at {addr:#x} is inside {inside[0]}: kept, as an alias in lcf_edits.txt")
+                    continue
                 if start in starts:
                     print(f"{module}: {name} at {addr:#x} is inside {inside[0]}: removed")
                     lines[i] = None
@@ -190,6 +204,13 @@ def main():
         if changed and args.write:
             path.write_text("\n".join(ln for ln in lines if ln is not None) + "\n")
         total += changed
+    edits = CFG / "lcf_edits.txt"
+    have = edits.read_text() if edits.exists() else ""
+    named = {ln.split()[1] for ln in have.splitlines() if ln.startswith("alias ")}
+    aliases = [a for a in aliases if a.split()[1] not in named]
+    if aliases and args.write:
+        edits.write_text(have + ("" if not have or have.endswith("\n") else "\n") + "\n".join(aliases) + "\n")
+    total += len(aliases)
     for k in kept_global:
         print(f"kept global: {k}")
     print(f"{total} changed" + ("" if args.write else " (dry run)") + f", {len(kept_global)} kept global")

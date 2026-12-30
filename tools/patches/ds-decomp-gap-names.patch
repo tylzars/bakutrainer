@@ -1,0 +1,30 @@
+diff --git a/cli/src/config/delinks.rs b/cli/src/config/delinks.rs
+index ab8092d..ff14e26 100644
+--- a/cli/src/config/delinks.rs
++++ b/cli/src/config/delinks.rs
+@@ -331,8 +331,23 @@ impl DelinksMap {
+             map.migrate_sections()?;
+         }
+         if options.generate_gap_files {
+-            for delinks in map.map.values_mut() {
+-                delinks.generate_gap_files()?;
++            if options.migrate_sections {
++                for delinks in map.map.values_mut() {
++                    delinks.generate_gap_files()?;
++                }
++            } else {
++                // Gap files are numbered over the migrated file lists, as `dsd delink` and `dsd lcf` number them:
++                // counted without the migrated sections, the gap names (and ranges) of `dsd objdiff` and `dsd json`
++                // would differ from the gap objects the delink writes.
++                let migrated = DelinksMap::from_config(config, path, DelinksMapOptions {
++                    migrate_sections: true,
++                    generate_gap_files: true,
++                })?;
++                for (kind, delinks) in map.map.iter_mut() {
++                    let gaps = migrated.map[kind].files.iter().filter(|file| file.gap()).cloned();
++                    delinks.files.extend(gaps);
++                    delinks.sort_files()?;
++                }
+             }
+         }
+         Ok(map)
