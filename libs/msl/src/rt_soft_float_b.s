@@ -305,7 +305,7 @@ _fdiv:
 	; N = sign of the quotient, kept through the steps below that leave the flags alone
 	teq r0, r1
 	; r1 = 256 * x0, the table's estimate of x0 = 1 / b (b = its mantissa, in [1, 2)), by b's top 8 fraction bits
-	adr r0, .L_fdiv_table - 256	; the index lr >> 15 runs from 256 to 511
+	adr r0, ReciprocalEstimates - 256	; the index lr >> 15 runs from 256 to 511
 	ldrb r1, [r0, lr, lsr #15]
 	; first refinement, lr = -(b's mantissa): x1 = x0 * (2 - b * x0), in r0 as x1 * 2^18
 	rsb lr, lr, #0
@@ -342,7 +342,8 @@ _fdiv:
 	bx lr
 	; reciprocal-estimate table (256 bytes), addressed pc-relative above
 	; entry i = min(255, round(65536 / (i + 256.5))), about 256 / b for b's top 8 fraction bits i
-.L_fdiv_table:
+	.global ReciprocalEstimates
+ReciprocalEstimates:
 	.byte 0xff, 0xff, 0xfe, 0xfd, 0xfc, 0xfb, 0xfa, 0xf9, 0xf8, 0xf7, 0xf6, 0xf5, 0xf4, 0xf3, 0xf2, 0xf1
 	.byte 0xf0, 0xf0, 0xef, 0xee, 0xed, 0xec, 0xeb, 0xea, 0xea, 0xe9, 0xe8, 0xe7, 0xe6, 0xe6, 0xe5, 0xe4
 	.byte 0xe3, 0xe2, 0xe2, 0xe1, 0xe0, 0xdf, 0xdf, 0xde, 0xdd, 0xdc, 0xdc, 0xdb, 0xda, 0xd9, 0xd9, 0xd8
