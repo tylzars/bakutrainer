@@ -60,7 +60,7 @@
 <rect class="todo gap" x="514.7" y="206.8" width="185.3" height="69.8" stroke-width="2"/>
 <rect class="linked" x="514.7" y="207.8" width="185.34" height="67.8"/>
 <rect class="todo gap" x="514.7" y="276.6" width="185.3" height="125.4" stroke-width="2"/>
-<rect class="linked" x="514.7" y="277.6" width="15.06" height="123.4"/>
-<text class="lbl" x="20.0" y="71.0">main 90.4%</text>
+<rect class="linked" x="514.7" y="277.6" width="185.34" height="123.4"/>
+<text class="lbl" x="20.0" y="71.0">main 100.0%</text>
 <rect class="todo gap" x="704.1" y="58.0" width="0.0" height="0.0" stroke-width="2"/>
 </svg>
