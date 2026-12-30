@@ -292,12 +292,14 @@ TILE_FUNCTIONS = 64  # functions per treemap tile, in address order
 
 def function_states() -> dict[str, list[tuple[int, str]]]:
     """Per module, (size, state) of every function in address order; state is 'linked' (in a complete unit),
-    'matched' (100% in objdiff) or 'todo'."""
+    'matched' (100% in objdiff) or 'todo'. Code in a data section has no function in the report: it is linked when the
+    range of a complete unit holds it, as the ROM compare covers it."""
     report = json.loads((ROOT / "build" / VERSION / "report.json").read_text())
-    state = {}
+    state, listed = {}, set()
     for unit in report["units"]:
         linked = unit.get("metadata", {}).get("complete", False)
         for fn in unit.get("functions", []):
+            listed.add(fn["name"])
             if fn.get("fuzzy_match_percent", 0) >= 100:
                 state[fn["name"]] = "linked" if linked else "matched"
     out = {}
@@ -305,11 +307,17 @@ def function_states() -> dict[str, list[tuple[int, str]]]:
         path = module_paths(module)[0] / "symbols.txt"
         if not path.is_file():
             continue
+        delinks = module_paths(module)[0] / "delinks.txt"
+        built = [(int(a, 16), int(b, 16)) for unit in re.split(r"^(?=\S)", delinks.read_text(), flags=re.M)
+                 if re.search(r"^\s+complete$", unit, re.M)
+                 for a, b in re.findall(r"^\s+\.rodata\s+start:0x([0-9a-f]+) end:0x([0-9a-f]+)", unit, re.M)]
         fns = []
         for line in path.read_text().splitlines():
             m = re.match(r"(\S+) kind:function\(\w+,size=0x([0-9a-f]+)\S*\) addr:0x([0-9a-f]+)", line)
             if m:
-                fns.append((int(m.group(3), 16), int(m.group(2), 16), state.get(m.group(1), "todo")))
+                at, name = int(m.group(3), 16), m.group(1)
+                in_data = name not in listed and any(a <= at < b for a, b in built)
+                fns.append((at, int(m.group(2), 16), state.get(name, "linked" if in_data else "todo")))
         if fns:
             out[module] = [(size, st) for _, size, st in sorted(fns)]
     return out
