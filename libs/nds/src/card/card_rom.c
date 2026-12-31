@@ -8,15 +8,15 @@
 #define CARD_ROMDATA_ADDR 0x4100010
 
 // 32 bytes whose first word is the offset added to every ROM read address; the request follows them.
-u8 data_020ccea0[0x20];
+u8 gRomBaseOffset[0x20];
 // Bytes of the ROM read request, 32-byte aligned (the ROM read code keeps its address in a register across calls).
-u8 data_020ccec0[sizeof(CARDRomStat)] __attribute__((aligned(32)));
-CardHeader *data_020644c8 = (CardHeader *) 0x27ffe00;
+u8 gRomReadState[sizeof(CARDRomStat)] __attribute__((aligned(32)));
+CardHeader *gCardRomHeader = (CardHeader *) 0x27ffe00;
 
 // Copies from CARDRomStat.mCacheBuf to the destination when the buffered page is the one at CARDiCommon.mSrc. Returns 1
 // while CARDiCommon.mLen is not 0.
 int CARDi_ReadFromCache(CARDRomStat *romStat) {
-    CARDiCommon *common = (CARDiCommon *) data_020cc880;
+    CARDiCommon *common = (CARDiCommon *) gAccessState;
     u32 page = *(vu32 *) &common->src & ~0x1ff;
     if (page == romStat->page) {
         u32 off = common->src - page;
@@ -51,8 +51,8 @@ void CARDi_SetRomOp(u32 cmd1, u32 cmd2) {
 
 // Starts a DMA of one ROM page into CARDiCommon.mDst and the read command for CARDiCommon.mSrc.
 void CARDi_SetCardDma(void) {
-    CARDiCommon *common = (CARDiCommon *) data_020cc880;
-    CARDRomStat *r = (CARDRomStat *) data_020ccec0;
+    CARDiCommon *common = (CARDiCommon *) gAccessState;
+    CARDRomStat *r = (CARDRomStat *) gRomReadState;
     MIi_CardDmaCopy32(common->dma, (const void *) CARD_ROMDATA_ADDR, (void *) common->dst, 0x200);
     CARDi_SetRomOp((common->src >> 8) | 0xb7000000, common->src << 24);
     reg_MI_MCCNT1 = r->ctrl;
@@ -63,8 +63,8 @@ void CARDi_OnReadCard(void) {
     CARDiCommon *common;
     CARDiCommon *p;
     u32 more;
-    MI_StopDma(((CARDiCommon *) data_020cc880)->dma);
-    p = (CARDiCommon *) data_020cc880;
+    MI_StopDma(((CARDiCommon *) gAccessState)->dma);
+    p = (CARDiCommon *) gAccessState;
     p->src += 0x200;
     p->dst += 0x200;
     p->len -= 0x200;
@@ -75,7 +75,7 @@ void CARDi_OnReadCard(void) {
         u32 e;
         OS_DisableIrqMask(CARD_IRQ_MASK);
         OS_ResetRequestIrqMask(CARD_IRQ_MASK);
-        common = (CARDiCommon *) data_020cc880;
+        common = (CARDiCommon *) gAccessState;
         CARDi_CheckPulledOutCore(CARDi_ReadRomIDCore());
         common->arg->result = 0;
         fn = common->callback;
@@ -98,7 +98,7 @@ void CARDi_OnReadCard(void) {
 // Starts a ROM read by DMA when the channel, alignment, destination and length allow it and returns 1; returns 0
 // otherwise. Always sets CARDRomStat.mCtrl.
 int CARDi_TryReadCardDma(CARDRomStat *romStat) {
-    CARDiCommon *common = (CARDiCommon *) data_020cc880;
+    CARDiCommon *common = (CARDiCommon *) gAccessState;
     u32 len = common->len;
     int ok = 0;
     int dmaAligned = 0;
@@ -131,7 +131,7 @@ int CARDi_TryReadCardDma(CARDRomStat *romStat) {
     if (dmaAligned && len != 0) {
         ok = 1;
     }
-    romStat->ctrl = (data_020644c8->romctrl & ~0x7000000) | 0xa1000000;
+    romStat->ctrl = (gCardRomHeader->romctrl & ~0x7000000) | 0xa1000000;
     if (ok) {
         u32 e;
         e = OS_DisableInterrupts();
@@ -164,7 +164,7 @@ int CARDi_TryReadCardDma(CARDRomStat *romStat) {
 // Reads 0x200-byte ROM pages with the CPU, straight into the destination when it is aligned and big enough, otherwise
 // through CARDRomStat.mCacheBuf.
 void CARDi_ReadCard(CARDRomStat *romStat) {
-    CARDiCommon *common = (CARDiCommon *) data_020cc880;
+    CARDiCommon *common = (CARDiCommon *) gAccessState;
     u32 t;
     for (;;) {
         u32 page = common->src & ~0x1ff;
@@ -192,12 +192,12 @@ void CARDi_ReadCard(CARDRomStat *romStat) {
             }
         } while (st & CARD_ROMCNT_BUSY);
         if ((u32) dst == common->dst) {
-            t = ((CARDiCommon *) data_020cc880)->src + 0x200;
-            ((CARDiCommon *) data_020cc880)->src = t;
-            t = ((CARDiCommon *) data_020cc880)->dst + 0x200;
-            ((CARDiCommon *) data_020cc880)->dst = t;
-            t = ((CARDiCommon *) data_020cc880)->len - 0x200;
-            ((CARDiCommon *) data_020cc880)->len = t;
+            t = ((CARDiCommon *) gAccessState)->src + 0x200;
+            ((CARDiCommon *) gAccessState)->src = t;
+            t = ((CARDiCommon *) gAccessState)->dst + 0x200;
+            ((CARDiCommon *) gAccessState)->dst = t;
+            t = ((CARDiCommon *) gAccessState)->len - 0x200;
+            ((CARDiCommon *) gAccessState)->len = t;
             if (t == 0) {
                 break;
             }
@@ -212,7 +212,7 @@ void CARDi_ReadCard(CARDRomStat *romStat) {
 u32 CARDi_ReadRomIDCore(void) {
     u32 ctrl;
     CARDi_SetRomOp(0xb8000000, 0);
-    ctrl = (data_020644c8->romctrl & ~0x7000000) | 0xa7000000;
+    ctrl = (gCardRomHeader->romctrl & ~0x7000000) | 0xa7000000;
     reg_MI_MCCNT1 = ctrl & ~0x1fff;
     while (!(reg_MI_MCCNT1 & CARD_ROMCNT_DATA_READY)) {
     }
@@ -224,14 +224,14 @@ u32 CARDi_ReadRomIDCore(void) {
 // calling thread.
 void CARDi_ReadRomSyncCore(CARDiCommon *taskCommon) {
     CARDiCommon *common;
-    CARDRomStat *r = (CARDRomStat *) data_020ccec0;
+    CARDRomStat *r = (CARDRomStat *) gRomReadState;
     void (*fn)(void *);
     void *arg;
     u32 e;
     if (CARDi_ReadFromCache(r)) {
         r->func(r);
     }
-    common = (CARDiCommon *) data_020cc880;
+    common = (CARDiCommon *) gAccessState;
     CARDi_CheckPulledOutCore(CARDi_ReadRomIDCore());
     common->arg->result = 0;
     fn = common->callback;
@@ -252,8 +252,8 @@ void CARDi_ReadRomSyncCore(CARDiCommon *taskCommon) {
 // Starts a ROM read of the given channel, offset, destination and length. Waits for the previous transfer first and
 // adds gRomBaseOffset to the offset. Reads by DMA when possible, otherwise on the worker thread or the calling thread.
 void CARDi_ReadRom(u32 dma, u32 src, void *dst, u32 len, void (*cb)(void *), void *callbackArg, int isAsync) {
-    CARDRomStat *r = (CARDRomStat *) data_020ccec0;
-    CARDiCommon *common = (CARDiCommon *) data_020cc880;
+    CARDRomStat *r = (CARDRomStat *) gRomReadState;
+    CARDiCommon *common = (CARDiCommon *) gAccessState;
     u32 savedInterrupts;
     CARD_CheckEnabled();
     savedInterrupts = OS_DisableInterrupts();
@@ -266,7 +266,7 @@ void CARDi_ReadRom(u32 dma, u32 src, void *dst, u32 len, void (*cb)(void *), voi
     OS_RestoreInterrupts(savedInterrupts);
     common->dma = dma;
     common->dst = (u32) dst;
-    common->src = src + *(u32 *) data_020ccea0;
+    common->src = src + *(u32 *) gRomBaseOffset;
     common->len = len;
     if (dma <= 3) {
         MI_StopDma(dma);
@@ -282,7 +282,7 @@ void CARDi_ReadRom(u32 dma, u32 src, void *dst, u32 len, void (*cb)(void *), voi
         CARDi_SetTask(CARDi_ReadRomSyncCore);
         return;
     }
-    common->curThread = data_020ca730.current;
+    common->curThread = OSi_ThreadInfo.current;
     CARDi_ReadRomSyncCore(common);
 }
 
@@ -292,7 +292,7 @@ void CARDi_ReadRom(u32 dma, u32 src, void *dst, u32 len, void (*cb)(void *), voi
 // mDma, the callback and gRomBaseOffset, calls CARDi_InitCommon, stores the page reader in gRomReadState.mReadFunc and
 // installs the pull-out callback.
 void CARD_Init(void) {
-    CARDiCommon *common = (CARDiCommon *) data_020cc880;
+    CARDiCommon *common = (CARDiCommon *) gAccessState;
     if (common->flags != 0) {
         return;
     }
@@ -303,9 +303,9 @@ void CARD_Init(void) {
     common->dma = -1;
     common->callback = NULL;
     common->cbArg = NULL;
-    *(u32 *) data_020ccea0 = 0;
+    *(u32 *) gRomBaseOffset = 0;
     CARDi_InitCommon();
-    ((CARDRomStat *) (data_020ccea0 + sizeof data_020ccea0))->func = CARDi_GetRomAccessor();
+    ((CARDRomStat *) (gRomBaseOffset + sizeof gRomBaseOffset))->func = CARDi_GetRomAccessor();
     CARD_InitPulledOutCallback();
 }
 

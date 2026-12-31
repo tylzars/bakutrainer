@@ -28,10 +28,10 @@ typedef struct CTRDGTask {
 } CTRDGTask; /* 24 */
 
 typedef struct CTRDGWork {
-    /* 00 */ u32 mUnk_00;
+    /* 00 */ u32 mModuleInfoRead;
     /* 04 */ u32 mUnk_04;
     /* 08 */ u32 init;
-    /* 0c */ u32 mUnk_0c;
+    /* 0c */ u32 mPulledOut;
     /* 10 */ u32 mUnk_10;
     /* 14 */ u32 mUnk_14;
     /* 18 */ u32 (*cb)(void);
@@ -59,7 +59,7 @@ typedef struct {
 
 typedef struct CTRDGGlobal {
     /* 00 */ void *work;
-    /* 04 */ u8 mUnk_04[0x22];
+    /* 04 */ u8 mTask[0x22];
     /* 26 */ u8 mUnk_26;
 } CTRDGGlobal;
 
@@ -84,7 +84,7 @@ void CTRDGi_InitTaskInfo(void *p);
 void CTRDGi_TaskThread(u32 *work);
 
 // The pause register, linked as an object at its address (config lcf_edits alias): reached through a pool word.
-extern vu16 data_04000300;
+extern vu16 reg_OS_PAUSE;
 #ifdef __cplusplus
 }
 #endif

@@ -255,7 +255,7 @@ libs/nds/src/mic/mic.c:
     .text       start:0x020431ec end:0x020436e0
     .bss        start:0x020cc76c end:0x020cc78c
 
-// provisional: func_02044474 at the end may belong to rtc.c
+// provisional: PrepareLcdForPowerOff at the end may belong to rtc.c
 libs/nds/src/pm/pm.c:
     complete
     .text       start:0x020436e0 end:0x02044500
@@ -449,7 +449,7 @@ libs/msl/src/rt_global_ctors.cpp:
     .text       start:0x0204ded0 end:0x0204df14
     .exceptix   start:0x0204e03c end:0x0204e054
 
-// 0x020583d4-0x0205e970 (.rodata): the Mobiclip picture decoder (func_020583d4, assembler code with its tables)
+// 0x020583d4-0x0205e970 (.rodata): the Mobiclip picture decoder (MobiclipDecodePicture, assembler code with its tables)
 // links from the ROM and is not in the source yet
 
 // provisional: starts where card_pullout.c ends, with WMi_SetCallbackTable (stores a command callback in the WM work area;

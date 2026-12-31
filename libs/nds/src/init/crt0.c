@@ -15,7 +15,7 @@
 // - unpacks the compressed block described by the build table and copies and zero-fills the autoload areas;
 // - clears the BSS range and flushes both caches over it, and zeroes a word in shared main memory;
 // - stores the IRQ handler address at data TCM + 0x3ffc;
-// - calls func_0204ded0 (empty), NitroStartUp (empty) and func_0204dee8 (runs the static-initializer table);
+// - calls _fp_init (empty), NitroStartUp (empty) and CallStaticConstructors (runs the static-initializer table);
 // - jumps to main with lr = 0xffff0000 and sp lowered to an 8-byte boundary.
 // Not compiled: sets the processor modes with msr and keeps the caches coherent with CP15 mcr instructions,
 // which C has no expression for.
@@ -97,9 +97,9 @@ L_flush:
     add r1, r1, #0x3c
     ldr r0, =OS_IrqHandler          // store the IRQ handler pointer
     str r0, [r1, #0]
-    bl func_0204ded0
+    bl _fp_init
     bl NitroStartUp
-    bl func_0204dee8
+    bl CallStaticConstructors
     ldr r1, =main
     ldr lr, =0xffff0000
     tst sp, #4                      // lower by 4 if bit 2 is set (8-byte boundary)

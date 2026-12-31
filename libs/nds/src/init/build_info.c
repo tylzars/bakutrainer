@@ -2,8 +2,8 @@
 #include <nitro/init.h>
 
 // The autoload list: in the image after the static data, at ARM9_BSS_START + 0x420 (lcf_edits.txt).
-extern u8 data_02064c40[];
-extern u8 data_02064c58[];
+extern u8 gAutoloadListStart[];
+extern u8 gAutoloadListEnd[];
 extern u8 ARM9_BSS_START[];
 
 // End of the .bss (delinks.txt), the end of the range the start-up code clears.
@@ -15,8 +15,8 @@ extern u8 ARM9_BSS_START[];
 #pragma section BUILD_INFO_TEXT begin
 
 BuildInfoBlock BuildInfo = {
-    data_02064c40,
-    data_02064c58,
+    gAutoloadListStart,
+    gAutoloadListEnd,
     ARM9_BSS_START,
     ARM9_BSS_START,
     (void *) ARM9_BSS_END,

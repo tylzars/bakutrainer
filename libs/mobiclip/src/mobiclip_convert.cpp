@@ -2,12 +2,12 @@
 #include <nitro/mi.h>
 
 // Step index change for each 4-bit audio sample (indexed by its low three bits).
-const s8 data_0205f33c[16] = {
+const s8 gMobiclipAdpcmIndexAdjust[16] = {
     -1, -1, -1, -1, 2, 4, 6, 8, -1, -1, -1, -1, 2, 4, 6, 8,
 };
 
 // Step size for each step index of the 4-bit audio.
-const s16 data_0205f34c[89] = {
+const s16 gMobiclipAdpcmDiffScale[89] = {
     7,    8,     9,     10,    11,    12,    13,    14,    16,    17,    19,    21,    23,    25,    28,
     31,   34,    37,    41,    45,    50,    55,    60,    66,    73,    80,    88,    97,    107,   118,
     130,  143,   157,   173,   190,   209,   230,   253,   279,   307,   337,   371,   408,   449,   494,
@@ -23,7 +23,7 @@ const s16 data_0205f34c[89] = {
 // Not compiled: saves ip (r12) with r4-r11 and lr. A compiled function saves r12 only as an interrupt function,
 // which saves every register among r0-r7 it writes; this one writes r0-r3 and does not save them.
 // clang-format off
-asm void func_0203af68(void *args) {
+asm void ConvertPlanes(void *args) {
     // save the registers; unpack the argument block
     stmfd sp!, {r4, r5, r6, r7, r8, r9, r10, r11, ip, lr}
     ldr r8, [r0, #0xc]              // stride: bytes per output row
@@ -413,108 +413,108 @@ pixel_block:
 // Run-time copies of the decoder's tables and the buffers that hold them. A table is duplicated once, on first
 // use, into the buffer given by the setters below; when the buffer is too small the table in place is used.
 struct {
-    u32 mUnk_00;
-    u32 mUnk_04;
-    u32 mUnk_08;
-    u32 mUnk_0c;
-    u8 *mUnk_10;
-    u32 mUnk_14;
-    u8 *mUnk_18;
+    u32 mConvertTable;
+    u32 mCodeTable;
+    u32 mDecodeFunc;
+    u32 mTableBytesRemaining;
+    u8 *mTableBuffer;
+    u32 mFuncBytesRemaining;
+    u8 *mFuncBuffer;
     u32 mUnk_1c;
-    u32 mUnk_20;
-} data_020ca680;
+    u32 mClampTable;
+} gMobiclipRamCopies;
 
-// Size of the buffer func_0203b53c takes.
-u32 func_0203b528() {
+// Size of the buffer SetDecodeFuncBuffer takes.
+u32 GetDecodeFuncSize() {
     return 0x659c;
 }
 
-// Size of the buffer func_0203b55c takes: room for the three tables it holds.
-u32 func_0203b534() {
+// Size of the buffer SetTableBuffer takes: room for the three tables it holds.
+u32 GetTableBufferSize() {
     return 0x2580;
 }
 
-void func_0203b53c(u8 *p, u32 n) {
-    data_020ca680.mUnk_18 = p;
-    data_020ca680.mUnk_14 = n & ~3;
-    data_020ca680.mUnk_08 = 0;
+void SetDecodeFuncBuffer(u8 *buffer, u32 size) {
+    gMobiclipRamCopies.mFuncBuffer = buffer;
+    gMobiclipRamCopies.mFuncBytesRemaining = size & ~3;
+    gMobiclipRamCopies.mDecodeFunc = 0;
 }
 
-void func_0203b55c(u8 *p, u32 n) {
-    data_020ca680.mUnk_10 = p;
-    data_020ca680.mUnk_0c = n & ~3;
-    data_020ca680.mUnk_04 = 0;
-    data_020ca680.mUnk_00 = 0;
-    data_020ca680.mUnk_20 = 0;
+void SetTableBuffer(u8 *buffer, u32 size) {
+    gMobiclipRamCopies.mTableBuffer = buffer;
+    gMobiclipRamCopies.mTableBytesRemaining = size & ~3;
+    gMobiclipRamCopies.mCodeTable = 0;
+    gMobiclipRamCopies.mConvertTable = 0;
+    gMobiclipRamCopies.mClampTable = 0;
 }
 
-void *func_0203b584() {
-    if (data_020ca680.mUnk_08 == 0) {
-        if (data_020ca680.mUnk_14 >= 0x659c) {
-            data_020ca680.mUnk_08 = (u32) data_020ca680.mUnk_18;
-            MIi_CpuCopyFast((void *) func_020583d4, data_020ca680.mUnk_18, 0x659c);
-            data_020ca680.mUnk_18 += 0x659c;
-            data_020ca680.mUnk_14 -= 0x659c;
+void *GetDecodeFunc() {
+    if (gMobiclipRamCopies.mDecodeFunc == 0) {
+        if (gMobiclipRamCopies.mFuncBytesRemaining >= 0x659c) {
+            gMobiclipRamCopies.mDecodeFunc = (u32) gMobiclipRamCopies.mFuncBuffer;
+            MIi_CpuCopyFast((void *) MobiclipDecodePicture, gMobiclipRamCopies.mFuncBuffer, 0x659c);
+            gMobiclipRamCopies.mFuncBuffer += 0x659c;
+            gMobiclipRamCopies.mFuncBytesRemaining -= 0x659c;
         } else {
-            return (void *) func_020583d4;
+            return (void *) MobiclipDecodePicture;
         }
     }
-    return (void *) data_020ca680.mUnk_08;
+    return (void *) gMobiclipRamCopies.mDecodeFunc;
 }
 
-void *func_0203b600() {
-    if (data_020ca680.mUnk_04 == 0) {
-        if (data_020ca680.mUnk_0c >= 0x2100) {
-            data_020ca680.mUnk_04 = (u32) data_020ca680.mUnk_10;
-            MIi_CpuCopyFast(&data_020562d4, data_020ca680.mUnk_10, 0x2100);
-            data_020ca680.mUnk_10 += 0x2100;
-            data_020ca680.mUnk_0c -= 0x2100;
+void *GetCodeTable() {
+    if (gMobiclipRamCopies.mCodeTable == 0) {
+        if (gMobiclipRamCopies.mTableBytesRemaining >= 0x2100) {
+            gMobiclipRamCopies.mCodeTable = (u32) gMobiclipRamCopies.mTableBuffer;
+            MIi_CpuCopyFast(&gMobiclipCodeTable, gMobiclipRamCopies.mTableBuffer, 0x2100);
+            gMobiclipRamCopies.mTableBuffer += 0x2100;
+            gMobiclipRamCopies.mTableBytesRemaining -= 0x2100;
         } else {
-            return (void *) &data_020562d4;
+            return (void *) &gMobiclipCodeTable;
         }
     }
-    return (void *) data_020ca680.mUnk_04;
+    return (void *) gMobiclipRamCopies.mCodeTable;
 }
 
-void *func_0203b670() {
-    if (data_020ca680.mUnk_00 == 0) {
-        if (data_020ca680.mUnk_0c >= 0x300) {
-            data_020ca680.mUnk_00 = (u32) data_020ca680.mUnk_10;
-            MIi_CpuCopyFast(data_0205f03c, data_020ca680.mUnk_10, 0x300);
-            data_020ca680.mUnk_10 += 0x300;
-            data_020ca680.mUnk_0c -= 0x300;
+void *GetConvertTable() {
+    if (gMobiclipRamCopies.mConvertTable == 0) {
+        if (gMobiclipRamCopies.mTableBytesRemaining >= 0x300) {
+            gMobiclipRamCopies.mConvertTable = (u32) gMobiclipRamCopies.mTableBuffer;
+            MIi_CpuCopyFast(gMobiclipConvertTable, gMobiclipRamCopies.mTableBuffer, 0x300);
+            gMobiclipRamCopies.mTableBuffer += 0x300;
+            gMobiclipRamCopies.mTableBytesRemaining -= 0x300;
         } else {
-            return (void *) data_0205f03c;
+            return (void *) gMobiclipConvertTable;
         }
     }
-    return (void *) data_020ca680.mUnk_00;
+    return (void *) gMobiclipRamCopies.mConvertTable;
 }
 
-void *func_0203b6e0() {
-    if (data_020ca680.mUnk_20 == 0) {
-        if (data_020ca680.mUnk_0c >= 0x180) {
-            data_020ca680.mUnk_20 = (u32) data_020ca680.mUnk_10;
-            MIi_CpuCopyFast(data_0205eebc, data_020ca680.mUnk_10, 0x180);
-            data_020ca680.mUnk_10 += 0x180;
-            data_020ca680.mUnk_0c -= 0x180;
+void *GetClampTable() {
+    if (gMobiclipRamCopies.mClampTable == 0) {
+        if (gMobiclipRamCopies.mTableBytesRemaining >= 0x180) {
+            gMobiclipRamCopies.mClampTable = (u32) gMobiclipRamCopies.mTableBuffer;
+            MIi_CpuCopyFast(gMobiclipClampTable, gMobiclipRamCopies.mTableBuffer, 0x180);
+            gMobiclipRamCopies.mTableBuffer += 0x180;
+            gMobiclipRamCopies.mTableBytesRemaining -= 0x180;
         } else {
-            return (void *) data_0205eebc;
+            return (void *) gMobiclipClampTable;
         }
     }
-    return (void *) data_020ca680.mUnk_20;
+    return (void *) gMobiclipRamCopies.mClampTable;
 }
 
 // Reads the predictor and step index at the start of a block of 4-bit audio samples.
-void func_0203b750(AdSt *st, u8 *p) {
-    st->idx = p[0];
-    st->pred = *(s16 *) (p + 2);
+void MobiclipSetAdpcmState(AdSt *state, u8 *header) {
+    state->idx = header[0];
+    state->pred = *(s16 *) (header + 2);
 }
 
 // Applies one 4-bit sample n to the channel state.
 #define DECODE_NIBBLE(st, n)                                                                                           \
     {                                                                                                                  \
-        s16 step = data_0205f34c[(st)->idx];                                                                           \
-        (st)->idx += data_0205f33c[(n) & 7];                                                                           \
+        s16 step = gMobiclipAdpcmDiffScale[(st)->idx];                                                                 \
+        (st)->idx += gMobiclipAdpcmIndexAdjust[(n) & 7];                                                               \
         if ((st)->idx < 0)                                                                                             \
             (st)->idx = 0;                                                                                             \
         if ((st)->idx > 0x58)                                                                                          \
@@ -537,13 +537,13 @@ void func_0203b750(AdSt *st, u8 *p) {
     }
 
 // Decodes n bytes of 4-bit samples into n words of two 16-bit samples each.
-void func_0203b764(AdSt *st, u8 *in, int n, u32 *out) {
-    for (int i = 0; i < n; i++) {
+void MobiclipDecodeAdpcm(AdSt *state, u8 *in, int numBytes, u32 *out) {
+    for (int i = 0; i < numBytes; i++) {
         int b = in[i];
-        DECODE_NIBBLE(st, b)
-        int s1 = st->pred;
+        DECODE_NIBBLE(state, b)
+        int s1 = state->pred;
         b >>= 4;
-        DECODE_NIBBLE(st, b)
-        *out++ = (u16) s1 | (st->pred << 16);
+        DECODE_NIBBLE(state, b)
+        *out++ = (u16) s1 | (state->pred << 16);
     }
 }

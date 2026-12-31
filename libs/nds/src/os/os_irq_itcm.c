@@ -45,14 +45,14 @@ Lfind:
 // clang-format on
 
 // Runs after an interrupt handler returns.
-// - If the word at data_027e0060 is non-zero, walks a chain of records from it: for each it stores 1 at +0x64 and
-//   zeroes +0x78, +0x7c and +0x80 (the old +0x80 is the next link). Then it zeroes both words at data_027e0060 and
-//   sets the halfword flag at data_020ca730 to 1.
+// - If the word at OSi_IrqThreadQueue is non-zero, walks a chain of records from it: for each it stores 1 at +0x64 and
+//   zeroes +0x78, +0x7c and +0x80 (the old +0x80 is the next link). Then it zeroes both words at OSi_IrqThreadQueue and
+//   sets the halfword flag at OSi_ThreadInfo to 1.
 // - If that flag is zero it returns, popping the lr pushed by OS_IrqHandler. Otherwise it clears the flag, enters
-//   IRQ mode with IRQ and FIQ masked (0xd2) and finds the first thread in the list (head word at data_020ca730 + 8,
+//   IRQ mode with IRQ and FIQ masked (0xd2) and finds the first thread in the list (head word at OSi_ThreadInfo + 8,
 //   linked through +0x68) whose halfword at +0x64 is 1. If there is none, or it is the current thread
-//   (data_020ca730 + 4), it sets the CPSR control byte to 0x92 (IRQ mode, only IRQ masked) and returns.
-// - Otherwise it calls the function at data_020ca730 + 0xc if non-zero (r0 = current thread, r1 = new one), makes
+//   (OSi_ThreadInfo + 4), it sets the CPSR control byte to 0x92 (IRQ mode, only IRQ masked) and returns.
+// - Otherwise it calls the function at OSi_ThreadInfo + 0xc if non-zero (r0 = current thread, r1 = new one), makes
 //   the new thread current, and saves into the old thread's context record: SPSR (+0), the interrupted r0-r3 and
 //   ip from the IRQ stack frame, r4-r11 and the user-bank sp and lr (+4..+0x3c), the IRQ lr (+0x40), the
 //   supervisor sp (+0x44) and, through CP_SaveContext, the divider and square-root registers (+0x48).
@@ -63,8 +63,8 @@ Lfind:
 // through the lr that OS_IrqHandler pushed.
 // clang-format off
 asm void OS_IrqHandler_ThreadSwitch(void) {
-    // walk the chain from data_027e0060, then clear both words and set the flag
-    ldr ip, =data_027e0060
+    // walk the chain from OSi_IrqThreadQueue, then clear both words and set the flag
+    ldr ip, =OSi_IrqThreadQueue
     mov r3, #0
     ldr ip, [ip]
     mov r2, #1
@@ -79,15 +79,15 @@ Lchain:
     mov ip, r0
     cmp ip, #0
     bne Lchain
-    ldr ip, =data_027e0060
+    ldr ip, =OSi_IrqThreadQueue
     str r3, [ip]
     str r3, [ip, #4]
-    ldr ip, =data_020ca730
+    ldr ip, =OSi_ThreadInfo
     mov r1, #1
     strh r1, [ip]
     // flag clear: return
 Lnochain:
-    ldr ip, =data_020ca730
+    ldr ip, =OSi_ThreadInfo
     ldrh r1, [ip]
     cmp r1, #0
     beq Lskip1

@@ -22,7 +22,7 @@ void OS_InitException(void) {
 }
 
 // Eight words between the state and the context block that no code reads or writes.
-u32 data_020ca9c0[8];
+u32 gUnusedExceptionWords[8];
 
 static char sExceptionContext[0x80];
 

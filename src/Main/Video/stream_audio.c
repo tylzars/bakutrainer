@@ -45,7 +45,7 @@ void StartVideoAudio(u32 audioRate, u32 entryLength) {
 
 // The periodic alarm StartVideo sets.
 void VideoAlarmCallback(void *arg) {
-    gVideoState.mUnk_40 = 1;
+    gVideoState.mFrameDue = 1;
 }
 
 void *GetImageLayerAddr(u32 layer) {
@@ -79,28 +79,28 @@ void StartVideo(const char *path, int layer) {
     lo = OS_GetArenaLo(MEM_REGION_DTCM);
     hi = OS_GetArenaHi(MEM_REGION_DTCM);
     dtcmSize = hi - lo;
-    if (itcmSize >= func_0203b528()) {
-        itcmSize = func_0203b528();
+    if (itcmSize >= GetDecodeFuncSize()) {
+        itcmSize = GetDecodeFuncSize();
     }
-    func_0203b53c(OS_GetArenaLo(MEM_REGION_ITCM), itcmSize);
-    if (dtcmSize >= func_0203b534()) {
-        dtcmSize = func_0203b534();
+    SetDecodeFuncBuffer(OS_GetArenaLo(MEM_REGION_ITCM), itcmSize);
+    if (dtcmSize >= GetTableBufferSize()) {
+        dtcmSize = GetTableBufferSize();
     }
-    func_0203b55c(OS_GetArenaLo(MEM_REGION_DTCM), dtcmSize);
+    SetTableBuffer(OS_GetArenaLo(MEM_REGION_DTCM), dtcmSize);
     FS_InitFile(&gVideoState.mFile);
     if (FS_OpenFile(&gVideoState.mFile, path) == FALSE) {
         OS_Terminate();
     }
     gVideoState.mAudioStartFrameCount = 6;
-    gVideoState.mPlayer = func_02039e08(&gVideoState.mFile, 6);
+    gVideoState.mPlayer = MobiclipCreate(&gVideoState.mFile, 6);
     if (gVideoState.mPlayer == NULL) {
         OS_Terminate();
     }
-    gVideoState.mUnk_a4 = func_02039f40(gVideoState.mPlayer);
-    gVideoState.mAudioEntryLength = func_02039f58(gVideoState.mPlayer);
+    gVideoState.mFrameCount = MobiclipGetFrameCount(gVideoState.mPlayer);
+    gVideoState.mAudioEntryLength = MobiclipGetAudioBlockLength(gVideoState.mPlayer);
     if (gVideoState.mAudioEntryLength != 0) {
-        audioRate = func_02039f10(gVideoState.mPlayer);
-        playerRate = func_02039f28(gVideoState.mPlayer);
+        audioRate = MobiclipGetAudioRate(gVideoState.mPlayer);
+        playerRate = MobiclipGetFrameRate(gVideoState.mPlayer);
         entryLength = gVideoState.mAudioEntryLength;
         gVideoState.mEntriesPerFrame = (u32) (((u64) audioRate << 24) / ((u64) entryLength * playerRate)) + 1;
         gVideoState.mAudioEntryCount = gVideoState.mEntriesPerFrame * (gVideoState.mAudioStartFrameCount + 1);
@@ -111,14 +111,14 @@ void StartVideo(const char *path, int layer) {
         OS_CreateAlarm(&gVideoState.mAlarm);
         {
             OSTick tick = OS_GetTick();
-            u32 alarmDivisor = func_02039f28(gVideoState.mPlayer);
+            u32 alarmDivisor = MobiclipGetFrameRate(gVideoState.mPlayer);
             u64 step = 0xf4240000000ULL / alarmDivisor;
             u32 period = (step * 0x82ea >> 6) / 1000;
             OS_SetPeriodicAlarm(&gVideoState.mAlarm, tick + 5, period, VideoAlarmCallback, 0);
         }
     }
     gVideoState.mUnk_44 = 0;
-    gVideoState.mUnk_a8 = FALSE;
+    gVideoState.mLastFrameSkipped = FALSE;
 }
 
 // Decodes the next movie frame and its audio into the ring, starts the audio once enough frames are queued, and
@@ -126,20 +126,20 @@ void StartVideo(const char *path, int layer) {
 BOOL UpdateVideo(void) {
     u32 i;
     if (gVideoState.mScreensOff == FALSE || gVideoState.mAudioStarted == FALSE) {
-        if (func_02039f70(gVideoState.mPlayer) == 0) {
+        if (MobiclipNextFrame(gVideoState.mPlayer) == 0) {
             return FALSE;
         }
-        func_02039f94(gVideoState.mPlayer);
+        MobiclipDecodeFrame(gVideoState.mPlayer);
         gVideoState.mQueuedFrames++;
     }
-    gVideoState.mFrameAudioEntryCount = func_0203a000(gVideoState.mPlayer);
+    gVideoState.mFrameAudioEntryCount = MobiclipGetAudioBlockCount(gVideoState.mPlayer);
     for (i = 0; i < gVideoState.mFrameAudioEntryCount; i++) {
         if (gVideoState.mAudioStarted != FALSE && gVideoState.mAudioCallbackCount < gVideoState.mAudioWriteCount) {
             while (gVideoState.mAudioEntryCount - (gVideoState.mAudioWriteCount - gVideoState.mAudioCallbackCount) ==
                    0) {
             }
         }
-        func_0203a018(gVideoState.mPlayer, gVideoState.mAudioBuffer + gVideoState.mAudioWritePos);
+        MobiclipReadAudioBlock(gVideoState.mPlayer, gVideoState.mAudioBuffer + gVideoState.mAudioWritePos);
         DC_StoreRange(gVideoState.mAudioBuffer + gVideoState.mAudioWritePos, gVideoState.mAudioEntryLength * 2);
         gVideoState.mAudioWritePos += gVideoState.mAudioEntryLength;
         if (gVideoState.mAudioWritePos == gVideoState.mAudioEntryCount * gVideoState.mAudioEntryLength) {
@@ -147,22 +147,22 @@ BOOL UpdateVideo(void) {
         }
         gVideoState.mAudioWriteCount++;
         if (gVideoState.mAudioStarted == FALSE && gVideoState.mQueuedFrames >= gVideoState.mAudioStartFrameCount) {
-            StartVideoAudio(func_02039f10(gVideoState.mPlayer), gVideoState.mAudioEntryLength);
+            StartVideoAudio(MobiclipGetAudioRate(gVideoState.mPlayer), gVideoState.mAudioEntryLength);
             gVideoState.mAudioStarted = TRUE;
         }
     }
-    if (gVideoState.mAudioStarted == TRUE || func_02039f10(gVideoState.mPlayer) == 0) {
+    if (gVideoState.mAudioStarted == TRUE || MobiclipGetAudioRate(gVideoState.mPlayer) == 0) {
         s32 queued = gVideoState.mAudioWriteCount - gVideoState.mAudioCallbackCount;
         if (gVideoState.mScreensOff != FALSE ||
-            (queued <= gVideoState.mEntriesPerFrame * 3 && gVideoState.mUnk_a8 == FALSE &&
-             func_02039f10(gVideoState.mPlayer) != 0)) {
+            (queued <= gVideoState.mEntriesPerFrame * 3 && gVideoState.mLastFrameSkipped == FALSE &&
+             MobiclipGetAudioRate(gVideoState.mPlayer) != 0)) {
             gVideoState.mQueuedFrames--;
-            func_02039fdc(gVideoState.mPlayer);
-            gVideoState.mUnk_a8 = TRUE;
+            MobiclipSkipFrame(gVideoState.mPlayer);
+            gVideoState.mLastFrameSkipped = TRUE;
         } else {
             gVideoState.mQueuedFrames--;
-            func_02039fb8(gVideoState.mPlayer, GetImageLayerAddr(gVideoState.mLayer), 0x100, 0);
-            gVideoState.mUnk_a8 = FALSE;
+            MobiclipConvertFrame(gVideoState.mPlayer, GetImageLayerAddr(gVideoState.mLayer), 0x100, 0);
+            gVideoState.mLastFrameSkipped = FALSE;
         }
     }
     return TRUE;
@@ -186,14 +186,14 @@ void StopVideo(void) {
     StopVideoAudio();
     OS_CancelAlarm(&gVideoState.mAlarm);
     Free(&gVideoState.mAudioBuffer);
-    func_02039ef0(gVideoState.mPlayer);
+    MobiclipDelete(gVideoState.mPlayer);
     FS_CloseFile(&gVideoState.mFile);
     FreeVramBanks(gVideoState.mLayer == 1 ? VRAM_USE_IMAGE_LAYER1 : VRAM_USE_IMAGE_LAYER2);
     TurnScreensOn();
     gSystemState.mFlags &= ~SYSTEM_VIDEO_PLAYING;
 }
 
-// Follows the lid while a movie plays. The test reads bit 15 of the shared key state at 0x027fffa8: LID_CLOSED of
+// Follows the lid while a movie plays. The test reads bit 15 of the shared key state: LID_CLOSED of
 // HW_SHARED_BUTTONS, written as literals here because those defines are local to system_init.c.
 // Lid closed and mScreensOff 0: switches the displays off (GX_DispOff) and clears bit 16 of 0x04001000; sets
 // mScreensOff if PM_SetLCDPower(0) then returns TRUE.

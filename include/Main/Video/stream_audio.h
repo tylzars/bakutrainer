@@ -18,7 +18,7 @@ typedef struct VideoState {
     /* 38 */ u32 mAudioWritePos;
     /* 3c */ u32 mAudioEntryCount;
     // Set to 1 by VideoAlarmCallback; nothing reads it.
-    /* 40 */ vu32 mUnk_40;
+    /* 40 */ vu32 mFrameDue;
     /* 44 */ u32 mUnk_44;
     u8 mUnk_48[4];
     /* 4c */ struct Player *mPlayer;
@@ -27,8 +27,8 @@ typedef struct VideoState {
     // The length of one audio entry, in halfwords.
     /* 9c */ u32 mAudioEntryLength;
     /* a0 */ s32 mEntriesPerFrame;
-    /* a4 */ int mUnk_a4;
-    /* a8 */ u32 mUnk_a8;
+    /* a4 */ int mFrameCount;
+    /* a8 */ u32 mLastFrameSkipped;
     /* ac */ u32 mQueuedFrames;
     /* b0 */ u32 mFrameAudioEntryCount;
     /* b4 */ u8 mAudioStarted;

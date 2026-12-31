@@ -710,15 +710,15 @@ BOOL WhConnectAsParent(int mode, u16 b, u16 c) {
     gWirelessWork.mConnectMode = mode;
     WhSetSysState(WH_SYSSTATE_BUSY);
     gWhParentParam.mUnk_0c = b;
-    gWhParentParam.mUnk_32 = c;
-    gWhParentParam.mUnk_18 = WM_GetDispersionBeaconPeriod();
-    gWhParentParam.mUnk_34 = 0x200;
-    gWhParentParam.mUnk_36 = 0xfe;
+    gWhParentParam.mChannel = c;
+    gWhParentParam.mBeaconPeriod = WM_GetDispersionBeaconPeriod();
+    gWhParentParam.mParentMaxSize = 0x200;
+    gWhParentParam.mChildMaxSize = 0xfe;
     gWhParentParam.mUnk_10 = 1;
     gWhParentParam.mUnk_16 = 0;
     gWhParentParam.mUnk_12 = 0;
     gWhParentParam.mUnk_0e = 1;
-    gWhParentParam.mUnk_14 = mode == WH_CONNECT_MODE_PARENT_KEYSHARING;
+    gWhParentParam.mKsFlag = mode == WH_CONNECT_MODE_PARENT_KEYSHARING;
     if (mode == WH_CONNECT_MODE_PARENT || mode == WH_CONNECT_MODE_PARENT_KEYSHARING ||
         mode == WH_CONNECT_MODE_PARENT_DATASHARING) {
         return WhSetParentParam();

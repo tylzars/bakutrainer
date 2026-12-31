@@ -1,7 +1,7 @@
 #include <runtime.h>
 
 // Character-class bits of the 128 ASCII codes.
-const unsigned short data_020637fc[128] = {
+const unsigned short gCharTypeMap[128] = {
     0x4,   0x4,   0x4,   0x4,   0x4,   0x4,   0x4,   0x4,   0x4,   0x106, 0x104, 0x104, 0x104, 0x104, 0x4,   0x4,
     0x4,   0x4,   0x4,   0x4,   0x4,   0x4,   0x4,   0x4,   0x4,   0x4,   0x4,   0x4,   0x4,   0x4,   0x4,   0x4,
     0x142, 0xd0,  0xd0,  0xd0,  0xd0,  0xd0,  0xd0,  0xd0,  0xd0,  0xd0,  0xd0,  0xd0,  0xd0,  0xd0,  0xd0,  0xd0,
@@ -13,7 +13,7 @@ const unsigned short data_020637fc[128] = {
 };
 
 // Collation order of the characters 0x20-0x7f.
-unsigned short data_02064628[96] = {
+unsigned short sCharSortWeights[96] = {
     1,  2,  3,  4,  5,  6,  7,  8,  9,  10, 11, 12, 13, 14, 15, 16, 33, 34, 35, 36, 37, 38, 39, 40,
     41, 42, 17, 18, 19, 20, 21, 22, 23, 43, 45, 47, 49, 51, 53, 55, 57, 59, 61, 63, 65, 67, 69, 71,
     73, 75, 77, 79, 81, 83, 85, 87, 89, 91, 93, 24, 25, 26, 27, 28, 0,  44, 46, 48, 50, 52, 54, 56,

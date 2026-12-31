@@ -61,7 +61,7 @@ extern "C" {
 #endif
 
 // DMA channel the GX code fills its tables with; -1 means CPU fills (it starts as 3).
-extern s32 data_020644a4;
+extern s32 GXi_DmaId;
 
 u16 GX_VBlankIntr(BOOL enable);
 void GX_DispOff(void);

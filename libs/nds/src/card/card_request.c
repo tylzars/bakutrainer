@@ -12,14 +12,14 @@ void CARDi_OnFifoRecv(int tag, u32 data, BOOL err) {
     if (err == 0) {
         return;
     }
-    common = (CARDiCommon *) data_020cc880;
+    common = (CARDiCommon *) gAccessState;
     common->flags &= ~ACCESS_FLAG_REQUEST_PENDING;
     OS_WakeupThreadDirect(common->curThread);
 }
 
 // Worker thread: sleeps until CARDiCommon.mFlag has the task bit, then runs CARDiCommon.mTaskFunc.
 void CARDi_TaskThread(void *arg) {
-    CARDiCommon *common = (CARDiCommon *) data_020cc880;
+    CARDiCommon *common = (CARDiCommon *) gAccessState;
     for (;;) {
         u32 e = OS_DisableInterrupts();
         while (!(common->flags & ACCESS_FLAG_TASK_PENDING)) {

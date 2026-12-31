@@ -28,7 +28,7 @@ int wctomb(char *dst, wchar_t wc) {
 
 /* wide char to multibyte through the active locale's converter */
 int WcToMbLocale(char *s, wchar_t wc) {
-    return data_02064520.conv->wctomb(s, wc);
+    return sLocale.conv->wctomb(s, wc);
 }
 
 size_t wcstombs(char *dst, const wchar_t *src, size_t count) {

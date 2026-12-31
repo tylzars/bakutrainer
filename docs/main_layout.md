@@ -26,15 +26,15 @@ ROM's code, relocations and exception index. Each line says what shows it; what 
 | 0x02003000-0x02039dd8 | Game code, from `main` | Thumb for the most part with ARM runs; calls between the modes in both directions |
 | 0x02039dd8-0x0203b8bc | Mobiclip glue code (ARM, C++) | the only code that references the Mobiclip decoder ([compiler.md](compiler.md#mobiclip-glue-code)); its first routine passes the decoder's identification string to the start-up hook |
 | 0x0203b8bc-0x02048b3c | NitroSDK (FX, GX, OS, MI, SND, PXI, FS, CP, TP, MIC, PM, RTC, CARD, WM, CTRDG, MATH) | the SDK's public API; the build-info block gives the SDK version |
-| 0x02048b3c-0x0204df14 | C runtime: strings, printf, math, decimal conversion, soft float and division, the constructor walk | the runtime's public names; the last function, `func_0204dee8`, walks the `.ctor` table |
+| 0x02048b3c-0x0204df14 | C runtime: strings, printf, math, decimal conversion, soft float and division, the constructor walk | the runtime's public names; the last function, `CallStaticConstructors`, walks the `.ctor` table |
 | 0x02052458-0x0205f33c | Mobiclip decoder: assembler ARM routines mixed with their tables | referenced only from itself and the glue code |
 
 The decoder sits in the read-only data, after the game's tables and before the libraries'. Its audio decoders
-(`mobiclip_audio_decoder.s`), picture decoder (`mobiclip_video_decoder.s`, `func_020583d4`, which the glue code
+(`mobiclip_audio_decoder.s`), picture decoder (`mobiclip_video_decoder.s`, `MobiclipDecodePicture`, which the glue code
 copies whole to RAM and runs there) and picture edge filter (`mobiclip_edge_filter.s`) are assembler units in
 `.rodata`; the picture decoder's code tables are in `mobiclip_player.cpp` and three later tables in
-`mobiclip_tables.c`. Two 4-byte routines of the audio unit (`func_02052468` and
-`func_02052e28`, each a plain `b` to the decoder routine after it) are what compiled C gives under
+`mobiclip_tables.c`. Two 4-byte routines of the audio unit (`MobiclipDecodeType1Frame` and
+`MobiclipDecodeType2Block`, each a plain `b` to the decoder routine after it) are what compiled C gives under
 `#pragma interworking off`; they stay assembly because a compiled function can't be placed in `.rodata`.
 
 ## Read-only data after the code

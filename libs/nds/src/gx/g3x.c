@@ -5,7 +5,7 @@
 #define G3X_GXSTAT_BUSY 0x08000000
 #define G3X_GXSTAT_ERROR_CLEAR 0x8000
 
-s32 data_020644a4 = 3;
+s32 GXi_DmaId = 3;
 
 // Resets the geometry engine and its registers to the start state: clears the FIFO and the matrix stacks, sets the
 // clear color, depth, fog and BG0 registers, clears the tables and sets the default polygon attributes.
@@ -133,9 +133,9 @@ void G3X_SetClearColor(int rgb, int alpha, int depth, int polygonID, BOOL fog) {
 
 void G3X_InitTable(void) {
     int writeIndex;
-    if (data_020644a4 != -1) {
-        MI_DmaFill32Async(data_020644a4, (void *) 0x04000330, 0, 0x10, 0, 0);
-        MI_DmaFill32(data_020644a4, (void *) 0x04000360, 0, 0x60);
+    if (GXi_DmaId != -1) {
+        MI_DmaFill32Async(GXi_DmaId, (void *) 0x04000330, 0, 0x10, 0, 0);
+        MI_DmaFill32(GXi_DmaId, (void *) 0x04000360, 0, 0x60);
     } else {
         MIi_CpuClear32(0, (void *) 0x04000330, 0x10);
         MIi_CpuClear32(0, (void *) 0x04000360, 0x60);

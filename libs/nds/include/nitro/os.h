@@ -108,7 +108,7 @@ typedef struct {
     /* 190 */ u8 idleStack[0xc8];
 } OSThreadInfo;
 
-extern OSThreadInfo data_020ca730;
+extern OSThreadInfo OSi_ThreadInfo;
 
 struct OSMutex {
     /* 00 */ OSThreadQueue queue;
@@ -181,7 +181,7 @@ void OS_IrqHandler(void);
 void OS_IrqHandler_ThreadSwitch(void);
 
 // Thread queue the interrupt-wait function sleeps on (in DTCM).
-extern OSThreadQueue data_027e0060;
+extern OSThreadQueue OSi_IrqThreadQueue;
 
 // Interrupt table (os_irqtable.c)
 void OS_WaitIrq(BOOL clear, OSIrqMask irqFlags);

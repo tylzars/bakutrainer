@@ -1,11 +1,11 @@
 ; Audio decoders of the movie player, both working on one channel state (Chan): word 0 the read position in the
 ; frame data, word 1 the output buffer of 16-bit samples.
-;   - Type 1, func_02052468: frames of 10 to 20 bytes, 128 samples each. Eight filter coefficients are the sum of
+;   - Type 1, MobiclipDecodeType1Frame: frames of 10 to 20 bytes, 128 samples each. Eight filter coefficients are the sum of
 ;     three vectors picked from tables in the channel state, added to the previous frame's coefficients; they
 ;     are turned into the factors of an eight-tap filter on its own last eight outputs and moved from the last
 ;     frame's filter to the new one in four steps of 32 samples. The filter's input is the previous input
 ;     repeated after a delay (or silence) plus pulses of 2 or 3 bits at a fixed spacing.
-;   - Type 2, func_02052e28: blocks of 40 bytes, 256 samples each. Eight stage factors are looked up by bit
+;   - Type 2, MobiclipDecodeType2Block: blocks of 40 bytes, 256 samples each. Eight stage factors are looked up by bit
 ;     fields of the block; four groups of 21 pulses of 3 bits, every third sample from a 2-bit start, scaled by
 ;     a 6-bit step, feed an eight-stage filter (each stage takes its factor times its stored value from the
 ;     sample, and stores for the next stage its value plus its factor times the result) and a one-step feedback
@@ -19,7 +19,7 @@
 ; between output samples in bytes.
 ; Most routines keep the eight coefficients or filter values in r5-r12 and pass the state in r1, the current
 ; input buffer in r3 and other values in r0, r2, r4 and r6 from one routine to the next. The C-callable
-; ones are func_02052468 and func_02052e28, each a branch to the routine that does the work.
+; ones are MobiclipDecodeType1Frame and MobiclipDecodeType2Block, each a branch to the routine that does the work.
 ; Each routine's "Not compiled" line says why the compiler cannot have produced it. It rests on these facts
 ; about compiled code (the compile test in docs/decompiling.md):
 ;   - the compiler puts each function in .text; all of this sits in .rodata, among its tables;
@@ -41,21 +41,21 @@ data_02052458:
 
 ; ---- Type 1 ----
 
-; func_02052468(channel): decodes one frame of type 1 into the channel's output buffer and returns the frame's
-; size in bytes (func_02052c78).
+; MobiclipDecodeType1Frame(channel): decodes one frame of type 1 into the channel's output buffer and returns the frame's
+; size in bytes (MobiclipDecodeType1FrameInner).
 ; Not compiled: sits in .rodata. The branch itself is what a compiled tail call gives.
-	.global func_02052468
-	.type func_02052468, @function
-func_02052468:
-	b func_02052c78
-	.size func_02052468, .-func_02052468
+	.global MobiclipDecodeType1Frame
+	.type MobiclipDecodeType1Frame, @function
+MobiclipDecodeType1Frame:
+	b MobiclipDecodeType1FrameInner
+	.size MobiclipDecodeType1Frame, .-MobiclipDecodeType1Frame
 	.word 0, 0, 0
 
-; func_02052478(input in r3): clears the new half of the filter input (the 128 words at r3 + 512).
+; MobiclipClearAudioInput(input in r3): clears the new half of the filter input (the 128 words at r3 + 512).
 ; Not compiled: takes its argument in r3 and writes r6-r11 without saving them.
-	.global func_02052478
-	.type func_02052478, @function
-func_02052478:
+	.global MobiclipClearAudioInput
+	.type MobiclipClearAudioInput, @function
+MobiclipClearAudioInput:
 	mov r6, #32
 	add r7, r3, #512
 	mov r8, #0
@@ -67,17 +67,17 @@ func_02052478:
 	subs r6, r6, #1
 	bne .Lclear_input_next
 	mov pc, lr
-	.size func_02052478, .-func_02052478
+	.size MobiclipClearAudioInput, .-MobiclipClearAudioInput
 	.word 0, 0
 
-; func_020524a8(input in r3, previous input in r4, delay in r6): fills the new half of the filter input with
+; MobiclipRepeatDelayedInput(input in r3, previous input in r4, delay in r6): fills the new half of the filter input with
 ; 128 words of the previous input buffer from word 127 - r6 on, weighted 1/16, 2/16 ... 7/16 over the
 ; first seven words, 1/2 over the middle 114 and 7/16 ... 1/16 over the last seven. Keeps r1, r3 and r4.
 ; Not compiled: takes its arguments in r3, r4 and r6, saves r1 and r3 with r4, and writes r6-r12 without saving
 ; them.
-	.global func_020524a8
-	.type func_020524a8, @function
-func_020524a8:
+	.global MobiclipRepeatDelayedInput
+	.type MobiclipRepeatDelayedInput, @function
+MobiclipRepeatDelayedInput:
 	stmfd sp!, {r1, r3, r4}
 	add r3, r3, #512
 	rsb r12, r6, #127
@@ -161,17 +161,17 @@ func_020524a8:
 	str r2, [r3], #4
 	ldmfd sp!, {r1, r3, r4}
 	mov pc, lr
-	.size func_020524a8, .-func_020524a8
+	.size MobiclipRepeatDelayedInput, .-MobiclipRepeatDelayedInput
 	.word 0, 0
 
-; func_020525f8(frame data in r0, input in r3, pulse step in r6, first pulse in r7, halfwords in r8, spacing
+; MobiclipAddPulses2Bit(frame data in r0, input in r3, pulse step in r6, first pulse in r7, halfwords in r8, spacing
 ; in bytes in r9): reads r8 halfwords of eight 2-bit pulses each (from bit 15 down) and adds -3, -1, 1 or 3 times
 ; the step to every r9 / 4-th word of the new input, from word r7 on. Returns r0 past the pulses.
-; Not compiled: entered by a branch from func_02052d08 with its arguments in r0, r3 and r6-r9, and returns by
-; popping the r1 and lr that func_02052d08 pushed.
-	.global func_020525f8
-	.type func_020525f8, @function
-func_020525f8:
+; Not compiled: entered by a branch from MobiclipReadHeaderAndAddPulses with its arguments in r0, r3 and r6-r9, and returns by
+; popping the r1 and lr that MobiclipReadHeaderAndAddPulses pushed.
+	.global MobiclipAddPulses2Bit
+	.type MobiclipAddPulses2Bit, @function
+MobiclipAddPulses2Bit:
 	add r1, r3, #512
 	add r1, r1, r7, lsl #2
 	rsb r7, r6, #0
@@ -192,18 +192,18 @@ func_020525f8:
 	subs r8, r8, #1
 	bne .Lpulses_2bit_halfword
 	ldmfd sp!, {r1, pc}
-	.size func_020525f8, .-func_020525f8
+	.size MobiclipAddPulses2Bit, .-MobiclipAddPulses2Bit
 	.word 0, 0
 
-; func_02052648(frame data in r0, input in r3, pulse step in r6, first pulse in r7): reads eight halfwords
+; MobiclipAddPulses3Bit(frame data in r0, input in r3, pulse step in r6, first pulse in r7): reads eight halfwords
 ; of five 3-bit pulses each (bits 15-1) and adds -7, -5 ... 7 times the step to every third word of the new
 ; input, from word r7 on; bit 0 of the eight halfwords gives two more pulses at the end (42 in all).
 ; Returns r0 past the pulses.
-; Not compiled: entered by a conditional branch from func_02052d08 with its arguments in r0, r3, r6 and r7, and
-; returns by popping the r1 and lr that func_02052d08 pushed.
-	.global func_02052648
-	.type func_02052648, @function
-func_02052648:
+; Not compiled: entered by a conditional branch from MobiclipReadHeaderAndAddPulses with its arguments in r0, r3, r6 and r7, and
+; returns by popping the r1 and lr that MobiclipReadHeaderAndAddPulses pushed.
+	.global MobiclipAddPulses3Bit
+	.type MobiclipAddPulses3Bit, @function
+MobiclipAddPulses3Bit:
 	add r1, r3, #512
 	add r1, r1, r7, lsl #2
 	rsb r7, r6, #0
@@ -241,34 +241,34 @@ func_02052648:
 	add r10, r10, r2
 	str r10, [r1]
 	ldmfd sp!, {r1, pc}
-	.size func_02052648, .-func_02052648
+	.size MobiclipAddPulses3Bit, .-MobiclipAddPulses3Bit
 	.word 0
 
-; func_020526d8(state in r1, last coefficient vector in r2): adds the three vectors picked by the bytes at
+; MobiclipBuildFilter(state in r1, last coefficient vector in r2): adds the three vectors picked by the bytes at
 ; state + 112-114 to the eight words at r2, stores the sum at state + 8, and turns it into the eight
-; factors of the filter of func_02052898 (for each coefficient in turn, its products with the results before
+; factors of the filter of MobiclipRunFilter (for each coefficient in turn, its products with the results before
 ; it are added to them, in 1.15 fixed point), halved and negated, in r5-r12.
 ; Not compiled: returns its results in r5-r12 and writes r5-r11 without saving them.
-	.global func_020526d8
-	.type func_020526d8, @function
-func_020526d8:
+	.global MobiclipBuildFilter
+	.type MobiclipBuildFilter, @function
+MobiclipBuildFilter:
 	stmfd sp!, {r3, r4, lr}
 	ldmia r2, {r5, r6, r7, r8, r9, r10, r11, r12}
 	add r3, r1, #112
 	ldrb r4, [r3]
 	add r2, r1, #2240
 	add r4, r2, r4, lsl #4
-	bl func_02052848
+	bl MobiclipAddCoefficientVector
 	add r3, r1, #113
 	ldrb r4, [r3]
 	add r2, r1, #3264
 	add r4, r2, r4, lsl #4
-	bl func_02052848
+	bl MobiclipAddCoefficientVector
 	add r3, r1, #114
 	ldrb r4, [r3]
 	add r2, r1, #4288
 	add r4, r2, r4, lsl #4
-	bl func_02052848
+	bl MobiclipAddCoefficientVector
 	add r2, r1, #8
 	stmia r2, {r5, r6, r7, r8, r9, r10, r11, r12}
 	mul r3, r5, r6
@@ -344,13 +344,13 @@ func_020526d8:
 	mov r12, r12, asr #1
 	rsb r12, r12, #0
 	ldmfd sp!, {r3, r4, pc}
-	.size func_020526d8, .-func_020526d8
+	.size MobiclipBuildFilter, .-MobiclipBuildFilter
 
-; func_02052848(vector in r4): adds its eight halfwords to r5-r12 and returns r4 past them.
+; MobiclipAddCoefficientVector(vector in r4): adds its eight halfwords to r5-r12 and returns r4 past them.
 ; Not compiled: takes and returns its values in r4-r12.
-	.global func_02052848
-	.type func_02052848, @function
-func_02052848:
+	.global MobiclipAddCoefficientVector
+	.type MobiclipAddCoefficientVector, @function
+MobiclipAddCoefficientVector:
 	ldrsh r0, [r4], #2
 	ldrsh r3, [r4], #2
 	ldrsh r2, [r4], #2
@@ -368,17 +368,17 @@ func_02052848:
 	add r11, r11, r0
 	add r12, r12, r3
 	mov pc, lr
-	.size func_02052848, .-func_02052848
+	.size MobiclipAddCoefficientVector, .-MobiclipAddCoefficientVector
 	.word 0, 0, 0
 
-; func_02052898(input in r0, state in r1, samples in r2, filter in r5-r12): runs r2 words of input
+; MobiclipRunFilter(input in r0, state in r1, samples in r2, filter in r5-r12): runs r2 words of input
 ; (a multiple of 8) through the eight-tap filter: each output is (input << 14 plus the sum of the coefficients
 ; times the last eight outputs) >> 14. The last outputs are kept at state + 120 (eight words, used in turn);
 ; the outputs go to the pointer at state + 116, which is advanced. Returns r0 past the input. Keeps r1, r3, r4.
 ; Not compiled: takes the filter in r5-r12, saves r1 and r3 with r4, and pushes and pops r2 inside its loop.
-	.global func_02052898
-	.type func_02052898, @function
-func_02052898:
+	.global MobiclipRunFilter
+	.type MobiclipRunFilter, @function
+MobiclipRunFilter:
 	stmfd sp!, {r1, r3, r4, lr}
 	add lr, r1, #120
 	ldr r1, [r1, #116]
@@ -558,15 +558,15 @@ func_02052898:
 	ldr r4, [sp]			; the saved state
 	str r1, [r4, #116]
 	ldmfd sp!, {r1, r3, r4, pc}
-	.size func_02052898, .-func_02052898
+	.size MobiclipRunFilter, .-MobiclipRunFilter
 	.word 0, 0
 
-; func_02052b68(filter in r5-r12, other filter in r2): replaces r5-r12 with the mean of the two filters and
+; MobiclipAverageFilters(filter in r5-r12, other filter in r2): replaces r5-r12 with the mean of the two filters and
 ; returns r2 past the other one. Keeps r0.
 ; Not compiled: takes and returns its values in r5-r12, and saves r0 with lr.
-	.global func_02052b68
-	.type func_02052b68, @function
-func_02052b68:
+	.global MobiclipAverageFilters
+	.type MobiclipAverageFilters, @function
+MobiclipAverageFilters:
 	stmfd sp!, {r0, lr}
 	ldr r0, [r2], #4
 	ldr lr, [r2], #4
@@ -593,16 +593,16 @@ func_02052b68:
 	mov r11, r11, asr #1
 	mov r12, r12, asr #1
 	ldmfd sp!, {r0, pc}
-	.size func_02052b68, .-func_02052b68
+	.size MobiclipAverageFilters, .-MobiclipAverageFilters
 	.word 0, 0
 
-; func_02052bd8(state in r1, input in r3, output in r4, new filter in r5-r12): stores the new filter in the
+; MobiclipRunBlendedFilter(state in r1, input in r3, output in r4, new filter in r5-r12): stores the new filter in the
 ; slot at state + 40 or + 72 (by state + 108) and filters the 128 new input words in four runs of 32 with
 ; filters 1/4, 1/2, 3/4 and all the way from the last frame's filter (in the other slot) to the new one.
 ; Not compiled: takes the filter in r5-r12, and pushes and pops r5-r12 in its body.
-	.global func_02052bd8
-	.type func_02052bd8, @function
-func_02052bd8:
+	.global MobiclipRunBlendedFilter
+	.type MobiclipRunBlendedFilter, @function
+MobiclipRunBlendedFilter:
 	stmfd sp!, {r1, r4, lr}
 	ldr r2, [r1, #108]
 	cmp r2, #1
@@ -614,31 +614,31 @@ func_02052bd8:
 	addeq r3, r4, #32
 	stmia r3, {r5, r6, r7, r8, r9, r10, r11, r12}
 	mov r2, r4
-	bl func_02052b68		; halfway
+	bl MobiclipAverageFilters		; halfway
 	stmfd sp!, {r5, r6, r7, r8, r9, r10, r11, r12}
 	mov r2, r4
-	bl func_02052b68		; a quarter of the way
+	bl MobiclipAverageFilters		; a quarter of the way
 	mov r2, #32
-	bl func_02052898
+	bl MobiclipRunFilter
 	ldmfd sp!, {r5, r6, r7, r8, r9, r10, r11, r12}
 	mov r2, #32
-	bl func_02052898
+	bl MobiclipRunFilter
 	mov r2, r3
-	bl func_02052b68		; three quarters of the way
+	bl MobiclipAverageFilters		; three quarters of the way
 	mov r2, #32
-	bl func_02052898
+	bl MobiclipRunFilter
 	ldmia r3, {r5, r6, r7, r8, r9, r10, r11, r12}
 	mov r2, #32
-	bl func_02052898
+	bl MobiclipRunFilter
 	ldmfd sp!, {r1, r4, pc}
-	.size func_02052bd8, .-func_02052bd8
+	.size MobiclipRunBlendedFilter, .-MobiclipRunBlendedFilter
 
-; func_02052c48(state in r1): starts the stream over: the pulse step from state + 5360, the current input
+; MobiclipRestartAudioStream(state in r1): starts the stream over: the pulse step from state + 5360, the current input
 ; buffer flag to 1, the filter's last outputs to 0.
 ; Not compiled: takes its argument in r1 and writes r7-r9 without saving them.
-	.global func_02052c48
-	.type func_02052c48, @function
-func_02052c48:
+	.global MobiclipRestartAudioStream
+	.type MobiclipRestartAudioStream, @function
+MobiclipRestartAudioStream:
 	add r8, r1, #2240
 	ldr r7, [r8, #3120]
 	mov r9, #1
@@ -652,26 +652,26 @@ func_02052c48:
 	subs r7, r7, #1
 	bne .Lclear_history_next
 	mov pc, lr
-	.size func_02052c48, .-func_02052c48
+	.size MobiclipRestartAudioStream, .-MobiclipRestartAudioStream
 
-; func_02052c78(channel): decodes one frame of type 1. Bits 15-9 of its first halfword are the delay: 127
-; marks a frame that starts over (func_02052d88), any other value a frame built on the previous one
-; (func_02052dc8). Swaps the input buffers, writes the 128 filtered samples, clamped to 16 bits, to the output
+; MobiclipDecodeType1FrameInner(channel): decodes one frame of type 1. Bits 15-9 of its first halfword are the delay: 127
+; marks a frame that starts over (MobiclipDecodeRestartFrame), any other value a frame built on the previous one
+; (MobiclipDecodeContinuedFrame). Swaps the input buffers, writes the 128 filtered samples, clamped to 16 bits, to the output
 ; buffer, and returns the frame's size by its pulse layout (20, 14, 12 or 10 bytes).
 ; Not compiled: saves r12 with the callee-saved registers, calls through bleq / blne (the blne relying on the
-; flags func_02052d88 leaves), reads a byte table after its code through `add r2, pc`, and loads its clamp
-; limits from words after func_02052dc8.
-	.global func_02052c78
-	.type func_02052c78, @function
-func_02052c78:
+; flags MobiclipDecodeRestartFrame leaves), reads a byte table after its code through `add r2, pc`, and loads its clamp
+; limits from words after MobiclipDecodeContinuedFrame.
+	.global MobiclipDecodeType1FrameInner
+	.type MobiclipDecodeType1FrameInner, @function
+MobiclipDecodeType1FrameInner:
 	stmfd sp!, {r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}
 	mov r1, r0
 	ldr r0, [r0]
 	ldrh r5, [r0], #2
 	mov r6, r5, lsr #9
 	cmp r6, #127
-	bleq func_02052d88
-	blne func_02052dc8
+	bleq MobiclipDecodeRestartFrame
+	blne MobiclipDecodeContinuedFrame
 	ldr r7, [r1, #108]
 	eor r7, r7, #1
 	str r7, [r1, #108]
@@ -696,9 +696,9 @@ func_02052c78:
 	ldrb r0, [r2, r0]
 	ldmfd sp!, {r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}
 	bx lr
-	.size func_02052c78, .-func_02052c78
+	.size MobiclipDecodeType1FrameInner, .-MobiclipDecodeType1FrameInner
 
-; Pulse layouts 1-3 (func_02052d08): halfwords of 2-bit pulses and the spacing of the pulses in bytes.
+; Pulse layouts 1-3 (MobiclipReadHeaderAndAddPulses): halfwords of 2-bit pulses and the spacing of the pulses in bytes.
 .Lpulse_layouts:
 	.byte 5, 12, 4, 16, 3, 20
 ; Frame size in bytes by pulse layout (0: 42 pulses of 3 bits).
@@ -707,16 +707,16 @@ func_02052c78:
 	.byte 0, 0
 	.word 0, 0, 0
 
-; func_02052d08(frame data in r0 after the first halfword, state in r1, first halfword in r5, input in
+; MobiclipReadHeaderAndAddPulses(frame data in r0 after the first halfword, state in r1, first halfword in r5, input in
 ; r3): reads the rest of the frame header: bits 5-0 of the first halfword the first vector index, bits 8-6 the
 ; factor of the pulse step (state + 5312, applied in 3.13 fixed point); in the second halfword bits 15-14 the
 ; first pulse, bits 13-12 the pulse layout, bits 11-6 and 5-0 the other two vector indices. Then adds the
-; pulses (func_02052648 for layout 0, func_020525f8 for the others), which return for it.
-; Not compiled: takes its arguments in r0, r1, r3 and r5, ends in branches to func_02052648 / func_020525f8
-; that pop its frame, and reads a byte table after func_02052c78 through `sub r10, pc`.
-	.global func_02052d08
-	.type func_02052d08, @function
-func_02052d08:
+; pulses (MobiclipAddPulses3Bit for layout 0, MobiclipAddPulses2Bit for the others), which return for it.
+; Not compiled: takes its arguments in r0, r1, r3 and r5, ends in branches to MobiclipAddPulses3Bit / MobiclipAddPulses2Bit
+; that pop its frame, and reads a byte table after MobiclipDecodeType1FrameInner through `sub r10, pc`.
+	.global MobiclipReadHeaderAndAddPulses
+	.type MobiclipReadHeaderAndAddPulses, @function
+MobiclipReadHeaderAndAddPulses:
 	stmfd sp!, {r1, lr}
 	add r12, r1, #112
 	mov r6, r5, lsr #6
@@ -741,50 +741,50 @@ func_02052d08:
 	strb r5, [r12]
 	ands r11, r11, #3
 	strb r11, [r1, #115]
-	beq func_02052648
+	beq MobiclipAddPulses3Bit
 .Lpulse_layout_base:
 	add r10, pc, #.Lpulse_layouts - 2 - (.Lpulse_layout_base + 8)
 	add r10, r10, r11, lsl #1
 	ldrb r8, [r10]
 	ldrb r9, [r10, #1]
-	b func_020525f8
-	.size func_02052d08, .-func_02052d08
+	b MobiclipAddPulses2Bit
+	.size MobiclipReadHeaderAndAddPulses, .-MobiclipReadHeaderAndAddPulses
 	.word 0, 0
 
-; func_02052d88(frame data in r0, state in r1, first halfword in r5): decodes a frame that starts over: starts
-; the stream over (func_02052c48), clears the input and adds the pulses, builds the filter from the coefficient
+; MobiclipDecodeRestartFrame(frame data in r0, state in r1, first halfword in r5): decodes a frame that starts over: starts
+; the stream over (MobiclipRestartAudioStream), clears the input and adds the pulses, builds the filter from the coefficient
 ; vector at state + 5328 and filters the 128 samples into the first input buffer.
 ; Not compiled: takes its arguments in r0, r1 and r5, and passes values to the routines it calls in r3-r12.
-	.global func_02052d88
-	.type func_02052d88, @function
-func_02052d88:
+	.global MobiclipDecodeRestartFrame
+	.type MobiclipDecodeRestartFrame, @function
+MobiclipDecodeRestartFrame:
 	stmfd sp!, {r1, lr}
-	bl func_02052c48
+	bl MobiclipRestartAudioStream
 	add r4, r1, #192
 	add r3, r4, #1024
-	bl func_02052478
-	bl func_02052d08
+	bl MobiclipClearAudioInput
+	bl MobiclipReadHeaderAndAddPulses
 	add r2, r1, #2240
 	add r2, r2, #3088
-	bl func_020526d8
+	bl MobiclipBuildFilter
 	add r2, r1, #72
 	stmia r2, {r5, r6, r7, r8, r9, r10, r11, r12}
 	str r4, [r1, #116]
 	add r0, r3, #512
 	mov r2, #128
-	bl func_02052898
+	bl MobiclipRunFilter
 	ldmfd sp!, {r1, pc}
-	.size func_02052d88, .-func_02052d88
+	.size MobiclipDecodeRestartFrame, .-MobiclipDecodeRestartFrame
 
-; func_02052dc8(frame data in r0, state in r1, first halfword in r5, delay in r6): decodes a frame built on the
+; MobiclipDecodeContinuedFrame(frame data in r0, state in r1, first halfword in r5, delay in r6): decodes a frame built on the
 ; previous one: moves the previous input into the history half of the other buffer, repeats it after the
-; delay (func_020524a8; delay 126 means silence, func_02052478), adds the pulses, builds the filter from the
-; last frame's coefficient vector (state + 8) and filters the samples (func_02052bd8).
+; delay (MobiclipRepeatDelayedInput; delay 126 means silence, MobiclipClearAudioInput), adds the pulses, builds the filter from the
+; last frame's coefficient vector (state + 8) and filters the samples (MobiclipRunBlendedFilter).
 ; Not compiled: takes its arguments in r0, r1, r5 and r6, calls through bleq / blne (the blne relying on the
-; flags func_02052478 leaves), and passes values to the routines it calls in r3-r12.
-	.global func_02052dc8
-	.type func_02052dc8, @function
-func_02052dc8:
+; flags MobiclipClearAudioInput leaves), and passes values to the routines it calls in r3-r12.
+	.global MobiclipDecodeContinuedFrame
+	.type MobiclipDecodeContinuedFrame, @function
+MobiclipDecodeContinuedFrame:
 	stmfd sp!, {r1, lr}
 	mov r7, #1024
 	ldr r2, [r1, #108]
@@ -801,16 +801,16 @@ func_02052dc8:
 	subs r2, r2, #1
 	bne .Lcopy_history_next
 	cmp r6, #126
-	bleq func_02052478
-	blne func_020524a8
-	bl func_02052d08
+	bleq MobiclipClearAudioInput
+	blne MobiclipRepeatDelayedInput
+	bl MobiclipReadHeaderAndAddPulses
 	add r2, r1, #8
-	bl func_020526d8
-	bl func_02052bd8
+	bl MobiclipBuildFilter
+	bl MobiclipRunBlendedFilter
 	ldmfd sp!, {r1, pc}
-	.size func_02052dc8, .-func_02052dc8
+	.size MobiclipDecodeContinuedFrame, .-MobiclipDecodeContinuedFrame
 
-; Clamp limits of the output samples (func_02052c78).
+; Clamp limits of the output samples (MobiclipDecodeType1FrameInner).
 .Lsample_max:
 	.word 32767
 .Lsample_min:
@@ -818,17 +818,17 @@ func_02052dc8:
 
 ; ---- Type 2 ----
 
-; func_02052e28(channel): decodes one block of type 2 (40 bytes) into 256 samples of the channel's output
-; buffer (func_02053834).
+; MobiclipDecodeType2Block(channel): decodes one block of type 2 (40 bytes) into 256 samples of the channel's output
+; buffer (MobiclipDecodeType2BlockInner).
 ; Not compiled: sits in .rodata. The branch itself is what a compiled tail call gives.
-	.global func_02052e28
-	.type func_02052e28, @function
-func_02052e28:
-	b func_02053834
-	.size func_02052e28, .-func_02052e28
+	.global MobiclipDecodeType2Block
+	.type MobiclipDecodeType2Block, @function
+MobiclipDecodeType2Block:
+	b MobiclipDecodeType2BlockInner
+	.size MobiclipDecodeType2Block, .-MobiclipDecodeType2Block
 
 ; Stage factors of type 2 in 1.15 fixed point by their bit field: 64 values for the first two, 32 for the third
-; and fourth, 16 for the fifth (and the sixth, in the table after func_020530ac), 8 for the seventh and the
+; and fourth, 16 for the fifth (and the sixth, in the table after MobiclipUnpackType2Block), 8 for the seventh and the
 ; eighth.
 .Lstage_factors_64:
 	.word -32665, -32460, -32256, -32051, -31846, -31641, -31436, -31232
@@ -857,16 +857,16 @@ func_02052e28:
 .Lstage_factors_8_eighth:
 	.word -6556, -2844, 872, 4584, 8296, 12012, 15724, 19436
 
-; func_020530ac(block in r0, parameters in r2): unpacks the 40-byte block, read as ten 32-bit words of two
+; MobiclipUnpackType2Block(block in r0, parameters in r2): unpacks the 40-byte block, read as ten 32-bit words of two
 ; halfwords each (low first). Word 0: the eight stage factors (6, 6, 5, 5, 4 and 3, 3 bits; the sixth
 ; is the four bits left over by words 3, 5, 7 and 9), stored at parameters + 0-28. Word 1: four pulse steps of 6
 ; bits (parameters + 60 down to 48) and four start positions of 2 bits (parameters + 44 down to 32). Words 2-9:
 ; 84 pulses of 3 bits, at parameters + 64 on. Returns r0 past the block.
 ; Not compiled: reads its tables (before its code and after it) through `sub r12, pc` / `add r12, pc`, writes
 ; r4-r8 without saving them, and returns its block pointer in r0.
-	.global func_020530ac
-	.type func_020530ac, @function
-func_020530ac:
+	.global MobiclipUnpackType2Block
+	.type MobiclipUnpackType2Block, @function
+MobiclipUnpackType2Block:
 	ldrh r3, [r0], #2
 	ldrh r4, [r0], #2
 	orr r3, r3, r4, lsl #16
@@ -1221,20 +1221,20 @@ func_020530ac:
 	ldr r4, [r12, r8, lsl #2]
 	str r4, [r2, #20]
 	mov pc, lr
-	.size func_020530ac, .-func_020530ac
+	.size MobiclipUnpackType2Block, .-MobiclipUnpackType2Block
 
 ; Sixth stage factor in 1.15 fixed point by its 4-bit field.
 .Lstage_factors_sixth:
 	.word -9832, -7644, -5460, -3276, -1092, 1092, 3276, 5460
 	.word 7644, 9832, 12016, 14200, 16384, 18568, 20752, 22527
 
-; func_02053658(output in r3, pulses in r4, zero in r6, pulse values in r7, start in r8, sample step in r10):
+; MobiclipWritePulseGroup(output in r3, pulses in r4, zero in r6, pulse values in r7, start in r8, sample step in r10):
 ; writes one group of 64 samples: r8 zeros, then 21 pulses (each looked up in r7) with two zeros after each
 ; but the last, then zeros up to 64. Returns r3 and r4 past what it used.
 ; Not compiled: takes its arguments in r3, r4 and r6-r10.
-	.global func_02053658
-	.type func_02053658, @function
-func_02053658:
+	.global MobiclipWritePulseGroup
+	.type MobiclipWritePulseGroup, @function
+MobiclipWritePulseGroup:
 	cmp r8, #0
 	beq .Lpulse_group_first
 	mov r12, r8
@@ -1353,9 +1353,9 @@ func_02053658:
 	subs r12, r12, #1
 	bne .Lpulse_group_tail
 	mov pc, lr
-	.size func_02053658, .-func_02053658
+	.size MobiclipWritePulseGroup, .-MobiclipWritePulseGroup
 
-; Constants of func_02053834: the feedback factor (0.86 in 1.15 fixed point), the rounding term of a 1.15
+; Constants of MobiclipDecodeType2BlockInner: the feedback factor (0.86 in 1.15 fixed point), the rounding term of a 1.15
 ; product, and the clamp limits of the output samples.
 .Lfeedback_factor:
 	.word 28180
@@ -1366,21 +1366,21 @@ func_02053658:
 .Lsample_max_type2:
 	.word 32767
 
-; func_02053834(channel): decodes one block of type 2: unpacks it into the parameters at channel + 8
-; (func_020530ac), writes the four pulse groups into the output buffer (func_02053658) at the step in bytes at
+; MobiclipDecodeType2BlockInner(channel): decodes one block of type 2: unpacks it into the parameters at channel + 8
+; (MobiclipUnpackType2Block), writes the four pulse groups into the output buffer (MobiclipWritePulseGroup) at the step in bytes at
 ; channel + 460, then runs the 256 samples there through the eight-stage filter (its stored values at
 ; channel + 408) and the one-step feedback (its last output at channel + 444), doubled and clamped to 16 bits.
 ; Not compiled: saves r12 with the callee-saved registers, reads its pulse value table after its code through
 ; `add r5, pc`, and loads constants from words before its code.
-	.global func_02053834
-	.type func_02053834, @function
-func_02053834:
+	.global MobiclipDecodeType2BlockInner
+	.type MobiclipDecodeType2BlockInner, @function
+MobiclipDecodeType2BlockInner:
 	stmfd sp!, {r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}
 	ldr r1, [r0, #4]		; output
 	add r2, r0, #8			; parameters
 	ldr r10, [r0, #460]		; sample step
 	ldr r0, [r0]			; block
-	bl func_020530ac
+	bl MobiclipUnpackType2Block
 	mov r3, r1
 	add r4, r2, #64			; pulses
 .Lpulse_values_base:
@@ -1389,19 +1389,19 @@ func_02053834:
 	ldr r7, [r2, #48]
 	add r7, r5, r7, lsl #5
 	ldr r8, [r2, #32]
-	bl func_02053658
+	bl MobiclipWritePulseGroup
 	ldr r7, [r2, #52]
 	add r7, r5, r7, lsl #5
 	ldr r8, [r2, #36]
-	bl func_02053658
+	bl MobiclipWritePulseGroup
 	ldr r7, [r2, #56]
 	add r7, r5, r7, lsl #5
 	ldr r8, [r2, #40]
-	bl func_02053658
+	bl MobiclipWritePulseGroup
 	ldr r7, [r2, #60]
 	add r7, r5, r7, lsl #5
 	ldr r8, [r2, #44]
-	bl func_02053658
+	bl MobiclipWritePulseGroup
 	ldr r11, .Lfeedback_factor
 	ldr r12, .Lround_15
 	add r3, r2, #400		; stored values of the eight stages
@@ -1481,7 +1481,7 @@ func_02053834:
 	str r9, [r3, #36]
 	ldmfd sp!, {r4, r5, r6, r7, r8, r9, r10, r11, r12, lr}
 	bx lr
-	.size func_02053834, .-func_02053834
+	.size MobiclipDecodeType2BlockInner, .-MobiclipDecodeType2BlockInner
 
 ; Pulse values by pulse step (64 rows) and 3-bit pulse (eight values each).
 .Lpulse_values:

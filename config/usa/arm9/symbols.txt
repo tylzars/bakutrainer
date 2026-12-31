@@ -670,10 +670,10 @@ InitModelEx kind:function(thumb,size=0x2e) addr:0x02027200
 StartModel kind:function(thumb,size=0x14) addr:0x02027230
 StartModelEx kind:function(thumb,size=0xf8) addr:0x02027244
 UpdateAndDrawModel kind:function(thumb,size=0x5c) addr:0x0202733c
-data_02027398 kind:data(any) addr:0x02027398
-data_02027410 kind:data(any) addr:0x02027410
+gUnusedEz10Block kind:data(any) addr:0x02027398
+gUnusedEz00Block kind:data(any) addr:0x02027410
 gTextScreenFont kind:data(any) addr:0x02027478
-func_02027fb8 kind:function(thumb,size=0xa) addr:0x02027fb8
+UnmapVramBanksHAndI kind:function(thumb,size=0xa) addr:0x02027fb8
 OpenTextScreen kind:function(thumb,size=0x50) addr:0x02027fc2
 ScrollAndPrintTextScreen kind:function(thumb,size=0xe) addr:0x02028012
 ScrollTextScreen kind:function(thumb,size=0x16) addr:0x02028020
@@ -681,28 +681,28 @@ PrintTextScreenRow kind:function(thumb,size=0xa6) addr:0x02028036
 UnpackRle kind:function(arm,size=0x74) addr:0x020280dc
 UnpackRlePart kind:function(arm,size=0x100) addr:0x02028150
 LeadingZeroCount kind:function(arm,size=0x8) addr:0x02028250
-func_02028258 kind:function(arm,size=0x18) addr:0x02028258
-data_02028270 kind:data(any) addr:0x02028270
-data_0202829c kind:data(any) addr:0x0202829c
+RunPatchedInstruction kind:function(arm,size=0x18) addr:0x02028258
+gEngineCreditText kind:data(any) addr:0x02028270
+gPatchInstruction kind:data(any) addr:0x0202829c
 GetEzUnpackedSize kind:function(arm,size=0x4c) addr:0x020282a0
 UnpackEz kind:function(arm,size=0x11c) addr:0x020282ec
-func_02028408 kind:function(arm,size=0x78) addr:0x02028408
-func_02028480 kind:function(arm,size=0xd8) addr:0x02028480
-func_02028558 kind:function(arm,size=0x20) addr:0x02028558
-func_02028578 kind:function(arm,size=0x1c0) addr:0x02028578
-func_02028738 kind:function(arm,size=0xc) addr:0x02028738
-func_02028744 kind:function(arm,size=0xc) addr:0x02028744
-func_02028750 kind:function(arm,size=0xc) addr:0x02028750
+ReadEzCodedValue kind:function(arm,size=0x78) addr:0x02028408
+ReadEzCodeTable kind:function(arm,size=0xd8) addr:0x02028480
+ReadEzBits kind:function(arm,size=0x20) addr:0x02028558
+UnpackEz01 kind:function(arm,size=0x1c0) addr:0x02028578
+RefillEz01Flags kind:function(arm,size=0xc) addr:0x02028738
+RefillEz10Bytes kind:function(arm,size=0xc) addr:0x02028744
+RefillEz10Flags kind:function(arm,size=0xc) addr:0x02028750
 UnpackEz10 kind:function(arm,size=0x1cc) addr:0x0202875c
 RemapPaletteRows kind:function(arm,size=0x58) addr:0x02028928
 DecodeJpegBlock kind:function(arm,size=0x10c) addr:0x02028980
-func_02028a8c kind:function(arm,size=0x20) addr:0x02028a8c
-func_02028aac kind:function(arm,size=0x78) addr:0x02028aac
-func_02028b24 kind:function(arm,size=0x3c) addr:0x02028b24
-func_02028b60 kind:function(arm,size=0x2c) addr:0x02028b60
+SignExtendJpegValue kind:function(arm,size=0x20) addr:0x02028a8c
+DecodeJpegHuffmanSymbol kind:function(arm,size=0x78) addr:0x02028aac
+ReadJpegBits kind:function(arm,size=0x3c) addr:0x02028b24
+ReadJpegBit kind:function(arm,size=0x2c) addr:0x02028b60
 ConvertJpegBlocksToColor kind:function(arm,size=0x1bc) addr:0x02028b8c
-func_02028d48 kind:function(arm,size=0xac) addr:0x02028d48
-func_02028df4 kind:function(arm,size=0x68) addr:0x02028df4
+MergeTileSetsTo8bpp kind:function(arm,size=0xac) addr:0x02028d48
+WidenTilesTo8bpp kind:function(arm,size=0x68) addr:0x02028df4
 StartScriptAtName kind:function(thumb,size=0x58) addr:0x02028e5c
 StartScript kind:function(thumb,size=0x58) addr:0x02028eb4
 SetupScript kind:function(thumb,size=0xdc) addr:0x02028f0c
@@ -1022,58 +1022,58 @@ EndLinkMessage kind:function(thumb,size=0x50) addr:0x02039d24
 PacketSentCallback kind:function(thumb,size=0x24) addr:0x02039d74
 FirstShutDownStepCallback kind:function(thumb,size=0x20) addr:0x02039d98
 SecondShutDownStepCallback kind:function(thumb,size=0x20) addr:0x02039db8
-func_02039dd8 kind:function(arm,size=0x30) addr:0x02039dd8
-func_02039e08 kind:function(arm,size=0xd4) addr:0x02039e08
+MobiclipInit kind:function(arm,size=0x30) addr:0x02039dd8
+MobiclipCreate kind:function(arm,size=0xd4) addr:0x02039e08
 _ZN6ReaderD0Ev kind:function(arm,size=0x14) addr:0x02039edc weak
-func_02039ef0 kind:function(arm,size=0x20) addr:0x02039ef0
-func_02039f10 kind:function(arm,size=0x18) addr:0x02039f10
-func_02039f28 kind:function(arm,size=0x18) addr:0x02039f28
-func_02039f40 kind:function(arm,size=0x18) addr:0x02039f40
-func_02039f58 kind:function(arm,size=0x18) addr:0x02039f58
-func_02039f70 kind:function(arm,size=0x24) addr:0x02039f70
-func_02039f94 kind:function(arm,size=0x24) addr:0x02039f94
-func_02039fb8 kind:function(arm,size=0x24) addr:0x02039fb8
-func_02039fdc kind:function(arm,size=0x24) addr:0x02039fdc
-func_0203a000 kind:function(arm,size=0x18) addr:0x0203a000
-func_0203a018 kind:function(arm,size=0x24) addr:0x0203a018
+MobiclipDelete kind:function(arm,size=0x20) addr:0x02039ef0
+MobiclipGetAudioRate kind:function(arm,size=0x18) addr:0x02039f10
+MobiclipGetFrameRate kind:function(arm,size=0x18) addr:0x02039f28
+MobiclipGetFrameCount kind:function(arm,size=0x18) addr:0x02039f40
+MobiclipGetAudioBlockLength kind:function(arm,size=0x18) addr:0x02039f58
+MobiclipNextFrame kind:function(arm,size=0x24) addr:0x02039f70
+MobiclipDecodeFrame kind:function(arm,size=0x24) addr:0x02039f94
+MobiclipConvertFrame kind:function(arm,size=0x24) addr:0x02039fb8
+MobiclipSkipFrame kind:function(arm,size=0x24) addr:0x02039fdc
+MobiclipGetAudioBlockCount kind:function(arm,size=0x18) addr:0x0203a000
+MobiclipReadAudioBlock kind:function(arm,size=0x24) addr:0x0203a018
 _ZN10ReaderBaseD1Ev kind:function(arm,size=0x4) addr:0x0203a03c weak
 _ZN10ReaderBaseD0Ev kind:function(arm,size=0x14) addr:0x0203a040 weak
 _ZN6PlayernwEm kind:function(arm,size=0xc) addr:0x0203a054
 _ZN6PlayerdlEPv kind:function(arm,size=0xc) addr:0x0203a060
 _ZN6PlayerC1Ev kind:function(arm,size=0x30) addr:0x0203a06c
 _ZN6PlayerD1Ev kind:function(arm,size=0x14) addr:0x0203a09c
-func_0203a0b0 kind:function(arm,size=0x5ac) addr:0x0203a0b0
-func_0203a65c kind:function(arm,size=0x168) addr:0x0203a65c
-func_0203a7c4 kind:function(arm,size=0x8) addr:0x0203a7c4
-func_0203a7cc kind:function(arm,size=0x8) addr:0x0203a7cc
-func_0203a7d4 kind:function(arm,size=0x8) addr:0x0203a7d4
-func_0203a7dc kind:function(arm,size=0x24) addr:0x0203a7dc
-func_0203a800 kind:function(arm,size=0x138) addr:0x0203a800
-func_0203a938 kind:function(arm,size=0xe4) addr:0x0203a938
-func_0203aa1c kind:function(arm,size=0x184) addr:0x0203aa1c
-func_0203aba0 kind:function(arm,size=0x40) addr:0x0203aba0
-func_0203abe0 kind:function(arm,size=0x10) addr:0x0203abe0
-func_0203abf0 kind:function(arm,size=0x1b0) addr:0x0203abf0
+PlayerInit kind:function(arm,size=0x5ac) addr:0x0203a0b0
+PlayerRelease kind:function(arm,size=0x168) addr:0x0203a65c
+PlayerGetAudioRate kind:function(arm,size=0x8) addr:0x0203a7c4
+PlayerGetFrameRate kind:function(arm,size=0x8) addr:0x0203a7cc
+PlayerGetFrameCount kind:function(arm,size=0x8) addr:0x0203a7d4
+PlayerGetAudioBlockLength kind:function(arm,size=0x24) addr:0x0203a7dc
+PlayerNextFrame kind:function(arm,size=0x138) addr:0x0203a800
+PlayerDecodeFrame kind:function(arm,size=0xe4) addr:0x0203a938
+PlayerConvertFrame kind:function(arm,size=0x184) addr:0x0203aa1c
+PlayerSkipFrame kind:function(arm,size=0x40) addr:0x0203aba0
+PlayerGetAudioBlockCount kind:function(arm,size=0x10) addr:0x0203abe0
+PlayerReadAudioBlock kind:function(arm,size=0x1b0) addr:0x0203abf0
 _ZN6ReadernwEm kind:function(arm,size=0xc) addr:0x0203ada0
 _ZN6ReaderdlEPv kind:function(arm,size=0xc) addr:0x0203adac
-func_0203adb8 kind:function(arm,size=0x38) addr:0x0203adb8
+ReaderInit kind:function(arm,size=0x38) addr:0x0203adb8
 _ZN6Reader4SeekEPv kind:function(arm,size=0x4c) addr:0x0203adf0
 _ZN6Reader4ReadEPvj kind:function(arm,size=0x70) addr:0x0203ae3c
 _ZN6Reader16StartAlignedReadEPhj kind:function(arm,size=0x7c) addr:0x0203aeac
 _ZN6Reader11WaitForReadEv kind:function(arm,size=0x28) addr:0x0203af28
 _ZN6Reader5CloseEv kind:function(arm,size=0x14) addr:0x0203af50
 _ZN6ReaderD1Ev kind:function(arm,size=0x4) addr:0x0203af64 weak
-func_0203af68 kind:function(arm,size=0x5c0) addr:0x0203af68
-func_0203b528 kind:function(arm,size=0xc) addr:0x0203b528
-func_0203b534 kind:function(arm,size=0x8) addr:0x0203b534
-func_0203b53c kind:function(arm,size=0x20) addr:0x0203b53c
-func_0203b55c kind:function(arm,size=0x28) addr:0x0203b55c
-func_0203b584 kind:function(arm,size=0x7c) addr:0x0203b584
-func_0203b600 kind:function(arm,size=0x70) addr:0x0203b600
-func_0203b670 kind:function(arm,size=0x70) addr:0x0203b670
-func_0203b6e0 kind:function(arm,size=0x70) addr:0x0203b6e0
-func_0203b750 kind:function(arm,size=0x14) addr:0x0203b750
-func_0203b764 kind:function(arm,size=0x158) addr:0x0203b764
+ConvertPlanes kind:function(arm,size=0x5c0) addr:0x0203af68
+GetDecodeFuncSize kind:function(arm,size=0xc) addr:0x0203b528
+GetTableBufferSize kind:function(arm,size=0x8) addr:0x0203b534
+SetDecodeFuncBuffer kind:function(arm,size=0x20) addr:0x0203b53c
+SetTableBuffer kind:function(arm,size=0x28) addr:0x0203b55c
+GetDecodeFunc kind:function(arm,size=0x7c) addr:0x0203b584
+GetCodeTable kind:function(arm,size=0x70) addr:0x0203b600
+GetConvertTable kind:function(arm,size=0x70) addr:0x0203b670
+GetClampTable kind:function(arm,size=0x70) addr:0x0203b6e0
+MobiclipSetAdpcmState kind:function(arm,size=0x14) addr:0x0203b750
+MobiclipDecodeAdpcm kind:function(arm,size=0x158) addr:0x0203b764
 MTX_Transpose33_ kind:function(arm,size=0x1c) addr:0x0203b8bc
 MTX_ScaleApply33 kind:function(arm,size=0xc0) addr:0x0203b8d8
 MTX_RotZ33_ kind:function(thumb,size=0x18) addr:0x0203b998
@@ -1399,24 +1399,24 @@ MicStopAutoSampling kind:function(arm,size=0x28) addr:0x02043690
 MicGetResultCallback kind:function(arm,size=0x10) addr:0x020436b8
 MicWaitBusy kind:function(arm,size=0x18) addr:0x020436c8
 PMi_Lock kind:function(arm,size=0x20) addr:0x020436e0
-func_02043700 kind:function(arm,size=0x40) addr:0x02043700
-func_02043740 kind:function(arm,size=0x50) addr:0x02043740
-func_02043790 kind:function(arm,size=0x5c) addr:0x02043790
+WaitPowerLockInIrqMode kind:function(arm,size=0x40) addr:0x02043700
+WaitPowerLockWithIrqOff kind:function(arm,size=0x50) addr:0x02043740
+WaitPowerLockWithIrqOffOrIrqMode kind:function(arm,size=0x5c) addr:0x02043790
 PMi_DummyCallback kind:function(arm,size=0xc) addr:0x020437ec
 PMi_CallCallbackAndUnlock kind:function(arm,size=0x30) addr:0x020437f8
 PM_Init kind:function(arm,size=0x98) addr:0x02043828
 PMi_CommonCallback kind:function(arm,size=0x94) addr:0x020438c0
-func_02043954 kind:function(arm,size=0xc0) addr:0x02043954
+SendPmPxiWordsAndWait kind:function(arm,size=0xc0) addr:0x02043954
 PMi_SendSleepStart kind:function(arm,size=0x8c) addr:0x02043a14
-func_02043aa0 kind:function(arm,size=0x84) addr:0x02043aa0
-func_02043b24 kind:function(arm,size=0x44) addr:0x02043b24
+SendPmCommandAsync kind:function(arm,size=0x84) addr:0x02043aa0
+SendPmCommand kind:function(arm,size=0x44) addr:0x02043b24
 PMi_SetLEDAsync kind:function(arm,size=0x64) addr:0x02043b68
 PMi_SetLED kind:function(arm,size=0x34) addr:0x02043bcc
 PM_SetBackLightAsync kind:function(arm,size=0x88) addr:0x02043c00
 PM_SetBackLight kind:function(arm,size=0x34) addr:0x02043c88
 PM_ForceToPowerOffAsync kind:function(arm,size=0x54) addr:0x02043cbc
-func_02043d10 kind:function(arm,size=0x4c) addr:0x02043d10
-func_02043d5c kind:function(arm,size=0x3c) addr:0x02043d5c
+ForceToPowerOffAndWait kind:function(arm,size=0x4c) addr:0x02043d10
+PM_ForceToPowerOff kind:function(arm,size=0x3c) addr:0x02043d5c
 PM_SetAmp kind:function(arm,size=0x18) addr:0x02043d98
 PMi_WriteRegister kind:function(arm,size=0x30) addr:0x02043db0
 PM_SetAmpGain kind:function(arm,size=0x1c) addr:0x02043de0
@@ -1429,7 +1429,7 @@ PM_GetLCDPower kind:function(arm,size=0x1c) addr:0x020443cc
 PMi_AppendList kind:function(arm,size=0x4c) addr:0x020443e8
 PMi_ExecuteList kind:function(arm,size=0x28) addr:0x02044434
 PM_AppendPostSleepCallback kind:function(arm,size=0x18) addr:0x0204445c
-func_02044474 kind:function(arm,size=0x8c) addr:0x02044474
+PrepareLcdForPowerOff kind:function(arm,size=0x8c) addr:0x02044474
 RTC_Init kind:function(arm,size=0x6c) addr:0x02044500
 RtcCommonCallback kind:function(arm,size=0x550) addr:0x0204456c
 RtcBCD2HEX kind:function(arm,size=0x70) addr:0x02044abc
@@ -1519,15 +1519,15 @@ WmGetSharedDataAddress kind:function(arm,size=0x30) addr:0x02047b18
 WM_StartKeySharing kind:function(arm,size=0x1c) addr:0x02047b48
 WM_EndKeySharing kind:function(arm,size=0xc) addr:0x02047b64
 WM_SetWEPKey kind:function(arm,size=0x74) addr:0x02047b70
-func_02047be4 kind:function(arm,size=0x44) addr:0x02047be4
-func_02047c28 kind:function(arm,size=0x38) addr:0x02047c28
-func_02047c60 kind:function(arm,size=0xc) addr:0x02047c60
-func_02047c6c kind:function(arm,size=0x94) addr:0x02047c6c
-func_02047d00 kind:function(arm,size=0x3c) addr:0x02047d00
-func_02047d3c kind:function(arm,size=0x38) addr:0x02047d3c
-func_02047d74 kind:function(arm,size=0x1c) addr:0x02047d74
-func_02047d90 kind:function(arm,size=0x164) addr:0x02047d90
-func_02047ef4 kind:function(arm,size=0x48) addr:0x02047ef4
+ReportMbEnded kind:function(arm,size=0x44) addr:0x02047be4
+MBi_CallReset kind:function(arm,size=0x38) addr:0x02047c28
+MBi_OnReset kind:function(arm,size=0xc) addr:0x02047c60
+MBi_CommEnd kind:function(arm,size=0x94) addr:0x02047c6c
+MB_EndToIdle kind:function(arm,size=0x3c) addr:0x02047d00
+MBi_CheckWmErrcode kind:function(arm,size=0x38) addr:0x02047d3c
+MBi_IsTaskAvailable kind:function(arm,size=0x1c) addr:0x02047d74
+MBi_SetTask kind:function(arm,size=0x164) addr:0x02047d90
+MBi_EndTaskThread kind:function(arm,size=0x48) addr:0x02047ef4
 CTRDGi_InitCommon kind:function(arm,size=0x38) addr:0x02047f3c
 CTRDG_IsOptionCartridge kind:function(arm,size=0x28) addr:0x02047f74
 CTRDGi_IsAgbCartridgeAtInit kind:function(arm,size=0x18) addr:0x02047f9c
@@ -1631,9 +1631,9 @@ _ll_mul kind:function(arm,size=0x20) addr:0x0204dac0
 _s32_div_f kind:function(arm,size=0x20c) addr:0x0204dae0
 _u32_div_f kind:function(arm,size=0x1e4) addr:0x0204dcec
 .L_u32_div_f_nonzero_divisor kind:label(arm) addr:0x0204dcf4
-func_0204ded0 kind:function(arm,size=0x4) addr:0x0204ded0
+_fp_init kind:function(arm,size=0x4) addr:0x0204ded0
 _ZdlPv kind:function(arm,size=0x14) addr:0x0204ded4
-func_0204dee8 kind:function(arm,size=0x2c) addr:0x0204dee8
+CallStaticConstructors kind:function(arm,size=0x2c) addr:0x0204dee8
 @ET@FormatOutput kind:data(any) addr:0x0204df14 local
 gStartingBoards kind:data(byte[120]) addr:0x0204e054
 sResultSharedModelIndices kind:data(any) addr:0x0204e0cc local
@@ -1740,43 +1740,43 @@ gNotePeriods kind:data(short[1536]) addr:0x02051844
 @865 kind:data(word[2]) addr:0x02052448 local
 @911 kind:data(byte[8]) addr:0x02052450 local
 data_02052458 kind:data(byte[16]) addr:0x02052458
-func_02052468 kind:function(arm,size=0x4) addr:0x02052468
-func_02052478 kind:function(arm,size=0x28) addr:0x02052478
-func_020524a8 kind:function(arm,size=0x148) addr:0x020524a8
-func_020525f8 kind:function(arm,size=0x48) addr:0x020525f8
-func_02052648 kind:function(arm,size=0x8c) addr:0x02052648
-func_020526d8 kind:function(arm,size=0x170) addr:0x020526d8
-func_02052848 kind:function(arm,size=0x44) addr:0x02052848
-func_02052898 kind:function(arm,size=0x2c8) addr:0x02052898
-func_02052b68 kind:function(arm,size=0x68) addr:0x02052b68
-func_02052bd8 kind:function(arm,size=0x70) addr:0x02052bd8
-func_02052c48 kind:function(arm,size=0x30) addr:0x02052c48
-func_02052c78 kind:function(arm,size=0x78) addr:0x02052c78
-func_02052d08 kind:function(arm,size=0x78) addr:0x02052d08
-func_02052d88 kind:function(arm,size=0x40) addr:0x02052d88
-func_02052dc8 kind:function(arm,size=0x58) addr:0x02052dc8
-func_02052e28 kind:function(arm,size=0x4) addr:0x02052e28
-func_020530ac kind:function(arm,size=0x56c) addr:0x020530ac
-func_02053658 kind:function(arm,size=0x1cc) addr:0x02053658
-func_02053834 kind:function(arm,size=0x1a0) addr:0x02053834
-data_020541d4 kind:data(any) addr:0x020541d4
-data_020562d4 kind:data(any) addr:0x020562d4
-func_020583d4 kind:function(arm,size=0x659c,unknown) addr:0x020583d4
-func_0205e970 kind:function(arm,size=0xe4) addr:0x0205e970
-func_0205eaa0 kind:function(arm,size=0x138) addr:0x0205eaa0
-func_0205ebd8 kind:function(arm,size=0xf4) addr:0x0205ebd8
-func_0205eccc kind:function(arm,size=0x108) addr:0x0205eccc
-func_0205edd4 kind:function(arm,size=0xd8) addr:0x0205edd4
-data_0205eeac kind:data(any) addr:0x0205eeac
-data_0205eebc kind:data(any) addr:0x0205eebc
-data_0205f03c kind:data(any) addr:0x0205f03c
-data_0205f33c kind:data(any) addr:0x0205f33c
-data_0205f34c kind:data(short[89]) addr:0x0205f34c
+MobiclipDecodeType1Frame kind:function(arm,size=0x4) addr:0x02052468
+MobiclipClearAudioInput kind:function(arm,size=0x28) addr:0x02052478
+MobiclipRepeatDelayedInput kind:function(arm,size=0x148) addr:0x020524a8
+MobiclipAddPulses2Bit kind:function(arm,size=0x48) addr:0x020525f8
+MobiclipAddPulses3Bit kind:function(arm,size=0x8c) addr:0x02052648
+MobiclipBuildFilter kind:function(arm,size=0x170) addr:0x020526d8
+MobiclipAddCoefficientVector kind:function(arm,size=0x44) addr:0x02052848
+MobiclipRunFilter kind:function(arm,size=0x2c8) addr:0x02052898
+MobiclipAverageFilters kind:function(arm,size=0x68) addr:0x02052b68
+MobiclipRunBlendedFilter kind:function(arm,size=0x70) addr:0x02052bd8
+MobiclipRestartAudioStream kind:function(arm,size=0x30) addr:0x02052c48
+MobiclipDecodeType1FrameInner kind:function(arm,size=0x78) addr:0x02052c78
+MobiclipReadHeaderAndAddPulses kind:function(arm,size=0x78) addr:0x02052d08
+MobiclipDecodeRestartFrame kind:function(arm,size=0x40) addr:0x02052d88
+MobiclipDecodeContinuedFrame kind:function(arm,size=0x58) addr:0x02052dc8
+MobiclipDecodeType2Block kind:function(arm,size=0x4) addr:0x02052e28
+MobiclipUnpackType2Block kind:function(arm,size=0x56c) addr:0x020530ac
+MobiclipWritePulseGroup kind:function(arm,size=0x1cc) addr:0x02053658
+MobiclipDecodeType2BlockInner kind:function(arm,size=0x1a0) addr:0x02053834
+gMobiclipAltCodeTable kind:data(any) addr:0x020541d4
+gMobiclipCodeTable kind:data(any) addr:0x020562d4
+MobiclipDecodePicture kind:function(arm,size=0x659c,unknown) addr:0x020583d4
+MobiclipFilterFrameEdges kind:function(arm,size=0xe4) addr:0x0205e970
+MobiclipFilterLumaColumnEdges kind:function(arm,size=0x138) addr:0x0205eaa0
+MobiclipFilterLumaRowEdges kind:function(arm,size=0xf4) addr:0x0205ebd8
+MobiclipFilterChromaColumnEdges kind:function(arm,size=0x108) addr:0x0205eccc
+MobiclipFilterChromaRowEdges kind:function(arm,size=0xd8) addr:0x0205edd4
+gMobiclipType1FrameSizes kind:data(any) addr:0x0205eeac
+gMobiclipClampTable kind:data(any) addr:0x0205eebc
+gMobiclipConvertTable kind:data(any) addr:0x0205f03c
+gMobiclipAdpcmIndexAdjust kind:data(any) addr:0x0205f33c
+gMobiclipAdpcmDiffScale kind:data(short[89]) addr:0x0205f34c
 FX_SinCosTable_ kind:data(any) addr:0x0205f400
 FX_AtanIdxTable_ kind:data(short[129]) addr:0x02063400
-data_02063504 kind:data(any) addr:0x02063504 local
+sndVolumeTable kind:data(any) addr:0x02063504 local
 fsi_default_command kind:data(any) addr:0x020637d8 local
-data_020637fc kind:data(any) addr:0x020637fc
+gCharTypeMap kind:data(any) addr:0x020637fc
 ARM9_CTOR_END kind:data(any) addr:0x02063900
 @1800 kind:data(any) addr:0x02063908 local
 @1801 kind:data(any) addr:0x0206390c local
@@ -1914,27 +1914,27 @@ gWmStateCodeNames kind:data(word[27]) addr:0x02064108
 @1196 kind:data(any) addr:0x02064448 local
 _ZTV10ReaderBase kind:data(any) addr:0x02064458 weak
 _ZTV6Reader kind:data(any) addr:0x0206447c
-data_020644a0 kind:data(short) addr:0x020644a0
-data_020644a4 kind:data(any) addr:0x020644a4
-data_020644a8 kind:data(any) addr:0x020644a8
-data_020644b8 kind:data(any) addr:0x020644b8 local
-data_020644bc kind:data(any) addr:0x020644bc local
+gDispOn kind:data(short) addr:0x020644a0
+GXi_DmaId kind:data(any) addr:0x020644a4
+OSi_IrqCallbackInfoIndex kind:data(any) addr:0x020644a8
+consoleTypeCache kind:data(any) addr:0x020644b8 local
+gArchivePathDelimiter kind:data(any) addr:0x020644bc local
 gRomArchiveLabel kind:data(any) addr:0x020644c0 local
 pmWaitFunc kind:data(any) addr:0x020644c4
-data_020644c8 kind:data(any) addr:0x020644c8
+gCardRomHeader kind:data(any) addr:0x020644c8
 @50 kind:data(any) addr:0x020644cc local
 @47 kind:data(any) addr:0x020644d0 local
 @43 kind:data(any) addr:0x020644d4 local
-data_020644dc kind:data(any) addr:0x020644dc
-data_020644e4 kind:data(any) addr:0x020644e4
-data_020644f4 kind:data(any) addr:0x020644f4
+sEncodingTable kind:data(any) addr:0x020644dc
+sLocaleCollate kind:data(any) addr:0x020644e4
+sLocaleTime kind:data(any) addr:0x020644f4
 @46 kind:data(any) addr:0x02064514 local
-data_02064520 kind:data(any) addr:0x02064520
+sLocale kind:data(any) addr:0x02064520
 @45 kind:data(any) addr:0x0206452c local
 @44 kind:data(any) addr:0x02064538 local
 @48 kind:data(any) addr:0x02064548 local
 @49 kind:data(any) addr:0x020645a0 local
-data_02064628 kind:data(any) addr:0x02064628
+sCharSortWeights kind:data(any) addr:0x02064628
 @1379 kind:data(any) addr:0x020646e8 local
 @1380 kind:data(any) addr:0x020646f0 local
 @1381 kind:data(any) addr:0x020646f8 local
@@ -1969,8 +1969,8 @@ data_02064628 kind:data(any) addr:0x02064628
 @497 kind:data(byte[4]) addr:0x020647f8 local
 ARM9_BSS_START kind:bss addr:0x02064820
 gBoard kind:bss(size=0x8998) addr:0x02064828
-data_02064c40 kind:bss addr:0x02064c40
-data_02064c58 kind:bss addr:0x02064c58
+gAutoloadListStart kind:bss addr:0x02064c40
+gAutoloadListEnd kind:bss addr:0x02064c58
 gResultRemainder kind:bss addr:0x0206d1c0
 gResultState kind:bss addr:0x0206d1d4
 gKeepSelectedMode kind:bss addr:0x0206d444
@@ -2059,19 +2059,19 @@ data_020c9e18 kind:bss addr:0x020c9e18
 gLinkRecvCopy kind:bss(size=0x4) addr:0x020c9e1c
 data_020c9e20 kind:bss(size=0x40) addr:0x020c9e20
 gLinkDataSharing kind:bss addr:0x020c9e60
-data_020ca680 kind:bss addr:0x020ca680
+gMobiclipRamCopies kind:bss addr:0x020ca680
 gSavedDispMode kind:bss addr:0x020ca6a4
-data_020ca6a8 kind:bss addr:0x020ca6a8
+OSi_IrqCallbackInfo kind:bss addr:0x020ca6a8
 lockInitialized$248 kind:bss addr:0x020ca708 local
-data_020ca70c kind:bss addr:0x020ca70c
-data_020ca730 kind:bss addr:0x020ca730
+threadSys kind:bss addr:0x020ca70c
+OSi_ThreadInfo kind:bss addr:0x020ca730
 data_020ca734 kind:bss addr:0x020ca734
 data_020ca740 kind:bss addr:0x020ca740
 data_020ca800 kind:bss addr:0x020ca800
 sArenaState kind:bss addr:0x020ca988 local
 sHeapTable kind:bss addr:0x020ca990 local
 sExceptionState kind:bss addr:0x020ca9b4 local
-data_020ca9c0 kind:bss addr:0x020ca9c0
+gUnusedExceptionWords kind:bss addr:0x020ca9c0
 sExceptionContext kind:bss addr:0x020ca9e0 local
 sTimerReserved kind:bss addr:0x020caa60 local
 sTickState kind:bss addr:0x020caa64 local
@@ -2093,30 +2093,30 @@ pxiCallback kind:bss addr:0x020cc628 local
 arc_list kind:bss addr:0x020cc6a8
 current_dir_pos kind:bss addr:0x020cc6ac
 is_init kind:bss addr:0x020cc6b8 local
-data_020cc6bc kind:bss addr:0x020cc6bc
+gFsRomWork kind:bss addr:0x020cc6bc
 fsi_arc_rom kind:bss addr:0x020cc6d4
 gTouchPanelState kind:bss addr:0x020cc730
 gMicrophoneCommand kind:bss addr:0x020cc76c
 gPowerCommand kind:bss addr:0x020cc78c
 gClockRequest kind:bss addr:0x020cc7b8
-data_020cc800 kind:bss addr:0x020cc800
-data_020cc820 kind:bss addr:0x020cc820
-data_020cc880 kind:bss addr:0x020cc880
-data_020ccaa0 kind:bss addr:0x020ccaa0 local
-data_020ccea0 kind:bss addr:0x020ccea0
-data_020ccec0 kind:bss addr:0x020ccec0
-data_020cd0e0 kind:bss addr:0x020cd0e0
+gCardEnabled kind:bss addr:0x020cc800
+gRequestBlock kind:bss addr:0x020cc820
+gAccessState kind:bss addr:0x020cc880
+gCardThreadStack kind:bss addr:0x020ccaa0 local
+gRomBaseOffset kind:bss addr:0x020ccea0
+gRomReadState kind:bss addr:0x020ccec0
+gCardPullout kind:bss addr:0x020cd0e0
 data_020cd0e8 kind:bss addr:0x020cd0e8
-data_020cd100 kind:bss addr:0x020cd100
+gWmState kind:bss addr:0x020cd100
 bufMsgQ kind:bss addr:0x020cd108
 data_020cd128 kind:bss addr:0x020cd128
-data_020cdba0 kind:bss addr:0x020cdba0
-data_020cdbe0 kind:bss addr:0x020cdbe0
-data_020cdbe4 kind:bss addr:0x020cdbe4
+gWorkerLink kind:bss addr:0x020cdba0
+mbi_task_work kind:bss addr:0x020cdbe0
+gCtrdgEnabled kind:bss addr:0x020cdbe4
 gCartridgeWork kind:bss addr:0x020cdbe8
 data_020cdbec kind:bss addr:0x020cdbec
-data_020cdc00 kind:bss addr:0x020cdc00
-data_020cdc20 kind:bss addr:0x020cdc20
-data_020cdce0 kind:bss addr:0x020cdce0
-data_020cddc8 kind:bss addr:0x020cddc8
-data_020cddf0 kind:bss addr:0x020cddf0
+sCtrdgWork kind:bss addr:0x020cdc00
+gCartridgeHeaderCopy kind:bss addr:0x020cdc20
+gCtrdgTaskWork kind:bss addr:0x020cdce0
+gCtrdgGlobal kind:bss addr:0x020cddc8
+gCtrdgThreadStack kind:bss addr:0x020cddf0

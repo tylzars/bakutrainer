@@ -1,18 +1,18 @@
 #include <nitro/os.h>
 #include <nitro/wm.h>
 
-WMTaskThread *data_020cdbe0;
+WMTaskThread *mbi_task_work;
 
-BOOL func_02047d74(void) {
-    return data_020cdbe0 != 0;
+BOOL MBi_IsTaskAvailable(void) {
+    return mbi_task_work != 0;
 }
 
-void func_02047d90(WMTask *task, u32 a, void *b, u32 prio) {
-    WMTaskThread *t = data_020cdbe0;
+void MBi_SetTask(WMTask *task, u32 run, void *done, u32 prio) {
+    WMTaskThread *t = mbi_task_work;
     u32 e;
     WMTask *queued;
     WMTask *following;
-    if (!func_02047d74()) {
+    if (!MBi_IsTaskAvailable()) {
         return;
     }
     if (task->busy) {
@@ -33,11 +33,11 @@ void func_02047d90(WMTask *task, u32 a, void *b, u32 prio) {
     e = OS_DisableInterrupts();
     task->busy = 1;
     task->prio = prio;
-    task->mUnk_08 = a;
-    task->mUnk_0c = b;
+    task->mRun = run;
+    task->mDone = done;
     if (t->queue == 0) {
         if (task == &t->exitTask) {
-            data_020cdbe0 = 0;
+            mbi_task_work = 0;
         }
         t->queue = task;
         OS_WakeupThreadDirect(&t->thread);
@@ -48,7 +48,7 @@ void func_02047d90(WMTask *task, u32 a, void *b, u32 prio) {
                 queued = queued->next;
             }
             queued->next = task;
-            data_020cdbe0 = 0;
+            mbi_task_work = 0;
         } else if (prio < queued->prio) {
             t->queue = task;
             task->next = queued;
@@ -63,10 +63,10 @@ void func_02047d90(WMTask *task, u32 a, void *b, u32 prio) {
     OS_RestoreInterrupts(e);
 }
 
-void func_02047ef4(void *callback) {
+void MBi_EndTaskThread(void *callback) {
     u32 e = OS_DisableInterrupts();
-    if (func_02047d74()) {
-        func_02047d90(&data_020cdbe0->exitTask, 0, callback, 0);
+    if (MBi_IsTaskAvailable()) {
+        MBi_SetTask(&mbi_task_work->exitTask, 0, callback, 0);
     }
     OS_RestoreInterrupts(e);
 }

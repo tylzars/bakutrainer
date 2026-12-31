@@ -17,7 +17,7 @@ typedef struct {
     OSThreadInfo ti;
 } OSThreadSys;
 
-OSThreadSys data_020ca70c;
+OSThreadSys threadSys;
 
 #define OS_IRQ_MODE 0x12
 #define STACK_CHECK_BOTTOM 0xfddb597d
@@ -26,7 +26,7 @@ OSThreadSys data_020ca70c;
 
 // Adds 1 to the thread id counter and returns the new value.
 u32 OSi_GetUnusedThreadId(void) {
-    return ++data_020ca70c.lastThreadId;
+    return ++threadSys.lastThreadId;
 }
 
 // Inserts thread into queue behind the threads of equal or lower OSThread.mPriority value, and does nothing when it is
@@ -126,7 +126,7 @@ OSMutex *OSi_RemoveMutexLinkFromQueue(OSMutexQueue *queue) {
 void OSi_InsertThreadToList(OSThread *thread) {
     OSThread *current;
     OSThread *prev = NULL;
-    OSThread *head = data_020ca70c.ti.list;
+    OSThread *head = threadSys.ti.list;
     current = head;
     while (current != NULL && current->priority < thread->priority) {
         prev = current;
@@ -134,7 +134,7 @@ void OSi_InsertThreadToList(OSThread *thread) {
     }
     if (prev == NULL) {
         thread->next = head;
-        data_020ca70c.ti.list = thread;
+        threadSys.ti.list = thread;
     } else {
         thread->next = prev->next;
         prev->next = thread;
@@ -144,13 +144,13 @@ void OSi_InsertThreadToList(OSThread *thread) {
 // Unlinks thread from the thread list.
 void OSi_RemoveThreadFromList(OSThread *thread) {
     OSThread *prev = NULL;
-    OSThread *current = data_020ca70c.ti.list;
+    OSThread *current = threadSys.ti.list;
     while (current != NULL && current != thread) {
         prev = current;
         current = current->next;
     }
     if (prev == NULL) {
-        data_020ca70c.ti.list = thread->next;
+        threadSys.ti.list = thread->next;
     } else {
         prev->next = thread->next;
     }
@@ -162,15 +162,15 @@ void OSi_RescheduleThread(void) {
     OSThreadInfo *system;
     OSThread *next;
     OSThread *cur;
-    if (data_020ca70c.schedulerLock != 0) {
+    if (threadSys.schedulerLock != 0) {
         return;
     }
-    system = &data_020ca70c.ti;
-    if (data_020ca70c.ti.irqDepth != 0 || OS_GetProcMode() == OS_IRQ_MODE) {
+    system = &threadSys.ti;
+    if (threadSys.ti.irqDepth != 0 || OS_GetProcMode() == OS_IRQ_MODE) {
         system->isNeedRescheduling = TRUE;
         return;
     }
-    cur = *data_020ca70c.pCurrent;
+    cur = *threadSys.pCurrent;
     next = OS_SelectThread();
     if (cur == next || next == NULL) {
         return;
@@ -180,52 +180,51 @@ void OSi_RescheduleThread(void) {
             return;
         }
     }
-    if (data_020ca70c.switchHook != NULL) {
-        data_020ca70c.switchHook(cur, next);
+    if (threadSys.switchHook != NULL) {
+        threadSys.switchHook(cur, next);
     }
     if (system->switchCallback != NULL) {
         system->switchCallback(cur, next);
     }
-    data_020ca70c.ti.current = next;
+    threadSys.ti.current = next;
     OS_LoadContext(&next->context);
 }
 
 // Sets up the thread system once: the main thread record and the idle thread.
 void OS_InitThread(void) {
     u32 stackTop;
-    if (data_020ca70c.initialized != 0) {
+    if (threadSys.initialized != 0) {
         return;
     }
-    data_020ca70c.initialized = TRUE;
-    data_020ca70c.pCurrent = &data_020ca70c.ti.current;
-    data_020ca70c.ti.mainThread.priority = 0x10;
-    data_020ca70c.ti.mainThread.id = 0;
-    data_020ca70c.ti.mainThread.state = THREAD_STATE_RUNNABLE;
-    data_020ca70c.ti.mainThread.next = NULL;
-    data_020ca70c.ti.mainThread.profiler = NULL;
-    data_020ca70c.ti.list = &data_020ca70c.ti.mainThread;
-    data_020ca70c.ti.current = &data_020ca70c.ti.mainThread;
+    threadSys.initialized = TRUE;
+    threadSys.pCurrent = &threadSys.ti.current;
+    threadSys.ti.mainThread.priority = 0x10;
+    threadSys.ti.mainThread.id = 0;
+    threadSys.ti.mainThread.state = THREAD_STATE_RUNNABLE;
+    threadSys.ti.mainThread.next = NULL;
+    threadSys.ti.mainThread.profiler = NULL;
+    threadSys.ti.list = &threadSys.ti.mainThread;
+    threadSys.ti.current = &threadSys.ti.mainThread;
     if ((s32) SDK_SYS_STACKSIZE > 0) {
         stackTop = IRQ_STACK_BOTTOM - (s32) SDK_SYS_STACKSIZE;
     } else {
         stackTop = 0x27e0080 - (s32) SDK_SYS_STACKSIZE;
     }
-    data_020ca70c.ti.mainThread.stackBottom = IRQ_STACK_BOTTOM;
-    data_020ca70c.ti.mainThread.stackTop = stackTop;
-    data_020ca70c.ti.mainThread.stackWarningOffset = 0;
-    *(u32 *) (data_020ca70c.ti.mainThread.stackBottom - 4) = STACK_CHECK_BOTTOM;
-    *(u32 *) data_020ca70c.ti.mainThread.stackTop = STACK_CHECK_TOP;
-    data_020ca70c.ti.mainThread.joinQueue.tail = NULL;
-    data_020ca70c.ti.mainThread.joinQueue.head = NULL;
-    data_020ca70c.ti.isNeedRescheduling = FALSE;
-    data_020ca70c.ti.irqDepth = 0;
-    *(void **) 0x27fffa0 = &data_020ca70c.ti.isNeedRescheduling;
+    threadSys.ti.mainThread.stackBottom = IRQ_STACK_BOTTOM;
+    threadSys.ti.mainThread.stackTop = stackTop;
+    threadSys.ti.mainThread.stackWarningOffset = 0;
+    *(u32 *) (threadSys.ti.mainThread.stackBottom - 4) = STACK_CHECK_BOTTOM;
+    *(u32 *) threadSys.ti.mainThread.stackTop = STACK_CHECK_TOP;
+    threadSys.ti.mainThread.joinQueue.tail = NULL;
+    threadSys.ti.mainThread.joinQueue.head = NULL;
+    threadSys.ti.isNeedRescheduling = FALSE;
+    threadSys.ti.irqDepth = 0;
+    *(void **) 0x27fffa0 = &threadSys.ti.isNeedRescheduling;
     OS_SetSwitchThreadCallback(NULL);
-    OS_CreateThread(&data_020ca70c.ti.idleThread, (void (*)(void *)) OSi_IdleThreadProc, NULL,
-                    data_020ca70c.ti.idleStack + sizeof(data_020ca70c.ti.idleStack), sizeof(data_020ca70c.ti.idleStack),
-                    0x1f);
-    data_020ca70c.ti.idleThread.priority = 0x20;
-    data_020ca70c.ti.idleThread.state = THREAD_STATE_RUNNABLE;
+    OS_CreateThread(&threadSys.ti.idleThread, (void (*)(void *)) OSi_IdleThreadProc, NULL,
+                    threadSys.ti.idleStack + sizeof(threadSys.ti.idleStack), sizeof(threadSys.ti.idleStack), 0x1f);
+    threadSys.ti.idleThread.priority = 0x20;
+    threadSys.ti.idleThread.state = THREAD_STATE_RUNNABLE;
 }
 
 static inline void OS_InitThreadQueue(OSThreadQueue *queue) {
@@ -268,12 +267,12 @@ void OS_CreateThread(OSThread *thread, void (*func)(void *), void *arg, void *st
 // Ends the current thread.
 void OS_ExitThread(void) {
     OS_DisableInterrupts();
-    OSi_ExitThread_ArgSpecified(data_020ca70c.ti.current, NULL);
+    OSi_ExitThread_ArgSpecified(threadSys.ti.current, NULL);
 }
 
 void OSi_ExitThread_ArgSpecified(OSThread *thread, void *arg) {
-    if (data_020ca70c.exitStack != 0) {
-        OS_InitContext(&thread->context, (u32) OSi_ExitThread, data_020ca70c.exitStack);
+    if (threadSys.exitStack != 0) {
+        OS_InitContext(&thread->context, (u32) OSi_ExitThread, threadSys.exitStack);
         thread->context.r[0] = (u32) arg;
         thread->context.cpsr |= 0x80;
         thread->state = THREAD_STATE_RUNNABLE;
@@ -285,7 +284,7 @@ void OSi_ExitThread_ArgSpecified(OSThread *thread, void *arg) {
 
 // Runs and clears OSThread.mDestructor of the current thread with arg, then ends the thread.
 void OSi_ExitThread(void *arg) {
-    OSThread *current = *data_020ca70c.pCurrent;
+    OSThread *current = *threadSys.pCurrent;
     void (*dtor)(void *) = current->destructor;
     if (dtor != NULL) {
         current->destructor = NULL;
@@ -298,7 +297,7 @@ void OSi_ExitThread(void *arg) {
 // Releases the mutexes of the current thread, unlists it, marks it terminated, wakes the threads joining it and
 // switches away for good.
 void OSi_ExitThread_Destroy(void) {
-    OSThread *current = *data_020ca70c.pCurrent;
+    OSThread *current = *threadSys.pCurrent;
     OS_DisableScheduler();
     OSi_UnlockAllMutex(current);
     if (current->queue != NULL) {
@@ -315,7 +314,7 @@ void OSi_ExitThread_Destroy(void) {
 // Puts the current thread to sleep, on queue when there is one, and switches to another thread.
 void OS_SleepThread(OSThreadQueue *queue) {
     OSIntrMode enabled = OS_DisableInterrupts();
-    OSThread *cur = *data_020ca70c.pCurrent;
+    OSThread *cur = *threadSys.pCurrent;
     if (queue != NULL) {
         cur->queue = queue;
         OSi_InsertLinkToQueue(queue, cur);
@@ -353,7 +352,7 @@ void OS_WakeupThreadDirect(OSThread *thread) {
 
 // Returns the first ready thread of the thread list, or 0.
 OSThread *OS_SelectThread(void) {
-    OSThread *thread = data_020ca70c.ti.list;
+    OSThread *thread = threadSys.ti.list;
     while (thread != NULL && thread->state != THREAD_STATE_RUNNABLE) {
         thread = thread->next;
     }
@@ -368,20 +367,20 @@ void OS_RescheduleThread(void) {
 
 // Gives thread the priority prio and relists it. Returns 0 for the idle thread and for a thread that is not listed.
 BOOL OS_SetThreadPriority(OSThread *thread, u32 prio) {
-    OSThread *current = data_020ca70c.ti.list;
+    OSThread *current = threadSys.ti.list;
     OSThread *prev = NULL;
     OSIntrMode enabled = OS_DisableInterrupts();
     while (current != NULL && current != thread) {
         prev = current;
         current = current->next;
     }
-    if (current == NULL || current == &data_020ca70c.ti.idleThread) {
+    if (current == NULL || current == &threadSys.ti.idleThread) {
         OS_RestoreInterrupts(enabled);
         return FALSE;
     }
     if (current->priority != prio) {
         if (prev == NULL) {
-            data_020ca70c.ti.list = thread->next;
+            threadSys.ti.list = thread->next;
         } else {
             prev->next = thread->next;
         }
@@ -400,8 +399,8 @@ u32 OS_GetThreadPriority(const OSThread *thread) {
 
 void *OS_SetSwitchThreadCallback(void (*callback)(OSThread *, OSThread *)) {
     OSIntrMode enabled = OS_DisableInterrupts();
-    void *old = (void *) data_020ca70c.ti.switchCallback;
-    data_020ca70c.ti.switchCallback = callback;
+    void *old = (void *) threadSys.ti.switchCallback;
+    threadSys.ti.switchCallback = callback;
     OS_RestoreInterrupts(enabled);
     return old;
 }
@@ -417,11 +416,11 @@ void OSi_IdleThreadProc(void) {
 // Raises the scheduler disable count and returns its previous value.
 u32 OS_DisableScheduler(void) {
     OSIntrMode enabled = OS_DisableInterrupts();
-    u32 cnt = data_020ca70c.schedulerLock;
+    u32 cnt = threadSys.schedulerLock;
     u32 old;
     if (cnt < 0xffffffff) {
         old = cnt;
-        data_020ca70c.schedulerLock = cnt + 1;
+        threadSys.schedulerLock = cnt + 1;
     }
     OS_RestoreInterrupts(enabled);
     return old;
@@ -431,10 +430,10 @@ u32 OS_DisableScheduler(void) {
 u32 OS_EnableScheduler(void) {
     OSIntrMode enabled = OS_DisableInterrupts();
     u32 old = 0;
-    u32 cnt = data_020ca70c.schedulerLock;
+    u32 cnt = threadSys.schedulerLock;
     if (cnt != 0) {
         old = cnt;
-        data_020ca70c.schedulerLock = cnt - 1;
+        threadSys.schedulerLock = cnt - 1;
     }
     OS_RestoreInterrupts(enabled);
     return old;

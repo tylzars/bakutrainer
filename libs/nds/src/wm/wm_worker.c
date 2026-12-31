@@ -6,22 +6,22 @@
 
 typedef struct {
     /* 000 */ u8 mUnk_000[0x508];
-    /* 508 */ WMCallback mUnk_508;
+    /* 508 */ WMCallback mWirelessCallback;
     /* 50c */ u8 mUnk_50c[1];
-    /* 50d */ u8 mUnk_50d;
+    /* 50d */ u8 mMbIsStarted;
     /* 50e */ u8 mUnk_50e[0xe];
-    /* 51c */ void (*mUnk_51c)(u32 code, void *arg);
+    /* 51c */ void (*mCallback)(u32 code, void *arg);
     /* 520 */ u8 mUnk_520[6];
-    /* 526 */ u16 mUnk_526;
+    /* 526 */ u16 mEndStarted;
     /* 528 */ u8 mUnk_528[0xbc];
-    /* 5e4 */ u32 mUnk_5e4;
+    /* 5e4 */ u32 mRepeatScan;
 } WMWorkerState;
 
 typedef struct {
     /* 0000 */ u8 mUnk_0000[0x1316];
-    /* 1316 */ u16 mUnk_1316;
+    /* 1316 */ u16 mIsMbInitialized;
     /* 1318 */ u8 mUnk_1318[8];
-    /* 1320 */ u32 mUnk_1320;
+    /* 1320 */ u32 mIsStartedEx;
 } WMWorkerShared;
 
 typedef struct {
@@ -32,58 +32,58 @@ typedef struct {
     /* 10 */ u8 mUnk_10[0x30];
 } WMWorkerLink;
 
-WMWorkerLink data_020cdba0;
+WMWorkerLink gWorkerLink;
 
-void func_02047be4(void *arg) {
-    data_020cdba0.state->mUnk_50d = 0;
-    data_020cdba0.shared->mUnk_1316 = 0;
-    if (data_020cdba0.state->mUnk_51c != 0) {
-        data_020cdba0.state->mUnk_51c(0x11, arg);
+void ReportMbEnded(void *arg) {
+    gWorkerLink.state->mMbIsStarted = 0;
+    gWorkerLink.shared->mIsMbInitialized = 0;
+    if (gWorkerLink.state->mCallback != 0) {
+        gWorkerLink.state->mCallback(0x11, arg);
     }
 }
 
-int func_02047c28(void) {
-    int r = WM_Reset(data_020cdba0.state->mUnk_508);
-    func_02047d3c(1, r);
+int MBi_CallReset(void) {
+    int r = WM_Reset(gWorkerLink.state->mWirelessCallback);
+    MBi_CheckWmErrcode(1, r);
     if (r == 2) {
         r = 0;
     }
     return r;
 }
 
-int func_02047c60(void) {
-    return func_02047c28();
+int MBi_OnReset(void) {
+    return MBi_CallReset();
 }
 
-int func_02047c6c(void) {
+int MBi_CommEnd(void) {
     int r = 1;
     u32 e = OS_DisableInterrupts();
-    if (data_020cdba0.state->mUnk_50d == 0) {
-        func_02047be4(0);
-    } else if (data_020cdba0.state->mUnk_526 == 0) {
-        data_020cdba0.state->mUnk_5e4 = 0;
-        data_020cdba0.state->mUnk_526 = r;
-        if (func_02047d74()) {
-            func_02047ef4(func_02047c60);
+    if (gWorkerLink.state->mMbIsStarted == 0) {
+        ReportMbEnded(0);
+    } else if (gWorkerLink.state->mEndStarted == 0) {
+        gWorkerLink.state->mRepeatScan = 0;
+        gWorkerLink.state->mEndStarted = r;
+        if (MBi_IsTaskAvailable()) {
+            MBi_EndTaskThread(MBi_OnReset);
             r = 0;
         } else {
-            r = func_02047c28();
+            r = MBi_CallReset();
         }
     }
     OS_RestoreInterrupts(e);
     return r;
 }
 
-void func_02047d00(void) {
+void MB_EndToIdle(void) {
     u32 e = OS_DisableInterrupts();
-    if (data_020cdba0.shared->mUnk_1320 == 0) {
+    if (gWorkerLink.shared->mIsStartedEx == 0) {
         OS_Terminate();
     }
-    func_02047c6c();
+    MBi_CommEnd();
     OS_RestoreInterrupts(e);
 }
 
-void func_02047d3c(u32 code, u32 status) {
+void MBi_CheckWmErrcode(u32 code, u32 status) {
     struct {
         u16 code;
         u16 status;
@@ -93,5 +93,5 @@ void func_02047d3c(u32 code, u32 status) {
     }
     report.code = code;
     report.status = status;
-    data_020cdba0.state->mUnk_51c(0xff, &report);
+    gWorkerLink.state->mCallback(0xff, &report);
 }

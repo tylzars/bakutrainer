@@ -335,7 +335,7 @@ void StartCommShutDownStep(void) {
         return;
     }
     if (buf[0] == 7 || buf[0] == 9 || buf[0] == 26) {
-        func_02047d00();
+        MB_EndToIdle();
     }
 }
 

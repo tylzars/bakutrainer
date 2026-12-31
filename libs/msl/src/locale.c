@@ -1,7 +1,7 @@
 #include <stdlib.h>
 #include <runtime.h>
 
-// Time names and formats of the locale record (data_02064520); no code in the ROM reads them.
+// Time names and formats of the locale record (sLocale); nothing reads them.
 typedef struct {
     /* 00 */ char *amPm;
     /* 04 */ char *dateTime;
@@ -10,22 +10,22 @@ typedef struct {
     /* 10 */ char *time;
     /* 14 */ char *dayNames;
     /* 18 */ char *monthNames;
-    /* 1c */ char *mUnk_1c;
+    /* 1c */ char *mZone;
 } LocaleTime;
 
 // Collation record of the locale: the order table covers the characters from 0x20 on.
 typedef struct {
     /* 00 */ int first;
-    /* 04 */ int mUnk_04;
+    /* 04 */ int mCount;
     /* 08 */ int mUnk_08;
     /* 0c */ unsigned short *order;
 } LocaleCollate;
 
-CharConv data_020644dc = {mbtowc, wctomb};
+CharConv sEncodingTable = {mbtowc, wctomb};
 
-LocaleCollate data_020644e4 = {0x20, 0x6e, 0, data_02064628};
+LocaleCollate sLocaleCollate = {0x20, 0x6e, 0, sCharSortWeights};
 
-LocaleTime data_020644f4 = {
+LocaleTime sLocaleTime = {
     "AM|PM",
     "%a %b %e %T %Y",
     "%I:%M:%S %p",
@@ -37,4 +37,4 @@ LocaleTime data_020644f4 = {
     "",
 };
 
-Locale data_02064520 = {&data_020644f4, &data_020644e4, &data_020644dc};
+Locale sLocale = {&sLocaleTime, &sLocaleCollate, &sEncodingTable};

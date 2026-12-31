@@ -4,11 +4,11 @@
 // last two.
 
 // Its four values equal the frame sizes of type 1 audio by pulse layout (the audio decoder's own copy follows
-// func_02052c78). Nothing reads it; the link keeps it (force_active.txt).
-const u32 data_0205eeac[4] = {20, 14, 12, 10};
+// MobiclipDecodeType1FrameInner). Nothing reads it; the link keeps it (force_active.txt).
+const u32 gMobiclipType1FrameSizes[4] = {20, 14, 12, 10};
 
-// Clamp table of the picture filter: entry i is i - 64 clamped to 0..255 (func_0203b6e0 hands out a copy).
-const u8 data_0205eebc[384] = {
+// Clamp table of the picture filter: entry i is i - 64 clamped to 0..255 (GetClampTable hands out a copy).
+const u8 gMobiclipClampTable[384] = {
     0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,
     0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,
     0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,
@@ -30,8 +30,8 @@ const u8 data_0205eebc[384] = {
     0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
     0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
     0xff, 0xff, 0xff, 0xff};
-// Colour conversion table: entry i is (i - 256) >> 3 clamped to 0..31 (func_0203b670 hands out a copy).
-const u8 data_0205f03c[768] = {
+// Colour conversion table: entry i is (i - 256) >> 3 clamped to 0..31 (GetConvertTable hands out a copy).
+const u8 gMobiclipConvertTable[768] = {
     0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,
     0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,
     0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,

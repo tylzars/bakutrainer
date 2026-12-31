@@ -303,7 +303,7 @@ FSResult FSi_FindPathCommand(FSFile *p_dir) {
     return ARCHIVE_RESULT_SUCCESS;
 }
 
-static char data_020644bc[] = ":/";
+static char gArchivePathDelimiter[] = ":/";
 
 // Stands for "no directory": the object a path is built for is a directory itself, or it was not found.
 #define FS_NO_DIR 0x10000
@@ -418,7 +418,7 @@ FSResult FSi_GetPathCommand(FSFile *p_file) {
         }
         MI_CpuCopy8(arc->name.ptr, buf, len);
         off += len;
-        MI_CpuCopy8(data_020644bc, buf + off, 2);
+        MI_CpuCopy8(gArchivePathDelimiter, buf + off, 2);
     }
     FSi_SeekDirDirect(&tmp, dir);
     if (target != FS_NO_DIR) {

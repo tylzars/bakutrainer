@@ -15,24 +15,24 @@ typedef struct {
     /* 0c */ u32 src;
     /* 10 */ u32 dst;
     /* 14 */ u32 len;
-    /* 18 */ u32 mUnk_18;
-    /* 1c */ u32 mUnk_1c;
-    /* 20 */ u32 mUnk_20;
-    /* 24 */ u32 mUnk_24;
-    /* 28 */ u32 mUnk_28;
-    /* 2c */ u32 mUnk_2c;
-    /* 30 */ u32 mUnk_30;
-    /* 34 */ u32 mUnk_34;
-    /* 38 */ u32 mUnk_38;
-    /* 3c */ u32 mUnk_3c;
-    /* 40 */ u32 mUnk_40;
-    /* 44 */ u32 mUnk_44;
-    /* 48 */ u32 mUnk_48;
-    /* 4c */ u32 mUnk_4c;
+    /* 18 */ u32 mTotalSize;
+    /* 1c */ u32 mSectSize;
+    /* 20 */ u32 mSubSectorSize;
+    /* 24 */ u32 mPageSize;
+    /* 28 */ u32 mAddressBytes;
+    /* 2c */ u32 mPageProgramTime;
+    /* 30 */ u32 mPageWriteTime;
+    /* 34 */ u32 mPageWriteTimeMax;
+    /* 38 */ u32 mChipEraseTime;
+    /* 3c */ u32 mChipEraseTimeMax;
+    /* 40 */ u32 mSectorEraseTime;
+    /* 44 */ u32 mSectorEraseTimeMax;
+    /* 48 */ u32 mSubSectorEraseTime;
+    /* 4c */ u32 mSubSectorEraseTimeMax;
     /* 50 */ u32 mUnk_50;
-    /* 54 */ u8 mUnk_54;
+    /* 54 */ u8 mInitialStatus;
     /* 55 */ u8 mUnk_55[3];
-    /* 58 */ u32 mUnk_58;
+    /* 58 */ u32 mSupportedRequests;
     /* 5c */ u32 mUnk_5c;
 } CARDiCommandArg; /* 60 */
 
@@ -105,7 +105,7 @@ typedef struct {
 
 // card_common.c
 // Bytes of the CARDiCommon state (read and written as a CARDiCommon).
-extern u8 data_020cc880[];
+extern u8 gAccessState[];
 
 void CARDi_SetTask(void (*task)(CARDiCommon *));
 void CARDi_LockResource(u32 id, u32 target);

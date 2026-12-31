@@ -15,8 +15,8 @@ typedef struct FmtSpec {
     /* 0c */ int prec;
 } FmtSpec;
 
-#define ISDIGIT(c) (((c) < 0 || (c) >= 128) ? 0 : (data_020637fc[c] & 8))
-#define ISUPPER(c) (((c) < 0 || (c) >= 128) ? 0 : (data_020637fc[c] & 0x200))
+#define ISDIGIT(c) (((c) < 0 || (c) >= 128) ? 0 : (gCharTypeMap[c] & 8))
+#define ISUPPER(c) (((c) < 0 || (c) >= 128) ? 0 : (gCharTypeMap[c] & 0x200))
 
 /* parse one conversion spec after '%'; returns the char after it */
 const char *ParseFormatSpec(const char *fmt, char **ap, FmtSpec *out) {

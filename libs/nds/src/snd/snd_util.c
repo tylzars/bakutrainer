@@ -1,7 +1,7 @@
 #include <nitro/snd.h>
 
 // Volume (index = volume + 723, volume in -723..0) to hardware volume.
-static const u8 data_02063504[724] = {
+static const u8 sndVolumeTable[724] = {
     0,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,
     1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,
     1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,
@@ -45,7 +45,7 @@ u16 SND_CalcChannelVolume(int dB) {
     } else if (dB > 0) {
         dB = 0;
     }
-    vol = data_02063504[dB + 723];
+    vol = sndVolumeTable[dB + 723];
     if (dB < -240) {
         shift = 3;
     } else if (dB < -120) {

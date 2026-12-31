@@ -1,7 +1,7 @@
 #include <nitro/gx.h>
 
 // Nonzero while the displays are on.
-u16 data_020644a0 = 1;
+u16 gDispOn = 1;
 // Display mode that GX_DispOn restores.
 u16 gSavedDispMode;
 
@@ -20,14 +20,14 @@ u16 GX_VBlankIntr(BOOL enable) {
 // Switches the displays off, remembering the display mode for GX_DispOn.
 void GX_DispOff(void) {
     u32 cnt = reg_GX_DISPCNT;
-    data_020644a0 = 0;
+    gDispOn = 0;
     gSavedDispMode = (cnt & GX_DISPCNT_MODE_MASK) >> GX_DISPCNT_MODE_SHIFT;
     reg_GX_DISPCNT = cnt & ~GX_DISPCNT_MODE_MASK;
 }
 
 void GX_DispOn(void) {
     u16 mode;
-    data_020644a0 = 1;
+    gDispOn = 1;
     mode = gSavedDispMode;
     if (mode != 0) {
         reg_GX_DISPCNT = (reg_GX_DISPCNT & ~GX_DISPCNT_MODE_MASK) | (mode << GX_DISPCNT_MODE_SHIFT);
@@ -37,7 +37,7 @@ void GX_DispOn(void) {
 }
 
 void GX_SetGraphicsMode(u32 dispMode, u32 bgMode, u32 bg0As) {
-    u16 isDispOn = data_020644a0;
+    u16 isDispOn = gDispOn;
     u32 cur = reg_GX_DISPCNT;
     gSavedDispMode = (u16) dispMode;
     if (isDispOn == 0) {
@@ -45,6 +45,6 @@ void GX_SetGraphicsMode(u32 dispMode, u32 bgMode, u32 bg0As) {
     }
     reg_GX_DISPCNT = (cur & GX_DISPCNT_KEEP_MASK) | (dispMode << GX_DISPCNT_MODE_SHIFT) | bgMode | (bg0As << 3);
     if (gSavedDispMode == 0) {
-        data_020644a0 = 0;
+        gDispOn = 0;
     }
 }

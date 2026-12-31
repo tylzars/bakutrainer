@@ -139,8 +139,8 @@ with the build's flags (a function probed in several forms counts once; SDK and 
 
 The ARM functions at 0x02039e08-0x0203b8bc are the only code whose relocations reach the Mobiclip decoder
 (0x02052468, the `[SDK+Actimagine:Mobiclip SDK V1.0.3]` code). They are middleware, so they are not evidence for the
-game's own build. Their two probes, `func_0203a938` and `func_0203b600`, match on every 2.0 build with the game's
-settings. `func_0203a938` tests a file-header id against `'M'`, `'N'`, `'3'` with `ldrsb`: with a plain `char` array
+game's own build. Their two probes, `PlayerDecodeFrame` and `GetCodeTable`, match on every 2.0 build with the game's
+settings. `PlayerDecodeFrame` tests a file-header id against `'M'`, `'N'`, `'3'` with `ldrsb`: with a plain `char` array
 it matches with `-char signed` and misses with `-char unsigned` (2 words); `unsigned char` misses either way.
 
 ### NitroSDK and C runtime

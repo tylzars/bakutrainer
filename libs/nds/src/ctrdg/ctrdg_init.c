@@ -5,7 +5,7 @@
 
 // Defined here: this file's code reaches them through its .bss base, the other cartridge code through their symbols.
 CTRDGState gCartridgeWork;
-u32 data_020cdbe4;
+u32 gCtrdgEnabled;
 
 // No code in the ROM uses it; the link keeps it (force_active.txt).
 u8 data_020cdbec[0x14];
@@ -57,16 +57,16 @@ int CTRDG_IsExisting(void) {
     return exists;
 }
 
-void CTRDGi_ChangeLatestAccessCycle(CTRDGRomCycle *r) {
-    r->rom1st = (REG_EXMEMCNT & 0xc) >> 2;
-    r->rom2nd = (REG_EXMEMCNT & 0x10) >> 4;
+void CTRDGi_ChangeLatestAccessCycle(CTRDGRomCycle *timing) {
+    timing->rom1st = (REG_EXMEMCNT & 0xc) >> 2;
+    timing->rom2nd = (REG_EXMEMCNT & 0x10) >> 4;
     REG_EXMEMCNT = (REG_EXMEMCNT & ~0xc) | 0xc;
     REG_EXMEMCNT = REG_EXMEMCNT & ~0x10;
 }
 
-void CTRDGi_RestoreAccessCycle(CTRDGRomCycle *r) {
-    REG_EXMEMCNT = (r->rom1st << 2) | (REG_EXMEMCNT & ~0xc);
-    REG_EXMEMCNT = (r->rom2nd << 4) | (REG_EXMEMCNT & ~0x10);
+void CTRDGi_RestoreAccessCycle(CTRDGRomCycle *timing) {
+    REG_EXMEMCNT = (timing->rom1st << 2) | (REG_EXMEMCNT & ~0xc);
+    REG_EXMEMCNT = (timing->rom2nd << 4) | (REG_EXMEMCNT & ~0x10);
 }
 
 void CTRDGi_LockByProcessor(u16 lockID, CTRDGLockByProc *info) {
@@ -98,11 +98,11 @@ void CTRDGi_SendtoPxi(u32 data) {
     }
 }
 
-void CTRDG_Enable(u32 v) {
+void CTRDG_Enable(u32 enable) {
     u32 e = OS_DisableInterrupts();
-    data_020cdbe4 = v;
+    gCtrdgEnabled = enable;
     if (CTRDG_IsOptionCartridge() == 0) {
-        OS_SetDPermissionsForProtectionRegion(0xf000, v ? 0x1000 : 0x5000);
+        OS_SetDPermissionsForProtectionRegion(0xf000, enable ? 0x1000 : 0x5000);
     }
     OS_RestoreInterrupts(e);
 }

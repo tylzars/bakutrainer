@@ -5,7 +5,7 @@
 #include <nitro/svc.h>
 #include <nitro/pm.h>
 
-CardPullout data_020cd0e0;
+CardPullout gCardPullout;
 
 // No code in the ROM uses it; the link keeps it (force_active.txt).
 u8 data_020cd0e8[0x18];
@@ -14,7 +14,7 @@ u8 data_020cd0e8[0x18];
 void CARD_InitPulledOutCallback(void) {
     PXI_Init();
     PXI_SetFifoRecvCallback(CARD_PULLOUT_PXI_TAG, CARDi_PulledOutCallback);
-    data_020cd0e0.callback = NULL;
+    gCardPullout.callback = NULL;
 }
 
 // Tag 14 callback: on the pulled-out command sets gRemovalSeen, calls the user callback and ends the program when there
@@ -22,13 +22,13 @@ void CARD_InitPulledOutCallback(void) {
 void CARDi_PulledOutCallback(int tag, u32 data, BOOL err) {
     if ((data & 0x3f) == CARD_PULLOUT_MESSAGE) {
         BOOL terminate;
-        if (data_020cd0e0.pulledOut != 0) {
+        if (gCardPullout.pulledOut != 0) {
             return;
         }
-        data_020cd0e0.pulledOut = 1;
+        gCardPullout.pulledOut = 1;
         terminate = 1;
-        if (data_020cd0e0.callback != NULL) {
-            terminate = data_020cd0e0.callback();
+        if (gCardPullout.callback != NULL) {
+            terminate = gCardPullout.callback();
         }
         if (terminate == 0) {
             return;
@@ -41,7 +41,7 @@ void CARDi_PulledOutCallback(int tag, u32 data, BOOL err) {
 
 // Returns 1 once a card removal was reported.
 BOOL CARD_IsPulledOut(void) {
-    return data_020cd0e0.pulledOut;
+    return gCardPullout.pulledOut;
 }
 
 void CARD_TerminateForPulledOut(void) {
@@ -51,11 +51,11 @@ void CARD_TerminateForPulledOut(void) {
     MI_StopDma(2);
     MI_StopDma(3);
     if (((s32) (*(vu16 *) 0x27fffa8 & 0x8000)) >> 15) {
-        int r = func_02043d5c();
+        int r = PM_ForceToPowerOff();
         if (r == 4) {
             do {
                 OS_SpinWait(0xa3a47);
-                r = func_02043d5c();
+                r = PM_ForceToPowerOff();
             } while (r == 4);
         }
         if (r == 0) {

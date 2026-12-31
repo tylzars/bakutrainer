@@ -4,7 +4,7 @@
 #include <nitro/math.h>
 #include <nitro/wm.h>
 
-WMState data_020cd100;
+WMState gWmState;
 OSMessageQueue bufMsgQ;
 
 // No code in the ROM uses it; the link keeps it (force_active.txt).
@@ -12,7 +12,7 @@ u8 data_020cd128[0xa78];
 
 // Stores callback as the handler of the command id.
 void WMi_SetCallbackTable(u32 id, WMCallback callback) {
-    data_020cd100.work->cbTable[id] = callback;
+    gWmState.work->cbTable[id] = callback;
 }
 
 void *WmGetCommandBuffer4Arm7(void) {
@@ -64,12 +64,12 @@ int WMi_SendCommandDirect(void *src, u32 len) {
 
 // Returns the system buffer.
 WMArm9Buf *WMi_GetSystemWork(void) {
-    return data_020cd100.work;
+    return gWmState.work;
 }
 
 // Returns 0 once the library is set up, otherwise 3.
 int WMi_CheckInitialized(void) {
-    if (data_020cd100.init != 0) {
+    if (gWmState.init != 0) {
         return 0;
     }
     return 3;
@@ -81,8 +81,8 @@ int WMi_CheckIdle(void) {
     if (result != 0) {
         return result;
     }
-    DC_InvalidateRange(data_020cd100.work->st, 2);
-    if (*(u16 *) data_020cd100.work->st <= 1) {
+    DC_InvalidateRange(gWmState.work->st, 2);
+    if (*(u16 *) gWmState.work->st <= 1) {
         return 3;
     }
     return 0;
@@ -96,8 +96,8 @@ int WMi_CheckStateEx(int paramNum, ...) {
     if (result != 0) {
         return result;
     }
-    DC_InvalidateRange(data_020cd100.work->st, 2);
-    st = *(u16 *) data_020cd100.work->st;
+    DC_InvalidateRange(gWmState.work->st, 2);
+    st = *(u16 *) gWmState.work->st;
     args = (char *) (((u32) &paramNum & ~3) + 4);
     result = 3;
     if (paramNum == 0) {

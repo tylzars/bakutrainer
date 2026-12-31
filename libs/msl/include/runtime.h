@@ -30,16 +30,16 @@ typedef struct {
 } CharConv;
 
 typedef struct {
-    /* 00 */ void *mUnk_00;
-    /* 04 */ void *mUnk_04;
+    /* 00 */ void *mTime;
+    /* 04 */ void *mSort;
     /* 08 */ CharConv *conv;
 } Locale;
 
-extern Locale data_02064520;
+extern Locale sLocale;
 // Character-class bits for the 128 ASCII codes (8: digit, 0x200: upper case).
-extern const unsigned short data_020637fc[];
+extern const unsigned short gCharTypeMap[];
 // Collation order of the characters 0x20-0x7f.
-extern unsigned short data_02064628[];
+extern unsigned short sCharSortWeights[];
 
 // Double to decimal digits.
 int GetRoundDirection(const DecDigits *d, int n);
@@ -61,8 +61,8 @@ int DoubleFpClassify(double x);
 void FreeIfNotNull(void *ptr);
 
 // Start-up hooks of the C runtime: an empty one and the walk over the static-initializer table.
-void func_0204ded0(void);
-void func_0204dee8(void);
+void _fp_init(void);
+void CallStaticConstructors(void);
 
 // Fills n bytes at dst with val (mem.c; memset hands the long fills to it).
 void FillBytes(void *dst, int val, size_t n);

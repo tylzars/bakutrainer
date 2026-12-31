@@ -5,9 +5,9 @@
 ;   - the JPEG block decoder (DecodeJpegBlock) and the colour conversion of a 16x16 block (ConvertJpegBlocksToColor);
 ;   - small helpers: leading-zero count, palette row remapping, 4bpp to 8bpp tile conversion.
 ; Many routines pass values in registers and do not follow the C calling convention; each one says what it
-; takes and returns. The C-callable ones are func_02027fb8, OpenTextScreen, ScrollAndPrintTextScreen,
-; PrintTextScreenRow, UnpackRle, UnpackRlePart, LeadingZeroCount, func_02028258, GetEzUnpackedSize, UnpackEz,
-; UnpackEz10, RemapPaletteRows, DecodeJpegBlock, ConvertJpegBlocksToColor, func_02028d48 and func_02028df4. Most of them save and
+; takes and returns. The C-callable ones are UnmapVramBanksHAndI, OpenTextScreen, ScrollAndPrintTextScreen,
+; PrintTextScreenRow, UnpackRle, UnpackRlePart, LeadingZeroCount, RunPatchedInstruction, GetEzUnpackedSize, UnpackEz,
+; UnpackEz10, RemapPaletteRows, DecodeJpegBlock, ConvertJpegBlocksToColor, MergeTileSetsTo8bpp and WidenTilesTo8bpp. Most of them save and
 ; restore every register they use, the argument registers included.
 ; The bytes of the packed samples and of the font are read from the ROM at build time.
 ; Each routine's "Not compiled" lines say why the compiler cannot have produced it. They rest on two facts about
@@ -24,18 +24,18 @@
 	.text
 
 ; An "EZ10" packed block (unused by the game).
-	.global data_02027398
-	.type data_02027398, @object
-data_02027398:
+	.global gUnusedEz10Block
+	.type gUnusedEz10Block, @object
+gUnusedEz10Block:
 	.incbin "extract/usa/arm9/arm9.bin", 0x27398, 0x78
-	.size data_02027398, 120
+	.size gUnusedEz10Block, 120
 
 ; An "EZ00" packed block (unused by the game).
-	.global data_02027410
-	.type data_02027410, @object
-data_02027410:
+	.global gUnusedEz00Block
+	.type gUnusedEz00Block, @object
+gUnusedEz00Block:
 	.incbin "extract/usa/arm9/arm9.bin", 0x27410, 0x68
-	.size data_02027410, 104
+	.size gUnusedEz00Block, 104
 
 ; Font of the error screen: 90 tiles of 8x8 pixels at 4 bits per pixel, the characters '!' to 'z'.
 	.global gTextScreenFont
@@ -50,25 +50,25 @@ gTextScreenFont:
 
 	.thumb
 
-; func_02027fb8: unmaps VRAM banks H and I (writes 0 to both control bytes). Keeps every register.
+; UnmapVramBanksHAndI: unmaps VRAM banks H and I (writes 0 to both control bytes). Keeps every register.
 ; Not compiled: loads .Lvramcnt_h and .Lzero from the pool after PrintTextScreenRow, which OpenTextScreen,
 ; ScrollTextScreen and PrintTextScreenRow share.
-	.global func_02027fb8
-	.type func_02027fb8, @function
-func_02027fb8:
+	.global UnmapVramBanksHAndI
+	.type UnmapVramBanksHAndI, @function
+UnmapVramBanksHAndI:
 	push {r0, r1, r2, r3, r4, r5, r6, r7, lr}
 	ldr r0, .Lvramcnt_h
 	ldr r1, .Lzero
 	strh r1, [r0, #0]
 	pop {r0, r1, r2, r3, r4, r5, r6, r7, pc}
-	.size func_02027fb8, .-func_02027fb8
+	.size UnmapVramBanksHAndI, .-UnmapVramBanksHAndI
 
 ; OpenTextScreen: sets up the error screen and prints the message in r0 on row 0. Sub display: brightness
 ; 0, mode 0 with background 0 only, background 0 using tile base 1; bank H to the sub backgrounds; clears
 ; the 32 KB of map and tiles; palette colour 0 black, colour 1 white; copies the font to tile 1 onwards.
 ; Keeps every register.
 ; Not compiled: starts at a halfword address, and loads 15 words of the pool after PrintTextScreenRow (shared
-; with func_02027fb8, ScrollTextScreen and PrintTextScreenRow).
+; with UnmapVramBanksHAndI, ScrollTextScreen and PrintTextScreenRow).
 	.global OpenTextScreen
 	.type OpenTextScreen, @function
 OpenTextScreen:
@@ -131,7 +131,7 @@ ScrollAndPrintTextScreen:
 
 ; ScrollTextScreen: scrolls rows 5-24 of the map up into rows 4-23. Keeps every register.
 ; Not compiled: loads .Lmap_row4, .Lmap_row5 and .Lscroll_size from the pool after PrintTextScreenRow, which
-; func_02027fb8, OpenTextScreen and PrintTextScreenRow share.
+; UnmapVramBanksHAndI, OpenTextScreen and PrintTextScreenRow share.
 	.global ScrollTextScreen
 	.type ScrollTextScreen, @function
 ScrollTextScreen:
@@ -155,7 +155,7 @@ ScrollTextScreen:
 ; message the routine returns. Otherwise, with the row past the last one (24) the screen scrolls and the row
 ; moves back up; the routine then goes back to the end-of-row check, not to the printing loop, so it only
 ; returns once the message ends. Keeps every register.
-; Not compiled: starts at a halfword address, and its literal pool is also loaded by func_02027fb8,
+; Not compiled: starts at a halfword address, and its literal pool is also loaded by UnmapVramBanksHAndI,
 ; OpenTextScreen and ScrollTextScreen.
 	.global PrintTextScreenRow
 	.type PrintTextScreenRow, @function
@@ -397,36 +397,36 @@ LeadingZeroCount:
 	bx lr
 	.size LeadingZeroCount, .-LeadingZeroCount
 
-; func_02028258: stores the instruction at .Lpatch_add ("add r0, r0, #1") over the instruction right after
+; RunPatchedInstruction: stores the instruction at .Lpatch_add ("add r0, r0, #1") over the instruction right after
 ; the store, then runs that slot. Returns 0 if the instruction already fetched ran, 1 if the stored one did.
 ; Uses r1.
 ; Not compiled: stores into its own code, over the instruction right after the store (str r1, [pc, #-4]).
-	.global func_02028258
-	.type func_02028258, @function
-func_02028258:
+	.global RunPatchedInstruction
+	.type RunPatchedInstruction, @function
+RunPatchedInstruction:
 	mov r0, #0
 	ldr r1, .Lpatch_add
 	str r1, [pc, #-4]		; over the next instruction
 	add r0, r0, #0
 	bx lr
 	bx lr				; (not reached)
-	.size func_02028258, .-func_02028258
+	.size RunPatchedInstruction, .-RunPatchedInstruction
 
 ; A credit line of the engine, ROT13-encoded.
-	.global data_02028270
-	.type data_02028270, @object
-data_02028270:
+	.global gEngineCreditText
+	.type gEngineCreditText, @object
+gEngineCreditText:
 	.asciz "Zntvp Cbpxrgf Ratvar, pbqrq ol Revp MZVEB"
 	.align 4
-	.size data_02028270, 44
+	.size gEngineCreditText, 44
 
-; The instruction func_02028258 stores.
-	.global data_0202829c
-	.type data_0202829c, @object
-data_0202829c:
+; The instruction RunPatchedInstruction stores.
+	.global gPatchInstruction
+	.type gPatchInstruction, @object
+gPatchInstruction:
 .Lpatch_add:
 	.word 0xe2800001		; add r0, r0, #1
-	.size data_0202829c, 4
+	.size gPatchInstruction, 4
 
 ; ---- Packed formats with a tag ----
 ; Header: +0 tag "EZ00", "EZ01" or "EZ10", +4 unpacked size.
@@ -464,19 +464,19 @@ GetEzUnpackedSize:
 	.word 0x30315a45		; "EZ10"
 	.size GetEzUnpackedSize, .-GetEzUnpackedSize
 
-; UnpackEz: unpacks the packed block at r0 to r1 by its tag: "EZ00" here, "EZ01" in func_02028578
+; UnpackEz: unpacks the packed block at r0 to r1 by its tag: "EZ00" here, "EZ01" in UnpackEz01
 ; (reached by a branch; it returns for this routine), "EZ10" in the body of UnpackEz10. Returns 0 for an
 ; unknown tag, and the end of the byte area for "EZ00". Keeps r1-r12.
 ; "EZ00": +8 offset of the byte area from +16, +12 number of sections (byte), +16 a stream of 16-bit words
-; read from bit 0 up (func_02028558), then the bytes. The stream starts with 2 unused bits. Each section
-; holds three code tables (func_02028480; literal run lengths, match distances, match lengths), a 16-bit
+; read from bit 0 up (ReadEzBits), then the bytes. The stream starts with 2 unused bits. Each section
+; holds three code tables (ReadEzCodeTable; literal run lengths, match distances, match lengths), a 16-bit
 ; count of literal runs, then: literal run, match, literal run, ..., literal run. A literal run copies its
 ; length of bytes from the byte area; a match copies length + 2 bytes from distance + 1 bytes back.
-; Bit reader (here and in func_02028408, func_02028480, func_02028558): r10 = bit buffer, r9 = number of
+; Bit reader (here and in ReadEzCodedValue, ReadEzCodeTable, ReadEzBits): r10 = bit buffer, r9 = number of
 ; valid bits - 16, r12 = current input halfword, r6 = all ones.
 ; Not compiled: loads GetEzUnpackedSize's pool words pc-relative (backwards). Branches (does not call) into
-; func_02028578, and into UnpackEz10 after its two stmfd instructions. Passes the bit reader to
-; func_02028408, func_02028480 and func_02028558 in r6, r9, r10, r12, and the table pointer in r8.
+; UnpackEz01, and into UnpackEz10 after its two stmfd instructions. Passes the bit reader to
+; ReadEzCodedValue, ReadEzCodeTable and ReadEzBits in r6, r9, r10, r12, and the table pointer in r8.
 	.global UnpackEz
 	.type UnpackEz, @function
 UnpackEz:
@@ -490,7 +490,7 @@ UnpackEz:
 	beq .Lez00
 	ldr r1, .Ltag_ez01
 	cmp r0, r1
-	beq func_02028578
+	beq UnpackEz01
 	ldr r1, .Ltag_ez10
 	cmp r0, r1
 	subeq r0, r12, #4
@@ -509,25 +509,25 @@ UnpackEz:
 	mov r9, #0
 	mov r1, #2
 	mvn r6, #0
-	bl func_02028558		; the 2 unused bits
+	bl ReadEzBits		; the 2 unused bits
 	sub sp, sp, #384		; three code tables of 128 bytes
 .Lez00_section:
 	add r8, sp, #0
-	bl func_02028480
+	bl ReadEzCodeTable
 	add r8, sp, #128
-	bl func_02028480
+	bl ReadEzCodeTable
 	add r8, sp, #256
-	bl func_02028480
+	bl ReadEzCodeTable
 	mov r1, #16
-	bl func_02028558
+	bl ReadEzBits
 	mov r4, r0			; literal runs
 	b .Lez00_literals
 .Lez00_match:
 	add r8, sp, #128
-	bl func_02028408
+	bl ReadEzCodedValue
 	mov r3, r0
 	add r8, sp, #256
-	bl func_02028408
+	bl ReadEzCodedValue
 	add r3, r3, #1			; distance
 	add r0, r0, #2			; length
 .Lez00_match_copy:
@@ -538,7 +538,7 @@ UnpackEz:
 	bne .Lez00_match_copy
 .Lez00_literals:
 	add r8, sp, #0
-	bl func_02028408
+	bl ReadEzCodedValue
 	cmp r0, #0
 	beq .Lez00_run_done
 .Lez00_literal_copy:
@@ -560,15 +560,15 @@ UnpackEz:
 	bx lr
 	.size UnpackEz, .-UnpackEz
 
-; func_02028408: reads one value with the code table at r8 (built by func_02028480). Finds the entry whose
+; ReadEzCodedValue: reads one value with the code table at r8 (built by ReadEzCodeTable). Finds the entry whose
 ; code matches the next bits and takes those bits. Symbol 0 or 1 is returned as it is; for symbol s >= 2 it
 ; reads s - 1 more bits x and returns (1 << (s - 1)) | x. Takes the bit reader of UnpackEz; uses r1, r2
 ; and r8.
 ; Not compiled: takes its inputs in r8 (table) and r6, r9, r10, r12 (bit reader), and returns r8, r9, r10
 ; and r12 updated. No C caller passes or receives values in callee-saved registers.
-	.global func_02028408
-	.type func_02028408, @function
-func_02028408:
+	.global ReadEzCodedValue
+	.type ReadEzCodedValue, @function
+ReadEzCodedValue:
 	and r2, r10, r6, lsr #16	; next 16 bits
 .Lcode_find:
 	ldr r0, [r8], #4		; mask | code << 16
@@ -605,29 +605,29 @@ func_02028408:
 	add r9, r9, #16
 	orr r10, r10, r1, lsl r9
 	b .Lcode_extra_done
-	.size func_02028408, .-func_02028408
+	.size ReadEzCodedValue, .-ReadEzCodedValue
 
-; func_02028480: reads a code table into the 128 bytes at r8: a 5-bit count n (0: the table stays empty),
+; ReadEzCodeTable: reads a code table into the 128 bytes at r8: a 5-bit count n (0: the table stays empty),
 ; then n 4-bit code lengths, one per symbol 0..n-1 (0: no code). Codes are given out in canonical order
 ; (by length, then by symbol) and stored bit-reversed, since the stream is read from bit 0. Entry k:
 ; +4k mask (halfword), +4k+2 code, +4k+64 symbol (byte), +4k+65 length. Takes the bit reader of
 ; UnpackEz; advances r8, uses r0-r4.
 ; Not compiled: takes r8 and the bit reader in r6, r9, r10, r12 as inputs. Moves sp inside its loops
 ; (stmfd/ldmfd) and reaches its locals relative to the moved sp ([sp, #20]).
-	.global func_02028480
-	.type func_02028480, @function
-func_02028480:
+	.global ReadEzCodeTable
+	.type ReadEzCodeTable, @function
+ReadEzCodeTable:
 	stmfd sp!, {r5, r6, lr}
 	sub sp, sp, #16			; the code lengths
 	mov r1, #5
-	bl func_02028558
+	bl ReadEzBits
 	movs r2, r0
 	beq .Ltable_done
 	mov r4, sp
 	mov r3, r2
 .Ltable_read_length:
 	mov r1, #4
-	bl func_02028558
+	bl ReadEzBits
 	strb r0, [r4], #1
 	subs r2, r2, #1
 	bne .Ltable_read_length
@@ -677,13 +677,13 @@ func_02028480:
 	add sp, sp, #16
 	ldmfd sp!, {r5, r6, lr}
 	bx lr
-	.size func_02028480, .-func_02028480
+	.size ReadEzCodeTable, .-ReadEzCodeTable
 
-; func_02028558: returns the next r1 bits of the bit reader of UnpackEz in r0. Uses r1.
+; ReadEzBits: returns the next r1 bits of the bit reader of UnpackEz in r0. Uses r1.
 ; Not compiled: the bit reader is in r6, r9, r10, r12 (inputs, and r9, r10, r12 updated on return).
-	.global func_02028558
-	.type func_02028558, @function
-func_02028558:
+	.global ReadEzBits
+	.type ReadEzBits, @function
+ReadEzBits:
 	bic r0, r10, r6, lsl r1
 	mov r10, r10, lsr r1
 	subs r9, r9, r1
@@ -692,11 +692,11 @@ func_02028558:
 	add r9, r9, #16
 	orr r10, r10, r1, lsl r9
 	bx lr
-	.size func_02028558, .-func_02028558
+	.size ReadEzBits, .-ReadEzBits
 
-; func_02028578: unpacks an "EZ01" block for UnpackEz (reached by a branch with r12 = block + 4,
+; UnpackEz01: unpacks an "EZ01" block for UnpackEz (reached by a branch with r12 = block + 4,
 ; r11 = output, and returns for it). +8 offset of the byte area from the block, +12 the flag words.
-; Flags are read from bit 31 down (r0 holds a marker bit below the flags left; func_02028738 refills it);
+; Flags are read from bit 31 down (r0 holds a marker bit below the flags left; RefillEz01Flags refills it);
 ; the first two bits of the first word are skipped. Flag 0: the next byte of the byte area. Flag 1: a match:
 ;   1 0 ...   length 4..8 from two or three more flags (9 instead: 4 more flags n, then 4 * (n + 3) bytes
 ;             taken as they are);
@@ -707,9 +707,9 @@ func_02028558:
 ; r2 = flag words, r3 = byte area, r4 = h, r5 = length.
 ; Not compiled: entered by a branch from UnpackEz (no call), works on the r11/r12 set there and returns
 ; by popping the registers UnpackEz saved.
-	.global func_02028578
-	.type func_02028578, @function
-func_02028578:
+	.global UnpackEz01
+	.type UnpackEz01, @function
+UnpackEz01:
 	sub r12, r12, #4
 	add r2, r12, #12
 	ldr r3, [r12, #8]
@@ -721,16 +721,16 @@ func_02028578:
 	b .Lez01_flag
 .Lez01_block:
 	adds r0, r0, r0
-	bleq func_02028738
+	bleq RefillEz01Flags
 	adc r4, r4, r4
 	adds r0, r0, r0
-	bleq func_02028738
+	bleq RefillEz01Flags
 	adc r4, r4, r4
 	adds r0, r0, r0
-	bleq func_02028738
+	bleq RefillEz01Flags
 	adc r4, r4, r4
 	adds r0, r0, r0
-	bleq func_02028738
+	bleq RefillEz01Flags
 	adc r4, r4, r4
 	add r4, r4, #3
 .Lez01_block_copy:
@@ -747,33 +747,33 @@ func_02028578:
 	b .Lez01_flag
 .Lez01_long:
 	adds r0, r0, r0
-	bleq func_02028738
+	bleq RefillEz01Flags
 	adc r5, r5, r5
 	adds r0, r0, r0
-	bleq func_02028738
+	bleq RefillEz01Flags
 	bcc .Lez01_distance
 	adds r0, r0, r0
-	bleq func_02028738
+	bleq RefillEz01Flags
 	sub r5, r5, #1
 	adc r5, r5, r5
 	cmp r5, #9
 	beq .Lez01_block
 .Lez01_distance:
 	adds r0, r0, r0
-	bleq func_02028738
+	bleq RefillEz01Flags
 	bcc .Lez01_match
 	adds r0, r0, r0
-	bleq func_02028738
+	bleq RefillEz01Flags
 	adc r4, r4, r4
 	adds r0, r0, r0
-	bleq func_02028738
+	bleq RefillEz01Flags
 	bcc .Lez01_distance_short
 	adds r0, r0, r0
-	bleq func_02028738
+	bleq RefillEz01Flags
 	adc r4, r4, r4
 	orr r4, r4, #4
 	adds r0, r0, r0
-	bleq func_02028738
+	bleq RefillEz01Flags
 	bcs .Lez01_match
 	b .Lez01_distance_bit
 .Lez01_distance_short:
@@ -782,7 +782,7 @@ func_02028578:
 	add r4, r4, #1
 .Lez01_distance_bit:
 	adds r0, r0, r0
-	bleq func_02028738
+	bleq RefillEz01Flags
 	adc r4, r4, r4
 .Lez01_match:
 	ldrb r6, [r3], #1
@@ -814,14 +814,14 @@ func_02028578:
 	mov r4, #0
 	mov r5, #2
 	adds r0, r0, r0
-	bleq func_02028738
+	bleq RefillEz01Flags
 	bcc .Lez01_long
 	adds r0, r0, r0
-	bleq func_02028738
+	bleq RefillEz01Flags
 	bcc .Lez01_match
 	add r5, r5, #1
 	adds r0, r0, r0
-	bleq func_02028738
+	bleq RefillEz01Flags
 	bcc .Lez01_distance
 	ldrb r5, [r3], #1
 	cmp r5, #0
@@ -830,46 +830,46 @@ func_02028578:
 	b .Lez01_distance
 .Lez01_end:
 	adds r0, r0, r0
-	bleq func_02028738
+	bleq RefillEz01Flags
 	bcs .Lez01_flag
 	ldmfd sp!, {lr}
 	ldmfd sp!, {r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12}
 	bx lr
-	.size func_02028578, .-func_02028578
+	.size UnpackEz01, .-UnpackEz01
 
-; func_02028738: refills the flag word of func_02028578 (r0) from r2 and returns its first flag in the carry
+; RefillEz01Flags: refills the flag word of UnpackEz01 (r0) from r2 and returns its first flag in the carry
 ; (called when r0 has run empty, so the carry in is the marker bit).
 ; Not compiled: takes r2 and the carry flag, and returns r0, r2 and the carry flag; flags are not part of
 ; any C call.
-	.global func_02028738
-	.type func_02028738, @function
-func_02028738:
+	.global RefillEz01Flags
+	.type RefillEz01Flags, @function
+RefillEz01Flags:
 	ldr r0, [r2], #4
 	adcs r0, r0, r0
 	bx lr
-	.size func_02028738, .-func_02028738
+	.size RefillEz01Flags, .-RefillEz01Flags
 
-; func_02028744: refills the byte word of UnpackEz10: r9 = next word at r0, r8 = 3 bytes left after the
+; RefillEz10Bytes: refills the byte word of UnpackEz10: r9 = next word at r0, r8 = 3 bytes left after the
 ; first.
 ; Not compiled: returns its results in r8 and r9 (callee-saved registers) and advances r0.
-	.global func_02028744
-	.type func_02028744, @function
-func_02028744:
+	.global RefillEz10Bytes
+	.type RefillEz10Bytes, @function
+RefillEz10Bytes:
 	mov r8, #3
 	ldr r9, [r0], #4
 	bx lr
-	.size func_02028744, .-func_02028744
+	.size RefillEz10Bytes, .-RefillEz10Bytes
 
-; func_02028750: refills the flag word of UnpackEz10 (r10) from r0 and returns its first flag in the
+; RefillEz10Flags: refills the flag word of UnpackEz10 (r10) from r0 and returns its first flag in the
 ; carry.
 ; Not compiled: returns its result in r10 and the carry flag, and advances r0.
-	.global func_02028750
-	.type func_02028750, @function
-func_02028750:
+	.global RefillEz10Flags
+	.type RefillEz10Flags, @function
+RefillEz10Flags:
 	ldr r10, [r0], #4
 	adcs r10, r10, r10
 	bx lr
-	.size func_02028750, .-func_02028750
+	.size RefillEz10Flags, .-RefillEz10Flags
 
 ; UnpackEz10: unpacks the "EZ10" block at r0 to r1. Data from +16: words, each used either as 32 flags
 ; (bit 31 first, in r10 with a marker bit) or as 4 bytes (lowest first, in r9), as the unpacker needs them.
@@ -882,7 +882,7 @@ func_02028750:
 ; distance; 0 0 = that many literal bytes. (Length 2 skips the first flag.) Keeps r1-r12;
 ; returns the end of the data used.
 ; Not compiled: UnpackEz branches into it after its two stmfd instructions; it keeps its state in r8,
-; r9, r10 and calls func_02028744 and func_02028750, which return in r8, r9, r10 and the carry flag.
+; r9, r10 and calls RefillEz10Bytes and RefillEz10Flags, which return in r8, r9, r10 and the carry flag.
 	.global UnpackEz10
 	.type UnpackEz10, @function
 UnpackEz10:
@@ -898,23 +898,23 @@ UnpackEz10:
 	cmp r1, r7
 	bge .Lez10_done
 	movs r10, r10, lsl #1
-	bleq func_02028750
+	bleq RefillEz10Flags
 	bcs .Lez10_1
 	movs r10, r10, lsl #1
-	bleq func_02028750
+	bleq RefillEz10Flags
 	movcc r2, #2
 	bcc .Lez10_kind_short
 	mov r2, #3
 	b .Lez10_kind
 .Lez10_1:
 	movs r10, r10, lsl #1
-	bleq func_02028750
+	bleq RefillEz10Flags
 	bcs .Lez10_11
 	movs r10, r10, lsl #1
-	bleq func_02028750
+	bleq RefillEz10Flags
 	bcs .Lez10_length_4
 	subs r8, r8, #1
-	bllt func_02028744
+	bllt RefillEz10Bytes
 	strb r9, [r1], #1
 	mov r9, r9, lsr #8
 	b .Lez10_next
@@ -924,73 +924,73 @@ UnpackEz10:
 .Lez10_11:
 	mov r2, #0
 	movs r10, r10, lsl #1
-	bleq func_02028750
+	bleq RefillEz10Flags
 	adc r2, r2, r2
 	movs r10, r10, lsl #1
-	bleq func_02028750
+	bleq RefillEz10Flags
 	adcs r2, r2, r2
 	addne r2, r2, #4
 	bne .Lez10_kind
 	movs r10, r10, lsl #1
-	bleq func_02028750
+	bleq RefillEz10Flags
 	adc r2, r2, r2
 	movs r10, r10, lsl #1
-	bleq func_02028750
+	bleq RefillEz10Flags
 	adc r2, r2, r2
 	movs r10, r10, lsl #1
-	bleq func_02028750
+	bleq RefillEz10Flags
 	adc r2, r2, r2
 	movs r10, r10, lsl #1
-	bleq func_02028750
+	bleq RefillEz10Flags
 	adc r2, r2, r2
 	cmp r2, #15
 	addne r2, r2, #8
 	bne .Lez10_kind
 	subs r8, r8, #1
-	bllt func_02028744
+	bllt RefillEz10Bytes
 	and r2, r9, #255
 	mov r9, r9, lsr #8
 	cmp r2, #255
 	addne r2, r2, #23
 	bne .Lez10_kind
 	subs r8, r8, #1
-	bllt func_02028744
+	bllt RefillEz10Bytes
 	and r2, r9, #255
 	mov r9, r9, lsr #8
 	subs r8, r8, #1
-	bllt func_02028744
+	bllt RefillEz10Bytes
 	and r3, r9, #255
 	mov r9, r9, lsr #8
 	orr r2, r3, r2, lsl #8
 .Lez10_kind:
 	movs r10, r10, lsl #1
-	bleq func_02028750
+	bleq RefillEz10Flags
 	bcs .Lez10_far
 .Lez10_kind_short:
 	movs r10, r10, lsl #1
-	bleq func_02028750
+	bleq RefillEz10Flags
 	bcc .Lez10_bytes
 	subs r8, r8, #1
-	bllt func_02028744
+	bllt RefillEz10Bytes
 	and r6, r9, #255		; distance
 	mov r9, r9, lsr #8
 	b .Lez10_match
 .Lez10_far:
 	subs r8, r8, #1
-	bllt func_02028744
+	bllt RefillEz10Bytes
 	and r6, r9, #255
 	mov r9, r9, lsr #8
 	movs r10, r10, lsl #1
-	bleq func_02028750
+	bleq RefillEz10Flags
 	adc r6, r6, r6
 	movs r10, r10, lsl #1
-	bleq func_02028750
+	bleq RefillEz10Flags
 	adc r6, r6, r6
 	movs r10, r10, lsl #1
-	bleq func_02028750
+	bleq RefillEz10Flags
 	adc r6, r6, r6
 	movs r10, r10, lsl #1
-	bleq func_02028750
+	bleq RefillEz10Flags
 	adc r6, r6, r6			; distance
 .Lez10_match:
 	ldrb r4, [r1, -r6]
@@ -1001,7 +1001,7 @@ UnpackEz10:
 	b .Lez10_next
 .Lez10_bytes:
 	subs r8, r8, #1
-	bllt func_02028744
+	bllt RefillEz10Bytes
 	ldrb r3, [r1]			; (unused)
 	strb r9, [r1], #1
 	mov r9, r9, lsr #8
@@ -1060,8 +1060,8 @@ RemapPaletteRows:
 ; codes (component 2 uses the chroma tables like 1); maxcode, mincode: 32 halfwords per table, valptr: 32
 ; bytes, huffval: 256 bytes. dc[component] is the running DC value; zigzag maps the coefficient order to
 ; positions in the block. Keeps every register.
-; Not compiled: uses the value func_02028b24 and func_02028a8c return in r1. Keeps the bit reader in r4-r6
-; across the helper calls, which read and update it. func_02028aac reads this routine's stack frame.
+; Not compiled: uses the value ReadJpegBits and SignExtendJpegValue return in r1. Keeps the bit reader in r4-r6
+; across the helper calls, which read and update it. DecodeJpegHuffmanSymbol reads this routine's stack frame.
 	.global DecodeJpegBlock
 	.type DecodeJpegBlock, @function
 DecodeJpegBlock:
@@ -1087,9 +1087,9 @@ DecodeJpegBlock:
 	ldr r12, [sp, #4]		; DC table
 	cmp r12, #2
 	moveq r12, #1
-	bl func_02028aac
-	bl func_02028b24
-	bl func_02028a8c
+	bl DecodeJpegHuffmanSymbol
+	bl ReadJpegBits
+	bl SignExtendJpegValue
 	ldr r2, [sp, #4]
 	add r2, r2, r2
 	ldr r3, [sp, #64]		; dc
@@ -1106,13 +1106,13 @@ DecodeJpegBlock:
 	moveq r12, #1
 	add r12, r12, #2
 .Lac_next:
-	bl func_02028aac
+	bl DecodeJpegHuffmanSymbol
 	mov r1, r0, lsr #4		; zero run
 	ands r0, r0, #15		; size
 	beq .Lac_no_size
 	add r8, r8, r1
-	bl func_02028b24
-	bl func_02028a8c
+	bl ReadJpegBits
+	bl SignExtendJpegValue
 	ldrb r0, [r8], #1
 	mov r0, r0, lsl #1
 	strh r1, [r11, r0]
@@ -1141,12 +1141,12 @@ DecodeJpegBlock:
 	.word gJpegReadPointer
 	.size DecodeJpegBlock, .-DecodeJpegBlock
 
-; func_02028a8c: sign-extends the r0-bit value in r1 (JPEG: values below 1 << (r0 - 1) are negative,
+; SignExtendJpegValue: sign-extends the r0-bit value in r1 (JPEG: values below 1 << (r0 - 1) are negative,
 ; r1 - (1 << r0) + 1). Returns it in r1; uses r2.
 ; Not compiled: takes r0 and r1 and returns its result in r1.
-	.global func_02028a8c
-	.type func_02028a8c, @function
-func_02028a8c:
+	.global SignExtendJpegValue
+	.type SignExtendJpegValue, @function
+SignExtendJpegValue:
 	mov r2, #1
 	mov r2, r2, lsl r0
 	cmp r1, r2, lsr #1
@@ -1155,19 +1155,19 @@ func_02028a8c:
 	add r1, r1, r2, lsl r0
 	add r1, r1, #1
 	bx lr
-	.size func_02028a8c, .-func_02028a8c
+	.size SignExtendJpegValue, .-SignExtendJpegValue
 
-; func_02028aac: decodes one Huffman symbol with table r12 and returns it in r0. Called by DecodeJpegBlock
+; DecodeJpegHuffmanSymbol: decodes one Huffman symbol with table r12 and returns it in r0. Called by DecodeJpegBlock
 ; only: reads that routine's maxcode, valptr, mincode and huffval arguments from its stack frame. Codes
 ; grow a bit at a time until the code is at most maxcode[length] (-1: no code of that length); the symbol is
 ; huffval[code + valptr[length] - mincode[length]]. Uses r1-r3, r7 and r10.
 ; Not compiled: reads DecodeJpegBlock's saved r2/r3 and stack arguments ([sp, #12], [sp, #16], [sp, #60],
 ; [sp, #64]), loads ConvertJpegBlocksToColor's pool word .Lmaxcode_mask, and takes r12 and r4-r6 as inputs.
-	.global func_02028aac
-	.type func_02028aac, @function
-func_02028aac:
+	.global DecodeJpegHuffmanSymbol
+	.type DecodeJpegHuffmanSymbol, @function
+DecodeJpegHuffmanSymbol:
 	stmfd sp!, {lr}
-	bl func_02028b60
+	bl ReadJpegBit
 	mov r1, r0			; code
 	ldr r3, [sp, #12]		; maxcode
 	add r2, r3, r12, lsl #6
@@ -1180,7 +1180,7 @@ func_02028aac:
 	cmp r1, r3
 	ble .Lhuff_found
 	add r7, r7, #2
-	bl func_02028b60
+	bl ReadJpegBit
 	add r1, r0, r1, lsl #1
 	b .Lhuff_compare
 .Lhuff_found:
@@ -1198,14 +1198,14 @@ func_02028aac:
 	ldrb r0, [r2, r1]
 	ldmfd sp!, {lr}
 	bx lr
-	.size func_02028aac, .-func_02028aac
+	.size DecodeJpegHuffmanSymbol, .-DecodeJpegHuffmanSymbol
 
-; func_02028b24: returns the next r0 bits (r0 <= 24) in r1, filling the bit buffer a byte at a time.
+; ReadJpegBits: returns the next r0 bits (r0 <= 24) in r1, filling the bit buffer a byte at a time.
 ; Uses r2.
 ; Not compiled: takes r0 and the bit reader in r4-r6 (updated on return) and returns its result in r1.
-	.global func_02028b24
-	.type func_02028b24, @function
-func_02028b24:
+	.global ReadJpegBits
+	.type ReadJpegBits, @function
+ReadJpegBits:
 	subs r5, r5, r0
 	bcc .Lbits_fill
 	rsb r1, r0, #32
@@ -1216,20 +1216,20 @@ func_02028b24:
 	add r5, r5, r0
 .Lbits_fill_byte:
 	rsbs r2, r5, #24
-	bls func_02028b24
+	bls ReadJpegBits
 	ldrb r1, [r6], #1
 	cmp r1, #255
 	addeq r6, r6, #1
 	add r4, r4, r1, lsl r2
 	add r5, r5, #8
 	b .Lbits_fill_byte
-	.size func_02028b24, .-func_02028b24
+	.size ReadJpegBits, .-ReadJpegBits
 
-; func_02028b60: returns the next bit in r0.
+; ReadJpegBit: returns the next bit in r0.
 ; Not compiled: the bit reader is in r4-r6 (inputs, updated on return).
-	.global func_02028b60
-	.type func_02028b60, @function
-func_02028b60:
+	.global ReadJpegBit
+	.type ReadJpegBit, @function
+ReadJpegBit:
 	subs r5, r5, #1
 	bcc .Lbit_fill
 .Lbit_take:
@@ -1243,7 +1243,7 @@ func_02028b60:
 	mov r4, r4, lsl #24
 	mov r5, #7
 	b .Lbit_take
-	.size func_02028b60, .-func_02028b60
+	.size ReadJpegBit, .-ReadJpegBit
 
 ; ConvertJpegBlocksToColor: converts a 16x16 block to 15-bit colour: r0 = four 8x8 luma blocks (Y, 64 bytes each:
 ; top left, top right, bottom left, bottom right), followed by the 8x8 Cb and Cr blocks; r1 = output in rows
@@ -1251,7 +1251,7 @@ func_02028b60:
 ; 2x2 pixels:
 ;   R = Y + 1.402 Cr', G = Y - 0.344 Cb' - 0.714 Cr', B = Y + 1.772 Cb'  (Cb' = Cb - 128, Cr' = Cr - 128;
 ;   factors in 13-bit fixed point), each clamped and cut to 5 bits; bit 15 set. Keeps r1-r12.
-; Not compiled: func_02028aac loads its pool word .Lmaxcode_mask. It also moves sp inside its loop
+; Not compiled: DecodeJpegHuffmanSymbol loads its pool word .Lmaxcode_mask. It also moves sp inside its loop
 ; (stmfd/ldmfd of r10-r12).
 	.global ConvertJpegBlocksToColor
 	.type ConvertJpegBlocksToColor, @function
@@ -1381,14 +1381,14 @@ ConvertJpegBlocksToColor:
 
 ; ---- Tiles ----
 
-; func_02028d48(src, tile, dst_tile, dst): makes four 8bpp tiles at dst + dst_tile * 64 from two sets of
+; MergeTileSetsTo8bpp(src, tile, dst_tile, dst): makes four 8bpp tiles at dst + dst_tile * 64 from two sets of
 ; four 4bpp tiles at src + tile * 32 and 128 bytes further on: each pixel is the first set's value | the
 ; second set's value << 4. Keeps r1-r8.
 ; Not compiled (save rule): saves and restores r1-r3, yet writes r0 (add r0, r0, r1, lsl #5) without
 ; saving it.
-	.global func_02028d48
-	.type func_02028d48, @function
-func_02028d48:
+	.global MergeTileSetsTo8bpp
+	.type MergeTileSetsTo8bpp, @function
+MergeTileSetsTo8bpp:
 	stmfd sp!, {r1, r2, r3, r4, r5, r6, r7, r8}
 	add r0, r0, r1, lsl #5
 	add r3, r3, r2, lsl #6
@@ -1433,15 +1433,15 @@ func_02028d48:
 	bne .Ltiles_merge
 	ldmfd sp!, {r1, r2, r3, r4, r5, r6, r7, r8}
 	bx lr
-	.size func_02028d48, .-func_02028d48
+	.size MergeTileSetsTo8bpp, .-MergeTileSetsTo8bpp
 
-; func_02028df4(src, tile, dst_tile, dst): widens eight 4bpp tiles at src + tile * 32 to 8bpp tiles at
+; WidenTilesTo8bpp(src, tile, dst_tile, dst): widens eight 4bpp tiles at src + tile * 32 to 8bpp tiles at
 ; dst + dst_tile * 64. Keeps r1-r6.
 ; Not compiled (save rule): saves and restores r1-r3, yet writes r0 (add r0, r0, r1, lsl #5) without
 ; saving it.
-	.global func_02028df4
-	.type func_02028df4, @function
-func_02028df4:
+	.global WidenTilesTo8bpp
+	.type WidenTilesTo8bpp, @function
+WidenTilesTo8bpp:
 	stmfd sp!, {r1, r2, r3, r4, r5, r6}
 	add r0, r0, r1, lsl #5
 	add r3, r3, r2, lsl #6
@@ -1469,4 +1469,4 @@ func_02028df4:
 	bne .Ltiles_widen
 	ldmfd sp!, {r1, r2, r3, r4, r5, r6}
 	bx lr
-	.size func_02028df4, .-func_02028df4
+	.size WidenTilesTo8bpp, .-WidenTilesTo8bpp
