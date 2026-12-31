@@ -52,17 +52,6 @@ static u8 sQrkLowBitOrder[64] = {
 };
 
 // Unpacks `size` bytes of range-coded LZ data from `src` to `dst`; `probTables` is the probability work area.
-// Matching: plainer forms of the following give other registers or another instruction order.
-// - The locals are declared in this order, code and range last.
-// - code is built up through bound.
-// - The reps loop counts with i.
-// - The two plain literal decoders sit in blocks with their own locals.
-// - The literal/match bit is decoded with len as the symbol, i as the one-pass counter and pp as the table.
-// - The matched-literal loop sets k, sym and matching before a `for (; k >= 0; k--)`.
-// - nbits counts the 4-bit length tree and the 5-bit slot tree (whose table is pp), and is read through `sym & 0x1f`
-//   before slot is set.
-// - The 6-bit tree takes a fresh pp = &probTables->mDistLowBitProbs[sym] each step. That puts the moves of 1 and 0
-//   ahead of the table address add before that loop.
 static void UnpackQrkData(QrkProbs *probTables, u8 *dst, const u8 *src, u32 size) {
     u8 *end;
     u32 matchByte;

@@ -35,10 +35,6 @@
 #define MODEL_COMPARE_LESS 2
 #define MODEL_COMPARE_MASK 3
 
-// This file's .bss, in ascending size order as one file's.
-// Matching: objects without an initialiser join the compiler's size order of this file's data after the others, in
-// reverse definition order. This order, with sTexSizeCodes defined below before its users, puts the vector
-// initialisers of SetupOrthoModelView and SetupOrthoSpriteView in the game's .rodata order.
 MtxFx43 gCurrentMtx;
 GxState gGxState;
 MapState gMapState;
@@ -721,17 +717,6 @@ s32 GetRelativeScale(const u32 *data, const DrawParams *drawParams) {
 //   - mStoreNodePos set: stores node 0's position in mNodePos.
 // None of these runs in this build: mPlacePending and mUsePosPerFrame follow only MC_SET_3C / MC_SET_3E, which no model
 // script uses, and nothing sets mStoreNodePos.
-//
-// Matching:
-//   - The table loads in the order cos2, sin2, cos0, sin0, cos1, sin1 give the index and load block.
-//   - `y` holding height << 16 gives the texture scale block.
-//   - `cur += 0x38` right before each DC_StoreRange keeps the argument copy into r0 behind the material and polygon
-//     stores.
-//   - The sh0 statement after the six table loads, with the scaleY/scaleZ copies before the if, gives the shift block.
-//     The `16 << sh0` shift is then scheduled after the two products and the .bss address load, so the 16 lands in r8.
-//   - The material colours dif and amb held in the dead locals y and x give the material block's registers.
-//   - The texture key index held in the dead local sc, declared long, gives the stack slots (an int index takes the
-//     other slot).
 void DrawModelFileEx(u32 id, void *params, void *obj, u32 flags) {
     DrawParams *drawParams = params;
     Model *model = obj;

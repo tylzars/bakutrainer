@@ -1208,11 +1208,6 @@ void SetupStateMenu(void) {
     gStateMenu.mCardPage = 0;
 }
 
-// Matching: in the search loops (pad bits 0x40 and 0x80) the depth is read into the block-local idx through a pointer
-// cast before the step, so it is loaded again there. A plain `gStateMenu.mDepth` reuses the value the loop condition
-// loaded, and the registers differ. The selection one level up is read as `*(gStateMenuSelection + i - 1)` (and
-// `+ gStateMenu.mDepth - 1`), which folds the -1 into the load offset; `[i - 1]` subtracts first and adds an
-// instruction.
 void UpdateStateMenu(void) {
     int start;
     int i;

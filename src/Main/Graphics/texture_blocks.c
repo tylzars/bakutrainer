@@ -195,7 +195,7 @@ u16 FreeLayerBlock(u32 index, int layer) {
 // (-1). The key's own entry becomes free if no path goes through it, removed otherwise.
 void RemoveLayerKey(int layer, u32 key) {
     TextureLayer *textureLayer = &gTextureBlocks.mLayers[layer == 2];
-    unsigned long idx = key & 0x3ff; // unsigned long, not u32: needed for the register choice
+    unsigned long idx = key & 0x3ff;
     u32 step = gHashSteps[(key >> 10) & 0x7f];
     TextureSlot *slot;
 
@@ -262,7 +262,7 @@ u32 GetSizeCodeBytes(u32 index, int mode) {
 // it), a list entry, and a run of VRAM units from the block heap; it drops the oldest list entries until a large
 // enough run is free. Then it queues the block's transfer from the packed file.
 u16 FindOrLoadLayerBlock(u32 code, u32 key, u32 sub, u32 mode, u32 count, int layer) {
-    unsigned long entry; // unsigned long, not u32: needed for the stack slot order
+    unsigned long entry;
     s32 stored;
     u32 nibble;
     TextureLayer *textureLayer = &gTextureBlocks.mLayers[layer == 2];
@@ -1105,8 +1105,6 @@ void DrawSprite(int id, int x, int y, int drawOrder, int layer) {
 //   23      hand the sprite to DrawSpritePolygons, with the alpha in bits 27-31 (0 = 31)
 // drawOrder >> 8 is the priority and its low byte the sort key of each entry. angle and the scales sx, sy (0x100 = 1)
 // give the sprite a rotation/scale matrix.
-// Matching: the checks that stop the system are written as `(void) (cond || (OS_Terminate(), 0))`. The expression
-// form computes each condition's value and loads the 0, which an `if` drops.
 void DrawSpriteEx(u32 id, int x, int y, int drawOrder, int angle, int sx, int sy, int layer) {
     u32 layerBit;
     u32 flags;

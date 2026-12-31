@@ -763,11 +763,6 @@ void WaitForLineIfFadeClear(void) {
 // Runs the queued transfers: unpacks the picked entries into one buffer, then copies each with the VRAM banks mapped.
 // The removal of finished entries at the end never runs: it is for a busy system, and while busy no entry is picked
 // and the function returns earlier.
-// Matching: the block-run search and the plain file read take the list through its address
-// (`*(Transfer ***) &list`). The block-run search declares its block locals first (scanIndex and listAlias), with
-// `first` an unsigned long. The plain file read takes the file id through a cast of entry, and the entry as list[j - 1]
-// after j = i + 1. cachedFile and tilesWide are u32. A plain `list`, `entry->mFile` or `list[i]`, a u16 cachedFile, a
-// u32 first or an int tilesWide changes the register choice or the order of loads and stores.
 void ProcessTransfers(int flags) {
     int i;
     Transfer **list;
@@ -1637,9 +1632,7 @@ const u8 gJpegComponentQuantIndices[4] = {0, 1, 1, 0};
 
 const u8 gJpegComponentBlockCounts[4] = {4, 1, 1, 0};
 
-// Low and high bound of each of the four microphone bands. Defined here for the .rodata layout: the compiler sorts
-// a file's constants by size, and equal sizes by definition order. Next to the microphone code or in address order,
-// gLayerWidths or gJpegComponentBlockCounts would move.
+// Low and high bound of each of the four microphone bands.
 const u16 gMicBandRanges[8] = {90, 150, 150, 200, 200, 300, 300, 400};
 
 const u8 gVramCtrlBitOffsets[9] = {0, 8, 16, 24, 0, 8, 16, 0, 8};
@@ -2411,7 +2404,6 @@ u8 *UploadPalette(u8 *palette, u32 count, int firstIndex, int layers) {
     return palette;
 }
 
-// The unused array's initializer is what sits in .rodata just before the register table (01 01 00 00).
 void UpdateFade(void) {
     u8 unused[2] = {1, 1};
     vu16 *regs[2] = {&reg_GX_MASTER_BRIGHT, &reg_GXS_DB_MASTER_BRIGHT};

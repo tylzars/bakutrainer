@@ -43,8 +43,6 @@ BattleView gBattleView;
 StageRec gBattleSlotStages[3];
 
 // Layout placeholders: no code reads these two tables and the link drops them.
-// Matching: the compiler sorts this file's constant data by size together with the local initialisers in the functions
-// below. With these two taking part, the initialisers land at the original's offsets.
 const u8 battle_unused0[8] = {0};
 const u8 battle_unused1[8] = {0};
 
@@ -287,7 +285,7 @@ void SetupBattleSides(int slotIndex, int stageInfoIndex) {
             }
         }
     }
-    // i is 3 here, one past mSide[1]: the original writes this word too.
+    // i is 3 here, so this writes the word past mSide[1].
     gBattleView.mSide[i].mSubtracted = 0;
 }
 

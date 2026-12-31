@@ -79,8 +79,6 @@ const FontRange *gScriptFonts[8] = {
     &gFont0138->mRange, &gFont0138->mRange, &gFont0138->mRange, &gFont0138->mRange,
 };
 
-// Matching: defined before gPromptSprite. With the font list above and the 2-byte tables defined in reverse, the
-// compiler's size sort then keeps those tables in address order.
 SharedModel gSharedModel;
 PromptSprite gPromptSprite;
 LangMenu gLangMenu;

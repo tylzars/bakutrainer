@@ -275,8 +275,6 @@ void SetTextAndImage(int textId, int imageIndex, int timer) {
     }
 }
 
-// Matching: the compiler sorts the file's objects by size, and equal sizes by the whole definition list. Defining
-// sGaugeHitCounts first and sAmountAnimIdsEven after sGaugeTypeFrameCounts gives the original .rodata layout.
 static const s32 sGaugeHitCounts[3] = {1, 1, 1};
 static const u16 sAmountAnimIdsOdd[3] = {0xdac, 0xdad, 0xdae};
 static const u32 sAmountWaveIds[3] = {0x25, 0x2c, 0x2e};
@@ -1097,7 +1095,7 @@ void UpdatePanel(int stage) {
                 StopGauge(0);
                 break;
             case 0x29:
-                // No action; the original's jump table runs up to this key.
+                // No action.
                 break;
             case 0x5a:
                 gGameWork.mUnslottedVisible = FALSE;

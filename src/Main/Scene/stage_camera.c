@@ -837,8 +837,6 @@ void UpdateStageMotion(int index, int *selectedStage, int flags) {
         rec->mDistancePerFrame = 0;
         return;
     }
-    // Matching: rollAngle is loaded before speed is scaled and stored after the position copy. Adding in one statement
-    // (or with +=) gives the load and the multiply other registers.
     rollAngle = rec->mRollAngle;
     speed = speed * 0xc0 >> 12;
     rollAngle = rollAngle + speed;
@@ -1018,8 +1016,6 @@ static const u16 sMapMarkerFileIds[24] = {
     1188, 1288, 1397, 1481, 1596, 1732, 1866, 1966, 2075, 2161, 2269, 2395,
 };
 
-// Matching: the three tables are defined in this order (sMapMarkerFileIds, sMapFileIds, sMapIndices) so the compiler's
-// size sort lays them out as in the original, with the bss objects above declared first.
 static const u16 sMapFileIds[24] = {
     2527, 2627, 2738, 2826, 2934, 3060, 607,  3215, 707,  791,  908,  1047,
     1187, 1287, 1396, 1480, 1595, 1731, 1865, 1965, 2074, 2160, 2268, 2394,

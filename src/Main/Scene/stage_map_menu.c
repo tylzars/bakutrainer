@@ -27,8 +27,6 @@
 #include <Main/Graphics/script_data.h>
 #include <Main/Input/touch_buttons.h>
 
-// Matching: gMapMenuLookAt is defined before gMapMenuCameraPos, so the compiler's size sort places gMapMenuCameraPos
-// at the lower address, as in the original.
 Vec3 gMapMenuLookAt;
 Vec3 gMapMenuCameraPos;
 s32 gRecapFrameIndex;

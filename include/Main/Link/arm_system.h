@@ -14,8 +14,6 @@ typedef struct CommWork {
     // Buffer of the packet ServeCommFiles sends; never assigned in this build (only freed), so it stays NULL.
     u8 *mPacket;
 } CommWork;
-// Declared without a size. ServeCommFiles loads mPacket ahead of a store to gLinkBufferFlags; the compiler only allows
-// that when the declared object is not a complete type of 16 bytes or less.
 extern CommWork gCommWork[];
 extern u8 gCommSendData[] __attribute__((aligned(32)));
 extern u8 gCommRecords[] __attribute__((aligned(32)));

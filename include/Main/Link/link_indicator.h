@@ -12,8 +12,7 @@ extern "C" {
 // link_indicator.c reaches the members through this object's base (offset in the load). wireless_helper.c and
 // system_init.c / comm_link.c name the flags and buffers as objects of their own (gLinkBufferFlags, gLinkSendBuffer,
 // gLinkRecvBuffer and gLinkRecvCopy in system_init.h).
-// The block is 32-byte aligned, and the compiler does not optimise the functions that use it: ShutDownLink keeps an
-// unused test, and WaitForLinkStep's loop is not rotated.
+// The block is 32-byte aligned.
 typedef struct LinkBuffers {
     u32 mUnk_00;
     vu16 mFlags;

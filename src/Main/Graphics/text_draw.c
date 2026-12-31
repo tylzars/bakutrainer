@@ -97,13 +97,6 @@ void DrawText(int x, int y, const Font *font, const char *text, int align, int w
     DrawTextEx(x, y, &singleFont, 0, (const u8 *) text, 0, align, width, height, layer);
 }
 
-// Matching:
-//   - The `const u16 *` read into code keeps the glyph's own *charPtr load; without the cast the compiler merges it
-//     with the load into code.
-//   - maxW doubles as the line loop's character count (zeroed first, so lineW and breakW copy it); spaces and lineW
-//     are reused for the skipped count and the drawn width; spaceW is reloaded inside the width loop. These keep the
-//     stack slots in the original order.
-//   - i is an unsigned long: as u32 it changes the saved registers and the stack frame.
 int DrawTextEx(int x, int y, const FontRange *const *fonts, u8 fontIndex, const u8 *text, u16 angle, u32 flags,
                u32 width, int height, int layer) {
     u8 widths[0x400];

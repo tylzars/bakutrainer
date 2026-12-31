@@ -273,8 +273,6 @@ static void ReadMapRings(Vec3 *pos, MapRingPoint *out, u8 *counts, u16 *keys, u1
 // whose nearest point to pos lies within half of radius (squared distances, in units of 512) and, if the segment has
 // a top height, whose height range overlaps pos.y + bottom .. pos.y + top. The camera records the nearest one.
 // Returns 0 when nothing was found, else the MAP_RING_* result.
-// Matching: atEnd and the block-local end are u8, and atEnd is set after best. An int end adds a mask when it is
-// or-ed into atEnd; an int atEnd or an earlier init reorders the stack stores.
 u32 FindNearestRingSegment(Vec3 *pos, int radius, int top, int bottom, u16 any, u16 none) {
     MapRingPoint pts[MAP_RING_MAX_POINTS];
     u8 counts[MAP_RING_MAX];

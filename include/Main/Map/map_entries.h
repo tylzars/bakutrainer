@@ -265,9 +265,6 @@ typedef struct CameraState {
 // The map object (0x2368 bytes of .bss, up to gScriptWork). mBlockMarks and mAreaMarks are bit sets, indexed by cell
 // number and by position in a rectangle. It also holds the squared distance limits and the pair table's search step.
 // mViewDerivedMtx is computed from mViewMtx and has its translation at 0x90; mProjectionMtx is the projection.
-// Matching: every file reaches the camera as part of this object. The compiler then counts each camera access as
-// lying past the declared end (pool anchor offset plus member offset exceeds the object's size), which keeps those
-// loads and stores in the original order against other stores.
 typedef struct MapState {
     s32 mLimitViewDistance;
     u32 mLodLimitsSq[3];

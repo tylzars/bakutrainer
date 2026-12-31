@@ -526,8 +526,7 @@ void AddScriptSprite(const u8 *text, int mode) {
             sprite->mLayer = 2;
         }
         GetTexInfo(sprite->mDrawId, &info, 0);
-        // Both arms clear mTransferTimer, one through the bit-field and one through mFlagBits. With one form in
-        // both arms the compiler merges the arms and drops the test; the original keeps the test and two stores.
+        // Both arms clear mTransferTimer, one through the bit-field and one through mFlagBits.
         if (info.mFormat > 1) {
             sprite->mTransferTimer = 0;
         } else {

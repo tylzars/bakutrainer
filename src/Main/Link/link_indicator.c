@@ -21,8 +21,6 @@ void LinkCallbackErrorNop(u16 code) {}
 
 // Link indicator and shutdown. The work area of the code below: the bit set of finished steps and the buffers of the
 // link status exchange.
-// Matching: its zero initialiser makes it take part in the compiler's size ordering of this file's data where it is
-// defined, which puts the local initialisers of the functions below in the game's order.
 LinkBuffers gLinkBuffers __attribute__((aligned(32))) = {0};
 
 // No relocation and no word of the ROM points into it; the link keeps it (force_active.txt).
@@ -203,8 +201,6 @@ void UpdateIndicator(void) {
 
 // Restarts the countdown. When the status call succeeds with state 3, waits for the status step; its bit is never
 // set, so the wait runs to its 0x78-frame timeout.
-// Matching: the spinner characters are unused. They only reproduce the 4-byte rodata object that sits before the
-// other rodata of the file.
 void WaitForLinkStatus(void) {
     char spin[4] = {'-', '\\', '|', '/'};
     u16 buf[1000];
@@ -217,8 +213,6 @@ void WaitForLinkStatus(void) {
 
 // Shuts the link down: prints, waits for the two end steps when the link is up, then clears the indicator state and
 // releases its buffers.
-// Matching: the link level is compared with 1 once, before the flags, and the result dropped. The compiler does not
-// optimise a function that uses the 32-byte aligned gLinkBuffers, so the test stays.
 void ShutDownLink(void) {
     gSystemState.mLinkWaitTimer = 60;
     ShutDownLinkFormatNop("WIR Shut Down\n");

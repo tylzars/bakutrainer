@@ -470,7 +470,7 @@ static void InitStageInfo(int index, int id) {
         OS_Terminate();
     }
     info = &gStageInfos[index];
-    // The original clears 0x230 bytes, a StageRec's size, from this StageInfo.
+    // Clears 0x230 bytes, a StageRec's size, from this StageInfo.
     memset(info, 0, sizeof(StageRec));
     if (id != -1) {
         info->mStageId = id;
