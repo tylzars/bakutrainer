@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Works out the declaration order that gives a unit's .bss (or .data/.rodata) objects their original layout.
 
-How mwcc lays out a file's objects within one section (see docs/decompiling.md#data-layout-and-link-order):
+How mwcc lays out a file's objects within one section (see docs/decompiling.md#data):
   * Objects are collected in declaration order and the list is built by prepending, so it ends up reversed.
   * File-level statics contribute themselves. In C++, each *used* singleton accessor
     (`static T &Get() { static T instance; ... }`) contributes three objects where its inline function is parsed

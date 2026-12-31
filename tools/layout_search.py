@@ -2,7 +2,7 @@
 """Searches static definition order (and C++ singleton include order) for the original data layout, offline.
 
 mwcc collects every object of a file into one list (.bss, .data and .rodata together), by prepending as they are
-declared, heapsorts it by size and emits it in that order (see docs/decompiling.md#data-layout-and-link-order).
+declared, heapsorts it by size and emits it in that order (see docs/decompiling.md#data).
 The participants:
   * in C++, each used singleton accessor, where its header is first parsed: guard (4), destructor-chain node @N
     (12, only for classes with a destructor) and instance, as node, guard, instance or guard, node, instance;

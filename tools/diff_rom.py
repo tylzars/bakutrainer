@@ -83,7 +83,7 @@ def diff_module(module, max_shift):
             print("  the original word is a Thumb function pointer and the built one points further on, at a veneer "
                   "the linker added: dsd mapped this stretch as ARM code. Look for a function before it with a wrong "
                   "or zero size (a size-0 `_unk` from dsd init) and give it its real size (docs/decompiling.md, "
-                  "'Setting Up A New Game')")
+                  "'When The Split Goes Wrong')")
     return False
 
 

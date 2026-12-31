@@ -8,7 +8,7 @@
 | `include/Main/` | Game headers, in the same folders |
 | `libs/<name>/` | Library code, each with `src/` and `include/` |
 | `tools/` | Build scripts and checks ([tools/README.md](tools/README.md)); `tools/project.py` has the game's settings |
-| `docs/` | Notes on the compiler, on decompiling and on the memory layout |
+| `docs/` | What is where, the compiler, and how to change the source |
 | `progress/` | The progress graph and its history |
 | `extract/`, `build/` | Your ROM, its extracted files and the build output (never committed) |
 

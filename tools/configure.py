@@ -108,11 +108,11 @@ if not dsd_config.is_file():
     init, errors = dsd_init()
     if init.returncode and (lost := re.search(r"call from (0x\w+) in (.+?) to (0x\w+) leads to no function", " ".join(errors))):
         print(f"dsd finds no function at {lost[3]}, which {lost[2]} calls at {lost[1]}: such targets get a function symbol of their own.\n"
-              "Check their rows in symbols.txt (docs/decompiling.md, \"Setting Up A New Game\").")
+              "Check their rows in symbols.txt (docs/decompiling.md, \"When The Split Goes Wrong\").")
         init, errors = dsd_init("--allow-unknown-function-calls")
     if init.returncode:
         sys.exit("dsd init failed:\n  " + "\n  ".join(errors[-3:] or ["(no error text)"])
-                 + "\nSee \"Setting Up A New Game\" in docs/decompiling.md for the usual causes and fixes.")
+                 + "\nSee \"When The Split Goes Wrong\" in docs/decompiling.md for the usual causes and fixes.")
     if ver != REFERENCE_VERSION:  # this version's own placeholders get its name (tools/tag_placeholders.py)
         subprocess.run([sys.executable, "tools/tag_placeholders.py", ver, "--write"], check=True)
 # Linker-script inputs the build depends on (tools/lcf_force_active.py); empty until a unit needs them.

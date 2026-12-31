@@ -36,10 +36,9 @@ _Last updated 2026-12-30. Over time: [graph](progress/usa/progress.svg), [`progr
 ## Documentation
 - [INSTALL.md](INSTALL.md): setting up and building
 - [CONTRIBUTING.md](CONTRIBUTING.md): repository layout, naming and workflow
-- [docs/codebase.md](docs/codebase.md): what is in each folder
+- [docs/codebase.md](docs/codebase.md): what is in each folder, and where it lies in the ROM
 - [docs/compiler.md](docs/compiler.md): how the compiler and flags were identified
-- [docs/decompiling.md](docs/decompiling.md): workflow, and source patterns that matter for matching
-- [docs/main_layout.md](docs/main_layout.md): address map of the main module
+- [docs/decompiling.md](docs/decompiling.md): how to change the source and keep it matching
 - [tools/README.md](tools/README.md): what each script in `tools/` does
 
 ## License
