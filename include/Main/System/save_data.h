@@ -13,7 +13,7 @@ extern "C" {
 // Saved progress record.
 typedef struct SaveRecord {
     // Written by StoreLanguageAndMic: [0] 1 once stored, [1] the language, [2] and [3] the two mic settings words
-    // (gLanguageMicAndSaveSlot.mUnk_04 and mUnk_08).
+    // (gLanguageMicAndSaveSlot.mMicGain and mMicLevel).
     s32 mLanguageAndMic[4];
     // Set to 1 only by WriteSaveSlot (StoreLanguageAndMic sets mLanguageAndMic[0] instead); ReadSaveSlot applies the
     // progress only when it is 1.

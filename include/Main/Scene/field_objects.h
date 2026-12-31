@@ -41,9 +41,10 @@ typedef struct FieldObject {
     s32 mPosY;
     s32 mPosZ;
     u8 mUnk_10[0x20];
-    s32 mUnk_30;
-    s32 mUnk_34;
-    s32 mUnk_38;
+    // The animation masks of the DrawParams layout that starts at mPosX; all bits set with the model.
+    s32 mTexAnimMask;
+    s32 mSrtAnimMask;
+    s32 mMatAnimMask;
     u8 mUnk_3c[0xc];
     u8 mModel[0x178];
     s8 mMoveDirZ;
@@ -57,23 +58,23 @@ typedef struct FieldObjects {
     // In 1/256 units; the mode's score is mScore >> 8 (at most 999).
     u32 mScore;
     s32 mNoScoreTimer;
-    // Bytes 0x010-0x240 have StageRec's layout: the stage's Model (this, mUnk_144 and mUnk_148), mStage as its mInfo,
-    // and from mStagePos the 0x44 bytes of draw parameters passed to UpdateAndDrawModel (mUnk_1d8, mUnk_1e8 and
-    // mUnk_1f3 are their mScale, mAngle and mDrawMode).
+    // Bytes 0x010-0x240 have StageRec's layout: the stage's Model (this, mStageSignals and mUnk_148), mStage as its
+    // mInfo, and from mStagePos the 0x44 bytes of draw parameters passed to UpdateAndDrawModel (mStageScale,
+    // mStageAngle and mStageDrawMode are their mScale, mAngle and mDrawMode).
     u8 mStageModel[0x134];
-    u32 mUnk_144;
+    u32 mStageSignals;
     u8 mUnk_148[0x40];
     StageInfo mStage;
     u8 mPad_1ae[2];
     Vec3 mStagePos;
     u8 mUnk_1bc[0x1c];
-    u32 mUnk_1d8;
+    u32 mStageScale;
     u8 mUnk_1dc[0xc];
-    u16 mUnk_1e8;
+    u16 mStageAngle;
     u8 mUnk_1ea[9];
-    u8 mUnk_1f3;
+    u8 mStageDrawMode;
     u8 mUnk_1f4[0x4c];
-    // Offset of the stage from the scroll position (the camera's mUnk_228): mX along x, mY along z.
+    // Offset of the stage from the scroll position (the camera's mLookAtBlendPoint): mX along x, mY along z.
     Pos2 mStageOffset;
     // Change of mStageOffset.mX per 60 frames; a sixtieth is added each frame.
     s32 mOffsetSpeedX;
@@ -123,8 +124,8 @@ void MoveListObjects(void);
 void ShiftGridGroups(void);
 BOOL IsXInputEnabled(void);
 BOOL IsYInputEnabled(void);
-void StartDriveMinusX(s32 value, u32 time);
-void StartDrivePlusX(s32 value, u32 time);
+void StartDriveMinusX(s32 distance, u32 milliseconds);
+void StartDrivePlusX(s32 distance, u32 milliseconds);
 void ApplyFieldObject(FieldObject *obj);
 void ApplyObjectsAtStage(void);
 void SetupFieldCameraAndInfo(void);

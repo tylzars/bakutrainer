@@ -119,7 +119,7 @@ void SetPieceType(Piece *piece, u8 type) {
     }
 }
 
-void DrawPiece(Piece *piece, int screenX, int screenY, int layer, int flag) {
+void DrawPiece(Piece *piece, int screenX, int screenY, int layer, int isSecondPiece) {
     int prio;
     int frame;
 
@@ -135,7 +135,7 @@ void DrawPiece(Piece *piece, int screenX, int screenY, int layer, int flag) {
         frame = UpdateSprite(&piece->mSprite);
         if (layer == 2) {
             frame++;
-            if (flag == 0) {
+            if (isSecondPiece == 0) {
                 prio--;
             }
         }

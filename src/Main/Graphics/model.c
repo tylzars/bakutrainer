@@ -45,7 +45,7 @@ MapState gMapState;
 MtxFx43 gPoseNodeMatrices[64];
 
 typedef struct PoseChannel {
-    u16 mUnk_00;
+    u16 mMode;
     u16 mByteOffset;
 } PoseChannel;
 
@@ -142,80 +142,80 @@ void ReadAnimTrackNode(u16 *rot, Vec3 *pos, Vec3 *scale, u32 node, u32 track) {
         OS_Terminate();
     }
     if (rot != NULL) {
-        rot[0] = halfs[(channels->mRotChannels[0].mUnk_00 > 1 ? frameIndex : 0) +
+        rot[0] = halfs[(channels->mRotChannels[0].mMode > 1 ? frameIndex : 0) +
                        (channels->mRotChannels[0].mByteOffset >> 1)];
-        rot[1] = halfs[(channels->mRotChannels[1].mUnk_00 > 1 ? frameIndex : 0) +
+        rot[1] = halfs[(channels->mRotChannels[1].mMode > 1 ? frameIndex : 0) +
                        (channels->mRotChannels[1].mByteOffset >> 1)];
-        rot[2] = halfs[(channels->mRotChannels[2].mUnk_00 > 1 ? frameIndex : 0) +
+        rot[2] = halfs[(channels->mRotChannels[2].mMode > 1 ? frameIndex : 0) +
                        (channels->mRotChannels[2].mByteOffset >> 1)];
     }
     if (pos != NULL) {
         if (!(hdr->mFlags & 2)) {
-            pos->x = halfs[(channels->mPosChannels[0].mUnk_00 > 1 ? frameIndex : 0) +
+            pos->x = halfs[(channels->mPosChannels[0].mMode > 1 ? frameIndex : 0) +
                            (channels->mPosChannels[0].mByteOffset >> 1)]
                      << 5;
-            pos->y = halfs[(channels->mPosChannels[1].mUnk_00 > 1 ? frameIndex : 0) +
+            pos->y = halfs[(channels->mPosChannels[1].mMode > 1 ? frameIndex : 0) +
                            (channels->mPosChannels[1].mByteOffset >> 1)]
                      << 5;
-            pos->z = halfs[(channels->mPosChannels[2].mUnk_00 > 1 ? frameIndex : 0) +
+            pos->z = halfs[(channels->mPosChannels[2].mMode > 1 ? frameIndex : 0) +
                            (channels->mPosChannels[2].mByteOffset >> 1)]
                      << 5;
         } else {
-            pos->x = words[(channels->mPosChannels[0].mUnk_00 > 1 ? frameIndex : 0) +
+            pos->x = words[(channels->mPosChannels[0].mMode > 1 ? frameIndex : 0) +
                            (channels->mPosChannels[0].mByteOffset >> 2)];
-            pos->y = words[(channels->mPosChannels[1].mUnk_00 > 1 ? frameIndex : 0) +
+            pos->y = words[(channels->mPosChannels[1].mMode > 1 ? frameIndex : 0) +
                            (channels->mPosChannels[1].mByteOffset >> 2)];
-            pos->z = words[(channels->mPosChannels[2].mUnk_00 > 1 ? frameIndex : 0) +
+            pos->z = words[(channels->mPosChannels[2].mMode > 1 ? frameIndex : 0) +
                            (channels->mPosChannels[2].mByteOffset >> 2)];
         }
     }
     if (scale != NULL) {
-        scale->x = halfs[(channels->mScaleChannels[0].mUnk_00 > 1 ? frameIndex : 0) +
+        scale->x = halfs[(channels->mScaleChannels[0].mMode > 1 ? frameIndex : 0) +
                          (channels->mScaleChannels[0].mByteOffset >> 1)];
-        scale->y = halfs[(channels->mScaleChannels[1].mUnk_00 > 1 ? frameIndex : 0) +
+        scale->y = halfs[(channels->mScaleChannels[1].mMode > 1 ? frameIndex : 0) +
                          (channels->mScaleChannels[1].mByteOffset >> 1)];
-        scale->z = halfs[(channels->mScaleChannels[2].mUnk_00 > 1 ? frameIndex : 0) +
+        scale->z = halfs[(channels->mScaleChannels[2].mMode > 1 ? frameIndex : 0) +
                          (channels->mScaleChannels[2].mByteOffset >> 1)];
     }
     if (weight == 0 || frameIndex == nextFrameIndex) {
         return;
     }
     if (rot != NULL) {
-        tmpRot[0] = halfs[(channels->mRotChannels[0].mUnk_00 > 1 ? nextFrameIndex : 0) +
+        tmpRot[0] = halfs[(channels->mRotChannels[0].mMode > 1 ? nextFrameIndex : 0) +
                           (channels->mRotChannels[0].mByteOffset >> 1)];
-        tmpRot[1] = halfs[(channels->mRotChannels[1].mUnk_00 > 1 ? nextFrameIndex : 0) +
+        tmpRot[1] = halfs[(channels->mRotChannels[1].mMode > 1 ? nextFrameIndex : 0) +
                           (channels->mRotChannels[1].mByteOffset >> 1)];
-        tmpRot[2] = halfs[(channels->mRotChannels[2].mUnk_00 > 1 ? nextFrameIndex : 0) +
+        tmpRot[2] = halfs[(channels->mRotChannels[2].mMode > 1 ? nextFrameIndex : 0) +
                           (channels->mRotChannels[2].mByteOffset >> 1)];
         BlendAngles(weight, 8, rot, tmpRot);
     }
     if (pos != NULL) {
         if (!(hdr->mFlags & 2)) {
-            tmpPos.x = halfs[(channels->mPosChannels[0].mUnk_00 > 1 ? nextFrameIndex : 0) +
+            tmpPos.x = halfs[(channels->mPosChannels[0].mMode > 1 ? nextFrameIndex : 0) +
                              (channels->mPosChannels[0].mByteOffset >> 1)]
                        << 5;
-            tmpPos.y = halfs[(channels->mPosChannels[1].mUnk_00 > 1 ? nextFrameIndex : 0) +
+            tmpPos.y = halfs[(channels->mPosChannels[1].mMode > 1 ? nextFrameIndex : 0) +
                              (channels->mPosChannels[1].mByteOffset >> 1)]
                        << 5;
-            tmpPos.z = halfs[(channels->mPosChannels[2].mUnk_00 > 1 ? nextFrameIndex : 0) +
+            tmpPos.z = halfs[(channels->mPosChannels[2].mMode > 1 ? nextFrameIndex : 0) +
                              (channels->mPosChannels[2].mByteOffset >> 1)]
                        << 5;
         } else {
-            tmpPos.x = words[(channels->mPosChannels[0].mUnk_00 > 1 ? nextFrameIndex : 0) +
+            tmpPos.x = words[(channels->mPosChannels[0].mMode > 1 ? nextFrameIndex : 0) +
                              (channels->mPosChannels[0].mByteOffset >> 2)];
-            tmpPos.y = words[(channels->mPosChannels[1].mUnk_00 > 1 ? nextFrameIndex : 0) +
+            tmpPos.y = words[(channels->mPosChannels[1].mMode > 1 ? nextFrameIndex : 0) +
                              (channels->mPosChannels[1].mByteOffset >> 2)];
-            tmpPos.z = words[(channels->mPosChannels[2].mUnk_00 > 1 ? nextFrameIndex : 0) +
+            tmpPos.z = words[(channels->mPosChannels[2].mMode > 1 ? nextFrameIndex : 0) +
                              (channels->mPosChannels[2].mByteOffset >> 2)];
         }
         BlendVec3(weight, 8, pos, &tmpPos);
     }
     if (scale != NULL) {
-        tmpScale.x = halfs[(channels->mScaleChannels[0].mUnk_00 > 1 ? nextFrameIndex : 0) +
+        tmpScale.x = halfs[(channels->mScaleChannels[0].mMode > 1 ? nextFrameIndex : 0) +
                            (channels->mScaleChannels[0].mByteOffset >> 1)];
-        tmpScale.y = halfs[(channels->mScaleChannels[1].mUnk_00 > 1 ? nextFrameIndex : 0) +
+        tmpScale.y = halfs[(channels->mScaleChannels[1].mMode > 1 ? nextFrameIndex : 0) +
                            (channels->mScaleChannels[1].mByteOffset >> 1)];
-        tmpScale.z = halfs[(channels->mScaleChannels[2].mUnk_00 > 1 ? nextFrameIndex : 0) +
+        tmpScale.z = halfs[(channels->mScaleChannels[2].mMode > 1 ? nextFrameIndex : 0) +
                            (channels->mScaleChannels[2].mByteOffset >> 1)];
         BlendVec3(weight, 8, scale, &tmpScale);
     }
@@ -882,7 +882,7 @@ void DrawModelFileEx(u32 id, void *params, void *obj, u32 flags) {
         }
         if (model != NULL) {
             gGxState.mLimitTrack1Pos = model->mPlacePending | model->mSkipPosBlend;
-            gGxState.mSkipUnstoredLeaves = model->mUnk_172_8;
+            gGxState.mSkipUnstoredLeaves = model->mSkipUnstoredLeaves;
             if (model->mPlacePending == TRUE) {
                 if (gGxState.mPlaceEntryId == 0xffff) {
                     gGxState.mStopNodeIndex = model->mNodeIndex;
@@ -948,7 +948,7 @@ void DrawModelFileEx(u32 id, void *params, void *obj, u32 flags) {
         }
         visMask = drawParams->mMatAnimMask & mesh->mMatAnimMask;
         polyFlags = 0;
-        partWord = mesh->mUnk_00;
+        partWord = mesh->mAttrBits;
         pltt0 = (partWord & 0x10) ? 1 : 0;
         alpha = (partWord >> 23) & 0x1f;
         polyId = (lightOfs + (partWord >> 16)) & 0x3f;
@@ -1001,8 +1001,8 @@ void DrawModelFileEx(u32 id, void *params, void *obj, u32 flags) {
                 }
             }
             reg_G3X_TEXIMAGE_PARAM = (tex >> 3) | (fmt << 26) | 0x40000000 | (sizeS << 20) | (sizeT << 23) |
-                                     (((mesh->mUnk_00 & 0xc00) >> 10) << 16) | (((mesh->mUnk_00 & 0x60) >> 5) << 18) |
-                                     (pltt0 << 29);
+                                     (((mesh->mAttrBits & 0xc00) >> 10) << 16) |
+                                     (((mesh->mAttrBits & 0x60) >> 5) << 18) | (pltt0 << 29);
             if (mesh->mPlttSrc != 0) {
                 reg_G3X_PLTT_BASE = pltt >> (4 - (fmt == 2));
             }
@@ -1051,10 +1051,10 @@ void DrawModelFileEx(u32 id, void *params, void *obj, u32 flags) {
                 PutTrans((-texTransX * width) << 4, (texTransY * height) << 4, 0);
             } else {
                 if ((mesh->mTexTransX | mesh->mTexTransY) != 0) {
-                    x = !(mesh->mUnk_00 & 0x20) ? width * mesh->mTexTransX / 128
-                                                : mesh->mTexScaleX * width / 16 * mesh->mTexTransX / 128;
-                    y = !(mesh->mUnk_00 & 0x40) ? height * mesh->mTexTransY / 128
-                                                : -mesh->mTexScaleY * height / 16 * mesh->mTexTransY / 128;
+                    x = !(mesh->mAttrBits & 0x20) ? width * mesh->mTexTransX / 128
+                                                  : mesh->mTexScaleX * width / 16 * mesh->mTexTransX / 128;
+                    y = !(mesh->mAttrBits & 0x40) ? height * mesh->mTexTransY / 128
+                                                  : -mesh->mTexScaleY * height / 16 * mesh->mTexTransY / 128;
                     PutTrans(x << 16, y << 16, 0x10000);
                 }
                 if (mesh->mTexScaleX != 16 || mesh->mTexScaleY != 16) {
@@ -1115,9 +1115,9 @@ void DrawModelFileEx(u32 id, void *params, void *obj, u32 flags) {
             MI_SendGXCommand(3, cur, mesh->mCommandSize);
         } else {
             if (!(drawParams->mNegateScaleX ^ drawParams->mNegateScaleZ)) {
-                cull = (mesh->mUnk_00 >> 7) & 3;
+                cull = (mesh->mAttrBits >> 7) & 3;
             } else {
-                cull = ((mesh->mUnk_00 & 0x80) >> 6) + ((mesh->mUnk_00 & 0x100) >> 8);
+                cull = ((mesh->mAttrBits & 0x80) >> 6) + ((mesh->mAttrBits & 0x100) >> 8);
             }
             if (flags & 0x10) {
                 x = 0x7fff;
@@ -1453,9 +1453,9 @@ void SetModelScriptReg(Model *model, u16 id, u32 value) {
                 model->mPrevEventKey = model->mEventKey;
             }
             model->mEventKey = value;
-            model->mUnk_149 = model->mUnk_148;
+            model->mPrevTrackArg = model->mTrackArg;
             model->mBlockedSignals = 0;
-            model->mUnk_148 = 0;
+            model->mTrackArg = 0;
             return;
         }
         if (id == 0x17) {
@@ -1853,16 +1853,16 @@ BOOL ExecModelScript(Model *scriptModel) {
                     scriptModel->mFlags = (scriptModel->mFlags & ~4) | (arg << 2);
                     scriptModel->mCommand += 1;
                     break;
-                // Set mUnk_148, mUnk_144 and mUnk_146. Nothing reads them in this build (mUnk_148 is only copied to
-                // mUnk_149, which nothing reads).
+                // Set mTrackArg, mTrackFirstWord and mTrackSecondWord. Nothing reads them in this build
+                // (mTrackArg is only copied to mPrevTrackArg, which nothing reads).
                 case MC_TRACK:
                     if (mode == MM_VALUE) {
-                        scriptModel->mUnk_148 = arg;
+                        scriptModel->mTrackArg = arg;
                     } else {
-                        scriptModel->mUnk_148 = GetModelScriptReg(scriptModel, arg);
+                        scriptModel->mTrackArg = GetModelScriptReg(scriptModel, arg);
                     }
-                    scriptModel->mUnk_144 = val;
-                    scriptModel->mUnk_146 = scriptModel->mCommand[2];
+                    scriptModel->mTrackFirstWord = val;
+                    scriptModel->mTrackSecondWord = scriptModel->mCommand[2];
                     scriptModel->mCommand += 3;
                     break;
                 // Set event `arg` (target and key) and its bit in mEventMask; index -1 uses entry 32 and sets flag
@@ -2004,11 +2004,11 @@ void StartModelEx(Model *model, int id, int anim, int framesPerAnimFrame, int mo
     model->mCommand = script;
     model->mSignals = 0;
     model->mBlockedSignals = 0;
-    model->mUnk_148 = 0;
+    model->mTrackArg = 0;
     model->mClearBlend = 0;
     model->mPlacePending = FALSE;
     model->mNodeIndex = 0xff;
-    model->mUnk_172_8 = TRUE;
+    model->mSkipUnstoredLeaves = TRUE;
     model->mStepTexAnim = FALSE;
     // Clear the return position, the registers and the flags (everything before the events).
     MIi_CpuClear16(0, model, 0x28);

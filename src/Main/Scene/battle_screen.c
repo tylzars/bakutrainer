@@ -578,7 +578,7 @@ void ApplyTableEntry(void) {
             done = TRUE;
             break;
     }
-    gBattleView.mState.mUnk_13 = done;
+    gBattleView.mState.mApplyDone = done;
 }
 
 int ComparePickIndicesWithBestPair(void) {
@@ -631,11 +631,11 @@ int FindBestSide1Entry(void) {
     return bestIndex;
 }
 
-// Only when flag is 1: each record still in of list `which` (0 gBattleSlotStages, 1 gStageInfos) loses half of its
-// mValue + mKindValue.
-void SubtractHalfFromList(int which, int flag) {
+// Only when othersHalfSumAdded is 1: each record still in of list `which` (0 gBattleSlotStages, 1 gStageInfos) loses
+// half of its mValue + mKindValue.
+void SubtractHalfFromList(int which, int othersHalfSumAdded) {
     int i;
-    if (flag == 1) {
+    if (othersHalfSumAdded == 1) {
         for (i = 0; i < 3; i++) {
             StageInfo *info = (which == 0) ? &gBattleSlotStages[i].mInfo : &gStageInfos[i];
             if (info->mValue > -5000) {
@@ -1162,7 +1162,7 @@ void UpdateBattleEntryPick(int side) {
                 }
             }
             if (IsEntryPickDone(info, side) == TRUE) {
-                gBattleView.mState.mUnk_13 = 0;
+                gBattleView.mState.mApplyDone = 0;
                 if (info->mTableEntryIds[gBattleView.mState.mEntryCursor] >= 0 && info->mSkipEntry == FALSE) {
                     int oldA = GetBattleTotal(info);
                     int oldB = GetBattleTotal(other);

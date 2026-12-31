@@ -155,7 +155,7 @@ void ApplyAndDrawContactMapObjects(int stage) {
             if (abs(dx) < 400 && abs(dz) < 800) {
                 object->mNearFrames++;
                 object->mModel.mSignals |= 1;
-                if (object->mNearFrames > (object->mUnk_187 + 1) * 6) {
+                if (object->mNearFrames > (object->mTriggerDelay + 1) * 6) {
                     rec->mMoveAngle += 0x8000;
                     rec->mDistancePerFrame += 0x2000;
                     object->mNearFrames = 0;
@@ -358,7 +358,7 @@ void SetupMapObjects(void) {
             gGameWork.mContactObjects[contactObjectCount].mKind = type;
             gGameWork.mContactObjects[contactObjectCount].mPosX = pos.x / 512;
             gGameWork.mContactObjects[contactObjectCount].mPosZ = pos.z / 512;
-            gGameWork.mContactObjects[contactObjectCount].mUnk_187 = ReadBits(entry + 2, 0, 1);
+            gGameWork.mContactObjects[contactObjectCount].mTriggerDelay = ReadBits(entry + 2, 0, 1);
             gGameWork.mContactObjects[contactObjectCount].mNearFrames = 0;
             gGameWork.mContactObjects[contactObjectCount].mQuarterTurns = (u32) flags >> 6;
             InitModel(&gGameWork.mContactObjects[contactObjectCount].mModel, 0, 0, 0, gStageCameraModelScripts[6]);
@@ -374,9 +374,9 @@ void SetupMapObjects(void) {
             gGameWork.mTimeOrScoreObjects[timeOrScoreObjectCount].mPosX = pos.x / 512;
             gGameWork.mTimeOrScoreObjects[timeOrScoreObjectCount].mPosZ = pos.z / 512;
             gGameWork.mTimeOrScoreObjects[timeOrScoreObjectCount].mPresent = TRUE;
-            gGameWork.mTimeOrScoreObjects[timeOrScoreObjectCount].mUnk_181[1] = ReadBits(entry + 2, 0, 0);
-            gGameWork.mTimeOrScoreObjects[timeOrScoreObjectCount].mUnk_181[0] = ReadBits(entry + 2, 1, 7);
-            if (gGameWork.mTimeOrScoreObjects[timeOrScoreObjectCount].mUnk_181[1] == 0) {
+            gGameWork.mTimeOrScoreObjects[timeOrScoreObjectCount].mAmountAndIsTime[1] = ReadBits(entry + 2, 0, 0);
+            gGameWork.mTimeOrScoreObjects[timeOrScoreObjectCount].mAmountAndIsTime[0] = ReadBits(entry + 2, 1, 7);
+            if (gGameWork.mTimeOrScoreObjects[timeOrScoreObjectCount].mAmountAndIsTime[1] == 0) {
                 InitModel(&gGameWork.mTimeOrScoreObjects[timeOrScoreObjectCount].mModel, 0xc89, 0xc88, 2, 0);
                 gGameWork.mScoreObjectRemaining++;
             } else {
@@ -759,7 +759,7 @@ void UpdateStageMotion(int index, int *selectedStage, int flags) {
     s32 otherOffsetZ;
     u16 angle;
     s32 speed;
-    s32 k;
+    s32 rollAngle;
 
     if (index < 0 || index >= STAGE_MAX) {
         OS_Terminate();
@@ -837,13 +837,13 @@ void UpdateStageMotion(int index, int *selectedStage, int flags) {
         rec->mDistancePerFrame = 0;
         return;
     }
-    // Matching: k is loaded before spd is scaled and stored after the position copy. Adding in one statement (or with
-    // +=) gives the load and the multiply other registers.
-    k = rec->mUnk_1dc;
+    // Matching: rollAngle is loaded before speed is scaled and stored after the position copy. Adding in one statement
+    // (or with +=) gives the load and the multiply other registers.
+    rollAngle = rec->mRollAngle;
     speed = speed * 0xc0 >> 12;
-    k = k + speed;
+    rollAngle = rollAngle + speed;
     old = rec->mPos;
-    rec->mUnk_1dc = k;
+    rec->mRollAngle = rollAngle;
     x = rec->mDistancePerFrame * sinIdx(rec->mMoveAngle) >> 12;
     z = rec->mDistancePerFrame * -cosIdx(rec->mMoveAngle) >> 12;
     rec->mPos.x += x;
@@ -856,7 +856,7 @@ void UpdateStageMotion(int index, int *selectedStage, int flags) {
     if (push.y != 0x1000) {
         rec->mPos.x += push.x;
         rec->mPos.z += push.z;
-        rec->mUnk_1dc -= 0x50;
+        rec->mRollAngle -= 0x50;
     }
     if (ground >= rec->mPos.y) {
         rec->mPos.y = ground;
@@ -1210,7 +1210,7 @@ void AddStageAmountObjSlots(StageRec *rec, int kind, int amount) {
 //   - types 0xf (mTimeHundredsSubtracted * 100 of the object `index`), 0x14 and 5 (100 each) take time off mEndTimer
 //   and signal
 //     gGameWork.mSelectedStageModel's model (bit 2 for 0x14, else bit 0);
-//   - type 0x1e adds mUnk_181[0] * 300 time or, for a score object (mUnk_181[1] 0), mUnk_181[0] * 100 score, and
+//   - type 0x1e adds mAmountAndIsTime[0] * 300 time or, for a score object ([1] 0), [0] * 100 score, and
 //     counts down mScoreObjectRemaining.
 // The amount is shown at the stage (AddStageAmountObjSlots).
 void AddMapObjectTimeOrScore(StageRec *rec, int kind, int index) {
@@ -1238,11 +1238,11 @@ void AddMapObjectTimeOrScore(StageRec *rec, int kind, int index) {
             if (index < 0 || index >= gGameWork.mTimeOrScoreObjectCount) {
                 OS_Terminate();
             }
-            if (gGameWork.mTimeOrScoreObjects[index].mUnk_181[1] == 0) {
+            if (gGameWork.mTimeOrScoreObjects[index].mAmountAndIsTime[1] == 0) {
                 gGameWork.mScoreObjectRemaining--;
-                score = gGameWork.mTimeOrScoreObjects[index].mUnk_181[0] * 100;
+                score = gGameWork.mTimeOrScoreObjects[index].mAmountAndIsTime[0] * 100;
             } else {
-                time = gGameWork.mTimeOrScoreObjects[index].mUnk_181[0] * 300;
+                time = gGameWork.mTimeOrScoreObjects[index].mAmountAndIsTime[0] * 300;
             }
             break;
     }
@@ -1857,8 +1857,8 @@ void DrawStageSprite(StageRec *rec, int index, int sprite, int mulX, int mulY, i
 }
 
 // Starts the move object carrying the record. With mode 1 it moves from (x, y) to the record's percent position
-// (PercentToX of mInfo.mPercent, 0x5e - 252); otherwise the reverse. c and d are unused.
-void StartStageMoveObj(StageRec *rec, int x, int y, int c, int d, int mode) {
+// (PercentToX of mInfo.mPercent, 0x5e - 252); otherwise the reverse. unused1 and unused2 are not read.
+void StartStageMoveObj(StageRec *rec, int x, int y, int unused1, int unused2, int mode) {
     MoveObj *moveObj = &gGameWork.mMoveObj;
     Vec2i pos;
     int percentX;

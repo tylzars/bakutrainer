@@ -293,7 +293,7 @@ Coalescing [sp2p2, traced]:
 - A pointer copied to a local before a store fixes the pool-load order; fields loaded into named locals before the
   arithmetic fix the field-load order (then try both operand orders).
 - A store followed at once by a reload of the same member through the same pointer is forwarded
-  (`o->mData = data; data = o->mData;` emits no load). `o->mUnk_40 = data; entries = o->mUnk_40->mEntries;`
+  (`o->mData = data; data = o->mData;` emits no load). `o->mPlusNumber = data; entries = o->mPlusNumber->mEntries;`
   schedules differently from `data->mEntries`.
 - A leftover `mov rX, rX` means a store followed by a read-back of the same field (`g.mode = m; ...; if (g.mode<=1)`).
 - `if (field)` right after `field = var;` compiles to `tst #255`: store first and test the field (`f = g; if (f)`)
@@ -306,8 +306,8 @@ Coalescing [sp2p2, traced]:
   `ldrb/ldrh/ldrsb/ldrsh`, `mov #0..255`, `and #0xff` or `and` with a mask below 0x80, `and/orr` of known values, or
   a copy of one. `(x & 0xff0000) >> 16` is not known, so reading such a stored byte back keeps the `and`.
   [sp2p3, traced]
-- A constant stored to a member and read back stays a run-time computation (`o->mUnk_38 = 0x20;
-  o->mUnk_38 = (0x6c - o->mUnk_38)/2 + 0x1e;`); from a local it folds. Likewise `n = 8; f(n*12);` through memory keeps
+- A constant stored to a member and read back stays a run-time computation (`o->mMatAnimMask = 0x20;
+  o->mMatAnimMask = (0x6c - o->mMatAnimMask)/2 + 0x1e;`); from a local it folds. Likewise `n = 8; f(n*12);` through memory keeps
   `mov #8; mov #12; smulbb`.
 
 Constants in registers:

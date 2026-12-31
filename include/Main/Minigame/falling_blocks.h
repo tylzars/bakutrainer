@@ -142,7 +142,7 @@ u16 PickRemoverGap(void);
 void DecrementRemoverGapAndSetRemover(u8 *type);
 u8 PickPieceType(u8 lo, u8 hi);
 void SetPieceType(Piece *piece, u8 type);
-void DrawPiece(Piece *piece, int screenX, int screenY, int layer, int flag);
+void DrawPiece(Piece *piece, int screenX, int screenY, int layer, int isSecondPiece);
 void PlacePiece(const Piece *src, u8 col, u8 row, int unused, Vec2i *out);
 void StartPieceRemoval(Piece *piece);
 BOOL DropPiece(Piece *piece);

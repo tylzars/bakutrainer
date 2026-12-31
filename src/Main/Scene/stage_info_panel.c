@@ -394,7 +394,7 @@ void StartAmountAnimAndWave(StageRec *rec, u8 index, u32 flags) {
     gGameWork.mAmountAnimNext = 0;
     gGameWork.mAmountAnimRest = 0;
     rec->mMoveAngle = 0;
-    rec->mUnk_1dc = 0;
+    rec->mRollAngle = 0;
     rec->mDistancePerFrame = 0;
     rec->mPosYPerFrame = 0;
     rec->mSignals |= flags;
@@ -843,8 +843,8 @@ void UpdatePanel(int stage) {
             } else {
                 gGameWork.mMicGaugeValue += id;
             }
-            rec->mUnk_1da += AngleDelta(rec->mUnk_1da, 0) / 8;
-            rec->mUnk_1dc += AngleDelta(rec->mUnk_1dc, 0) / 8;
+            rec->mSecondAngle += AngleDelta(rec->mSecondAngle, 0) / 8;
+            rec->mRollAngle += AngleDelta(rec->mRollAngle, 0) / 8;
             if (rec->mMoveAngle > gGameWork.mPrevMoveAngle) {
                 gGameWork.mStageTurnValue += 0x100;
             }
@@ -1079,8 +1079,8 @@ void UpdatePanel(int stage) {
                 StartGauge(1);
                 rec->mPosYPerFrame = -60000.0f;
                 rec->mMoveAngle = 0xe000;
-                rec->mUnk_1da = 0;
-                rec->mUnk_1dc = 0;
+                rec->mSecondAngle = 0;
+                rec->mRollAngle = 0;
                 gGameWork.mPanelLevel = 0;
                 SetTextAndImage(-2, 0, 0);
                 break;
@@ -1088,8 +1088,8 @@ void UpdatePanel(int stage) {
                 gGameWork.mPanelState = 8;
                 StartGauge(2);
                 rec->mMoveAngle = 0xe000;
-                rec->mUnk_1da = 0;
-                rec->mUnk_1dc = 0;
+                rec->mSecondAngle = 0;
+                rec->mRollAngle = 0;
                 gGameWork.mPanelLevel = 0;
                 SetTextAndImage(-2, 0, 0);
                 break;
@@ -1362,13 +1362,13 @@ void GetTableEntryInfoIds(StageInfo *info, int tableEntryId, int *textIndex, int
     }
 }
 
-void DrawTableEntryButton(StageInfo *info, s16 tableEntryId, u8 flag, int buttonId, int buttonX, int buttonY, int layer,
-                          int flags) {
+void DrawTableEntryButton(StageInfo *info, s16 tableEntryId, u8 isSelected, int buttonId, int buttonX, int buttonY,
+                          int layer, int flags) {
     int icon;
     int name;
 
     GetTableEntrySpriteIds(info, tableEntryId, &icon, &name);
-    if (flag == 1) {
+    if (isSelected == 1) {
         DrawSprite(UpdateSprite(&gGameWork.mSelectionSprite), buttonX, buttonY, 0x93, layer);
     }
     if (!(flags & 4)) {

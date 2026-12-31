@@ -445,10 +445,10 @@ void SetParticleDirection(Particle *particle, u16 angle) {
     particle->mVel.y = particle->mVel.y * (len + 1) / (len2 + 1);
 }
 
-// Removes the particle; with flag set it also adds an animation slot at its position (12 for kind 2, else 11).
-void RemoveParticle(Particle *particle, int flag) {
+// Removes the particle; with addAnim set it also adds an animation slot at its position (12 for kind 2, else 11).
+void RemoveParticle(Particle *particle, int addAnim) {
     particle->mPresent = FALSE;
-    if (flag) {
+    if (addAnim) {
         if (particle->mKind == 2) {
             AddAnimObjSlotEx(12, 1 << 23, particle->mPos.x >> 8, particle->mPos.y >> 8, 0, 0, 30, 1);
         } else {

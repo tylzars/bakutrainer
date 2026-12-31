@@ -70,10 +70,12 @@ typedef struct Model {
     // Key of the part of the script that runs, set by the scripts through register 0x1e. An event whose mKey equals it
     // is not started.
     u16 mEventKey;
-    s16 mUnk_144;
-    s16 mUnk_146;
-    u8 mUnk_148;
-    u8 mUnk_149;
+    // The operands of MC_TRACK; mPrevTrackArg is mTrackArg from before the event key was last set. Apart from that
+    // copy, nothing reads them in this build.
+    s16 mTrackFirstWord;
+    s16 mTrackSecondWord;
+    u8 mTrackArg;
+    u8 mPrevTrackArg;
     u8 mUnk_14a[2];
     union {
         struct {
@@ -117,7 +119,7 @@ typedef struct Model {
             u16 mSkipPosBlend : 1;
             // StartModelEx sets it and nothing clears it; the draw then skips childless pose nodes without a matrix
             // slot.
-            u16 mUnk_172_8 : 1;
+            u16 mSkipUnstoredLeaves : 1;
             // Set by MC_STEP, cleared at the start of each script run.
             u16 mReachedStep : 1;
             // Set when animation 0 reaches its end (the battle screen also sets it through mFlagBits, as 0x400). It

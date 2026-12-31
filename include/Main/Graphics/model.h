@@ -121,7 +121,7 @@ typedef struct ModelTracks {
 
 // One part of a model: material and texture; a display list of mCommandSize bytes follows it.
 typedef struct ModelPart {
-    u32 mUnk_00;
+    u32 mAttrBits;
     u32 mTexAnimMask;
     u32 mSrtAnimMask;
     u32 mMatAnimMask;

@@ -131,15 +131,15 @@ void FillGridGroup(u8 group, u8 pattern) {
             switch (obj->mKind) {
                 case 2:
                     InitModel(obj->mModel, 0, 0, 0, gSceneModelScripts[9]);
-                    obj->mUnk_38 = -1;
-                    obj->mUnk_34 = -1;
-                    obj->mUnk_30 = -1;
+                    obj->mMatAnimMask = -1;
+                    obj->mSrtAnimMask = -1;
+                    obj->mTexAnimMask = -1;
                     break;
                 case 3:
                     InitModel(obj->mModel, 0, 0, 0, gSceneModelScripts[10]);
-                    obj->mUnk_38 = -1;
-                    obj->mUnk_34 = -1;
-                    obj->mUnk_30 = -1;
+                    obj->mMatAnimMask = -1;
+                    obj->mSrtAnimMask = -1;
+                    obj->mTexAnimMask = -1;
                     break;
             }
             if (obj->mKind == 2) {
@@ -293,9 +293,9 @@ void ApplyFieldObject(FieldObject *obj) {
                 obj = &gFieldObjects.mList[obj->mListIndex];
             }
             InitModel(obj->mModel, 0, 0, 0, gSceneModelScripts[11]);
-            obj->mUnk_38 = -1;
-            obj->mUnk_34 = -1;
-            obj->mUnk_30 = -1;
+            obj->mMatAnimMask = -1;
+            obj->mSrtAnimMask = -1;
+            obj->mTexAnimMask = -1;
             gFieldObjects.mNoScoreTimer = gFieldObjects.mNoScoreFrameCount;
             return;
         case 3:
@@ -445,11 +445,11 @@ void SetupField(void) {
         gFieldObjects.mGridShiftDistance = SqrtU64(dx * dx + dz * dz);
     }
     InitModel(&gFieldObjects.mStageModel, 0, 0, 0, gStageSphereModelScripts[gFieldObjects.mStage.mStageId]);
-    gFieldObjects.mUnk_1e8 = 3 << 14;
+    gFieldObjects.mStageAngle = 3 << 14;
     gFieldObjects.mStagePos = gMapState.mCamera.mMotion.mLookAtBlendPoint;
-    gFieldObjects.mUnk_1f3 = (gFieldObjects.mUnk_1f3 & ~7) | 2;
-    gFieldObjects.mUnk_1d8 = 2 << 18;
-    gFieldObjects.mUnk_144 |= 1;
+    gFieldObjects.mStageDrawMode = (gFieldObjects.mStageDrawMode & ~7) | 2;
+    gFieldObjects.mStageScale = 2 << 18;
+    gFieldObjects.mStageSignals |= 1;
     gFieldObjects.mStageOffset.mX = FIELD_OFFSET_MIN_X;
     gFieldObjects.mStageOffset.mY = -0x70800;
     gFieldObjects.mOffsetSpeedX = 0;

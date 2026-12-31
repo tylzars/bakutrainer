@@ -469,7 +469,7 @@ u16 FindOrLoadLayerBlock(u32 code, u32 key, u32 sub, u32 mode, u32 count, int la
 // Resets a layer's tables. Hides its sprites, then resets the cache list (entries 0 and 1 are the ends, the rest are
 // chained as free), the hash table (all keys unused), the block heap (reallocated: one free run of mUnitCount units
 // between two sentinels), the palette slot and position lists, and the chain table's links if the layer has one
-// (mHasChainTable == 1). Also clears the long-search flag and gSystemState.mCommFileWork.mUnk_28[0].
+// (mHasChainTable == 1). Also clears the long-search flag and gSystemState.mCommFileWork.mIndicatorTimer[0].
 void ResetTextureLayer(int layer) {
     TextureLayer *textureLayer = &gTextureBlocks.mLayers[layer == 2];
     int i;
@@ -937,25 +937,25 @@ typedef struct Oam {
 } Oam;
 
 typedef struct Mat4 {
-    s16 mUnk_00;
-    s16 mUnk_02;
-    s16 mUnk_04;
-    s16 mUnk_06;
+    s16 mCosOverScaleX;
+    s16 mSinOverScaleX;
+    s16 mNegSinOverScaleY;
+    s16 mCosOverScaleY;
 } Mat4;
 
 // The layer's slot list holds the keys of the palettes in VRAM, most recently used first. Finds or loads the palette
 // of each of count keys and returns the last slot. A key below the preloaded block count comes from the list at ids,
-// which advances; any other key is the first key plus its position and is read from the block data. With flag 0 the
+// which advances; any other key is the first key plus its position and is read from the block data. With format 0 the
 // slots are also appended to the layer's record, and a record that repeats the run before it is removed again.
-s32 FindOrLoadLayerPalettes(u16 *ids, int flag, u32 count, int layer) {
+s32 FindOrLoadLayerPalettes(u16 *ids, int format, u32 count, int layer) {
     TextureLayer *textureLayer = &gTextureBlocks.mLayers[layer == 2];
     int base = textureLayer->mPalettePositionCount;
     int slotIndex;
     u32 i;
     s32 ret;
 
-    if (flag == 0 && textureLayer->mHasChainTable == 1) {
-        ret = FindOrLoadChainPalettes(ids, flag, count, layer);
+    if (format == 0 && textureLayer->mHasChainTable == 1) {
+        ret = FindOrLoadChainPalettes(ids, format, count, layer);
     } else {
         for (i = 0; i < count; i++) {
             u32 key;
@@ -1006,7 +1006,7 @@ s32 FindOrLoadLayerPalettes(u16 *ids, int flag, u32 count, int layer) {
                 }
             }
             ret = textureLayer->mPaletteSlots[slotIndex].mPaletteIndex;
-            if (flag == 0) {
+            if (format == 0) {
                 if (textureLayer->mPalettePositionCount >= 0x400) {
                     OS_Terminate();
                 }
@@ -1014,7 +1014,7 @@ s32 FindOrLoadLayerPalettes(u16 *ids, int flag, u32 count, int layer) {
             }
         }
     }
-    if (flag == 0) {
+    if (format == 0) {
         int added = textureLayer->mPalettePositionCount - base;
         if (base >= added) {
             if (memcmp(&textureLayer->mPalettePositions[base - added], &textureLayer->mPalettePositions[base], added) ==
@@ -1188,11 +1188,11 @@ void DrawSpriteEx(u32 id, int x, int y, int drawOrder, int angle, int sx, int sy
         centerOffsetY = (-(rect[3] + (rect[5] / 2 - rect[1])) * ((s16) sy * (s16) sy)) >> 8;
         centerOffsetX = sxv < 0 ? -centerOffsetX : centerOffsetX;
         centerOffsetY = syv < 0 ? -centerOffsetY : centerOffsetY;
-        dx = (centerOffsetX * -((Mat4 *) textureLayer->mMats)[matIndex].mUnk_00 +
-              centerOffsetY * ((Mat4 *) textureLayer->mMats)[matIndex].mUnk_02) >>
+        dx = (centerOffsetX * -((Mat4 *) textureLayer->mMats)[matIndex].mCosOverScaleX +
+              centerOffsetY * ((Mat4 *) textureLayer->mMats)[matIndex].mSinOverScaleX) >>
              16;
-        dy = (centerOffsetX * ((Mat4 *) textureLayer->mMats)[matIndex].mUnk_04 -
-              centerOffsetY * ((Mat4 *) textureLayer->mMats)[matIndex].mUnk_06) >>
+        dy = (centerOffsetX * ((Mat4 *) textureLayer->mMats)[matIndex].mNegSinOverScaleY -
+              centerOffsetY * ((Mat4 *) textureLayer->mMats)[matIndex].mCosOverScaleY) >>
              16;
         dx = sxv < 0 ? -dx : dx;
         dy = syv < 0 ? -dy : dy;
@@ -1402,10 +1402,10 @@ void WriteOam(int layer) {
     }
     affine = (layer == 1) ? (u16 *) 0x7000006 : (u16 *) 0x7000406;
     for (i = 0; i < textureLayer->mMatCount; i++) {
-        affine[0] = ((Mat4 *) textureLayer->mMats)[i].mUnk_00;
-        affine[4] = ((Mat4 *) textureLayer->mMats)[i].mUnk_02;
-        affine[8] = ((Mat4 *) textureLayer->mMats)[i].mUnk_04;
-        affine[12] = ((Mat4 *) textureLayer->mMats)[i].mUnk_06;
+        affine[0] = ((Mat4 *) textureLayer->mMats)[i].mCosOverScaleX;
+        affine[4] = ((Mat4 *) textureLayer->mMats)[i].mSinOverScaleX;
+        affine[8] = ((Mat4 *) textureLayer->mMats)[i].mNegSinOverScaleY;
+        affine[12] = ((Mat4 *) textureLayer->mMats)[i].mCosOverScaleY;
         affine += 16;
     }
     textureLayer->mOamCount = 0;

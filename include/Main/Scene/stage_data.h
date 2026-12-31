@@ -74,8 +74,8 @@ typedef struct StageRec {
             // Direction the stage moves in; also mDraw.mAngle, the angle the stage is drawn with. The panel
             // (stage_info_panel.c) sets it to 0xe000 and eases it back to 0.
             u16 mMoveAngle;
-            u16 mUnk_1da;
-            u16 mUnk_1dc;
+            u16 mSecondAngle;
+            u16 mRollAngle;
             u8 mUnk_1de[0x1e4 - 0x1de];
         };
     };

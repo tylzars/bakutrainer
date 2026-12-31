@@ -50,7 +50,7 @@ typedef struct ResultState {
     // In 1/256 pixel; entries 0-4 are used ([2] is a y offset, the others x) and 5-7 are never read.
     s32 mSlideOffsets[8];
     // mPickedEntrySprite and mSecondEntrySprite are started at set-up (gSpriteScripts[3] and [4]) and played in
-    // RESULT_STATE_TABLE_ENTRY; mSecondEntrySprite only once mPickedEntrySprite's mUnk_de is set.
+    // RESULT_STATE_TABLE_ENTRY; mSecondEntrySprite only once mPickedEntrySprite's mEnded is set.
     Sprite mPickedEntrySprite;
     Sprite mSecondEntrySprite;
 } ResultState;

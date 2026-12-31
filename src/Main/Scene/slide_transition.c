@@ -382,7 +382,7 @@ void RequestTitleState(int nextState, int direction) {
     gTitleScreen.mSlideDirection = direction;
 }
 
-// Copies of gLanguageMicAndSaveSlot.mUnk_04 and mUnk_08 that state 6's buttons change (0x709 / 0x70a and 0x70b /
+// Copies of gLanguageMicAndSaveSlot.mMicGain and mMicLevel that state 6's buttons change (0x709 / 0x70a and 0x70b /
 // 0x70c). CloseMicEdit(1) writes them back when they differ.
 typedef struct MicEdit {
     u32 mGain;
@@ -482,7 +482,7 @@ typedef struct MicRange {
     u32 mMax;
 } MicRange;
 
-// Only [1] is read (the range of sMicEdit.mUnk_04).
+// Only [1] is read (the range of sMicEdit.mLevel).
 static const MicRange sMicRanges[2] = {{0, 3}, {0, 7}};
 
 void UpdateTitleScreen(void) {

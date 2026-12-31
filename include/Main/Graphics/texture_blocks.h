@@ -85,7 +85,7 @@ void MoveChainEntryToListEnd(u32 index, TextureLayer *textureLayer);
 u32 FindChainEntry(u32 key, u32 slot, TextureLayer *textureLayer);
 u32 LoadChainEntry(u32 index, u32 key, u32 slot, TextureLayer *textureLayer);
 s32 FindOrLoadChainPalettes(u16 *keys, int unused, u32 keyCount, int layer);
-s32 FindOrLoadLayerPalettes(u16 *ids, int flag, u32 count, int layer);
+s32 FindOrLoadLayerPalettes(u16 *ids, int format, u32 count, int layer);
 void GetSpriteRecordInfo(u32 obj, u32 rec, s8 *out);
 u8 GetMatCount(int layer);
 u32 FindOrAddMat(int angle, int sx, int sy, u32 flags);

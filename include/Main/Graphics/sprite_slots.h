@@ -22,20 +22,20 @@ extern "C" {
 typedef struct ObjSlot {
     s32 mKind;
     s32 mId;
-    // The script index (OBJ_KIND_ANIM) or the sprite id (OBJ_KIND_SPRITE); nothing reads it in this build.
-    s32 mUnk_08;
+    // Nothing reads it in this build.
+    s32 mScriptOrSpriteId;
     s32 mSpriteIdOffset;
     char mText[0x20];
-    const void *mUnk_30;
+    const void *mSpriteOrFont;
     u8 mUnk_34[0xc];
-    s32 mUnk_40;
+    s32 mPlusNumber;
     // The sprite id (OBJ_KIND_SPRITE) or DrawText's align (OBJ_KIND_TEXT).
-    s32 mUnk_44;
+    s32 mSpriteIdOrAlign;
     u8 mUnk_48[0x10a - 0x48];
     // Frames left for a text or a timed sprite; the slot is freed when it counts down to 0. A text added with 0 wraps
     // to 0xffff on its first update. A sprite added with a negative duration gets 0 here instead and falls (mVy grows
     // by mVyPerFrame) until it leaves the 0x100 x 0xc0 screen area. For OBJ_KIND_ANIM this halfword lies inside the
-    // sprite script state at mUnk_30 and is not a timer.
+    // sprite script state in mSpriteOrFont and is not a timer.
     u16 mTimer;
     u8 mUnk_10c[2];
     u8 mSpriteEnded;
@@ -51,8 +51,8 @@ typedef struct ObjSlot {
     s32 mVx;
     s32 mVy;
     s32 mVyPerFrame;
-    // DrawSprite's drawOrder; a text slot's glyphs get it through gSystemState.mUnk_308. The low byte is the sort key
-    // and drawOrder >> 8 would be the priority, but every caller passes a value below 0x100.
+    // DrawSprite's drawOrder; a text slot's glyphs get it through gSystemState.mTextDrawOrder. The low byte is the sort
+    // key and drawOrder >> 8 would be the priority, but every caller passes a value below 0x100.
     s32 mDrawOrder;
     s32 mLayer;
 } ObjSlot;
@@ -64,21 +64,23 @@ typedef struct ObjSlot {
 typedef struct AnimSlot {
     s32 mKind;
     u8 mUnk_04[8];
-    u8 mUnk_0c[0x158 - 0xc];
-    u16 mUnk_158;
+    // The slot's Model starts at mModel: mAnimId, mAnimFlags and mFlagBits are its mFirstAnim.mId, mFirstAnim.mFlags
+    // and mFlagBits.
+    u8 mModel[0x158 - 0xc];
+    u16 mAnimId;
     u8 mUnk_15a[2];
     u8 mUnk_15c;
-    u8 mUnk_15d;
+    u8 mAnimFlags;
     u8 mUnk_15e[0x17e - 0x15e];
-    u16 mUnk_17e;
+    u16 mFlagBits;
     u8 mUnk_180[0x188 - 0x180];
     s32 mTimer;
-    u8 mUnk_18c[0x1d0 - 0x18c];
+    u8 mDraw[0x1d0 - 0x18c];
 } AnimSlot;
 
 typedef struct SlotCounters {
     s32 mLastId;
-    s32 mUnk_04;
+    s32 mAnimSlotsStopped;
     s32 mUnk_08;
 } SlotCounters;
 
@@ -101,7 +103,7 @@ void ClearAnimSlotCounter(void);
 void UpdateAnimSlots(void);
 void RunImageSequence(void);
 void GetSetupMapArgs(int id, u16 *outMapFile, u16 *outMarkerFileBase, u16 *outCameraModelFile, u16 *outModelFileBase,
-                     u16 *outAnimIdBase, u16 *outOpt2);
+                     u16 *outAnimIdBase, u16 *outUnused);
 void RunVideo(const char *path, int layer);
 void StartTitleSlideIn(void);
 

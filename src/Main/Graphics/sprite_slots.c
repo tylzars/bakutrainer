@@ -59,8 +59,8 @@ int AddAnimObjSlot(int script, int x, int y, int drawOrder, int layer) {
 int AddAnimObjSlotEx(int script, int idOffset, int x, int y, int vx, int vy, int drawOrder, int layer) {
     ObjSlot *slot = AddObjSlot(OBJ_KIND_ANIM, idOffset, x, y, vx, vy, drawOrder, layer);
     if (slot != NULL) {
-        slot->mUnk_08 = script;
-        StartSprite(&slot->mUnk_30, gSpriteScripts[script]);
+        slot->mScriptOrSpriteId = script;
+        StartSprite(&slot->mSpriteOrFont, gSpriteScripts[script]);
         return slot->mId;
     }
     return 0;
@@ -77,8 +77,8 @@ int AddSpriteObjSlot(int spriteId, int idOffset, int duration, int x, int y, int
     }
     slot = AddObjSlot(OBJ_KIND_SPRITE, idOffset, x, y, vx, vy, drawOrder, layer);
     if (slot != NULL) {
-        slot->mUnk_44 = spriteId;
-        slot->mUnk_08 = spriteId;
+        slot->mSpriteIdOrAlign = spriteId;
+        slot->mScriptOrSpriteId = spriteId;
         if (duration > 0) {
             slot->mTimer = duration;
         } else {
@@ -99,8 +99,8 @@ int AddTextObjSlot(const char *text, int align, const Font *font, int duration, 
     slot = AddObjSlot(OBJ_KIND_TEXT, 0, x, y, vx, vy, drawOrder, layer);
     if (slot != NULL) {
         strcpy(slot->mText, text);
-        slot->mUnk_44 = align;
-        slot->mUnk_30 = font;
+        slot->mSpriteIdOrAlign = align;
+        slot->mSpriteOrFont = font;
         slot->mTimer = duration;
         return slot->mId;
     }
@@ -138,12 +138,12 @@ void UpdateObjSlots(void) {
         if (objSlot->mKind != OBJ_KIND_TEXT_PLUS && objSlot->mKind != OBJ_KIND_TEXT) {
             done = FALSE;
             if (objSlot->mKind == OBJ_KIND_ANIM) {
-                spriteId = UpdateSprite(&objSlot->mUnk_30);
+                spriteId = UpdateSprite(&objSlot->mSpriteOrFont);
                 if (objSlot->mSpriteEnded == 1) {
                     done = TRUE;
                 }
             } else if (objSlot->mTimer == 0) {
-                spriteId = objSlot->mUnk_44;
+                spriteId = objSlot->mSpriteIdOrAlign;
                 GetSpriteRect(spriteId, 0, rect);
                 if (pixelX + rect[0] > 0x100 || pixelX + rect[2] < 0 || pixelY + rect[1] > 0xc0 ||
                     pixelY + rect[3] < 0) {
@@ -154,7 +154,7 @@ void UpdateObjSlots(void) {
             } else {
                 objSlot->mTimer--;
                 if (objSlot->mTimer != 0) {
-                    spriteId = objSlot->mUnk_44;
+                    spriteId = objSlot->mSpriteIdOrAlign;
                 } else {
                     done = TRUE;
                 }
@@ -175,13 +175,13 @@ void UpdateObjSlots(void) {
             objSlot->mTimer--;
             if (objSlot->mTimer != 0) {
                 u16 saved;
-                s32 align = objSlot->mUnk_44;
+                s32 align = objSlot->mSpriteIdOrAlign;
                 // No slot is created with OBJ_KIND_TEXT_PLUS in this build (AddObjSlot's callers pass OBJ_KIND_ANIM,
                 // OBJ_KIND_SPRITE or OBJ_KIND_TEXT), so this branch does not run.
                 if (objSlot->mKind == OBJ_KIND_TEXT_PLUS) {
                     char *end;
                     buf[0] = '+';
-                    end = FormatDecimal(objSlot->mUnk_40, &buf[1]);
+                    end = FormatDecimal(objSlot->mPlusNumber, &buf[1]);
                     *end = 0;
                 } else {
                     strcpy(buf, objSlot->mText);
@@ -190,10 +190,10 @@ void UpdateObjSlots(void) {
                 gSystemState.mTextDrawOrder = objSlot->mDrawOrder;
                 if (objSlot->mUsePos != FALSE) {
                     ProjectToScreen(&objSlot->mPos, projected);
-                    DrawText(projected[0] + pixelX, projected[1] + pixelY, objSlot->mUnk_30, buf, align, 0x100, 0x18,
-                             objSlot->mLayer);
+                    DrawText(projected[0] + pixelX, projected[1] + pixelY, objSlot->mSpriteOrFont, buf, align, 0x100,
+                             0x18, objSlot->mLayer);
                 } else {
-                    DrawText(pixelX, pixelY, objSlot->mUnk_30, buf, align, 0x100, 0x18, objSlot->mLayer);
+                    DrawText(pixelX, pixelY, objSlot->mSpriteOrFont, buf, align, 0x100, 0x18, objSlot->mLayer);
                 }
                 gSystemState.mTextDrawOrder = saved;
             } else {
@@ -212,7 +212,7 @@ void ClearAnimSlots(void) {
 }
 
 void ClearAnimSlotCounter(void) {
-    gSlotCounters.mUnk_04 = 0;
+    gSlotCounters.mAnimSlotsStopped = 0;
 }
 
 // Draws the animation slots of kind 1 (UpdateAndDrawModel) and 2 (UpdateAndDrawModelAlways) and counts their lifetimes
@@ -223,15 +223,15 @@ void UpdateAnimSlots(void) {
     AnimSlot *slot = gAnimSlots;
     for (i = 0; i < ANIM_SLOT_COUNT; i++, slot++) {
         if ((u32) (slot->mKind - 1) <= 1) {
-            slot->mUnk_17e = (slot->mUnk_17e & ~0x1000) | (((u16) gSlotCounters.mUnk_04 & 1) << 12);
+            slot->mFlagBits = (slot->mFlagBits & ~0x1000) | (((u16) gSlotCounters.mAnimSlotsStopped & 1) << 12);
             if (slot->mKind == 1) {
-                UpdateAndDrawModel(&slot->mUnk_0c, slot->mUnk_18c, 1);
+                UpdateAndDrawModel(&slot->mModel, slot->mDraw, 1);
             } else {
-                UpdateAndDrawModelAlways(&slot->mUnk_0c, slot->mUnk_18c, 1);
+                UpdateAndDrawModelAlways(&slot->mModel, slot->mDraw, 1);
             }
-            if (gSlotCounters.mUnk_04 == 0 && !(slot->mUnk_15d & 0x20)) {
+            if (gSlotCounters.mAnimSlotsStopped == 0 && !(slot->mAnimFlags & 0x20)) {
                 if (slot->mTimer == 0) {
-                    if (slot->mUnk_158 == 0) {
+                    if (slot->mAnimId == 0) {
                         slot->mKind = ANIM_KIND_FREE;
                     }
                 } else {
@@ -253,10 +253,10 @@ void RunImageSequence(void) {
 }
 
 // The SetupMap arguments for map file `id`: *outMapFile = id, *outMarkerFileBase = id + 1, and 0 in *outModelFileBase,
-// *outAnimIdBase and (when given) *outCameraModelFile and *outOpt2. An unknown id opens a text screen ("Map inconnue")
-// and leaves *outMarkerFileBase, *outModelFileBase and *outAnimIdBase unwritten.
+// *outAnimIdBase and (when given) *outCameraModelFile and *outUnused. An unknown id opens a text screen ("Map
+// inconnue") and leaves *outMarkerFileBase, *outModelFileBase and *outAnimIdBase unwritten.
 void GetSetupMapArgs(int id, u16 *outMapFile, u16 *outMarkerFileBase, u16 *outCameraModelFile, u16 *outModelFileBase,
-                     u16 *outAnimIdBase, u16 *outOpt2) {
+                     u16 *outAnimIdBase, u16 *outUnused) {
     u16 zero = 0;
     switch (id) {
         case 0xd10:
@@ -328,8 +328,8 @@ void GetSetupMapArgs(int id, u16 *outMapFile, u16 *outMarkerFileBase, u16 *outCa
     if (outCameraModelFile) {
         *outCameraModelFile = zero;
     }
-    if (outOpt2) {
-        *outOpt2 = zero;
+    if (outUnused) {
+        *outUnused = zero;
     }
 }
 

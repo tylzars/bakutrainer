@@ -24,7 +24,7 @@ typedef struct BattleState {
     // ApplyTableEntry's done value, cleared before each apply; nothing reads it. 0 for kind 2, for kind 5 while
     // mSubtracted <= 0, for kind 15 while the other side's kind is not the table entry's column 5, and for kinds
     // without a case; 1 otherwise.
-    u8 mUnk_13;
+    u8 mApplyDone;
     // 0 or 1, toggled after each compare. While 0 the stage pick takes touch and keys (otherwise
     // ComparePickIndicesWithBestPair decides). The entry picks start with this side. The 2 set by SetupBattleScreen
     // is replaced by 0 before the stage pick runs.
@@ -83,7 +83,7 @@ int GetTableEntryTotalDiff(int side, int row);
 void ApplyTableEntry(void);
 int ComparePickIndicesWithBestPair(void);
 int FindBestSide1Entry(void);
-void SubtractHalfFromList(int which, int flag);
+void SubtractHalfFromList(int which, int othersHalfSumAdded);
 void DrawLevelSpritePairs(u16 *rightLevel, u16 *leftLevel);
 void DrawBattleStageInfo(StageInfo *info);
 void SetStateFlagTo1(void);

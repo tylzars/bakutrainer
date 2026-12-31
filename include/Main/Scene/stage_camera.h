@@ -38,9 +38,9 @@ typedef struct ContactMapObject {
     u8 mTargetId;
     // Type 0x28 only; compared with mTargetId.
     u8 mId;
-    u8 mUnk_187;
+    u8 mTriggerDelay;
     // Type 0x14: frames the stage has stayed within |dx| < 400 and |dz| < 800; reset to 0 when it passes
-    // (mUnk_187 + 1) * 6 and when the stage is farther.
+    // (mTriggerDelay + 1) * 6 and when the stage is farther.
     u8 mNearFrames;
     u8 mUnk_189[3];
 } ContactMapObject;
@@ -52,7 +52,9 @@ typedef struct TimeOrScoreMapObject {
     Model mModel;
     // Map entry type; only 0x1e is stored, so the tests for 0x1e always pass in this build.
     u8 mKind;
-    u8 mUnk_181[2];
+    // [0]: the amount; a score object gives [0] * 100, a time object [0] * 300. [1]: 0 for a score object, else a
+    // time object.
+    u8 mAmountAndIsTime[2];
     u8 mPresent;
 } TimeOrScoreMapObject;
 
@@ -169,7 +171,7 @@ void DrawPercentObjects(void);
 extern Vec3 gMapMenuCameraPos;
 extern Vec3 gMapMenuLookAt;
 int FindPercentObjectNear(Vec3 *pos);
-void StartStageMoveObj(StageRec *rec, int x, int y, int c, int d, int mode);
+void StartStageMoveObj(StageRec *rec, int x, int y, int unused1, int unused2, int mode);
 void MapMenuCameraActionNop(void);
 void UpdateMapCursorAndCamera(Vec3 *lookAt, Vec3 *cameraPos);
 void SetupMapMenu(void);

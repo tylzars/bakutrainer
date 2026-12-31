@@ -35,8 +35,8 @@ void UpdateSlotScreenInput(void);
 void GetTableEntrySpriteIds(StageInfo *info, int tableEntryId, int *iconId, int *amountSpriteId);
 void GetTableEntryInfoIds(StageInfo *info, int tableEntryId, int *textIndex, int *frameId, int *iconId,
                           int *amountSpriteId, int *kind, int *kindId);
-void DrawTableEntryButton(StageInfo *info, s16 tableEntryId, u8 flag, int buttonId, int buttonX, int buttonY, int layer,
-                          int flags);
+void DrawTableEntryButton(StageInfo *info, s16 tableEntryId, u8 isSelected, int buttonId, int buttonX, int buttonY,
+                          int layer, int flags);
 void DrawTableEntryInfo(StageInfo *info, s16 tableEntryId, int layer, int flags);
 void DrawTableEntryRowAndHandleButtons(int stage, int *cursor, int x, int y, int layer, int flags);
 void SetupSharedModelViewer(void);
