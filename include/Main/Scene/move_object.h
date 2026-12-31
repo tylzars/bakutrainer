@@ -112,9 +112,13 @@ typedef struct Model {
             // Set by StartModelEx when the id differs or is 0, and by register 0x1d when it changes the id; the draw
             // clears the track 1 blend while set.
             u16 mIdChanged : 1;
-            u16 mUnk_172_7 : 1;
-            // Set by MC_STEP, cleared at the start of each script run.
+            // While set, the track 1 blend leaves node positions out. Set by MC_STEP, a map record's step, the placing
+            // draw, register 0x18 bit 1 and the battle screen (as 0x80); cleared once the blend is over.
+            u16 mSkipPosBlend : 1;
+            // StartModelEx sets it and nothing clears it; the draw then skips childless pose nodes without a matrix
+            // slot.
             u16 mUnk_172_8 : 1;
+            // Set by MC_STEP, cleared at the start of each script run.
             u16 mReachedStep : 1;
             // Set when animation 0 reaches its end (the battle screen also sets it through mFlagBits, as 0x400). It
             // stays set, even while the animation loops, until the next StartModelAnim or a clear of the whole model.

@@ -13,33 +13,33 @@
 // Frees the run of 512-byte VRAM blocks that starts at block `index` of the texture cache's heap. Merges it with free
 // neighbours, links it into the free list ordered by size, and returns the merged run's length in blocks.
 u32 FreeTexBlock(u32 index) {
-    Unk_PoolRange *blocks = gGxState.mTexBlocks;
+    BlockHeapEntry *blocks = gGxState.mTexBlocks;
     u32 candidate;
     u32 neighbor;
     u32 previous;
     u32 size;
 
-    blocks[index].mUnk_00 &= ~POOL_BLOCK_USED;
-    neighbor = index + blocks[index].mUnk_00;
-    if (neighbor < gGxState.mTexBlockCount && !(blocks[neighbor].mUnk_00 & POOL_BLOCK_USED)) {
-        blocks[index].mUnk_00 += blocks[neighbor].mUnk_00;
-        blocks[index + blocks[index].mUnk_00].mUnk_06 = index;
+    blocks[index].mRunLength &= ~POOL_BLOCK_USED;
+    neighbor = index + blocks[index].mRunLength;
+    if (neighbor < gGxState.mTexBlockCount && !(blocks[neighbor].mRunLength & POOL_BLOCK_USED)) {
+        blocks[index].mRunLength += blocks[neighbor].mRunLength;
+        blocks[index + blocks[index].mRunLength].mPrevRunIndex = index;
         blocks[blocks[neighbor].mNext].mPrev = blocks[neighbor].mPrev;
         blocks[blocks[neighbor].mPrev].mNext = blocks[neighbor].mNext;
     }
-    previous = blocks[index].mUnk_06;
-    if (previous < gGxState.mTexBlockCount && !(blocks[previous].mUnk_00 & POOL_BLOCK_USED)) {
-        blocks[previous].mUnk_00 += blocks[index].mUnk_00;
-        blocks[previous + blocks[previous].mUnk_00].mUnk_06 = previous;
+    previous = blocks[index].mPrevRunIndex;
+    if (previous < gGxState.mTexBlockCount && !(blocks[previous].mRunLength & POOL_BLOCK_USED)) {
+        blocks[previous].mRunLength += blocks[index].mRunLength;
+        blocks[previous + blocks[previous].mRunLength].mPrevRunIndex = previous;
         blocks[blocks[previous].mNext].mPrev = blocks[previous].mPrev;
         blocks[blocks[previous].mPrev].mNext = blocks[previous].mNext;
         index = previous;
     }
-    size = blocks[index].mUnk_00;
+    size = blocks[index].mRunLength;
     if (size < 4) {
         neighbor = gGxState.mTexBlockCount + 1;
         candidate = blocks[neighbor].mPrev;
-        while (size > blocks[candidate].mUnk_00) {
+        while (size > blocks[candidate].mRunLength) {
             neighbor = candidate;
             candidate = blocks[candidate].mPrev;
         }
@@ -50,7 +50,7 @@ u32 FreeTexBlock(u32 index) {
     } else {
         neighbor = gGxState.mTexBlockCount;
         candidate = blocks[neighbor].mNext;
-        while (size < blocks[candidate].mUnk_00) {
+        while (size < blocks[candidate].mRunLength) {
             neighbor = candidate;
             candidate = blocks[candidate].mNext;
         }
@@ -59,7 +59,7 @@ u32 FreeTexBlock(u32 index) {
         blocks[neighbor].mNext = index;
         blocks[candidate].mPrev = index;
     }
-    return blocks[index].mUnk_00;
+    return blocks[index].mRunLength;
 }
 
 // Removes the least recently used entry of the texture cache, `node`. It must be node 1's mNext, as at both callers
@@ -81,7 +81,7 @@ u32 RemoveLeastRecentTexCacheEntry(u32 node) {
 // Allocates a run of 512-byte VRAM blocks for `size` bytes from the texture cache's heap. Takes the smallest free run
 // that fits, removing least recently used entries until one does. Marks it used, stores its byte offset in node
 // `node`, gives the rest of the run back to the free list, and returns the offset.
-u32 AllocTexBlock(Unk_PoolRange *blocks, u32 size, u32 node) {
+u32 AllocTexBlock(BlockHeapEntry *blocks, u32 size, u32 node) {
     unsigned long candidate;
     int found;
     u32 before;
@@ -94,7 +94,7 @@ u32 AllocTexBlock(Unk_PoolRange *blocks, u32 size, u32 node) {
     for (;;) {
         candidate = blocks[(gSystemState.mTexVramGroup.mSize16Kb << 14) / 512].mNext;
         found = -1;
-        while (size <= blocks[candidate].mUnk_00) {
+        while (size <= blocks[candidate].mRunLength) {
             found = candidate;
             candidate = blocks[candidate].mNext;
         }
@@ -106,8 +106,8 @@ u32 AllocTexBlock(Unk_PoolRange *blocks, u32 size, u32 node) {
             victim = gGxState.mTexNodes[victim].mNext;
         } while (RemoveLeastRecentTexCacheEntry(victim) < size);
     }
-    spare = blocks[found].mUnk_00;
-    blocks[found].mUnk_00 = size + POOL_BLOCK_USED;
+    spare = blocks[found].mRunLength;
+    blocks[found].mRunLength = size + POOL_BLOCK_USED;
     addr = found << 9;
     gGxState.mTexNodes[node].mOffset = addr;
     before = blocks[found].mPrev;
@@ -117,10 +117,10 @@ u32 AllocTexBlock(Unk_PoolRange *blocks, u32 size, u32 node) {
         return addr;
     }
     next = found + size;
-    blocks[next].mUnk_00 = spare - size;
-    blocks[next].mUnk_06 = found;
-    blocks[next + (spare - size)].mUnk_06 = next;
-    while (spare - size < blocks[candidate].mUnk_00) {
+    blocks[next].mRunLength = spare - size;
+    blocks[next].mPrevRunIndex = found;
+    blocks[next + (spare - size)].mPrevRunIndex = next;
+    while (spare - size < blocks[candidate].mRunLength) {
         before = candidate;
         candidate = blocks[candidate].mNext;
     }
@@ -134,7 +134,7 @@ u32 AllocTexBlock(Unk_PoolRange *blocks, u32 size, u32 node) {
 // Returns the VRAM byte offset of texture `key`, looked up in the texture cache's hash table. A hit makes the entry the
 // most recently used. A miss takes a free node (removing the least recently used entry once there are more than
 // 0x2bc), allocates blocks for `size` bytes and queues the transfer, so the offset is returned before the data
-// arrives. `kind` picks the source: 1 a texture of the block file, 2 the file gSystemState.mUnk_42c, any other value
+// arrives. `kind` picks the source: 1 a texture of the block file, 2 gSystemState.mPackedTexFile, any other value
 // the data's offset in mTexFile. For kinds other than 1, `srcSize` is the stored size (0 means `size`). Counts calls
 // and search steps in mTexLookupCount and mTexProbeCount.
 u32 FindOrLoadTex(u32 kind, u32 key, u32 size, u32 srcSize) {
@@ -200,14 +200,14 @@ u32 FindOrLoadTex(u32 kind, u32 key, u32 size, u32 srcSize) {
                                 flag);
             } else if (kind == 2) {
                 off = key - GetBlockKeyEnd();
-                QueueTransferEx(gSystemState.mUnk_42c, off, gGxState.mTexNodes[node].mOffset | 0xa0000000, srcSize,
-                                size, 0, 0);
+                QueueTransferEx(gSystemState.mPackedTexFile, off, gGxState.mTexNodes[node].mOffset | 0xa0000000,
+                                srcSize, size, 0, 0);
             } else {
                 QueueTransferEx(gGxState.mTexFile, kind, gGxState.mTexNodes[node].mOffset | 0xa0000000, srcSize, size,
                                 0, 0);
             }
-            gSystemState.mUnk_2bc += size;
-            gSystemState.mUnk_2b8 += size;
+            gSystemState.mSecondTexQueuedSize += size;
+            gSystemState.mTexQueuedSize += size;
             return gGxState.mTexNodes[node].mOffset;
         }
         idx = (idx + step) & 0x3ff;
@@ -215,33 +215,33 @@ u32 FindOrLoadTex(u32 kind, u32 key, u32 size, u32 srcSize) {
 }
 
 u32 FreePlttBlock(u32 index) {
-    Unk_PoolRange *blocks = gGxState.mPlttBlocks;
+    BlockHeapEntry *blocks = gGxState.mPlttBlocks;
     u32 candidate;
     u32 neighbor;
     u32 previous;
     u32 size;
 
-    blocks[index].mUnk_00 &= ~POOL_BLOCK_USED;
-    neighbor = index + blocks[index].mUnk_00;
-    if (neighbor < gGxState.mPlttBlockCount && !(blocks[neighbor].mUnk_00 & POOL_BLOCK_USED)) {
-        blocks[index].mUnk_00 += blocks[neighbor].mUnk_00;
-        blocks[index + blocks[index].mUnk_00].mUnk_06 = index;
+    blocks[index].mRunLength &= ~POOL_BLOCK_USED;
+    neighbor = index + blocks[index].mRunLength;
+    if (neighbor < gGxState.mPlttBlockCount && !(blocks[neighbor].mRunLength & POOL_BLOCK_USED)) {
+        blocks[index].mRunLength += blocks[neighbor].mRunLength;
+        blocks[index + blocks[index].mRunLength].mPrevRunIndex = index;
         blocks[blocks[neighbor].mNext].mPrev = blocks[neighbor].mPrev;
         blocks[blocks[neighbor].mPrev].mNext = blocks[neighbor].mNext;
     }
-    previous = blocks[index].mUnk_06;
-    if (previous < gGxState.mPlttBlockCount && !(blocks[previous].mUnk_00 & POOL_BLOCK_USED)) {
-        blocks[previous].mUnk_00 += blocks[index].mUnk_00;
-        blocks[previous + blocks[previous].mUnk_00].mUnk_06 = previous;
+    previous = blocks[index].mPrevRunIndex;
+    if (previous < gGxState.mPlttBlockCount && !(blocks[previous].mRunLength & POOL_BLOCK_USED)) {
+        blocks[previous].mRunLength += blocks[index].mRunLength;
+        blocks[previous + blocks[previous].mRunLength].mPrevRunIndex = previous;
         blocks[blocks[previous].mNext].mPrev = blocks[previous].mPrev;
         blocks[blocks[previous].mPrev].mNext = blocks[previous].mNext;
         index = previous;
     }
-    size = blocks[index].mUnk_00;
+    size = blocks[index].mRunLength;
     if (size < 4) {
         neighbor = gGxState.mPlttBlockCount + 1;
         candidate = blocks[neighbor].mPrev;
-        while (size > blocks[candidate].mUnk_00) {
+        while (size > blocks[candidate].mRunLength) {
             neighbor = candidate;
             candidate = blocks[candidate].mPrev;
         }
@@ -252,7 +252,7 @@ u32 FreePlttBlock(u32 index) {
     } else {
         neighbor = gGxState.mPlttBlockCount;
         candidate = blocks[neighbor].mNext;
-        while (size < blocks[candidate].mUnk_00) {
+        while (size < blocks[candidate].mRunLength) {
             neighbor = candidate;
             candidate = blocks[candidate].mNext;
         }
@@ -261,7 +261,7 @@ u32 FreePlttBlock(u32 index) {
         blocks[neighbor].mNext = index;
         blocks[candidate].mPrev = index;
     }
-    return blocks[index].mUnk_00;
+    return blocks[index].mRunLength;
 }
 
 u32 RemoveLeastRecentPlttCacheEntry(u32 node) {
@@ -278,7 +278,7 @@ u32 RemoveLeastRecentPlttCacheEntry(u32 node) {
 }
 
 // Counted in 32-byte VRAM blocks.
-u32 AllocPlttBlock(Unk_PoolRange *blocks, u32 size, u32 node) {
+u32 AllocPlttBlock(BlockHeapEntry *blocks, u32 size, u32 node) {
     unsigned long candidate;
     int found;
     u32 before;
@@ -291,7 +291,7 @@ u32 AllocPlttBlock(Unk_PoolRange *blocks, u32 size, u32 node) {
     for (;;) {
         candidate = blocks[(gSystemState.mPlttVramGroup.mSize16Kb << 14) / 32].mNext;
         found = -1;
-        while (size <= blocks[candidate].mUnk_00) {
+        while (size <= blocks[candidate].mRunLength) {
             found = candidate;
             candidate = blocks[candidate].mNext;
         }
@@ -303,8 +303,8 @@ u32 AllocPlttBlock(Unk_PoolRange *blocks, u32 size, u32 node) {
             victim = gGxState.mPlttNodes[victim].mNext;
         } while (RemoveLeastRecentPlttCacheEntry(victim) < size);
     }
-    spare = blocks[found].mUnk_00;
-    blocks[found].mUnk_00 = size + POOL_BLOCK_USED;
+    spare = blocks[found].mRunLength;
+    blocks[found].mRunLength = size + POOL_BLOCK_USED;
     addr = found << 5;
     gGxState.mPlttNodes[node].mOffset = addr;
     before = blocks[found].mPrev;
@@ -314,10 +314,10 @@ u32 AllocPlttBlock(Unk_PoolRange *blocks, u32 size, u32 node) {
         return addr;
     }
     next = found + size;
-    blocks[next].mUnk_00 = spare - size;
-    blocks[next].mUnk_06 = found;
-    blocks[next + (spare - size)].mUnk_06 = next;
-    while (spare - size < blocks[candidate].mUnk_00) {
+    blocks[next].mRunLength = spare - size;
+    blocks[next].mPrevRunIndex = found;
+    blocks[next + (spare - size)].mPrevRunIndex = next;
+    while (spare - size < blocks[candidate].mRunLength) {
         before = candidate;
         candidate = blocks[candidate].mNext;
     }
@@ -335,7 +335,7 @@ u32 AllocPlttBlock(Unk_PoolRange *blocks, u32 size, u32 node) {
 //   - nothing is counted, and the node records `size`;
 //   - the key range picks the source: below GetPlttFileKeyCount(), offset `kind` of mPlttFile; below
 //     GetPaletteFileKeyEnd(), palette `kind` of the palette file; else entry key - GetPaletteFileKeyEnd() of
-//     gSystemState.mUnk_390.
+//     gSystemState.mPaletteAddresses.
 u32 FindOrLoadPltt(u32 kind, u32 key, u32 size) {
     u32 idx = key & 0xff;
     int first = -1;
@@ -374,11 +374,11 @@ u32 FindOrLoadPltt(u32 kind, u32 key, u32 size) {
             } else if (key < GetPaletteFileKeyEnd()) {
                 QueueTransfer(GetPaletteFile(), kind << 5, gGxState.mPlttNodes[node].mOffset | 0xb0000000, size);
             } else {
-                QueueTransfer(0, gSystemState.mUnk_390[key - GetPaletteFileKeyEnd()] + 4,
+                QueueTransfer(0, gSystemState.mPaletteAddresses[key - GetPaletteFileKeyEnd()] + 4,
                               gGxState.mPlttNodes[node].mOffset | 0xb0000000, size);
             }
-            gSystemState.mUnk_2c4 += size;
-            gSystemState.mUnk_2c0 += size;
+            gSystemState.mSecondPlttQueuedSize += size;
+            gSystemState.mPlttQueuedSize += size;
             return gGxState.mPlttNodes[node].mOffset;
         }
         idx = (idx + step) & 0x3ff;

@@ -50,7 +50,7 @@ typedef struct MapRecord {
     u16 mUnk_176_0 : 4;
     u16 mHideParts : 1;
     u16 mUnk_176_5 : 2;
-    u16 mUnk_176_7 : 1;
+    u16 mSkipPosBlend : 1;
     u16 mUnk_176_8 : 1;
     u16 mReachedStep : 1;
     u16 mAnimEnded : 1;
@@ -161,7 +161,7 @@ typedef struct CameraView {
     u8 mPosFrames;
     u8 mPosFrameCount;
     u8 mFieldOfViewFrames;
-    u8 mUnk_11[3];
+    u8 mFieldOfViewFrameCount[3];
     u16 mFieldOfViewAngle;
     u16 mFieldOfViewStart;
     u16 mFieldOfViewGoal;
@@ -178,11 +178,11 @@ typedef struct CameraView {
     u8 mPosMode;
     // UpdateCamera's look-at mode; only 8 is stored in this build.
     u8 mLookAtMode;
-    u8 mUnk_34[0x38 - 0x34];
+    u8 mSkipHeadingUpdate[0x38 - 0x34];
     s32 mFogDepth;
     s32 mFogSpan;
     u16 mFogColor;
-    u8 mUnk_42[2];
+    u8 mFogUnscaled[2];
     s32 mViewDistance;
     u8 mUnk_48[2];
     // The view set up last (VIEW_KIND_*).

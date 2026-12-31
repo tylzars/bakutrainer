@@ -154,7 +154,7 @@ void UpdateProgress(void) {
             if (GetState() == GAME_STATE_STAGE_MAP && gGameWork.mPanelState <= 1 && gGameWork.mReachedNodeIndex == 2) {
                 gGameWork.mProgressState = 17;
                 gGameWork.mButton0dDrawState = 0;
-                gGameWork.mUnk_a56f = 2;
+                gGameWork.mButton0bDrawState = 2;
                 SetTextAndImage(0x50, 1, 0x1e0);
             }
             break;
@@ -164,7 +164,7 @@ void UpdateProgress(void) {
                 gGameWork.mButton0aDrawState = 1;
                 gGameWork.mButton0cDrawState = 1;
                 gGameWork.mButton0dDrawState = 1;
-                gGameWork.mUnk_a56f = 1;
+                gGameWork.mButton0bDrawState = 1;
                 StartPrompt(0x2d, 9);
                 SetTextAndImage(-1, 0, 0);
             }
@@ -173,7 +173,7 @@ void UpdateProgress(void) {
             gGameWork.mButton0aDrawState = 1;
             gGameWork.mButton0cDrawState = 1;
             gGameWork.mButton0dDrawState = 1;
-            gGameWork.mUnk_a56f = 1;
+            gGameWork.mButton0bDrawState = 1;
             gGameWork.mProgressState = 99;
             SetTextAndImage(-1, 0, 0);
             break;

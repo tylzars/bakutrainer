@@ -5,7 +5,7 @@
 #include <Main/Link/wireless_helper.h>
 #include <Main/Link/link_indicator.h>
 
-StateC gCommWork[1];
+CommWork gCommWork[1];
 u32 gCommRecordReceived[16] __attribute__((aligned(32)));
 u8 gCommConnectData[0xc0] __attribute__((aligned(32)));
 u8 gCommSendData[0x100] __attribute__((aligned(32)));
@@ -68,7 +68,7 @@ void ShutDownComm(void) {
 void UpdateCommParent(void) {
     switch (WhGetSysState()) {
         case WH_SYSSTATE_IDLE:
-            WhConnectAsParent(WH_CONNECT_MODE_PARENT_DATASHARING, gSystemState.mUnk_294 + 1, gCommWork->mUnk_00);
+            WhConnectAsParent(WH_CONNECT_MODE_PARENT_DATASHARING, gSystemState.mUnk_294 + 1, gCommWork->mChannel);
             break;
         case WH_SYSSTATE_CONNECTED:
         case WH_SYSSTATE_DATASHARING:

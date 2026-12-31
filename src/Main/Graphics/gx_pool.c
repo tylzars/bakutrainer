@@ -83,7 +83,7 @@ void CopyFileChunkToFixedAddress(int fileId) {
 
 // Reallocates the texture cache's slots, nodes and block heap (freeing the old ones once the pool is set up) and
 // empties them: slots unused, nodes on the free chain, one free run over the 512-byte VRAM blocks, lookup counters
-// zeroed. Also zeroes mUnk_2bc and mUnk_2b8 of gSystemState, which FindOrLoadTex raises by the bytes it queues.
+// zeroed. Also zeroes gSystemState's mSecondTexQueuedSize and mTexQueuedSize (FindOrLoadTex adds the bytes it queues).
 void ResetTexCache(void) {
     int i;
     if (gSystemState.mFlags & POOL_FLAG) {
@@ -97,8 +97,8 @@ void ResetTexCache(void) {
     gGxState.mTexNodes[1].mNext = 0;
     gGxState.mTexNodes[1].mPrev = 2;
     gGxState.mTexEntryCount = 0;
-    gSystemState.mUnk_2bc = 0;
-    gSystemState.mUnk_2b8 = 0;
+    gSystemState.mSecondTexQueuedSize = 0;
+    gSystemState.mTexQueuedSize = 0;
     for (i = gGxState.mTexNodes[1].mPrev; i < 0x2bd; i++) {
         gGxState.mTexNodes[i].mPrev = i + 1;
     }
@@ -107,21 +107,21 @@ void ResetTexCache(void) {
         gGxState.mTexSlots[i].mKey = HASH_KEY_UNUSED;
     }
     gGxState.mTexBlocks = Alloc((gGxState.mTexBlockCount + 2) * 8);
-    gGxState.mTexBlocks[0].mUnk_00 = (gSystemState.mTexVramGroup.mSize16Kb << 14) / 512;
-    gGxState.mTexBlocks[0].mUnk_06 = 0xffff;
-    gGxState.mTexBlocks[0].mPrev = gGxState.mTexBlocks[0].mUnk_00;
-    gGxState.mTexBlocks[0].mNext = gGxState.mTexBlocks[0].mUnk_00 + 1;
-    gGxState.mTexBlocks[gGxState.mTexBlocks[0].mUnk_00].mUnk_00 = 0xffff;
-    gGxState.mTexBlocks[gGxState.mTexBlocks[0].mUnk_00].mNext = 0;
-    gGxState.mTexBlocks[gGxState.mTexBlocks[0].mUnk_00].mPrev = 0xffff;
-    gGxState.mTexBlocks[gGxState.mTexBlocks[0].mUnk_00 + 1].mUnk_00 = 0;
-    gGxState.mTexBlocks[gGxState.mTexBlocks[0].mUnk_00 + 1].mNext = 0xffff;
-    gGxState.mTexBlocks[gGxState.mTexBlocks[0].mUnk_00 + 1].mPrev = 0;
+    gGxState.mTexBlocks[0].mRunLength = (gSystemState.mTexVramGroup.mSize16Kb << 14) / 512;
+    gGxState.mTexBlocks[0].mPrevRunIndex = 0xffff;
+    gGxState.mTexBlocks[0].mPrev = gGxState.mTexBlocks[0].mRunLength;
+    gGxState.mTexBlocks[0].mNext = gGxState.mTexBlocks[0].mRunLength + 1;
+    gGxState.mTexBlocks[gGxState.mTexBlocks[0].mRunLength].mRunLength = 0xffff;
+    gGxState.mTexBlocks[gGxState.mTexBlocks[0].mRunLength].mNext = 0;
+    gGxState.mTexBlocks[gGxState.mTexBlocks[0].mRunLength].mPrev = 0xffff;
+    gGxState.mTexBlocks[gGxState.mTexBlocks[0].mRunLength + 1].mRunLength = 0;
+    gGxState.mTexBlocks[gGxState.mTexBlocks[0].mRunLength + 1].mNext = 0xffff;
+    gGxState.mTexBlocks[gGxState.mTexBlocks[0].mRunLength + 1].mPrev = 0;
     gGxState.mTexLookupCount = 0;
     gGxState.mTexProbeCount = 0;
 }
 
-// The same for the palette cache (32-byte VRAM blocks, no lookup counters); zeroes gSystemState.mUnk_2c4 and mUnk_2c0.
+// The same for the palette cache (32-byte VRAM blocks, no lookup counters); zeroes both mPlttQueuedSize sums.
 void ResetPlttCache(void) {
     int i;
     if (gSystemState.mFlags & POOL_FLAG) {
@@ -135,8 +135,8 @@ void ResetPlttCache(void) {
     gGxState.mPlttNodes[1].mNext = 0;
     gGxState.mPlttNodes[1].mPrev = 2;
     gGxState.mPlttEntryCount = 0;
-    gSystemState.mUnk_2c4 = 0;
-    gSystemState.mUnk_2c0 = 0;
+    gSystemState.mSecondPlttQueuedSize = 0;
+    gSystemState.mPlttQueuedSize = 0;
     for (i = gGxState.mPlttNodes[1].mPrev; i < 0xc9; i++) {
         gGxState.mPlttNodes[i].mPrev = i + 1;
     }
@@ -145,16 +145,16 @@ void ResetPlttCache(void) {
         gGxState.mPlttSlots[i].mKey = HASH_KEY_UNUSED;
     }
     gGxState.mPlttBlocks = Alloc((gGxState.mPlttBlockCount + 2) * 8);
-    gGxState.mPlttBlocks[0].mUnk_00 = (gSystemState.mPlttVramGroup.mSize16Kb << 14) / 32;
-    gGxState.mPlttBlocks[0].mUnk_06 = 0xffff;
-    gGxState.mPlttBlocks[0].mPrev = gGxState.mPlttBlocks[0].mUnk_00;
-    gGxState.mPlttBlocks[0].mNext = gGxState.mPlttBlocks[0].mUnk_00 + 1;
-    gGxState.mPlttBlocks[gGxState.mPlttBlocks[0].mUnk_00].mUnk_00 = 0xffff;
-    gGxState.mPlttBlocks[gGxState.mPlttBlocks[0].mUnk_00].mNext = 0;
-    gGxState.mPlttBlocks[gGxState.mPlttBlocks[0].mUnk_00].mPrev = 0xffff;
-    gGxState.mPlttBlocks[gGxState.mPlttBlocks[0].mUnk_00 + 1].mUnk_00 = 0;
-    gGxState.mPlttBlocks[gGxState.mPlttBlocks[0].mUnk_00 + 1].mNext = 0xffff;
-    gGxState.mPlttBlocks[gGxState.mPlttBlocks[0].mUnk_00 + 1].mPrev = 0;
+    gGxState.mPlttBlocks[0].mRunLength = (gSystemState.mPlttVramGroup.mSize16Kb << 14) / 32;
+    gGxState.mPlttBlocks[0].mPrevRunIndex = 0xffff;
+    gGxState.mPlttBlocks[0].mPrev = gGxState.mPlttBlocks[0].mRunLength;
+    gGxState.mPlttBlocks[0].mNext = gGxState.mPlttBlocks[0].mRunLength + 1;
+    gGxState.mPlttBlocks[gGxState.mPlttBlocks[0].mRunLength].mRunLength = 0xffff;
+    gGxState.mPlttBlocks[gGxState.mPlttBlocks[0].mRunLength].mNext = 0;
+    gGxState.mPlttBlocks[gGxState.mPlttBlocks[0].mRunLength].mPrev = 0xffff;
+    gGxState.mPlttBlocks[gGxState.mPlttBlocks[0].mRunLength + 1].mRunLength = 0;
+    gGxState.mPlttBlocks[gGxState.mPlttBlocks[0].mRunLength + 1].mNext = 0xffff;
+    gGxState.mPlttBlocks[gGxState.mPlttBlocks[0].mRunLength + 1].mPrev = 0;
 }
 
 // Undoes InitGxPool, if it ran: clears POOL_FLAG, frees both caches and the VRAM banks of uses 10 and 11, sets the

@@ -92,9 +92,9 @@ void SetupPrompt(void) {
     ResetAndSetupLayers(0x180, 1, 1);
     if (sPrompts[idx].mSharedModelIndex >= 0) {
         SetupSharedModel(sPrompts[idx].mSharedModelIndex, sPrompts[idx].mSharedModelLoop);
-        gScriptWork.mUnk_280.mHasSharedModel = TRUE;
+        gScriptWork.mTail.mHasSharedModel = TRUE;
     } else {
-        gScriptWork.mUnk_280.mHasSharedModel = FALSE;
+        gScriptWork.mTail.mHasSharedModel = FALSE;
     }
     LoadImage(0x237, 2);
     SetupGxDisplay();

@@ -225,7 +225,7 @@ void ReadAnimTrackNode(u16 *rot, Vec3 *pos, Vec3 *scale, u32 node, u32 track) {
 // `from`. Each node's matrix is stored in gPoseNodeMatrices[node]; nodes with a slot in mMtxStoreIndex are also loaded
 // into the geometry engine's matrix stack. Without track data a node's scale is applied squared
 // (mScaleX * (mScaleX << 4)). The walk stops at mStopNodeIndex, and mHighestNodeIndex keeps the highest node number
-// reached. Bits 0-1 of mUnk_0f reduce rows of the matrix to their length on the diagonal: all three rows, or with bit 1
+// reached. Bits 0-1 of mFlags reduce rows of the matrix to their length on the diagonal: all three rows, or with bit 1
 // rows 0 and 2.
 void ComputePoseMatrices(int from, int node) {
     PoseNode *poseNode;
@@ -253,7 +253,8 @@ void ComputePoseMatrices(int from, int node) {
     if (poseNode->mNextSibling != POSE_NODE_NONE) {
         MI_Copy48B(&gCurrentMtx, &gPoseNodeMatrices[poseNode->mNextSibling]);
     }
-    if (poseNode->mFirstChild == POSE_NODE_NONE && poseNode->mMtxStoreIndex == -1 && gGxState.mUnk_47 != 0) {
+    if (poseNode->mFirstChild == POSE_NODE_NONE && poseNode->mMtxStoreIndex == -1 &&
+        gGxState.mSkipUnstoredLeaves != 0) {
         goto sibling;
     }
     if (gGxState.mTrackFillCount == 0) {
@@ -274,7 +275,7 @@ void ComputePoseMatrices(int from, int node) {
             ApplyAnimTrack(1, tmpRot, &tmpPos, &tmpScale, node, &done, poseNode);
             BlendAngles(gGxState.mTrack1Blend, 4, rot, tmpRot);
             BlendVec3(gGxState.mTrack1Blend, 4, &scale, &tmpScale);
-            if (gGxState.mUnk_45 == 0 || node > gGxState.mStopNodeIndex) {
+            if (gGxState.mLimitTrack1Pos == 0 || node > gGxState.mStopNodeIndex) {
                 BlendVec3(gGxState.mTrack1Blend, 4, &pos, &tmpPos);
             }
         }
@@ -373,7 +374,7 @@ void GetPoseNodePos(Vec3 *out, int node) {
     out->z = combinedMtx._[11];
 }
 
-// Stores the position, mScale, the angle in mUnk_38, mDrawMode and mDrawFrame, and clears mPolyIdOffset, mSecondAngle,
+// Stores the position, mScale, mAngle, mDrawMode and mDrawFrame, and clears mPolyIdOffset, mSecondAngle,
 // mThirdAngle and the two negate bits. The three animation masks get all bits with flags bit 8, else none.
 // The replace members, mTexAnimFrame, mMatAnimFrame, mInverseScaleNodeIndex and mUnk_43_5 keep their values.
 void SetDrawParams(DrawParams *drawParams, int x, int y, int z, int scale, u16 angle, u8 drawMode, u8 frame,
@@ -382,7 +383,7 @@ void SetDrawParams(DrawParams *drawParams, int x, int y, int z, int scale, u16 a
     drawParams->mScale = scale;
     drawParams->mNegateScaleZ = FALSE;
     drawParams->mNegateScaleX = drawParams->mNegateScaleZ;
-    drawParams->mUnk_38 = angle;
+    drawParams->mAngle = angle;
     drawParams->mSecondAngle = 0;
     drawParams->mThirdAngle = 0;
     drawParams->mDrawMode = drawMode;
@@ -715,7 +716,7 @@ s32 GetRelativeScale(const u32 *data, const DrawParams *drawParams) {
 
 // Draws model file `id` with the draw parameters `params`. In modes other than 3 and 5, with a model `obj`:
 //   - mPlacePending set: moves params->mPos to map entry gGxState.mPlaceEntryId (GetMapEntryPosById), or, when that is
-//     0xffff, so that node mNodeIndex lands on mNodePos. Then clears mPlacePending and sets mUnk_172_7.
+//     0xffff, so that node mNodeIndex lands on mNodePos. Then clears mPlacePending and sets mSkipPosBlend.
 //   - mUsePosPerFrame set: adds mPosPerFrame to params->mPos.
 //   - mStoreNodePos set: stores node 0's position in mNodePos.
 // None of these runs in this build: mPlacePending and mUsePosPerFrame follow only MC_SET_3C / MC_SET_3E, which no model
@@ -806,7 +807,7 @@ void DrawModelFileEx(u32 id, void *params, void *obj, u32 flags) {
     }
     mode = drawParams->mDrawMode;
     if (mode != 3 && mode != 5) {
-        ang = ((*file & 0xff000000) >> 16) - drawParams->mUnk_38;
+        ang = ((*file & 0xff000000) >> 16) - drawParams->mAngle;
         if (mode != 1) {
             angleIndex0 = ang >> 4;
             angleIndex1 = (u16) (angOfs + drawParams->mSecondAngle) >> 4;
@@ -877,11 +878,11 @@ void DrawModelFileEx(u32 id, void *params, void *obj, u32 flags) {
             }
         } else {
             sc = GetRelativeScale(file, drawParams);
-            MTX_ScaleApply43(&gPoseNodeMatrices[drawParams->mUnk_38], &gCurrentMtx, sc, sc, sc);
+            MTX_ScaleApply43(&gPoseNodeMatrices[drawParams->mAngle], &gCurrentMtx, sc, sc, sc);
         }
         if (model != NULL) {
-            gGxState.mUnk_45 = model->mPlacePending | model->mUnk_172_7;
-            gGxState.mUnk_47 = model->mUnk_172_8;
+            gGxState.mLimitTrack1Pos = model->mPlacePending | model->mSkipPosBlend;
+            gGxState.mSkipUnstoredLeaves = model->mUnk_172_8;
             if (model->mPlacePending == TRUE) {
                 if (gGxState.mPlaceEntryId == 0xffff) {
                     gGxState.mStopNodeIndex = model->mNodeIndex;
@@ -901,7 +902,7 @@ void DrawModelFileEx(u32 id, void *params, void *obj, u32 flags) {
                     MTX_ScaleApply43(&gCurrentMtx, &gCurrentMtx, 0x80, 0x80, 0x80);
                 }
                 model->mPlacePending = FALSE;
-                model->mUnk_172_7 = TRUE;
+                model->mSkipPosBlend = TRUE;
             }
             if (model->mUsePosPerFrame == TRUE) {
                 drawParams->mPos.x += model->mPosPerFrame.x;
@@ -909,8 +910,8 @@ void DrawModelFileEx(u32 id, void *params, void *obj, u32 flags) {
                 drawParams->mPos.z += model->mPosPerFrame.z;
             }
         } else {
-            gGxState.mUnk_45 = 0;
-            gGxState.mUnk_47 = 0;
+            gGxState.mLimitTrack1Pos = 0;
+            gGxState.mSkipUnstoredLeaves = 0;
         }
         if (model != NULL && (model->mIdChanged | model->mClearBlend) == TRUE) {
             gGxState.mTrack1Blend = 0;
@@ -924,7 +925,7 @@ void DrawModelFileEx(u32 id, void *params, void *obj, u32 flags) {
         }
     } else {
         sc = GetRelativeScale(file, drawParams);
-        G3_LoadMtx43(&gPoseNodeMatrices[drawParams->mUnk_38]);
+        G3_LoadMtx43(&gPoseNodeMatrices[drawParams->mAngle]);
         PutScale(sc, sc, sc);
         reg_G3X_MTX_STORE = 0;
     }
@@ -1288,7 +1289,7 @@ BOOL FillAnimTrack(Model *model, u32 track) {
             }
             if (model->mBlendRemaining == 0) {
                 model->mIdChanged = FALSE;
-                model->mUnk_172_7 = FALSE;
+                model->mSkipPosBlend = FALSE;
             }
             if (anim->mPlayFrames == GetTrackFrameCount(model, track) * anim->mFramesPerAnimFrame - 1) {
                 if (model->mHoldAtEnd == TRUE) {
@@ -1432,7 +1433,7 @@ int GetModelScriptReg(Model *model, u16 id) {
         }
         if (id == 0x18) {
             return (model->mHideParts << 4) +
-                   (((model->mFlags & MODEL_COMPARE_MASK) << 2) + (model->mClearBlend + (model->mUnk_172_7 << 1)));
+                   (((model->mFlags & MODEL_COMPARE_MASK) << 2) + (model->mClearBlend + (model->mSkipPosBlend << 1)));
         }
         if (id == 0x16) {
             return gSystemState.mModelScriptReg;
@@ -1486,7 +1487,7 @@ void SetModelScriptReg(Model *model, u16 id, u32 value) {
         }
         if (id == 0x18) {
             model->mClearBlend = value & 1;
-            model->mUnk_172_7 = (value >> 1) & 1;
+            model->mSkipPosBlend = (value >> 1) & 1;
             model->mHideParts = (value >> 4) & 1;
             return;
         }
@@ -1911,14 +1912,14 @@ BOOL ExecModelScript(Model *scriptModel) {
                     scriptModel->mSignals |= 1 << arg;
                     return FALSE;
                 // Advance the animation and return 1: with mSkipWait set, clear it and step past, else set
-                // mReachedStep and mUnk_172_7.
+                // mReachedStep and mSkipPosBlend.
                 case MC_STEP:
                     if (scriptModel->mSkipWait == TRUE) {
                         scriptModel->mSkipWait = FALSE;
                         scriptModel->mCommand += 1;
                     } else {
                         scriptModel->mReachedStep = TRUE;
-                        scriptModel->mUnk_172_7 = TRUE;
+                        scriptModel->mSkipPosBlend = TRUE;
                     }
                     StepModelAnims(scriptModel, &slot);
                     return TRUE;

@@ -209,7 +209,7 @@ int DrawTextEx(int x, int y, const FontRange *const *fonts, u8 fontIndex, const 
         if (*charPtr == 0) {
             break;
         }
-        if (gSystemState.mUnk_311[0] == *charPtr) {
+        if (gSystemState.mTextFontEscapeChar[0] == *charPtr) {
             if (charPtr[1] >= '0' && charPtr[1] <= '9') {
                 k = 1;
             }
@@ -376,14 +376,15 @@ int DrawTextEx(int x, int y, const FontRange *const *fonts, u8 fontIndex, const 
                                 int dy = py - y;
                                 int cosine = *cosp;
                                 int negSine = -*sinp;
-                                attr = gSystemState.mUnk_30a[1];
+                                attr = gSystemState.mRotatedTextZAndAlpha[1];
                                 px = x + ((dx * cosine - dy * negSine) >> 12);
                                 py = y + ((dx * negSine + dy * cosine) >> 12);
                                 if (hilite) {
                                     attr = 0x1f;
                                 }
-                                DrawSpritePolygons(glyphHigh + glyphs[i], px, py, -gSystemState.mUnk_30a[0] << 6, angle,
-                                                   0x1000, 0x1000, attr);
+                                DrawSpritePolygons(glyphHigh + glyphs[i], px, py,
+                                                   -gSystemState.mRotatedTextZAndAlpha[0] << 6, angle, 0x1000, 0x1000,
+                                                   attr);
                             } else if (alt) {
                                 if (dirMode != TEXT_DIR_HORIZONTAL) {
                                     OS_Terminate();

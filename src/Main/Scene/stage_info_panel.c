@@ -209,12 +209,12 @@ void DrawPercentGaugeAndText(int stage, int layer) {
         }
         EaseLevel(&gGameWork.mPanelLevel, 4);
         MapRange(gGameWork.mPanelLevel, 0, 0x4000, 0x100, 0);
-        if (gGameWork.mUnk_a110 < 11) {
-            gGameWork.mUnk_a110 += gSystemState.mElapsedFrames & 1;
+        if (gGameWork.mGaugeTimer < 11) {
+            gGameWork.mGaugeTimer += gSystemState.mElapsedFrames & 1;
         }
         DrawPercentGauge(stage, layer);
-        DrawSprite(gGameWork.mUnk_a110 + 0x19, 0x1f, 0x83, 0xf8, layer);
-        if (gGameWork.mUnk_a110 == 11) {
+        DrawSprite(gGameWork.mGaugeTimer + 0x19, 0x1f, 0x83, 0xf8, layer);
+        if (gGameWork.mGaugeTimer == 11) {
             DrawText(0x1f, 0x83, gFont02f6, GetText(0x10), 0, 0xdc, 0xd, layer);
             DrawText(0x15, 0x97, gFont0217, GetText(gGameWork.mChoiceGroupTextIndex + 0x229), 0, 0xdc, 0xd, layer);
         }
@@ -535,7 +535,7 @@ void StartGauge(u8 type) {
         OS_Terminate();
     }
     gGameWork.mGaugeType = type;
-    gGameWork.mUnk_a110 = 0x3cf;
+    gGameWork.mGaugeTimer = 0x3cf;
     gGameWork.mGaugeHitCount = 0;
     gGameWork.mGaugePercentAdded = 0;
     gGameWork.mGaugeZoneFrames = 0;
@@ -569,7 +569,7 @@ void StopGauge(int gained) {
         OS_Terminate();
     }
     rec = &gStages[gGameWork.mSelectedStageIndex];
-    gGameWork.mUnk_a13e = gained;
+    gGameWork.mPercentGained = gained;
     gGameWork.mPanelState = 5;
     gGameWork.mGaugeStopped = TRUE;
     gGameWork.mGaugeModelFrameIndex = -1;
@@ -681,8 +681,8 @@ void UpdateGauge(u8 zone, int position) {
         gGameWork.mGaugeMaxZone = 0;
         gGameWork.mGaugeZoneFrames = 0;
     }
-    gGameWork.mUnk_a110--;
-    if (gGameWork.mUnk_a110 <= 0) {
+    gGameWork.mGaugeTimer--;
+    if (gGameWork.mGaugeTimer <= 0) {
         if (gGameWork.mGaugePercentAdded != 0) {
             StopGauge(1);
         } else {
@@ -725,7 +725,7 @@ void UpdatePanel(int stage) {
             }
             EaseToward(&fade->mPanelButtonOffsetX, 0, 4);
             DrawButtonIfStateSet(fade->mPanelButtonOffsetX + 0xff, 0x5f, 0, 0, 0x8c, 0x5a, 0xc8, 0, 0, 0, 0, 0x167, 1,
-                                 0, 0, 0, &gGameWork.mUnk_a56f);
+                                 0, 0, 0, &gGameWork.mButton0bDrawState);
             DrawButtonIfStateSet(fade->mPanelButtonOffsetX + 0xff, 0x7d, 0, 0, 0x8c, 0xd, 0xc4, 0, 0, 0, 0, 0x167, 1, 0,
                                  0, 0, &gGameWork.mButton0dDrawState);
             top = -1;
@@ -736,7 +736,7 @@ void UpdatePanel(int stage) {
             DrawButtonIfStateSet(fade->mPanelButtonOffsetX + 0xff, 0x23, 0, 0, 0x8c, 0xa, 0xbc, 0, 0, 0, 0, 0x167, 1, 0,
                                  0, 0, &gGameWork.mButton0aDrawState);
             DrawButtonIfStateSet(fade->mPanelButtonOffsetX + 0xff, 0x5f, 0, 0, 0x8c, 0xb, 0xc8, 0, 0, 0, 0, 0x167, 1, 0,
-                                 0, 0, &gGameWork.mUnk_a56f);
+                                 0, 0, &gGameWork.mButton0bDrawState);
             DrawButtonIfStateSet(fade->mPanelButtonOffsetX + 0xff, 0x7d, 0, 0, 0x8c, 0xd, 0xc4, 0, 0, 0, 0, 0x167, 1, 0,
                                  0, 0, &gGameWork.mButton0dDrawState);
             if (stage == -1 || rec == NULL) {
@@ -811,7 +811,7 @@ void UpdatePanel(int stage) {
             x = 0x39 - alpha;
             DrawSprite(0xdb, x, 0x12, 0x8c, 1);
             DrawText(x, 0x12, gFont02f6, GetText(0x15), 0, 0xf0, 0x10, 1);
-            DrawGauge(gGameWork.mUnk_a8e8, 0, 3000, gGameWork.mGaugeTargetIndex, gGameWork.mGaugeWidthIndex,
+            DrawGauge(gGameWork.mMicGaugeValue, 0, 3000, gGameWork.mGaugeTargetIndex, gGameWork.mGaugeWidthIndex,
                       0x2c - alpha, 0x96, 1, &kind, &value);
             if (gSystemState.mVolumeRampTimer) {
                 DrawText(0x80, 0x60, gFont02f6, GetText(0xd3), 2, 0xc0, 0x10, 1);
@@ -831,26 +831,26 @@ void UpdatePanel(int stage) {
             if (gLanguageMicAndSaveSlot.mMicLevel > 7) {
                 OS_Terminate();
             }
-            id = MapRange(gGameWork.mUnk_a8e8, 0, 3000, sMicGaugeMinPerFrame[gLanguageMicAndSaveSlot.mMicLevel],
+            id = MapRange(gGameWork.mMicGaugeValue, 0, 3000, sMicGaugeMinPerFrame[gLanguageMicAndSaveSlot.mMicLevel],
                           sMicGaugeMaxPerFrame[gLanguageMicAndSaveSlot.mMicLevel]);
             if (gGameWork.mMicNonzeroLevelCount == 0) {
                 id = 0;
             }
             if (gGameWork.mGaugeDrainPending == TRUE) {
-                if (gGameWork.mUnk_a8e8 <= 0x100) {
+                if (gGameWork.mMicGaugeValue <= 0x100) {
                     gGameWork.mGaugeDrainPending = FALSE;
                 }
             } else {
-                gGameWork.mUnk_a8e8 += id;
+                gGameWork.mMicGaugeValue += id;
             }
             rec->mUnk_1da += AngleDelta(rec->mUnk_1da, 0) / 8;
             rec->mUnk_1dc += AngleDelta(rec->mUnk_1dc, 0) / 8;
             if (rec->mMoveAngle > gGameWork.mPrevMoveAngle) {
-                gGameWork.mUnk_0002 += 0x100;
+                gGameWork.mStageTurnValue += 0x100;
             }
             gGameWork.mPrevMoveAngle = rec->mMoveAngle;
-            if (gGameWork.mUnk_0002 > 4) {
-                gGameWork.mUnk_0002 -= 4;
+            if (gGameWork.mStageTurnValue > 4) {
+                gGameWork.mStageTurnValue -= 4;
             }
             UpdateGauge(kind, value);
             top = -1;
@@ -982,7 +982,7 @@ void UpdatePanel(int stage) {
                 gGameWork.mPanelState = 3;
                 gGameWork.mPanelRow = 0;
                 gGameWork.mGaugeType = 3;
-                gGameWork.mUnk_a110 = 0;
+                gGameWork.mGaugeTimer = 0;
                 gGameWork.mPanelLevel = 0;
                 SetTextAndImage(-2, 0, 0);
                 permutationIndex = NextRandom() % 6;
@@ -1041,11 +1041,11 @@ void UpdatePanel(int stage) {
                     } else {
                         id = sGaugePercents[gGameWork.mGaugeType];
                     }
-                    gGameWork.mUnk_a13e = 1;
+                    gGameWork.mPercentGained = 1;
                     gGameWork.mGaugePercentAdded = id;
                     AddPercent(rec, id, 1, 1);
                 } else {
-                    gGameWork.mUnk_a13e = 0;
+                    gGameWork.mPercentGained = 0;
                     gGameWork.mGaugePercentAdded = 0;
                 }
                 got = gGameWork.mGaugePercentAdded == 0 ? 0 : 2;
@@ -1068,7 +1068,7 @@ void UpdatePanel(int stage) {
             case 0x1e:
                 gGameWork.mPanelState = 6;
                 StartGauge(0);
-                gGameWork.mUnk_0002 = 0;
+                gGameWork.mStageTurnValue = 0;
                 gGameWork.mUnk_0004 = 8;
                 gGameWork.mPrevMoveAngle = 0;
                 gGameWork.mPanelLevel = 0;
@@ -1511,7 +1511,7 @@ void SetupBattleModelViewer(void) {
     gMapState.mCamera.mView.mViewDistance = 0x128e000;
     memset(&gGameWork.mModelPos, 0, 0x44);
     GetMapEntryPosById(0, &gGameWork.mModelPos);
-    gGameWork.mUnk_fdf &= ~7;
+    gGameWork.mModelDrawMode &= ~7;
     InitModel(&gGameWork.mModel[0], 0, 0, 0, gModelAndSpriteScripts[0]);
     gSlotAndViewerState.mStageId = 0;
     gSlotAndViewerState.mSignalBit = 0;
@@ -1574,7 +1574,7 @@ void ResetProgress(int readingSave) {
     gGameWork.mButton0aDrawState = 0;
     gGameWork.mButton0cDrawState = 0;
     gGameWork.mButton0dDrawState = 0;
-    gGameWork.mUnk_a56f = 0;
+    gGameWork.mButton0bDrawState = 0;
     gGameWork.mPercentObjectRemoved = FALSE;
     gGameWork.mButtonsEnabled = TRUE;
     SetTextAndImage(-1, 0, 0);

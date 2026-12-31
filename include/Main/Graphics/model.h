@@ -126,7 +126,7 @@ typedef struct ModelPart {
     u32 mSrtAnimMask;
     u32 mMatAnimMask;
     // FindOrLoadTex's `kind`: the data's offset in mTexFile. (1 and 2 would select the block file and the file
-    // gSystemState.mUnk_42c.)
+    // gSystemState.mPackedTexFile.)
     u32 mTexSrc;
     // 0 = no palette; otherwise FindOrLoadPltt's `kind`.
     u32 mPlttSrc;

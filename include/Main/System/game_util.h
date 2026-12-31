@@ -18,7 +18,8 @@ typedef struct DrawParams {
     s32 mTexAnimMask;
     s32 mSrtAnimMask;
     s32 mMatAnimMask;
-    u16 mUnk_38;
+    // In draw modes 3 and 5 it is the pose node whose matrix the model is drawn with.
+    u16 mAngle;
     u16 mSecondAngle;
     u16 mThirdAngle;
     u8 mDrawFrame;

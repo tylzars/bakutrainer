@@ -187,7 +187,8 @@ typedef struct TrackerChannel {
     u8 mStartPan;
     u16 mStartVolume;
     const u8 *mStartData;
-    u32 mUnk_58;
+    // The sample length for a one-shot, the loop start for a loop.
+    u32 mStartLoopStartOrLength;
     u32 mStartLoopLength;
     u32 mStartTimerValue;
     u32 mTimerValue;

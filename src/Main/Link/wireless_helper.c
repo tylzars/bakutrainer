@@ -390,10 +390,10 @@ void WhEndParentCallback(WirelessMsg *msg) {
     WhSetSysState(WH_SYSSTATE_IDLE);
 }
 
-// Layout placeholder: prints the two buffer sizes. Nothing calls it and the link drops it.
+// Nothing calls it and the link drops it.
 // Matching: the compiler creates the two strings where they are first used, and the game has them at this point of
 // the file's string order, well before their users WhConnectAsParent and WhConnectAsChild.
-void func_unused_sizes(void) {
+void WhPrintBufferSizes(void) {
     gWirelessWork.mPrintFunc("recv buffer size = %d\n", gWirelessWork.mRecvBufferSize);
     gWirelessWork.mPrintFunc("send buffer size = %d\n", gWirelessWork.mSendBufferSize);
 }
@@ -697,7 +697,7 @@ int WhGetSysState(void) {
 // Sets up the host (b and c go into the parent parameter block) and starts the link in the given parent mode (the
 // even modes). Returns whether it started; 0 for any other mode. Stops the system unless the link is idle.
 // Matching: that check is an expression, not an `if`; it loads the 0 that an `if` drops.
-BOOL WhConnectAsParent(int mode, u16 b, u16 c) {
+BOOL WhConnectAsParent(int mode, u16 b, u16 channel) {
     (void) (gWirelessWork.mSysState == WH_SYSSTATE_IDLE || (OS_Terminate(), 0));
     gWirelessWork.mRecvBufferSize = 0x240;
     gWirelessWork.mSendBufferSize = 0x220;
@@ -710,7 +710,7 @@ BOOL WhConnectAsParent(int mode, u16 b, u16 c) {
     gWirelessWork.mConnectMode = mode;
     WhSetSysState(WH_SYSSTATE_BUSY);
     gWhParentParam.mUnk_0c = b;
-    gWhParentParam.mChannel = c;
+    gWhParentParam.mChannel = channel;
     gWhParentParam.mBeaconPeriod = WM_GetDispersionBeaconPeriod();
     gWhParentParam.mParentMaxSize = 0x200;
     gWhParentParam.mChildMaxSize = 0xfe;

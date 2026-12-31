@@ -38,7 +38,9 @@ typedef struct Transfer {
     u16 mFile;
     // Two format bytes.
     u8 mWidthShiftAndPalette;
-    u8 mUnk_13;
+    // 0: 16-colour tiles. Otherwise tiles twice as large; a value other than 0xff is the texture layer (bit 0) and the
+    // transfer run (bits 1-7) whose palette positions remap the pixels.
+    u8 mPaletteRemap;
 } Transfer;
 
 // VRAM banks mapped for one use. Per bank: control register, size in KB, LCDC address and the control value to
@@ -131,7 +133,8 @@ typedef struct SystemState {
     s32 mUnk_248;
     void (*mCommErrorFunc)(int);
     CommFileWork mCommFileWork;
-    u8 mUnk_27c[4];
+    // [0] and [1]: each engine's plane bits while they are hidden. [2]: 1 hides them; nothing in this build sets it.
+    u8 mSavedPlaneBits[4];
     s32 mUnk_280;
     u16 *mIndicatorPicture;
     // Bit i is set when entry i came in on the last exchange. ExchangeCommRecords writes it for the 16 comm slots,
@@ -150,7 +153,10 @@ typedef struct SystemState {
     // Connection tries of the comm link; UpdateCommChild enters the error case after 5.
     u8 mConnectAttemptCount;
     u8 mLinkWaitTimer;
-    s8 mUnk_2a4[2];
+    // [0]: the indicator's corner (bits 0-1) and screen (bit 2). [1]: the link state: -2 failed, -1 shut down, above 1
+    // data sharing runs.
+    // Only -1 and -2 are written in this build.
+    s8 mIndicatorPlaceAndLinkState[2];
     u8 mLinkActive : 1;
     u8 mCommActive : 1;
     u8 mUnk_2a6_2 : 6;
@@ -159,7 +165,8 @@ typedef struct SystemState {
     u8 mTouchPressed : 1;
     u8 mTouchDown : 1;
     u8 mTouchReleased : 1;
-    u8 mUnk_2ac_3 : 1;
+    // Set on the release of a short touch that barely moved; nothing reads it.
+    u8 mTouchTapped : 1;
     // Set once the screen reads up; the touch counts only while it is 1.
     u8 mTouchEnabled : 1;
     // Always 1 in this build: start-up and OpenPromptScreen set it, ClosePromptScreen restores the saved copy. So the
@@ -179,15 +186,17 @@ typedef struct SystemState {
     u8 mTouchMinX;
     u8 mTouchMinY;
     u8 mUnk_2b5[0x2b8 - 0x2b5];
-    s32 mUnk_2b8;
-    s32 mUnk_2bc;
-    s32 mUnk_2c0;
-    s32 mUnk_2c4;
+    // Sizes queued into the texture and palette caches since each was reset, each summed twice; nothing reads them.
+    s32 mTexQueuedSize;
+    s32 mSecondTexQueuedSize;
+    s32 mPlttQueuedSize;
+    s32 mSecondPlttQueuedSize;
     s32 mTraceFlags;
     // Written by LoadImageData; nothing reads mImageWidth or mImageHeight.
     u16 mImageWidth;
     u16 mImageHeight;
-    u16 mUnk_2d0;
+    // 0x100 for a palette image, 0x8000 for 16-bit colour; nothing reads it.
+    u16 mImageColorCount;
     u8 mUnk_2d2[2];
     s32 mBg3X;
     s32 mBg3Y;
@@ -219,14 +228,16 @@ typedef struct SystemState {
     s16 mTextBoundsMaxY;
     u32 (*mTextEscapeFunc)(u32);
     u16 mTextDrawOrder;
-    u8 mUnk_30a[2];
+    // z and alpha of rotated text glyphs.
+    u8 mRotatedTextZAndAlpha[2];
     u16 mTextCharLimit;
     // Replaces a character no font in the chain holds. Only start-up writes it (0x20), so DrawTextEx's branch for any
     // other replacement never runs in this build.
     u16 mTextReplacementChar;
     // Ends a line in DrawTextEx and is not drawn: 10 from start-up, 0x40 once main has set it.
     u8 mTextLineBreakChar;
-    u8 mUnk_311[2];
+    // [0]: this character and a digit switch the font of the following text. [1] is never read.
+    u8 mTextFontEscapeChar[2];
     // With TEXT_LINE_WINDOW, DrawTextEx draws (and advances the line position for) only mTextWindowLineCount lines,
     // starting at line mTextWindowLineIndex (0-based). The script code sets both.
     u8 mTextWindowLineIndex;
@@ -265,11 +276,13 @@ typedef struct SystemState {
     u32 mUnpackBufferOffset;
     u16 mUnpackBufferFile;
     u8 mUnk_356[0x390 - 0x356];
-    u32 mUnk_390[(0x42c - 0x390) / 4];
-    s32 mUnk_42c;
+    // Palettes past the palette file, by address; nothing in this build fills it.
+    u32 mPaletteAddresses[(0x42c - 0x390) / 4];
+    s32 mPackedTexFile;
     u8 mUnk_430[0x450 - 0x430];
     u32 mOamSpinFlags;
-    u16 mUnk_454;
+    // The sub screen OAM spin runs only while this is not 0xffff; it stays 0xffff in this build.
+    u16 mOamSpinValue;
     // UpdateSystem's lid-closed handling is held off while it is not 0.
     u8 mBackupTimer;
     u8 mSaveWaitFrameCount;
@@ -298,7 +311,8 @@ typedef struct SystemState {
     u16 mTransferBytesPerLine;
     s8 mExtraSteps;
     s8 mNextExtraSteps;
-    u8 mUnk_48e;
+    // Update steps in the last 60-frame window; nothing reads it.
+    u8 mStepsInLastWindow;
     u8 mExtraStepsInWindow;
     u8 mFadeState[2];
     u8 mVolumeRampTimer;
@@ -346,21 +360,20 @@ u32 GetPaletteFileKeyEnd(void);
 // on).
 #define HASH_KEY_UNUSED -1
 #define HASH_KEY_REMOVED -2
-// Set in mUnk_00 (the run length) of a block heap entry while the run is allocated.
+// Set in mRunLength of a block heap entry while the run is allocated.
 #define POOL_BLOCK_USED 0x8000
 
 // An entry of a block heap (8 bytes). There is one per 512-byte (or 32-byte) VRAM block of a VRAM cache, or per unit
-// of a texture layer, plus two sentinels. At the first entry of a run: mUnk_00 is the run's length (plus
-// POOL_BLOCK_USED while it is allocated), mPrev/mNext link the free runs in order of size, and mUnk_06 is the start of
-// the previous run in memory.
-// A texture layer's cache list (TextureLayer.mNodes) uses the same type: mPrev/mNext are the list links, mUnk_00 the
-// entry's hash slot and mUnk_06 the first unit of its run.
-typedef struct Unk_PoolRange {
-    u16 mUnk_00;
+// of a texture layer, plus two sentinels. At the first entry of a run: mRunLength is the run's length (plus
+// POOL_BLOCK_USED while it is allocated), mPrev/mNext link the free runs in order of size, and mPrevRunIndex is the
+// start of the previous run in memory. A texture layer's cache list (TextureLayer.mNodes) uses the same type:
+// mPrev/mNext are the list links, mRunLength the entry's hash slot and mPrevRunIndex the first unit of its own run.
+typedef struct BlockHeapEntry {
+    u16 mRunLength;
     u16 mPrev;
     u16 mNext;
-    u16 mUnk_06;
-} Unk_PoolRange;
+    u16 mPrevRunIndex;
+} BlockHeapEntry;
 
 #define PALETTE_LIST_UNUSED 0xffff
 // An entry of a layer's palette slot list (mPaletteSlots): a palette key (0xffff = unused) and the palette index it is
@@ -410,10 +423,10 @@ typedef struct TextureLayer {
     // Queued entries, written to OAM by WriteOam.
     void *mOam;
     // The cache list and hash table of the blocks loaded into VRAM.
-    Unk_PoolRange *mNodes;
+    BlockHeapEntry *mNodes;
     TextureSlot *mSlots;
     // The block heap: one entry per VRAM unit of 32 << mUnitShift bytes, plus two sentinels.
-    Unk_PoolRange *mBlocks;
+    BlockHeapEntry *mBlocks;
     void *mMats;
     // Per queued mode-0 transfer, the start of its run in mPalettePositions; mTransferRunCount is the next index.
     u16 mTransferRunStarts[0x80];
@@ -482,7 +495,7 @@ extern u16 gLinkBufferFlags;
 extern void *gLinkSendBuffer;
 extern u16 *gLinkRecvBuffer;
 extern u8 *gLinkRecvCopy;
-void QueueTransferEx(u32 file, u32 src, u32 dst, u32 size, u32 unpackedSize, u8 mode, u8 flag);
+void QueueTransferEx(u32 file, u32 src, u32 dst, u32 size, u32 unpackedSize, u8 widthShiftAndPalette, u8 paletteRemap);
 void QueueTransfer(u16 file, u32 src, u32 dst, u32 size);
 void ClearTransferQueue(void);
 u32 LimitTransferSize(u32 size);
@@ -570,10 +583,10 @@ typedef struct PoseNode {
 typedef struct GxState {
     VramCacheNode *mTexNodes;
     VramCacheSlot *mTexSlots;
-    Unk_PoolRange *mTexBlocks;
+    BlockHeapEntry *mTexBlocks;
     VramCacheNode *mPlttNodes;
     VramCacheSlot *mPlttSlots;
-    Unk_PoolRange *mPlttBlocks;
+    BlockHeapEntry *mPlttBlocks;
     AnimTrack mAnimTracks[2];
     PoseNode *mPoseNodes;
     // The map entry DrawModelFileEx moves a model to while its mPlacePending is set. With 0xffff it instead moves the
@@ -593,12 +606,12 @@ typedef struct GxState {
     // The shift byte of the last model drawn in a mode other than 1, 3 and 5: positions read from the tracks are
     // shifted right by it, and GetRelativeScale scales relative to it.
     u8 mModelShift;
-    u8 mUnk_45;
+    u8 mLimitTrack1Pos;
     // ComputePoseMatrices stops at this node once it has stored its matrix, skipping its children and later
-    // siblings, and resets it to 0xff. While mUnk_45 is set, track 1's positions are blended in only for nodes
+    // siblings, and resets it to 0xff. While mLimitTrack1Pos is set, track 1's positions are blended in only for nodes
     // numbered above it.
     u8 mStopNodeIndex;
-    u8 mUnk_47;
+    u8 mSkipUnstoredLeaves;
     u8 mTrack1Blend;
     // Goes up each time a track is filled with data; the same track can count twice, and clearing a track does not
     // lower it. While it is 0 the pose walk uses the nodes' own values.

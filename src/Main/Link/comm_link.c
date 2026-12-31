@@ -47,9 +47,9 @@ CommLinkState gCommLinkState;
 // carries its start at 6 and its length at 2, both unaligned.
 typedef struct CommRecord {
     u16 mKind;
-    u16 mUnk_02;
+    u16 mRangeLength;
     u16 mFileIndex;
-    u8 mUnk_06[COMM_RECORD_SIZE - 6];
+    u8 mRangeStart[COMM_RECORD_SIZE - 6];
 } CommRecord;
 
 #pragma thumb off
@@ -144,7 +144,7 @@ void ShowCommError(int showMessage) {
 
 // When the error state (-2) is set: runs the handler with 0, then runs it with 1 and the frame update forever.
 void HaltOnCommError(void) {
-    if (gSystemState.mUnk_2a4[1] != -2) {
+    if (gSystemState.mIndicatorPlaceAndLinkState[1] != -2) {
         return;
     }
     gSystemState.mCommErrorFunc(0);
@@ -283,8 +283,8 @@ void ServeCommFiles(void) {
                 break;
             }
             case COMM_RANGE:
-                rangeStart = ReadU32FromHalfwords(rec->mUnk_06);
-                rangeLength = ReadU32FromHalfwords(&rec->mUnk_02);
+                rangeStart = ReadU32FromHalfwords(rec->mRangeStart);
+                rangeLength = ReadU32FromHalfwords(&rec->mRangeLength);
                 rec->mKind = 0;
                 state = COMM_PENDING;
                 for (otherSlot = 1; otherSlot < 2; otherSlot++) {

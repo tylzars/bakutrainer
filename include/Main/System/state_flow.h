@@ -140,8 +140,9 @@ typedef struct MapMenu {
     u8 mUnk_48[4];
     s32 mCursorZPerFrame;
     Model mReachedNodeModel;
-    Sprite mUnk_1c8;
-    Sprite mUnk_2cc;
+    Sprite mNodeInfoSprite;
+    // Started with mNodeInfoSprite when the cursor snaps to a node; never updated or drawn.
+    Sprite mUndrawnNodeSprite;
     // Weight out of 0x200 of the camera's second point against the first (0x200 keeps the second point, 0x100 is
     // halfway); UpdateMapCursorAndCamera eases it toward mTargetBlend.
     s32 mBlend;
@@ -172,7 +173,8 @@ typedef struct MapMenu {
 // Large block of game state shared by several screens; only the members the code touches are named.
 typedef struct GameWork {
     u16 mPrevMoveAngle;
-    u16 mUnk_0002;
+    // The mic gauge state raises it while the stage turns and lowers it each call; nothing else reads it.
+    u16 mStageTurnValue;
     u8 mUnk_0004;
     u8 mUnk_0005[3];
     CountedMapObject mCountedObjects[8];
@@ -207,29 +209,34 @@ typedef struct GameWork {
     u16 mAmountAnimId;
     u8 mUnk_caa[2];
     Model mModel[2];
-    // First member of a 0x44-byte block (up to mUnk_fdf) laid out as DrawParams: the battle models' draw parameters.
+    // First member of a 0x44-byte block (up to mModelDrawMode) laid out as DrawParams: the battle models' draw
+    // parameters.
     Vec3 mModelPos;
     u8 mUnk_fa8[0xfc8 - 0xfa8];
-    Vec3 mUnk_fc8;
+    Vec3 mModelAnimMasks;
     u8 mUnk_fd4[0xfdf - 0xfd4];
-    u8 mUnk_fdf;
+    u8 mModelDrawMode;
     u8 mBattleState;
     u8 mUnk_fe1;
     u16 mPairRightLevel;
     u16 mPairLeftLevel;
     // One per row of the stage pick, but the records of both rows appear by [0]. The stage pick clears it together
-    // with mUnk_fea and mUnk_fec (8 bytes).
+    // with mSideListEndLevel and mUnk_fec (8 bytes).
     u16 mSideListLevels[2];
-    u16 mUnk_fea;
+    // Raised once both mSideListLevels are full; nothing reads it.
+    u16 mSideListEndLevel;
     u16 mUnk_fec;
-    u16 mUnk_fee;
-    u16 mUnk_ff0;
+    u16 mBattleStateLevel;
+    u16 mBattleStateSecondLevel;
     u16 mBlendLevel;
     // Counted by IsEntryPickDone while side 1's pick is awaited (the pick is done once it passes 90); reset after each
     // turn.
     u16 mEntryFrames;
-    u16 mUnk_ff6;
-    u16 mUnk_ff8;
+    // The entry pick sets 0x4000 when its start animations are over; the compare counts calls in it.
+    u16 mEntryStartDone;
+    // Entry pick: 0 before, 1 while the subtracting model plays, 0x4000 after. The stage pick counts frames in it
+    // before the computer picks.
+    u16 mSubtractStep;
     u16 mEntryStartStep;
     u16 mEntryPanelXLevel;
     u16 mEntryPanelYLevel;
@@ -256,7 +263,8 @@ typedef struct GameWork {
     s32 mGaugeZoneFrames;
     s32 mTouchGaugeValue;
     s32 mGaugeModelFrameIndex;
-    s32 mUnk_a110;
+    // The gauge countdown. In panel states 3 and 4 it counts up to 11 instead, as the frame of a sprite.
+    s32 mGaugeTimer;
     s32 mMicNonzeroLevelCount;
     s32 mUnk_a118;
     s32 mUnk_a11c;
@@ -269,7 +277,7 @@ typedef struct GameWork {
     s32 mSavedTextTimer;
     u8 mTextImageChanged;
     u8 mGaugeType;
-    u8 mUnk_a13e;
+    u8 mPercentGained;
     u8 mGaugeTargetIndex;
     u8 mGaugeHitTargetIndex;
     u8 mGaugeWidthIndex;
@@ -300,7 +308,8 @@ typedef struct GameWork {
     u8 mButton0aDrawState;
     u8 mButton0cDrawState;
     u8 mButton0dDrawState;
-    u8 mUnk_a56f;
+    // The draw state of button 0xb, and of button 0x5a in panel state 0.
+    u8 mButton0bDrawState;
     // Set to 1 by StartPercentObjectMove when it removes a kind-1 mPercentObjects entry and cleared only by
     // ResetProgress; mProgressState 3 waits for it in state 10.
     u8 mPercentObjectRemoved;
@@ -316,7 +325,8 @@ typedef struct GameWork {
     Sprite mSideSprites[2];
     s32 mPrevSelectedStageIndex;
     s32 mSelectedStageIndex;
-    s32 mUnk_a8e8;
+    // The value of the mic gauge; while a stage is dragged, its spin per frame.
+    s32 mMicGaugeValue;
     u16 mPanelLevel;
     // StageRec records in gStages.
     u8 mStageCount;

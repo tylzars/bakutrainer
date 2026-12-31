@@ -983,7 +983,7 @@ BOOL ReadSaveSlot(u32 slot) {
         work->mButton0aDrawState = rec->mButton0aDrawState;
         work->mButton0cDrawState = rec->mButton0cDrawState;
         work->mButton0dDrawState = rec->mButton0dDrawState;
-        work->mUnk_a56f = rec->mUnk_38;
+        work->mButton0bDrawState = rec->mButton0bDrawState;
         textValue = rec->mTextImageIndex;
         if (textValue == 99) {
             textValue = -1;
@@ -1058,7 +1058,7 @@ void WriteSaveSlot(u32 slot) {
     rec->mButton0aDrawState = gGameWork.mButton0aDrawState;
     rec->mButton0cDrawState = gGameWork.mButton0cDrawState;
     rec->mButton0dDrawState = gGameWork.mButton0dDrawState;
-    rec->mUnk_38 = gGameWork.mUnk_a56f;
+    rec->mButton0bDrawState = gGameWork.mButton0bDrawState;
     if (gGameWork.mTextId == -1) {
         value = work->mSavedTextId;
         if (value == -1) {

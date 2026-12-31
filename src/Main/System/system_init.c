@@ -120,11 +120,11 @@ void InitSystemEx(u32 transferLimit, int unused, int nopArgument) {
     gSystemState.mTransferLimit = transferLimit;
     gSystemState.mTextReplacementChar = 0x20;
     gSystemState.mTextLineBreakChar = 10;
-    gSystemState.mUnk_311[0] = 9;
-    gSystemState.mUnk_311[1] = 12;
+    gSystemState.mTextFontEscapeChar[0] = 9;
+    gSystemState.mTextFontEscapeChar[1] = 12;
     gSystemState.mTextDrawOrder = 0x80;
-    gSystemState.mUnk_30a[0] = 0;
-    gSystemState.mUnk_30a[1] = 0x1f;
+    gSystemState.mRotatedTextZAndAlpha[0] = 0;
+    gSystemState.mRotatedTextZAndAlpha[1] = 0x1f;
     gSystemState.mFrameIrqCallback = NULL;
     OS_Init();
     OS_InitTick();
@@ -198,7 +198,7 @@ void InitSystemEx(u32 transferLimit, int unused, int nopArgument) {
         mode = 0xb00;
     }
     gSystemState.mTransferBytesPerLine = mode;
-    gSystemState.mUnk_42c = -1;
+    gSystemState.mPackedTexFile = -1;
     gSystemState.mUnk_340[2] = 0x1800;
     gSystemState.mUnk_340[0] = 0x100;
     gSystemState.mUnk_340[1] = 0x19;
@@ -212,7 +212,7 @@ void InitSystemEx(u32 transferLimit, int unused, int nopArgument) {
     reg_GX_POWCNT &= ~0xc;
     gSystemState.mCommErrorFunc = ShowCommError;
     gSystemState.mUnk_280 = 0;
-    gSystemState.mUnk_2a4[0] = 0;
+    gSystemState.mIndicatorPlaceAndLinkState[0] = 0;
     gSystemState.mIndicatorFunc = NULL;
     gSystemState.mChildDisconnectedFunc = NULL;
     gSystemState.mUnk_234 = 0;
@@ -223,7 +223,7 @@ void InitSystemEx(u32 transferLimit, int unused, int nopArgument) {
     gSystemState.mLinkWaitTimer = 0;
     gSystemState.mOamSpinFlags = 0;
     gSystemState.mClearedSaveBlocks[0] = 0;
-    gSystemState.mUnk_454 = 0xffff;
+    gSystemState.mOamSpinValue = 0xffff;
     gSystemState.mVolumeRampLimit = 0x7f;
 }
 
@@ -251,7 +251,7 @@ void UpdateSystem(int flags) {
     gSystemState.mNextExtraSteps = -1;
     gSystemState.mExtraStepsInWindow += gSystemState.mExtraSteps;
     if (gSystemState.mElapsedFrames >= gSystemState.mStepWindowStartFrame + 0x3c) {
-        gSystemState.mUnk_48e = 0x3c - gSystemState.mExtraStepsInWindow;
+        gSystemState.mStepsInLastWindow = 0x3c - gSystemState.mExtraStepsInWindow;
         gSystemState.mExtraStepsInWindow = 0;
         gSystemState.mStepWindowStartFrame = gSystemState.mElapsedFrames;
     }
@@ -334,7 +334,7 @@ void UpdateSystem(int flags) {
                 if (gTouchInput.mTrail.mTouchState.mTrailCount < 10) {
                     if (LengthSquared2d(gSystemState.mTouchMaxX - gSystemState.mTouchMinX,
                                         gSystemState.mTouchMaxY - gSystemState.mTouchMinY) < 0x19) {
-                        gSystemState.mUnk_2ac_3 = 1;
+                        gSystemState.mTouchTapped = 1;
                     }
                 }
             }
@@ -357,7 +357,7 @@ void UpdateSystem(int flags) {
                     case 3:
                         break;
                 }
-                gSystemState.mUnk_2ac_3 = 0;
+                gSystemState.mTouchTapped = 0;
                 if (gSystemState.mTouchX > gSystemState.mTouchMaxX) {
                     gSystemState.mTouchMaxX = gSystemState.mTouchX;
                 }
@@ -380,17 +380,17 @@ void UpdateSystem(int flags) {
     if (gSystemState.mLinkWaitTimer == 0) {
         if (gSystemState.mFlags & 0x100) {
             gSystemState.mFlags &= ~0x100;
-            if ((gSystemState.mFlags & 0x600) || gSystemState.mUnk_2a4[1] > 1) {
+            if ((gSystemState.mFlags & 0x600) || gSystemState.mIndicatorPlaceAndLinkState[1] > 1) {
                 if (gSystemState.mFlags & 0x200) {
                     ShutDownLink();
                     ClearCommSendData();
-                    gSystemState.mUnk_2a4[1] = -2;
+                    gSystemState.mIndicatorPlaceAndLinkState[1] = -2;
                 } else {
                     ShutDownLink();
                 }
             }
         }
-        if (gSystemState.mUnk_2a4[1] > 0) {
+        if (gSystemState.mIndicatorPlaceAndLinkState[1] > 0) {
             if (WM_ReadStatus(wmStatus) == 0) {
                 u16 state = wmStatus[0];
                 if (state != 7 && state != 9 && state != 10 && state != 5) {
@@ -416,7 +416,7 @@ void UpdateSystem(int flags) {
             while (SND_RecvCommandReply(0) != 0) {
             }
             SND_FlushCommand(2);
-            if ((gSystemState.mFlags & 0x200) == 0 || gSystemState.mUnk_2a4[1] == -2) {
+            if ((gSystemState.mFlags & 0x200) == 0 || gSystemState.mIndicatorPlaceAndLinkState[1] == -2) {
                 u32 save = gSystemState.mUnk_470 & 4;
                 int found = FALSE;
                 UpdateSystemBeforeGoSleepModeNop();
@@ -443,7 +443,7 @@ void UpdateSystem(int flags) {
             gLinkBufferFlags &= ~0x800;
             EndLinkMessage();
             UpdateCommParent();
-        } else if (gSystemState.mUnk_2a4[1] > 1) {
+        } else if (gSystemState.mIndicatorPlaceAndLinkState[1] > 1) {
             int offset;
             EndLinkMessage();
             gSystemState.mDataSharingResult = WM_StepDataSharing(&gLinkDataSharing, gLinkSendBuffer, gLinkRecvBuffer);
@@ -515,7 +515,7 @@ void HandleFrameIrq(void) {
     if (gSystemState.mFrameIrqCallback != NULL) {
         gSystemState.mFrameIrqCallback();
     }
-    if ((gSystemState.mOamSpinFlags & 2) && gSystemState.mUnk_454 != 0xffff) {
+    if ((gSystemState.mOamSpinFlags & 2) && gSystemState.mOamSpinValue != 0xffff) {
         int angle = (gSystemState.mElapsedFrames & 0xff) << 8;
         if (gSystemState.mOamSpinFlags & 4) {
             gSystemState.mOamSpinFlags &= ~6;
@@ -685,7 +685,7 @@ u32 GetPaletteFileKeyEnd(void) {
 
 #pragma thumb off
 // Queues a transfer for ProcessTransfers; when the queue is full it waits for it to drain (and stops if it stays full).
-void QueueTransferEx(u32 file, u32 src, u32 dst, u32 size, u32 unpackedSize, u8 mode, u8 flag) {
+void QueueTransferEx(u32 file, u32 src, u32 dst, u32 size, u32 unpackedSize, u8 widthShiftAndPalette, u8 paletteRemap) {
     Transfer entry;
     int limit;
     if (unpackedSize == 0) {
@@ -703,8 +703,8 @@ void QueueTransferEx(u32 file, u32 src, u32 dst, u32 size, u32 unpackedSize, u8 
             OS_Terminate();
         }
     }
-    entry.mWidthShiftAndPalette = mode;
-    entry.mUnk_13 = flag;
+    entry.mWidthShiftAndPalette = widthShiftAndPalette;
+    entry.mPaletteRemap = paletteRemap;
     entry.mFile = file;
     entry.mSrc = src;
     entry.mSize = size;
@@ -990,7 +990,7 @@ void ProcessTransfers(int flags) {
             } else {
                 MIi_CpuCopy32(tmp + sub, dst, entry->mUnpackedSize);
             }
-        } else if (gSystemState.mUnk_42c == entry->mFile) {
+        } else if (gSystemState.mPackedTexFile == entry->mFile) {
             u32 sub = (entry->mSrc << 26) >> 20;
             u32 off = (entry->mSrc >> 6) << 2;
             if (gSystemState.mUnpackBufferOffset != off || gSystemState.mUnpackBufferFile != entry->mFile) {
@@ -1072,21 +1072,21 @@ void ProcessTransfers(int flags) {
             if (area < 0x64 && area >= 0x60) {
                 bg = TRUE;
             }
-            if (entry->mUnk_13 != 0 && entry->mUnk_13 != 0xff) {
-                TextureLayer *textureLayer = &gTextureBlocks.mLayers[entry->mUnk_13 & 1];
+            if (entry->mPaletteRemap != 0 && entry->mPaletteRemap != 0xff) {
+                TextureLayer *textureLayer = &gTextureBlocks.mLayers[entry->mPaletteRemap & 1];
                 RemapPaletteRows(
                     (u16 *) dst,
-                    &textureLayer->mPalettePositions[textureLayer->mTransferRunStarts[entry->mUnk_13 >> 1]],
+                    &textureLayer->mPalettePositions[textureLayer->mTransferRunStarts[entry->mPaletteRemap >> 1]],
                     entry->mSize >> 1);
             }
             entry = list[i];
             if ((entry->mDst >> 28) == VRAM_USE_TEX_GROUP || bg == TRUE) {
                 u32 tilesWide = (1 << (entry->mWidthShiftAndPalette & 0xf)) / 8;
-                u32 tilesHigh = entry->mSize / (entry->mUnk_13 == 0 ? 0x20 : 0x40) / tilesWide;
+                u32 tilesHigh = entry->mSize / (entry->mPaletteRemap == 0 ? 0x20 : 0x40) / tilesWide;
                 if (tex == NULL) {
                     tex = AllocWithFlags(0x4000, 1);
                 }
-                ArrangeTilesInRows(tex, dst, tilesWide, tilesHigh, list[i]->mUnk_13 == 0);
+                ArrangeTilesInRows(tex, dst, tilesWide, tilesHigh, list[i]->mPaletteRemap == 0);
                 entry = list[i];
                 if ((entry->mDst >> 28) == VRAM_USE_TEX_GROUP) {
                     MIi_CpuCopy16(tex, dst, entry->mSize);
@@ -1267,7 +1267,7 @@ restart:
     gSystemState.mCommFileWork.mDestination = dst;
     gSystemState.mFlags |= 3 << 18;
     remaining = size;
-    while (gSystemState.mCommFileWork.mRemainingSize != 0 && gSystemState.mUnk_2a4[1] >= 0) {
+    while (gSystemState.mCommFileWork.mRemainingSize != 0 && gSystemState.mIndicatorPlaceAndLinkState[1] >= 0) {
         if (gSystemState.mCommFileWork.mRemainingSize == remaining) {
             if (state-- == 0) {
                 i = 0;
@@ -1479,7 +1479,7 @@ void LoadImageData(u8 *data, int layers, int paletteFile, u16 flags) {
         GetJpegSize(data, &imageWidth, &imageHeight);
         gSystemState.mImageWidth = imageWidth;
         gSystemState.mImageHeight = imageHeight;
-        gSystemState.mUnk_2d0 = 0x8000;
+        gSystemState.mImageColorCount = 0x8000;
         height = imageHeight;
         if ((layers & 3) == 3 && imageHeight >= 0x180) {
             height >>= 1;
@@ -1525,7 +1525,7 @@ void LoadImageData(u8 *data, int layers, int paletteFile, u16 flags) {
         }
         if (count != 0) {
             if (!(flags & 1)) {
-                gSystemState.mUnk_2d0 = 0x100;
+                gSystemState.mImageColorCount = 0x100;
                 if (!(flags & 2)) {
                     SetupImageLayer(layers, 0, imageWidth, screenHeight);
                 }
@@ -1535,7 +1535,7 @@ void LoadImageData(u8 *data, int layers, int paletteFile, u16 flags) {
             } else {
                 pal = data + 0x20;
                 src = pal + count * 3;
-                gSystemState.mUnk_2d0 = 0x8000;
+                gSystemState.mImageColorCount = 0x8000;
                 if (!(flags & 2)) {
                     SetupImageLayer(layers, 1, imageWidth, screenHeight);
                 }
@@ -1556,7 +1556,7 @@ void LoadImageData(u8 *data, int layers, int paletteFile, u16 flags) {
         } else {
             top = (u16 *) (data + 0x12);
             pal = data + 0x20;
-            gSystemState.mUnk_2d0 = 0x8000;
+            gSystemState.mImageColorCount = 0x8000;
             if (!(flags & 2)) {
                 SetupImageLayer(layers, 1, imageWidth, screenHeight);
             }
@@ -2955,7 +2955,7 @@ u16 GetSaveBlockTag(int id, u32 index) {
     return (table[(index * 2) % count] << 8) + table[(index * 2 + 1) % count];
 }
 
-// Sets up the block store for file `fileId`: kind, first and last field, status callback and the value for mUnk_454 (-1
+// Sets up the block store for file `fileId`: kind, first and last field, status callback and mOamSpinValue (-1
 // leaves it; otherwise the callback is also called with 4). Reads every block, writes a zero record over each one
 // that does not read back intact, then waits for the store.
 void InitSaveStore(u32 fileId, int kind, u16 firstField, int lastField, void (*fn)(u32), int newValue) {
@@ -2972,7 +2972,7 @@ void InitSaveStore(u32 fileId, int kind, u16 firstField, int lastField, void (*f
     gSystemState.mSaveLastField = lastField;
     gSystemState.mSaveStatusStartFrame = 0;
     if (newValue != -1) {
-        gSystemState.mUnk_454 = newValue;
+        gSystemState.mOamSpinValue = newValue;
         fn(4);
     }
     InitBackup(kind);

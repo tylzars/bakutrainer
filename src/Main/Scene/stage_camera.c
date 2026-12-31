@@ -738,8 +738,8 @@ static inline s32 cosIdx(int angle) {
 // Per-frame step of stage index. Clamps mDistancePerFrame to -0x20000..0x20000 and, on a touch press, records the
 // touch point in mStageMapView.
 // While the stage's mEventKey is not 1, or mPanelState is 3, 4, 6, 7 or 8, it then only turns the selected stage by
-// the decaying spin mUnk_a8e8, or lets a tap select another stage (panel states 0..2). The touch drag that would set
-// the spin here needs panel state 3 or 4 with flags bit 0 clear, which no call reaches in this build: state 10 sets
+// the decaying spin mMicGaugeValue, or lets a tap select another stage (panel states 0..2). The touch drag that would
+// set the spin here needs panel state 3 or 4 with flags bit 0 clear, which no call reaches in this build: state 10 sets
 // bit 0 in panel states 3 to 5, and state 4 keeps panel state 0.
 // Otherwise it moves the stage along mMoveAngle, keeps it on the ground, and handles its hits with other stages and
 // the map (FindNearestRingSegment).
@@ -778,14 +778,14 @@ void UpdateStageMotion(int index, int *selectedStage, int flags) {
                 if (gSystemState.mTouchPressed) {
                     gGameWork.mPrevTouchX = gSystemState.mTouchX;
                     gGameWork.mPrevTouchY = gSystemState.mTouchY;
-                    gGameWork.mUnk_a8e8 = 0;
+                    gGameWork.mMicGaugeValue = 0;
                 } else if (gSystemState.mTouchDown) {
-                    gGameWork.mUnk_a8e8 += (gSystemState.mTouchX - gGameWork.mPrevTouchX) << 7;
+                    gGameWork.mMicGaugeValue += (gSystemState.mTouchX - gGameWork.mPrevTouchX) << 7;
                     gGameWork.mPrevTouchX = gSystemState.mTouchX;
                 }
             }
-            rec->mMoveAngle -= gGameWork.mUnk_a8e8;
-            gGameWork.mUnk_a8e8 = gGameWork.mUnk_a8e8 * 31 / 32;
+            rec->mMoveAngle -= gGameWork.mMicGaugeValue;
+            gGameWork.mMicGaugeValue = gGameWork.mMicGaugeValue * 31 / 32;
             return;
         }
         if (gGameWork.mPanelState > 2) {
@@ -1439,7 +1439,7 @@ void UpdateStageMap(void) {
                                      &gGameWork.mAmountAnimVec, gGameWork.mAmountAnimWhole, gGameWork.mAmountAnimWhole,
                                      gGameWork.mAmountAnimRest, 0);
                     params.mSecondAngle += gGameWork.mAmountAnimRot[0];
-                    params.mUnk_38 += gGameWork.mAmountAnimRot[1];
+                    params.mAngle += gGameWork.mAmountAnimRot[1];
                     params.mThirdAngle += gGameWork.mAmountAnimRot[2];
                     params.mPos.x += gGameWork.mAmountAnimPos.x * gGameWork.mAmountAnimVec.x;
                     params.mPos.y += gGameWork.mAmountAnimPos.y * gGameWork.mAmountAnimVec.y;

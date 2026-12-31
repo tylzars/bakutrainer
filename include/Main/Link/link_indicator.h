@@ -17,8 +17,9 @@ extern "C" {
 typedef struct LinkBuffers {
     u32 mUnk_00;
     vu16 mFlags;
-    void *mUnk_08;
-    void *mUnk_0c;
+    // Never assigned; ShutDownLink only frees them.
+    void *mUnusedBuffer;
+    void *mSecondUnusedBuffer;
     // The data-sharing send and receive buffers (not gWhSendBuffer / gWhRecvBuffer).
     void *mSendBuffer;
     u16 *mRecvBuffer;

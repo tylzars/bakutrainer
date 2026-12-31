@@ -132,7 +132,7 @@ typedef struct ScriptSprite {
     u8 mAnimFrameFrames;
     u8 mSlideProgress;
     union {
-        u8 mUnk_21;
+        u8 mFlagBits;
         struct {
             // While set, ReverseScriptSprite does nothing. Set for a moving sprite and after the show timer sent the
             // sprite back. Cleared for a sprite that neither slides nor moves. A sprite that slides without moving
@@ -207,7 +207,7 @@ typedef struct ScriptWork {
     u8 mEofFlags;
     u8 mState;
     union {
-        u8 mUnk_1c;
+        u8 mFlagBits;
         struct {
             // Set while a sprite waits its delay, counts its show timer, animates or slides. SCRIPT_STATE_FINISH ends
             // only when it is 0. A moving sprite's movement does not set it. A looping animation's wrap clears it for
@@ -256,12 +256,12 @@ typedef struct ScriptWork {
     ScriptText *mSecondTexts;
     void *mUnusedBuffer;
     // The event queue's indexes wrap at 16, so its last entry ends at 0x290 and covers the first 0x10 bytes of
-    // mUnk_280, which nothing else uses.
+    // mTail, which nothing else uses.
     union {
         ScriptEvent mEvents[16];
         struct {
             u8 mUnk_70_pad[0x280 - 0x70];
-            ScriptWorkTail mUnk_280;
+            ScriptWorkTail mTail;
         };
     };
 } ScriptWork;

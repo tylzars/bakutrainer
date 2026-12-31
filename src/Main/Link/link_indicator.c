@@ -12,7 +12,7 @@
 #include <Main/Link/link_indicator.h>
 
 // Only GetIndicatorLayer does any work in this build. The link conditions the rest needs (gSystemState.mFlags 0x200 or
-// 0x400, mLinkActive, mCommActive, mUnk_2a4[1] above 1) never hold, so UpdateIndicator returns at once and the other
+// 0x400, mLinkActive, mCommActive, a link state above 1) never hold, so UpdateIndicator returns at once and the other
 // functions are never called.
 
 // Most bytes the outgoing message holds; ReserveLinkMessage refuses a record that would pass it.
@@ -47,7 +47,7 @@ typedef struct {
     vu16 mAttr0;
     vu16 mAttr1;
     vu16 mAttr2;
-    vu16 mUnk_06;
+    vu16 mAffineParam;
 } OamEntry;
 
 // Sets up one object of layer `layer`. Calls DrawSprite for the picture `id`, then writes object attribute entry
@@ -71,10 +71,10 @@ void WriteIndicatorOam(int id, u32 shift, u32 index, u32 attr1, u32 attr0, int r
         u32 group = GetMatCount(layer);
         int tableIndex = (angle >> 4) * 2;
 
-        (oam + group * 4)[0].mUnk_06 = FX_SinCosTable_[tableIndex + 1] >> 4;
-        (oam + group * 4)[3].mUnk_06 = (oam + group * 4)[0].mUnk_06;
-        (oam + group * 4)[1].mUnk_06 = FX_SinCosTable_[tableIndex] >> 4;
-        (oam + group * 4)[2].mUnk_06 = -(oam + group * 4)[1].mUnk_06;
+        (oam + group * 4)[0].mAffineParam = FX_SinCosTable_[tableIndex + 1] >> 4;
+        (oam + group * 4)[3].mAffineParam = (oam + group * 4)[0].mAffineParam;
+        (oam + group * 4)[1].mAffineParam = FX_SinCosTable_[tableIndex] >> 4;
+        (oam + group * 4)[2].mAffineParam = -(oam + group * 4)[1].mAffineParam;
         oam[index].mAttr0 = 0x300 | attr0;
         oam[index].mAttr1 = attr1 + 0x8000 + group * 512;
     }
@@ -118,7 +118,7 @@ void UpdateCommIndicator(u32 attr1, u32 attr0, int screen) {
         }
         other = layer == 1 ? 0 : 1;
         for (i = 0; i < 2; i++) {
-            if (gSystemState.mUnk_27c[2] == 1) {
+            if (gSystemState.mSavedPlaneBits[2] == 1) {
                 mask = DISPCNT_BGS;
                 if (i == other) {
                     SetFadeClear(1 << i);
@@ -126,11 +126,11 @@ void UpdateCommIndicator(u32 attr1, u32 attr0, int screen) {
                     mask |= DISPCNT_OBJ;
                 }
                 reg = regs[i];
-                gSystemState.mUnk_27c[i] |= (*reg >> 8) & 0x1f;
+                gSystemState.mSavedPlaneBits[i] |= (*reg >> 8) & 0x1f;
                 *reg &= ~mask;
-            } else if (gSystemState.mUnk_27c[i] != 0) {
-                *regs[i] |= gSystemState.mUnk_27c[i] << 8;
-                gSystemState.mUnk_27c[i] = 0;
+            } else if (gSystemState.mSavedPlaneBits[i] != 0) {
+                *regs[i] |= gSystemState.mSavedPlaneBits[i] << 8;
+                gSystemState.mSavedPlaneBits[i] = 0;
             }
         }
         if ((gSystemState.mFlags & 0xc0000) && gSystemState.mCommFileWork.mIndicatorTimer[0] != 0) {
@@ -141,9 +141,9 @@ void UpdateCommIndicator(u32 attr1, u32 attr0, int screen) {
     }
 }
 
-// The screen (layer 1 or 2) that carries the indicator, by bit 2 of mUnk_2a4[0] and the screen flags.
+// The screen (layer 1 or 2) that carries the indicator, by bit 2 of its place and the screen flags.
 u32 GetIndicatorLayer(void) {
-    if (gSystemState.mUnk_2a4[0] & 4) {
+    if (gSystemState.mIndicatorPlaceAndLinkState[0] & 4) {
         return (gSystemState.mFlags & 2) ? 2 : 1;
     }
     return (gSystemState.mFlags & 1) ? 1 : 2;
@@ -170,8 +170,8 @@ void UpdateIndicator(void) {
     {
         u8 positions[8] = {0, 0, 0xf0, 0, 0xf0, 0xb0, 0, 0xb0};
 
-        indicatorX = positions[(gSystemState.mUnk_2a4[0] & 3) * 2];
-        indicatorY = positions[(gSystemState.mUnk_2a4[0] & 3) * 2 + 1];
+        indicatorX = positions[(gSystemState.mIndicatorPlaceAndLinkState[0] & 3) * 2];
+        indicatorY = positions[(gSystemState.mIndicatorPlaceAndLinkState[0] & 3) * 2 + 1];
     }
     layer = GetIndicatorLayer();
     level = 3 - WM_GetLinkLevel();
@@ -222,8 +222,8 @@ void WaitForLinkStatus(void) {
 void ShutDownLink(void) {
     gSystemState.mLinkWaitTimer = 60;
     ShutDownLinkFormatNop("WIR Shut Down\n");
-    (void) ((gSystemState.mUnk_2a4[1] >= 1) ? 0 : 0);
-    if ((gSystemState.mFlags & 0x600) || gSystemState.mUnk_2a4[1] >= 1) {
+    (void) ((gSystemState.mIndicatorPlaceAndLinkState[1] >= 1) ? 0 : 0);
+    if ((gSystemState.mFlags & 0x600) || gSystemState.mIndicatorPlaceAndLinkState[1] >= 1) {
         if (WM_Reset(FirstShutDownStepCallback) == 2) {
             WaitForLinkStep(LINK_STEP_FIRST_SHUT_DOWN, 0x2d0);
         }
@@ -231,12 +231,12 @@ void ShutDownLink(void) {
             WaitForLinkStep(LINK_STEP_SECOND_SHUT_DOWN, 0x3c);
         }
     }
-    gSystemState.mUnk_2a4[1] = -1;
+    gSystemState.mIndicatorPlaceAndLinkState[1] = -1;
     gSystemState.mLinkActive = FALSE;
     gSystemState.mCommActive = FALSE;
     gSystemState.mCommFileWork.mRemainingSize = 0;
-    Free(&gLinkBuffers.mUnk_08);
-    Free(&gLinkBuffers.mUnk_0c);
+    Free(&gLinkBuffers.mUnusedBuffer);
+    Free(&gLinkBuffers.mSecondUnusedBuffer);
     Free(&gLinkBuffers.mRecvBuffer);
     Free(&gLinkBuffers.mRecvCopy);
     Free(&gLinkBuffers.mSendBuffer);
@@ -272,7 +272,7 @@ u8 *ReserveLinkMessage(u32 size) {
     u32 pos;
     u8 *message;
 
-    if (gSystemState.mUnk_2a4[1] > 1) {
+    if (gSystemState.mIndicatorPlaceAndLinkState[1] > 1) {
         pos = gSystemState.mLinkMessageSize;
         if (pos + size <= LINK_MESSAGE_SIZE) {
             if (gSystemState.mFlags & 0x600) {
@@ -293,7 +293,7 @@ u8 *ReserveLinkMessage(u32 size) {
 void EndLinkMessage(void) {
     u8 *terminator;
 
-    if (gSystemState.mUnk_2a4[1] > 1) {
+    if (gSystemState.mIndicatorPlaceAndLinkState[1] > 1) {
         terminator = ReserveLinkMessage(2);
         if (terminator != NULL) {
             terminator[0] = 0xff;

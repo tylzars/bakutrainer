@@ -146,7 +146,7 @@ void WhEndChildCallback(WirelessMsg *msg);
 BOOL WhStartShutDown(void);
 void WhShutDownCallback(WirelessMsg *msg);
 int WhGetSysState(void);
-BOOL WhConnectAsParent(int mode, u16 b, u16 c);
+BOOL WhConnectAsParent(int mode, u16 b, u16 channel);
 BOOL WhConnectAsChild(int mode, const void *data);
 u8 *WhGetSharedData(u32 slot);
 BOOL WhUpdateDataSharing(void *buf);

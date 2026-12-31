@@ -26,7 +26,7 @@ typedef struct SaveRecord {
     s32 mButton0aDrawState;
     s32 mButton0cDrawState;
     s32 mButton0dDrawState;
-    s32 mUnk_38;
+    s32 mButton0bDrawState;
     // 99 and 999 stand for -1. While gGameWork.mTextId is -1, WriteSaveSlot writes the saved copies
     // (mSavedTextImageIndex, mSavedTextId) instead; ReadSaveSlot restores gGameWork.mTextImageIndex and mTextId.
     s32 mTextImageIndex;

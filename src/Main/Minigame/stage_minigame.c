@@ -281,14 +281,14 @@ int GetParticleGameValue(int tableRow, int column) {
     return GetFileValue(0xd60, column + tableRow * 20);
 }
 
-// SetDrawParams with the angle stored as mSecondAngle and the first angle (mUnk_38) cleared.
+// SetDrawParams with the angle stored as mSecondAngle and mAngle cleared.
 void SetDrawParamsSecondAngle(DrawParams *drawParams, u32 posX, u32 posY, u32 posZ, s32 scale, u16 secondAngle,
                               u8 drawMode, u8 frame, s32 flags) {
     drawParams->mPolyIdOffset = 0;
     drawParams->mScale = scale;
     drawParams->mNegateScaleZ = FALSE;
     drawParams->mNegateScaleX = drawParams->mNegateScaleZ;
-    drawParams->mUnk_38 = 0;
+    drawParams->mAngle = 0;
     drawParams->mSecondAngle = secondAngle;
     drawParams->mThirdAngle = 0;
     drawParams->mDrawMode = drawMode;

@@ -81,15 +81,15 @@ void UpdateMapMenu(void) {
             mapMenu->mCursorXPerFrame = 0;
             mapMenu->mCursorZPerFrame = 0;
             mapView->mMapButtonOffsetX = 0x28;
-            StartSprite(&mapMenu->mUnk_1c8, gSpriteScripts[0]);
-            StartSprite(&mapMenu->mUnk_2cc, gSpriteScripts[1]);
+            StartSprite(&mapMenu->mNodeInfoSprite, gSpriteScripts[0]);
+            StartSprite(&mapMenu->mUndrawnNodeSprite, gSpriteScripts[1]);
         }
         if (mapMenu->mNodeInfoHidden == FALSE) {
             int nodeValue0xe = GetNodeValue(gGameWork.mSelectedNodeIndex, 0xe);
             int nodeValue7 = GetNodeValue(gGameWork.mSelectedNodeIndex, 7);
 
-            if (mapMenu->mUnk_1c8.mEnded == 0) {
-                DrawSprite(UpdateSprite(&mapMenu->mUnk_1c8), 0, 7, 0xfa, 2);
+            if (mapMenu->mNodeInfoSprite.mEnded == 0) {
+                DrawSprite(UpdateSprite(&mapMenu->mNodeInfoSprite), 0, 7, 0xfa, 2);
             } else {
                 DrawSprite(nodeValue0xe + 0xed6, 0, 7, 0xfa, 2);
                 DrawSprite(nodeValue7 + 0xedc, 0, 7, 0xfa, 2);

@@ -1386,7 +1386,8 @@ void AdvanceTracker(void) {
                                 if (trackerChannel->mStartKind != 0) {
                                     trackerChannel->mStartFlag = (noteSample->mFlags & 0x10) ? TRUE : FALSE;
                                     trackerChannel->mStartData = data + sampleOffset;
-                                    trackerChannel->mUnk_58 = (trackerChannel->mSample->mLength - sampleOffset) >> 2;
+                                    trackerChannel->mStartLoopStartOrLength =
+                                        (trackerChannel->mSample->mLength - sampleOffset) >> 2;
                                     trackerChannel->mStartLoopLength = 0;
                                     trackerChannel->mStartVolume = chVol;
                                     trackerChannel->mStartTimerValue = SOUND_TIMER_FOR_RATE(freq);
@@ -1414,7 +1415,7 @@ void AdvanceTracker(void) {
                                 if (trackerChannel->mStartKind != 0) {
                                     trackerChannel->mStartFlag = (noteSample->mFlags & 0x10) ? TRUE : FALSE;
                                     trackerChannel->mStartData = data;
-                                    trackerChannel->mUnk_58 = trackerChannel->mSample->mLoopStart >> 2;
+                                    trackerChannel->mStartLoopStartOrLength = trackerChannel->mSample->mLoopStart >> 2;
                                     trackerChannel->mStartLoopLength = trackerChannel->mSample->mLoopLength >> 2;
                                     trackerChannel->mStartVolume = chVol;
                                     trackerChannel->mStartTimerValue = SOUND_TIMER_FOR_RATE(freq);
@@ -1546,12 +1547,13 @@ void AdvanceTracker(void) {
                         SND_StopTimer(1 << (gTrackerPlayer.mFirstChannel + i), 0, 0, 0);
                         if (trackerChannel->mStartLoopLength == 0) {
                             SND_SetupChannelPcm(gTrackerPlayer.mFirstChannel + i, trackerChannel->mStartFlag,
-                                                trackerChannel->mStartData, 2, 0, trackerChannel->mUnk_58,
+                                                trackerChannel->mStartData, 2, 0,
+                                                trackerChannel->mStartLoopStartOrLength,
                                                 trackerChannel->mStartVolume & 0xff, trackerChannel->mStartVolume >> 8,
                                                 trackerChannel->mStartTimerValue, trackerChannel->mStartPan);
                         } else {
                             SND_SetupChannelPcm(gTrackerPlayer.mFirstChannel + i, trackerChannel->mStartFlag,
-                                                trackerChannel->mStartData, 1, trackerChannel->mUnk_58,
+                                                trackerChannel->mStartData, 1, trackerChannel->mStartLoopStartOrLength,
                                                 trackerChannel->mStartLoopLength, trackerChannel->mStartVolume & 0xff,
                                                 trackerChannel->mStartVolume >> 8, trackerChannel->mStartTimerValue,
                                                 trackerChannel->mStartPan);

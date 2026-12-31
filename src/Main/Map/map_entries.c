@@ -990,10 +990,10 @@ void ResetMap(u16 mapFile, u16 cameraModelFile, u16 markerFileBase, u16 count) {
     gMapState.mCamera.mView.mDrawLimit = 0x190;
     gMapState.mCamera.mView.mLookAtRestartDist = 0x3c00;
     gMapState.mCamera.mView.mPosFrameCount = 1;
-    gMapState.mCamera.mView.mUnk_11[0] = 4;
+    gMapState.mCamera.mView.mFieldOfViewFrameCount[0] = 4;
     gMapState.mCamera.mView.mPosFrames = 0;
     gMapState.mCamera.mView.mFieldOfViewFrames = 0;
-    gMapState.mCamera.mView.mUnk_11[1] = 0;
+    gMapState.mCamera.mView.mFieldOfViewFrameCount[1] = 0;
     gMapState.mCamera.mView.mFieldOfViewAngle = 0xe38;
     gMapState.mCamera.mView.mFieldOfViewStart = gMapState.mCamera.mView.mFieldOfViewAngle;
     gMapState.mCamera.mView.mFieldOfViewGoal = gMapState.mCamera.mView.mFieldOfViewAngle;
@@ -1007,7 +1007,7 @@ void ResetMap(u16 mapFile, u16 cameraModelFile, u16 markerFileBase, u16 count) {
     gMapState.mCamera.mLookAt.y = gMapState.mCamera.mMotion.mLookAtBlendPoint.y;
     gMapState.mCamera.mLookAt.z = gMapState.mCamera.mMotion.mLookAtBlendPoint.z;
     gMapState.mCamera.mView.mFogColor = 0;
-    gMapState.mCamera.mView.mUnk_42[0] = 0;
+    gMapState.mCamera.mView.mFogUnscaled[0] = 0;
     gMapState.mCamera.mView.mViewDistance = 0x1f4000;
     gMapState.mCamera.mView.mFogTable = NULL;
     gMapState.mLimitViewDistance = -1;
@@ -1079,7 +1079,7 @@ void RunMapRecordActions(MapRecord *rec) {
             case 1:
                 rec->mAnimPlayFrames--;
                 rec->mReachedStep = TRUE;
-                rec->mUnk_176_7 = TRUE;
+                rec->mSkipPosBlend = TRUE;
                 break;
             case 2:
                 rec->mHidden = TRUE;
@@ -1146,7 +1146,7 @@ void PlaceAndDrawMapObjList(u8 *objs) {
 
             dp.mNegateScaleZ = FALSE;
             dp.mNegateScaleX = dp.mNegateScaleZ;
-            dp.mUnk_38 = rec->mAngle;
+            dp.mAngle = rec->mAngle;
             dp.mThirdAngle = 0;
             dp.mSecondAngle = dp.mThirdAngle;
             dp.mDrawMode = 0;
@@ -1676,7 +1676,7 @@ void DrawMap(s32 x, s32 z) {
 
     gMapState.mCamera.mObjLists = Alloc(0x80);
     gMapState.mCamera.mObjListCount = 0;
-    if (gMapState.mCamera.mView.mUnk_42[0] != 0) {
+    if (gMapState.mCamera.mView.mFogUnscaled[0] != 0) {
         fogDepth = gMapState.mCamera.mView.mFogDepth;
         fogSpan = gMapState.mCamera.mView.mFogSpan;
     } else {
@@ -1708,7 +1708,7 @@ void DrawMap(s32 x, s32 z) {
     marker.mNegateScaleX = marker.mNegateScaleZ;
     marker.mDrawMode = 0;
     marker.mPos.y = 0;
-    marker.mUnk_38 = 0;
+    marker.mAngle = 0;
     marker.mSecondAngle = 0;
     marker.mThirdAngle = 0;
     marker.mDrawFrame = 0xff;
@@ -1741,7 +1741,7 @@ void DrawMap(s32 x, s32 z) {
     camera.mPos.z = gMapState.mCamera.mPos.z;
     camera.mNegateScaleX = FALSE;
     camera.mNegateScaleZ = FALSE;
-    camera.mUnk_38 = 0;
+    camera.mAngle = 0;
     camera.mThirdAngle = 0;
     camera.mSecondAngle = 0;
     camera.mScale = 0x1000;
@@ -1811,25 +1811,25 @@ void UpdateCameraLookAt(Vec3 *pos) {
 }
 
 // Moves the view angle a quarter of the way towards the direction from the camera to the look-at point (skipped
-// once when mUnk_34[0] is set).
+// once when mSkipHeadingUpdate[0] is set).
 void UpdateCameraHeading(void) {
     s32 dx;
     s32 dz;
     s32 diff;
     Vec3 *target;
 
-    if (gMapState.mCamera.mView.mUnk_34[0] == 0) {
+    if (gMapState.mCamera.mView.mSkipHeadingUpdate[0] == 0) {
         target = &gMapState.mCamera.mLookAt;
         dx = gMapState.mCamera.mPos.x - target->x;
         dz = gMapState.mCamera.mPos.z - target->z;
         diff = AngleDelta(gMapState.mCamera.mView.mHeading, AngleOfVector(-dx >> 6, -dz >> 6));
         gMapState.mCamera.mView.mHeading += (u16) (diff / 4);
     } else {
-        gMapState.mCamera.mView.mUnk_34[0] = 0;
+        gMapState.mCamera.mView.mSkipHeadingUpdate[0] = 0;
     }
 }
 
-// One step of the view angle blend from mFieldOfViewStart to mFieldOfViewGoal over mUnk_11[0] steps
+// One step of the view angle blend from mFieldOfViewStart to mFieldOfViewGoal over mFieldOfViewFrameCount[0] steps
 // (mFieldOfViewFrames counts them); counters points at the blend counters from mLookAtFrames on.
 void UpdateCameraFieldOfView(void) {
     u8 *counters = &gMapState.mCamera.mView.mLookAtFrames;
@@ -2022,7 +2022,7 @@ void UpdateCamera(void) {
     target = gMapState.mCamera.mView.mPosTarget;
     switch (gMapState.mCamera.mView.mPosMode) {
         case 0:
-            idx = (u16) (target->mDraw.mUnk_38 + 0x8000) >> 4 << 1;
+            idx = (u16) (target->mDraw.mAngle + 0x8000) >> 4 << 1;
             dx = gMapState.mCamera.mView.mPosTargetDistance * FX_SinCosTable_[idx];
             dz = gMapState.mCamera.mView.mPosTargetDistance * FX_SinCosTable_[idx + 1];
             y = target->mDraw.mPos.y + gMapState.mCamera.mView.mPosTargetOffsetY;

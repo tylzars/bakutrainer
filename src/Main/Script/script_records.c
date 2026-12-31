@@ -109,17 +109,17 @@ void StartScript(int index) {
     ClearScriptEvents();
     gScriptWork.mLineId = index;
     gScriptWork.mSpriteCount = 0;
-    gScriptWork.mUnk_280.mLsSpriteIndex = -1;
-    gScriptWork.mUnk_280.mLsIndex = -1;
-    gScriptWork.mUnk_280.mLsTimer = 0;
+    gScriptWork.mTail.mLsSpriteIndex = -1;
+    gScriptWork.mTail.mLsIndex = -1;
+    gScriptWork.mTail.mLsTimer = 0;
     gScriptWork.mTextCount = 0;
     gScriptWork.mTextOffsetY = 0;
     gScriptWork.mState = SCRIPT_STATE_READ;
     gScriptWork.mEofFlags = 0;
     gScriptWork.mTextIncomplete = FALSE;
     gScriptWork.mSkipToEnd = FALSE;
-    gScriptWork.mUnk_280.mPendingImageLayers[0] = gScriptWork.mUnk_280.mPendingImageLayers[1] = 0;
-    gScriptWork.mUnk_280.mScrDrawId = 0;
+    gScriptWork.mTail.mPendingImageLayers[0] = gScriptWork.mTail.mPendingImageLayers[1] = 0;
+    gScriptWork.mTail.mScrDrawId = 0;
     gScriptWork.mWaitTimer = 0;
     for (i = 0; i < SCRIPT_SLOT_COUNT; i++) {
         gScriptWork.mEyes[i].mTimer = -1;
@@ -132,7 +132,7 @@ void StartScript(int index) {
 void SetupScript(int scriptFileId, int textFileId, int textNameFileId, int lineNameFileId, int line, int charSoundId,
                  void (*spriteDrawFunc)(u32 id, int x, int y, int drawOrder, int mode), u8 (*textEscapeFunc)(void),
                  u32 (*soundIdFunc)(u32)) {
-    gScriptWork.mUnk_280.mTextEscapeFunc = textEscapeFunc;
+    gScriptWork.mTail.mTextEscapeFunc = textEscapeFunc;
     gScriptWork.mSoundIdFunc = soundIdFunc;
     if ((scriptFileId != gScriptWork.mScriptFileId && scriptFileId != 0) ||
         (textFileId != gScriptWork.mTextFileId && textFileId != 0)) {
@@ -159,7 +159,7 @@ void SetupScript(int scriptFileId, int textFileId, int textNameFileId, int lineN
         gScriptWork.mUnusedBuffer = Alloc(0x48);
         gScriptWork.mCharSoundId = charSoundId;
     }
-    gScriptWork.mUnk_280.mLayer1ImageId = gScriptWork.mUnk_280.mLayer2ImageId = gScriptWork.mUnk_280.mLastScrDrawId = 0;
+    gScriptWork.mTail.mLayer1ImageId = gScriptWork.mTail.mLayer2ImageId = gScriptWork.mTail.mLastScrDrawId = 0;
     gScriptWork.mDefaultWindowLineCount = 2;
     gScriptWork.mSecondTextCount = 0;
     gScriptWork.mUnk_26 = 0;
@@ -526,12 +526,12 @@ void AddScriptSprite(const u8 *text, int mode) {
             sprite->mLayer = 2;
         }
         GetTexInfo(sprite->mDrawId, &info, 0);
-        // Both arms clear bit 4 of mUnk_21, one through the bit-field and one as a byte operation. With one form in
+        // Both arms clear mTransferTimer, one through the bit-field and one through mFlagBits. With one form in
         // both arms the compiler merges the arms and drops the test; the original keeps the test and two stores.
         if (info.mFormat > 1) {
             sprite->mTransferTimer = 0;
         } else {
-            sprite->mUnk_21 &= ~0x10;
+            sprite->mFlagBits &= ~0x10;
         }
     } else {
         tableValue = gScriptShapes[buf[0]];
@@ -666,7 +666,7 @@ void AddScriptText(const u8 *text) {
         entry->mLayer = 1;
     }
     entry->mCharCount = CountFileStringChars(gScriptWork.mTextFileId, entry->mTextId,
-                                             (gScriptWork.mUnk_280.mTextEscapeFunc != NULL ? 2 : 0) + 1);
+                                             (gScriptWork.mTail.mTextEscapeFunc != NULL ? 2 : 0) + 1);
     entry->mCharFrameCount = gScriptWork.mCharFrameCount;
 }
 
@@ -728,12 +728,12 @@ void ScriptCmdEof(const u8 *text) {
 // Reads up to 16 values from the text into the next entry of the event queue. There is no full check, so a write can
 // overwrite an entry that was not read yet.
 void QueueScriptEvent(const u8 *text) {
-    int len = ClearAndEvaluate(&gScriptWork.mEvents[gScriptWork.mUnk_280.mEventWriteIndex].mKind, text, 0x20);
+    int len = ClearAndEvaluate(&gScriptWork.mEvents[gScriptWork.mTail.mEventWriteIndex].mKind, text, 0x20);
     if (len > 0x10) {
         OS_Terminate();
     }
-    gScriptWork.mEvents[gScriptWork.mUnk_280.mEventWriteIndex].mValueCount = len;
-    gScriptWork.mUnk_280.mEventWriteIndex = (gScriptWork.mUnk_280.mEventWriteIndex + 1) & 0xf;
+    gScriptWork.mEvents[gScriptWork.mTail.mEventWriteIndex].mValueCount = len;
+    gScriptWork.mTail.mEventWriteIndex = (gScriptWork.mTail.mEventWriteIndex + 1) & 0xf;
 }
 
 // Finds the entry of the text-name file (mTextNameFileId) whose first word, upper-cased, equals name's and stores its
@@ -769,7 +769,7 @@ void ScriptCmdGoto(const u8 *text) {
 
 // The SPRSCR (flag 1) and SHPSCR (flag 0) commands: reads an index and up to two more values. mScrDrawId becomes the
 // sprite or shape table entry, with the marker bits described at mScrDrawId, and the two values become mScrX and
-// mScrY. While mUnk_280.mHasSharedModel is set (SetupPrompt sets it for a prompt with a shared model) nothing is
+// mScrY. While mTail.mHasSharedModel is set (SetupPrompt sets it for a prompt with a shared model) nothing is
 // stored.
 void SetScriptScrSprite(const u8 *text, int flag) {
     s16 values[3];
@@ -783,7 +783,7 @@ void SetScriptScrSprite(const u8 *text, int flag) {
         OS_Terminate();
     }
     {
-        ScriptWorkTail *workTail = &gScriptWork.mUnk_280;
+        ScriptWorkTail *workTail = &gScriptWork.mTail;
         if (workTail->mHasSharedModel == 0) {
             if (flag == 0) {
                 drawId = gScriptShapes[values[0]] & 0x7fff;
@@ -793,8 +793,8 @@ void SetScriptScrSprite(const u8 *text, int flag) {
                 sel = 1;
             }
             workTail->mScrDrawId = drawId - (sel << 30);
-            gScriptWork.mUnk_280.mScrX = values[1];
-            gScriptWork.mUnk_280.mScrY = values[2];
+            gScriptWork.mTail.mScrX = values[1];
+            gScriptWork.mTail.mScrY = values[2];
         }
     }
 }
@@ -807,11 +807,11 @@ void ScriptCmdScreen(const u8 *text) {
         OS_Terminate();
     }
     if (values[1] & 1) {
-        gScriptWork.mUnk_280.mPendingImageIndices[0] = values[0];
-        gScriptWork.mUnk_280.mPendingImageLayers[0] = values[1];
+        gScriptWork.mTail.mPendingImageIndices[0] = values[0];
+        gScriptWork.mTail.mPendingImageLayers[0] = values[1];
     } else {
-        gScriptWork.mUnk_280.mPendingImageIndices[1] = values[0];
-        gScriptWork.mUnk_280.mPendingImageLayers[1] = SCRIPT_IMAGE_LAYER_2;
+        gScriptWork.mTail.mPendingImageIndices[1] = values[0];
+        gScriptWork.mTail.mPendingImageLayers[1] = SCRIPT_IMAGE_LAYER_2;
     }
 }
 
@@ -821,14 +821,14 @@ void ScriptCmdIf(const u8 *text) {
     if (ClearAndEvaluate(values, text, 4) != 2) {
         OS_Terminate();
     }
-    gScriptWork.mUnk_280.mIfValueA = values[0];
-    gScriptWork.mUnk_280.mIfValueB = values[1];
+    gScriptWork.mTail.mIfValueA = values[0];
+    gScriptWork.mTail.mIfValueB = values[1];
 }
 
 // Adds the value to mLineId when the two compared values are equal.
 void ScriptCmdEq(const u8 *text) {
     s16 lineOffsets[0x10];
-    if (gScriptWork.mUnk_280.mIfValueA == gScriptWork.mUnk_280.mIfValueB) {
+    if (gScriptWork.mTail.mIfValueA == gScriptWork.mTail.mIfValueB) {
         if (ClearAndEvaluate(lineOffsets, text, 0x20) != 1) {
             OS_Terminate();
         }
@@ -839,7 +839,7 @@ void ScriptCmdEq(const u8 *text) {
 // Adds the value to mLineId when the two compared values differ.
 void ScriptCmdNe(const u8 *text) {
     s16 lineOffsets[0x10];
-    if (gScriptWork.mUnk_280.mIfValueA != gScriptWork.mUnk_280.mIfValueB) {
+    if (gScriptWork.mTail.mIfValueA != gScriptWork.mTail.mIfValueB) {
         if (ClearAndEvaluate(lineOffsets, text, 0x20) != 1) {
             OS_Terminate();
         }
@@ -850,7 +850,7 @@ void ScriptCmdNe(const u8 *text) {
 // Adds the value to mLineId when the first compared value is greater.
 void ScriptCmdGt(const u8 *text) {
     s16 lineOffsets[8];
-    if (gScriptWork.mUnk_280.mIfValueA > gScriptWork.mUnk_280.mIfValueB) {
+    if (gScriptWork.mTail.mIfValueA > gScriptWork.mTail.mIfValueB) {
         if (ClearAndEvaluate(lineOffsets, text, 0x10) != 1) {
             OS_Terminate();
         }
@@ -861,7 +861,7 @@ void ScriptCmdGt(const u8 *text) {
 // Adds the value to mLineId when the first compared value is smaller.
 void ScriptCmdLt(const u8 *text) {
     s16 lineOffsets[8];
-    if (gScriptWork.mUnk_280.mIfValueA < gScriptWork.mUnk_280.mIfValueB) {
+    if (gScriptWork.mTail.mIfValueA < gScriptWork.mTail.mIfValueB) {
         if (ClearAndEvaluate(lineOffsets, text, 0x10) != 1) {
             OS_Terminate();
         }
@@ -1093,24 +1093,24 @@ void ScriptCmdSetLsc(const u8 *text) {
 // Stores the two selected indexes (each -1 or 0..0x1f) and, when both are set, checks that the Ls entry is in use.
 void SelectLs(int lsIndex, int spriteIndex) {
     BOOL ok;
-    gScriptWork.mUnk_280.mLsIndex = lsIndex;
-    gScriptWork.mUnk_280.mLsSpriteIndex = spriteIndex;
+    gScriptWork.mTail.mLsIndex = lsIndex;
+    gScriptWork.mTail.mLsSpriteIndex = spriteIndex;
     ok = FALSE;
-    if (gScriptWork.mUnk_280.mLsIndex >= -1 && gScriptWork.mUnk_280.mLsIndex < SCRIPT_SLOT_COUNT) {
+    if (gScriptWork.mTail.mLsIndex >= -1 && gScriptWork.mTail.mLsIndex < SCRIPT_SLOT_COUNT) {
         ok = TRUE;
     }
     if (ok == FALSE) {
         OS_Terminate();
     }
     ok = FALSE;
-    if (gScriptWork.mUnk_280.mLsSpriteIndex >= -1 && gScriptWork.mUnk_280.mLsSpriteIndex < SCRIPT_SLOT_COUNT) {
+    if (gScriptWork.mTail.mLsSpriteIndex >= -1 && gScriptWork.mTail.mLsSpriteIndex < SCRIPT_SLOT_COUNT) {
         ok = TRUE;
     }
     if (ok == FALSE) {
         OS_Terminate();
     }
-    if (gScriptWork.mUnk_280.mLsIndex != -1 && gScriptWork.mUnk_280.mLsSpriteIndex != -1) {
-        if (gScriptWork.mLsList[gScriptWork.mUnk_280.mLsIndex].mUsed != TRUE) {
+    if (gScriptWork.mTail.mLsIndex != -1 && gScriptWork.mTail.mLsSpriteIndex != -1) {
+        if (gScriptWork.mLsList[gScriptWork.mTail.mLsIndex].mUsed != TRUE) {
             OS_Terminate();
         }
     }
@@ -1168,15 +1168,15 @@ u8 GetScriptState(void) {
 }
 
 void ClearScriptEvents(void) {
-    gScriptWork.mUnk_280.mEventReadIndex = 0;
-    gScriptWork.mUnk_280.mEventWriteIndex = 0;
+    gScriptWork.mTail.mEventReadIndex = 0;
+    gScriptWork.mTail.mEventWriteIndex = 0;
 }
 
 // Takes the next event off the queue; returns 0 when it is empty.
 ScriptEvent *NextScriptEvent(void) {
-    u8 read = gScriptWork.mUnk_280.mEventReadIndex;
-    if (read != gScriptWork.mUnk_280.mEventWriteIndex) {
-        gScriptWork.mUnk_280.mEventReadIndex = (read + 1) & 0xf;
+    u8 read = gScriptWork.mTail.mEventReadIndex;
+    if (read != gScriptWork.mTail.mEventWriteIndex) {
+        gScriptWork.mTail.mEventReadIndex = (read + 1) & 0xf;
         return &gScriptWork.mEvents[read];
     }
     return NULL;
@@ -1207,8 +1207,8 @@ void UpdateScript(int (*callback)(void)) {
     s32 flip;
     u8 saved;
 
-    if (gScriptWork.mUnk_280.mTextEscapeFunc != NULL) {
-        gSystemState.mTextEscapeFunc = (u32(*)(u32)) gScriptWork.mUnk_280.mTextEscapeFunc;
+    if (gScriptWork.mTail.mTextEscapeFunc != NULL) {
+        gSystemState.mTextEscapeFunc = (u32(*)(u32)) gScriptWork.mTail.mTextEscapeFunc;
     }
     do {
         done = FALSE;
@@ -1218,44 +1218,44 @@ void UpdateScript(int (*callback)(void)) {
         }
         gScriptWork.mSpritesBusy = FALSE;
         for (i = 0; i < 2; i++) {
-            if (gScriptWork.mUnk_280.mPendingImageLayers[i] != 0) {
-                u16 image = gScriptImageIds[gScriptWork.mUnk_280.mPendingImageIndices[i]];
-                SetFaded(gScriptWork.mUnk_280.mPendingImageLayers[i]);
-                LoadImage(image, gScriptWork.mUnk_280.mPendingImageLayers[i]);
-                if (gScriptWork.mUnk_280.mPendingImageLayers[i] == SCRIPT_IMAGE_LAYER_1) {
-                    gScriptWork.mUnk_280.mScrDrawId = 0;
-                    gScriptWork.mUnk_280.mLayer1ImageId = image;
+            if (gScriptWork.mTail.mPendingImageLayers[i] != 0) {
+                u16 image = gScriptImageIds[gScriptWork.mTail.mPendingImageIndices[i]];
+                SetFaded(gScriptWork.mTail.mPendingImageLayers[i]);
+                LoadImage(image, gScriptWork.mTail.mPendingImageLayers[i]);
+                if (gScriptWork.mTail.mPendingImageLayers[i] == SCRIPT_IMAGE_LAYER_1) {
+                    gScriptWork.mTail.mScrDrawId = 0;
+                    gScriptWork.mTail.mLayer1ImageId = image;
                     flag = TRUE;
-                } else if (gScriptWork.mUnk_280.mPendingImageLayers[i] == SCRIPT_IMAGE_LAYER_2) {
-                    gScriptWork.mUnk_280.mLayer2ImageId = image;
-                } else if (gScriptWork.mUnk_280.mPendingImageLayers[i] == SCRIPT_IMAGE_LAYER_BOTH) {
+                } else if (gScriptWork.mTail.mPendingImageLayers[i] == SCRIPT_IMAGE_LAYER_2) {
+                    gScriptWork.mTail.mLayer2ImageId = image;
+                } else if (gScriptWork.mTail.mPendingImageLayers[i] == SCRIPT_IMAGE_LAYER_BOTH) {
                     flag = TRUE;
-                    gScriptWork.mUnk_280.mLayer1ImageId = gScriptWork.mUnk_280.mLayer2ImageId = image;
+                    gScriptWork.mTail.mLayer1ImageId = gScriptWork.mTail.mLayer2ImageId = image;
                 }
-                gScriptWork.mUnk_280.mPendingImageLayers[i] = 0;
+                gScriptWork.mTail.mPendingImageLayers[i] = 0;
             }
             if (flag == 1 && (gSystemState.mFlags & 0x80)) {
                 SetupGxDisplay();
             }
         }
 
-        if (gScriptWork.mUnk_280.mScrDrawId != 0) {
-            if (gScriptWork.mUnk_280.mScrDrawId & SCRIPT_SCR_NEW) {
-                gScriptWork.mUnk_280.mScrDrawId &= 0x7fffffff;
+        if (gScriptWork.mTail.mScrDrawId != 0) {
+            if (gScriptWork.mTail.mScrDrawId & SCRIPT_SCR_NEW) {
+                gScriptWork.mTail.mScrDrawId &= 0x7fffffff;
                 SetFaded(1);
-                gScriptWork.mUnk_280.mLastScrDrawId = gScriptWork.mUnk_280.mScrDrawId;
+                gScriptWork.mTail.mLastScrDrawId = gScriptWork.mTail.mScrDrawId;
             }
-            if (!(gScriptWork.mUnk_280.mScrDrawId & SCRIPT_SCR_SPRITE)) {
-                DrawModelFileOrtho(gScriptWork.mUnk_280.mScrDrawId, gScriptWork.mUnk_280.mScrX,
-                                   gScriptWork.mUnk_280.mScrY, 0x4000, 0x1000, 0x8000, 0xff, 0);
+            if (!(gScriptWork.mTail.mScrDrawId & SCRIPT_SCR_SPRITE)) {
+                DrawModelFileOrtho(gScriptWork.mTail.mScrDrawId, gScriptWork.mTail.mScrX, gScriptWork.mTail.mScrY,
+                                   0x4000, 0x1000, 0x8000, 0xff, 0);
             } else {
-                u32 tex = gScriptWork.mUnk_280.mScrDrawId & 0x3fffffff;
+                u32 tex = gScriptWork.mTail.mScrDrawId & 0x3fffffff;
                 GetTexInfo(tex, &info, 0);
                 if (info.mFormat <= 1) {
                     OS_Terminate();
                 }
                 SetupSpriteViewNextPolygonId();
-                DrawSprite(tex + 0x800000, gScriptWork.mUnk_280.mScrX, gScriptWork.mUnk_280.mScrY, 0xff, 1);
+                DrawSprite(tex + 0x800000, gScriptWork.mTail.mScrX, gScriptWork.mTail.mScrY, 0xff, 1);
             }
         }
 
@@ -1398,11 +1398,11 @@ void UpdateScript(int (*callback)(void)) {
                 }
             }
 
-            if (gScriptWork.mUnk_280.mLsIndex != -1 && gScriptWork.mUnk_280.mLsSpriteIndex == i) {
-                ScriptLs *rec = &gScriptWork.mLsList[gScriptWork.mUnk_280.mLsIndex];
+            if (gScriptWork.mTail.mLsIndex != -1 && gScriptWork.mTail.mLsSpriteIndex == i) {
+                ScriptLs *rec = &gScriptWork.mLsList[gScriptWork.mTail.mLsIndex];
                 id = -1;
-                if (gScriptWork.mUnk_280.mLsTimer != 0) {
-                    gScriptWork.mUnk_280.mLsTimer--;
+                if (gScriptWork.mTail.mLsTimer != 0) {
+                    gScriptWork.mTail.mLsTimer--;
                     // Always true: mAnimId is 16-bit.
                     if (rec->mAnimId != -1) {
                         id = gScriptSpriteIds[rec->mAnimId] +
@@ -1434,7 +1434,7 @@ void UpdateScript(int (*callback)(void)) {
                 ScriptText *entry = &gScriptWork.mTexts[i];
                 const u8 *fileString;
                 u16 pos;
-                if (gScriptWork.mUnk_280.mTextEscapeFunc != NULL) {
+                if (gScriptWork.mTail.mTextEscapeFunc != NULL) {
                     fileString = name;
                     CopyFileString(gScriptWork.mTextFileId, entry->mTextId, name, 1);
                 } else {
@@ -1444,7 +1444,7 @@ void UpdateScript(int (*callback)(void)) {
                 if (pos >= start && pos <= start + entry->mCharCount) {
                     gScriptWork.mCharFrames++;
                     if (gScriptWork.mCharFrames > entry->mCharFrameCount && gScriptWork.mTextIncomplete == TRUE) {
-                        gScriptWork.mUnk_280.mLsTimer = entry->mCharFrameCount + 1;
+                        gScriptWork.mTail.mLsTimer = entry->mCharFrameCount + 1;
                         gSystemState.mTextCharLimit = pos + 1;
                         if (gScriptWork.mCharSoundId != 0) {
                             PlayWave(gScriptWork.mCharSoundId, 100, 0, 0x40, 0xffff, 0);
@@ -1472,16 +1472,16 @@ void UpdateScript(int (*callback)(void)) {
                 GetTexInfo(gScriptFonts[entry->mFontIndex]->mGlyph, &info, 0);
                 if (info.mFormat > 1) {
                     extra = TEXT_ROTATE;
-                    saved = gSystemState.mUnk_30a[0];
-                    gSystemState.mUnk_30a[0] = value;
+                    saved = gSystemState.mRotatedTextZAndAlpha[0];
+                    gSystemState.mRotatedTextZAndAlpha[0] = value;
                     SetupSpriteViewNextPolygonId();
                 }
                 DrawTextEx(entry->mX, entry->mY + gScriptWork.mTextOffsetY, gScriptFonts, entry->mFontIndex, text, 0,
                            extra + (entry->mAlign + (TEXT_LINE_WINDOW | TEXT_LIMIT | TEXT_HILITE) +
-                                    (gScriptWork.mUnk_280.mTextEscapeFunc != NULL ? TEXT_ESCAPES : 0)),
+                                    (gScriptWork.mTail.mTextEscapeFunc != NULL ? TEXT_ESCAPES : 0)),
                            entry->mLineWidth, entry->mLineHeight, entry->mLayer);
                 if (extra & TEXT_ROTATE) {
-                    gSystemState.mUnk_30a[0] = saved;
+                    gSystemState.mRotatedTextZAndAlpha[0] = saved;
                 }
                 gScriptWork.mTextIncomplete = gSystemState.mTextIncomplete;
             }
@@ -1506,7 +1506,7 @@ void UpdateScript(int (*callback)(void)) {
                     if (gScriptWork.mTextIncomplete == TRUE) {
                         if ((gSystemState.mKeysPressed & 1) ||
                             (gTouchInput.mTrail.mTouchState.mButtonState & 0xc000ffff) == 0xc0000400) {
-                            gScriptWork.mUnk_1c |= 2;
+                            gScriptWork.mFlagBits |= 2;
                         }
                     } else if ((gSystemState.mKeysPressed & 1) ||
                                (gTouchInput.mTrail.mTouchState.mButtonState & 0xc000ffff) == 0xc0000400) {
@@ -1529,7 +1529,7 @@ void UpdateScript(int (*callback)(void)) {
                 }
                 if (!(gScriptWork.mEofFlags & SCRIPT_EOF_KEEP_SPRITES)) {
                     gScriptWork.mSpriteCount = 0;
-                    gScriptWork.mUnk_280.mLsIndex = gScriptWork.mUnk_280.mLsSpriteIndex = -1;
+                    gScriptWork.mTail.mLsIndex = gScriptWork.mTail.mLsSpriteIndex = -1;
                 }
                 if (gScriptWork.mEofFlags & SCRIPT_EOF_END) {
                     gScriptWork.mState = SCRIPT_STATE_END;

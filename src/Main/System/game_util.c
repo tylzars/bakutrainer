@@ -97,7 +97,7 @@ void DrawModelFileAtPos(u32 modelFileId, const Vec3 *pos, u32 framePlusOne, u32 
     drawParams.mPos.x = pos->x;
     drawParams.mPos.y = pos->y;
     drawParams.mPos.z = pos->z;
-    drawParams.mUnk_38 = angle;
+    drawParams.mAngle = angle;
     if (scale != 0) {
         drawParams.mDrawMode = 2;
         drawParams.mScale = scale;
